@@ -586,7 +586,7 @@ function crmOf(fields, title, tags) {
 /* Find fields such as "Case Number", "CRM nr", "NetSuite Case" in this DevOps organisation (checked once a day). */
 async function detectCrmFields() {
   if (S.demo || !S.org) return;
-  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000) return;
+  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000 && Array.isArray(S.autoCrm.clientFields)) return;
   try {
     const r = await ado(`_apis/wit/fields?api-version=${API}`);
     const re = /(\b(case|crm)\b.*\b(number|nr|no|num|id|ref|reference)\b)|(\bcrm\b)|(netsuite.*case)|(^case\s*#?$)/i;
@@ -596,7 +596,8 @@ async function detectCrmFields() {
       .map((f) => ({ name: f.name, ref: f.referenceName }));
     const clientFields = (r.value || [])
       .filter((f) => /^(client|customer|company)(\s*name)?$|\b(client|customer)\s*name\b/i.test(f.name || "") && !/^system\./i.test(f.referenceName || ""))
-      .map((f) => ({ name: f.name, ref: f.referenceName }));
+      .map((f) => ({ name: f.name, ref: f.referenceName }))
+      .sort((a, b) => (/^client\s*name$/i.test(b.name) ? 1 : 0) - (/^client\s*name$/i.test(a.name) ? 1 : 0));   // "Client Name" first
     S.autoCrm = { org: S.org, at: Date.now(), fields, clientFields };
     store.set("sh.autoCrm", S.autoCrm);
   } catch (e) { /* not fatal: tags, titles and descriptions are still checked */ }
@@ -1269,6 +1270,10 @@ function renderAdmin() {
   $("crmFound").innerHTML = S.demo ? "" : found.length
     ? "Found automatically: " + found.map((f) => `<b>${esc(f.name)}</b> (${esc(f.ref)})`).join(", ")
     : (S.org ? "No Case Number field found automatically. If your items have one under a different name, enter it below." : "");
+  const cf = S.autoCrm.org === S.org ? S.autoCrm.clientFields || [] : [];
+  if (!S.demo && S.org) $("crmFound").innerHTML += "<br>" + (cf.length
+    ? "Client column reads: " + cf.map((f) => `<b>${esc(f.name)}</b> (${esc(f.ref)})`).join(", ") + ", then the CRM import."
+    : "No <b>Client Name</b> field found in DevOps yet. The Client column uses the CRM import instead.");
   if (S.demo) banner("info", "Sample data is on. Staff you add here are saved, but the Team tab shows sample people until you connect for real.");
 }
 function saveStaff() { store.set("sh.staff", S.staff); }
@@ -2121,7 +2126,7 @@ function shortClient(name) {
 }
 function applyCrm(item) {
   const rec = S.crmData && item.crm ? S.crmData.rows[caseKey(item.crm)] : null;
-  if (rec) { item.crmStatus = rec.status || "(blank)"; item.clientFull = rec.client || item.clientField || ""; }
+  if (rec) { item.crmStatus = rec.status || "(blank)"; item.clientFull = item.clientField || rec.client || ""; }
   else if (S.crmData && item.crm) { item.crmStatus = "Not in import"; item.clientFull = item.clientField || ""; }
   else { item.crmStatus = item.demoStatus || ""; item.clientFull = item.clientField || item.demoClient || ""; }
   item.client = shortClient(item.clientFull);
