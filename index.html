@@ -2687,7 +2687,8 @@ function ccList() {
   const { A, B } = crmCheck();
   const q = lc($("ccq").value);
   let list = S.ccView === "A" ? A : B;
-  if (S.ccPerson) list = list.filter((i) => (S.ccPerson === "__none" ? !i.assignedEmail : i.assignedEmail === S.ccPerson));
+  if (S.ccView === "A" && S.ccPerson) list = list.filter((i) => (S.ccPerson === "__none" ? !i.assignedEmail : i.assignedEmail === S.ccPerson));
+  if (S.ccView === "B" && S.ccOwner) list = list.filter((i) => (S.ccOwner === "__none" ? !i.crmAssigned : i.crmAssigned === S.ccOwner));
   if (q) list = list.filter((i) => matchesSearch(i, q) || (i.devops || []).some((d) => String(d.id).includes(q)));
   const sort = S.ccView === "A" ? S.sortCa : S.sortCb;
   return { A, B, list: [...list].sort(compareBy(sort.key, sort.dir)) };
@@ -2699,7 +2700,7 @@ const CA_COLS = [
 ];
 const CB_COLS = [
   { k: null, l: "select" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Subject" }, { k: "client", l: "Client" },
-  { k: "assignedName", l: "Consultant" }, { k: "id", l: "Linked DevOps" }, { k: "closedAt", l: "DevOps closed" },
+  { k: "crmAssigned", l: "CRM assigned to" }, { k: "id", l: "Linked DevOps" }, { k: "closedAt", l: "DevOps closed" },
   { k: null, l: "What to do" }, { k: null, l: "Remind" },
 ];
 DATE_KEYS.add("closedAt");
@@ -2719,8 +2720,14 @@ function renderCrmCheck() {
     ? "The CRM case is closed in NetSuite, but the DevOps item is still open. Check whether the DevOps item can be <b>closed</b>. If work is still needed, the CRM case should be reopened or updated instead."
     : `The CRM case is still open in NetSuite, but all its linked DevOps items are closed (checked over the last 180 days). The consultant should <b>update the client and close the CRM case</b> if the issue is resolved.${S.demo || S.crmData ? "" : ""}`;
   const people = [...staff()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  fillSelect($("ccPerson"), [{ value: "__none", label: "Unassigned" }, ...people.map((p) => ({ value: lc(p.email), label: p.name }))], "Everyone");
-  $("ccPerson").value = S.ccPerson;
+  if (S.ccView === "A") {
+    fillSelect($("ccPerson"), [{ value: "__none", label: "Unassigned" }, ...people.map((p) => ({ value: lc(p.email), label: p.name }))], "Everyone", false);
+    $("ccPerson").value = S.ccPerson;
+  } else {
+    const owners = [...new Set(B.map((i) => i.crmAssigned).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+    fillSelect($("ccPerson"), [...(B.some((i) => !i.crmAssigned) ? [{ value: "__none", label: "No CRM owner" }] : []), ...owners.map((o) => ({ value: o, label: o }))], "All CRM owners", false);
+    $("ccPerson").value = S.ccOwner || "";
+  }
   const shown = new Set(list.map(selKey));
   [...S.ccSel].forEach((k) => { if (!shown.has(k) && ![...A, ...B].some((i) => selKey(i) === k)) S.ccSel.delete(k); });
   renderHead($("ccHead"), S.ccView === "A" ? CA_COLS : CB_COLS, S.ccView === "A" ? S.sortCa : S.sortCb, S.ccView === "A" ? "ca" : "cb");
@@ -2738,7 +2745,7 @@ function renderCrmCheck() {
         <td style="font-size:13px;max-width:200px">Close the DevOps item, or reopen the CRM case if work remains</td>${remind}</tr>`;
       return `<tr class="${picked ? "picked" : ""}">${pick}
         <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
-        <td>${esc(i.assignedName || "Unknown")}${i.crmAssigned && lc(i.crmAssigned) !== lc(i.assignedName) ? `<span class="sub">CRM: ${esc(i.crmAssigned)}</span>` : ""}</td>
+        <td>${i.crmAssigned ? esc(i.crmAssigned) : `<span class="muted">${S.crmData && !crmHasAssigned() ? "Not in import" : "—"}</span>`}${i.assignedName && lc(i.assignedName) !== lc(i.crmAssigned) ? `<span class="sub">Reminder goes to ${esc(i.assignedName)}</span>` : ""}</td>
         <td>${i.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-green">${esc(d.state)}</span>${d.assignedName && lc(d.assignedName) !== lc(i.assignedName) ? `<span class="sub">${esc(d.assignedName)}</span>` : ""}`).join("<br>")}
           ${i.openLinked.map((d) => `<br><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-amber">${esc(d.state)}</span>`).join("")}</td>
         <td>${fmtDT(i.closedAt)}</td>
@@ -2766,16 +2773,18 @@ function ccExport() {
   const rows = S.ccView === "A"
     ? [["DevOps nr", "CRM nr", "CRM status", "Title", "Client", "Assigned to", "DevOps state", "Last updated", "What to do", "Link"],
       ...list.map((i) => [i.id, i.crm, i.crmStatus, i.title, i.clientFull, i.assignedName, i.state, dt(i.changed), "Close the DevOps item, or reopen the CRM case if work remains", i.url])]
-    : [["CRM nr", "CRM status", "Subject", "Client", "Consultant", "Linked DevOps", "DevOps closed", "What to do"],
-      ...list.map((i) => [i.crm, i.crmStatus, i.title, i.clientFull, i.assignedName, i.devops.map((d) => `${d.id} (${d.state})`).join("; "), dt(i.closedAt), "Update the client and close the CRM case in NetSuite"])];
+    : [["CRM nr", "CRM status", "Subject", "Client", "CRM assigned to", "Reminder goes to", "Linked DevOps", "DevOps closed", "What to do"],
+      ...list.map((i) => [i.crm, i.crmStatus, i.title, i.clientFull, i.crmAssigned || "", i.assignedName, i.devops.map((d) => `${d.id} (${d.state})`).join("; "), dt(i.closedAt), "Update the client and close the CRM case in NetSuite"])];
   const csv = rows.map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
   download((S.ccView === "A" ? "devops-open-crm-closed-" : "crm-open-devops-closed-") + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + csv, "text/csv");
 }
 
+/* Did the imported sheet include an "Assigned to" column? */
+function crmHasAssigned() { return !!S.crmData && Object.values(S.crmData.rows).some((r) => r.assigned); }
 function ccFind(k) { const { A, B } = crmCheck(); return [...A, ...B].find((i) => selKey(i) === k); }
 document.querySelectorAll("[data-ccv]").forEach((b) => b.addEventListener("click", () => { S.ccView = b.dataset.ccv; renderCrmCheck(); }));
 $("ccq").addEventListener("input", renderCrmCheck);
-$("ccPerson").addEventListener("change", () => { S.ccPerson = $("ccPerson").value; renderCrmCheck(); });
+$("ccPerson").addEventListener("change", () => { if (S.ccView === "A") S.ccPerson = $("ccPerson").value; else S.ccOwner = $("ccPerson").value; renderCrmCheck(); });
 $("ccExport").addEventListener("click", ccExport);
 $("ccRemindSel").addEventListener("click", () => { const { A, B } = crmCheck(); openRemind([...A, ...B].filter((i) => S.ccSel.has(selKey(i)) && !i.partial), false); });
 $("ccClear").addEventListener("click", () => { S.ccSel.clear(); renderCrmCheck(); });
