@@ -514,7 +514,10 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     </div>
     <label class="field">Message<textarea id="schedMsg" style="min-height:90px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface)"></textarea></label>
     <div class="help">Preview of the comment: <span id="schedPreview"></span></div>
-    <label class="check" id="schedNowWrap"><input class="cb" type="checkbox" id="schedNow"> Also post the first reminder now</label>
+    <div id="schedNowWrap" style="display:flex;flex-direction:column;gap:6px">
+      <label class="check"><input class="cb" type="checkbox" id="schedTeamsNow" checked> Also send a reminder in <b>Teams now</b> (opens the chat when you save)</label>
+      <label class="check"><input class="cb" type="checkbox" id="schedNow"> Also post the first DevOps comment now</label>
+    </div>
     <div class="banner warn" id="schedWarn" hidden></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
       <button class="btn2" type="button" id="schedCancel">Cancel</button>
@@ -1345,7 +1348,8 @@ $("remGroups").addEventListener("click", async (e) => {
     if (!ticked.length) { alert("Tick at least one item."); return; }
     if (!items.length) { alert("Automatic reminders are posted on open DevOps items, so they can't be used for CRM cases whose DevOps work is closed. Use Open in Teams for those."); return; }
     if (items.length < ticked.length) alert("CRM cases with closed DevOps work are left out of the automatic reminder. Use Open in Teams for those.");
-    openSchedule({ person: g.person, items });
+    const gi = Number(sch.dataset.sched);
+    openSchedule({ person: g.person, items, teamsMsg: items.length === ticked.length ? document.querySelector(`[data-msg="${gi}"]`).value.trim() : "" });
     return;
   }
   if (open) {
@@ -1916,6 +1920,7 @@ function openSchedule(ctx) {
   $("schedEnd").value = r.endDate || "";
   $("schedMsg").value = r.message || DEFAULT_REMINDER_TEXT;
   $("schedNow").checked = false;
+  $("schedTeamsNow").checked = true;
   $("schedNowWrap").hidden = !!ctx.rule;
   schedFormChanged();
   if ($("remind").open) $("remind").close();
@@ -1956,11 +1961,39 @@ async function saveSchedule(e) {
     S.rules.push(rule);
   }
   saveRules();
+  const teamsNote = !ctx.rule && $("schedTeamsNow").checked ? sendTeamsNow(ctx.person, ctx.items, ctx.teamsMsg) : "";
   $("sched").close();
   const next = nextRun(rule);
-  banner("info", `Automatic reminder saved for <b>${esc(rule.name)}</b>: ${esc(daysText(days))} at ${esc(time)}, ${esc(stopText(rule))}.${next ? ` Next: ${esc(shortDT(next))}.` : ""}`);
+  banner("info", `Automatic reminder saved for <b>${esc(rule.name)}</b>: ${esc(daysText(days))} at ${esc(time)}, ${esc(stopText(rule))}.${next ? ` Next: ${esc(shortDT(next))}.` : ""}${teamsNote ? "<br>" + teamsNote : ""}`);
   if (!ctx.rule && $("schedNow").checked) await tick(rule.id);
   render();
+}
+
+/* Send the Teams reminder straight away (same message and method as the Remind box). */
+function sendTeamsNow(person, items, text) {
+  crmCheck();
+  const msg = text || buildMessage(person, items);
+  const rich = richMessage(msg, items);
+  let link, note;
+  if (S.teamsMode === "fill") {
+    const pre = prefilledLink(person.email, msg, items);
+    link = pre.link;
+    note = pre.mode === "paste" ? (copyRich(rich.html, rich.plain) ? "Teams opened; the message was too long to fill in, so it was copied. Press <b>Ctrl+V</b> in the chat, then Send." : "Teams opened. Use Remind &gt; Copy message to paste the message.")
+      : "Teams opened with the reminder filled in. Press <b>Send</b>.";
+  } else {
+    link = teamsLink(person.email);
+    note = copyRich(rich.html, rich.plain) ? "Teams opened and the reminder was copied with clickable links. Press <b>Ctrl+V</b> in the chat, then <b>Send</b>." : "Teams opened. Use Remind &gt; Copy message to paste the message.";
+  }
+  const w = window.open(link, "_blank");
+  if (w) { try { w.opener = null; } catch (e) { /* ignore */ } }
+  if (!w) note = `Your browser blocked Teams from opening. <a href="${esc(link)}" target="_blank" rel="noopener">Open the Teams chat</a>, then paste the message (it's on your clipboard).`;
+  const now = new Date().toISOString();
+  items.forEach((i) => {
+    S.reminded[i.kind === "B" ? "crm:" + i.crm : i.id] = now;
+    logReminder(i, person, i.kind === "A" ? "Teams (close DevOps)" : "Teams");
+  });
+  store.set("sh.reminded", S.reminded);
+  return note;
 }
 
 /* ----- list on the Team tab ----- */
