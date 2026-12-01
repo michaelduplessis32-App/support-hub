@@ -265,7 +265,9 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="help">Click a column heading to sort A–Z, click again for Z–A. Tick rows and use <b>Remind selected</b> to send one Teams message per consultant. Reassigning or changing the state updates Azure DevOps under your own name.</div>
     </section>
     <section class="card sec" aria-labelledby="schedListH">
-      <div class="sechead"><h2 id="schedListH">Automatic reminders</h2><span class="muted" style="font-size:13px" id="schedCount"></span></div>
+      <div class="sechead"><h2 id="schedListH">Automatic reminders</h2>
+        <div class="filters"><span class="muted" style="font-size:13px" id="schedCount"></span>
+          <button class="btn2 small" type="button" id="runAllRules">Check and post all now</button></div></div>
       <div class="help" id="schedNote"></div>
       <div id="rules" style="display:flex;flex-direction:column;gap:12px"></div>
     </section>
@@ -1243,8 +1245,8 @@ function openRemind(items, preselectAttention) {
   $("remGroups").innerHTML = (skipped ? `<div class="banner warn">${skipped} unassigned item(s) skipped.</div>` : "") +
     REM.map((g, gi) => `<section class="group" aria-label="Reminder for ${esc(g.person.name)}">
       <div class="sechead"><h2>${esc(g.person.name)}</h2><span class="muted" style="font-size:12px">${esc(g.person.email)}</span></div>
-      ${g.items.length > 1 ? `<ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
-        <span>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>` : ""}
+      <ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
+        <span>${i.kind === "B" ? `CRM ${esc(i.crm)}` : `DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""}`} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(i.kind === "A" ? "CRM closed" : i.kind === "B" ? "DevOps closed" : reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>
       <label class="field">Message<textarea data-msg="${gi}"></textarea></label>
       <details><summary class="help" style="cursor:pointer">Preview: how it will look in Teams</summary>
         <div data-prev="${gi}" style="border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;line-height:1.5;margin-top:6px"></div></details>
@@ -1257,7 +1259,65 @@ function openRemind(items, preselectAttention) {
     </section>`).join("");
   REM.forEach((g, gi) => refreshMessage(gi));
   $("remind").showModal();
-  REM.forEach((g, gi) => { if (g.items.length > 1) dropUpdatedItems(g, gi); });
+  REM.forEach((g, gi) => validateGroup(g, gi));
+}
+/* Check each reminder is still valid before it can be sent: the DevOps item must still be open and
+   assigned to this consultant, a "close CRM case" reminder needs the case still open and its DevOps
+   items still closed, and items the consultant updated since the last reminder are left out. */
+async function validateGroup(g, gi) {
+  const openBtn = document.querySelector(`[data-open="${gi}"]`);
+  const note = document.querySelector(`[data-warn="${gi}"]`);
+  g.validating = true;
+  if (openBtn) openBtn.setAttribute("aria-disabled", "true");
+  if (note) note.textContent = "Checking the reminder is still valid…";
+  const invalid = new Map();   // id -> reason
+  const email = lc(g.person.email);
+  const p = personOf({ assignedEmail: email });
+  try {
+    const devIds = [...new Set(g.items.flatMap((i) => (i.kind === "B" ? i.devops.map((d) => d.id) : [i.id])))];
+    let live = new Map();
+    if (S.demo) {
+      const all = new Map([...S.team, ...S.items, ...S.closed].map((i) => [i.id, i]));
+      devIds.forEach((id) => { const x = all.get(id); if (x) live.set(id, { state: x.state, email: x.assignedEmail, name: x.assignedName }); });
+    } else {
+      for (let k = 0; k < devIds.length; k += 200) {
+        const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: devIds.slice(k, k + 200), fields: ["System.State", "System.AssignedTo"] }),
+        });
+        (r.value || []).forEach((w) => { const a = w.fields["System.AssignedTo"]; live.set(w.id, { state: w.fields["System.State"], email: a ? lc(a.uniqueName) : "", name: a ? a.displayName : "" }); });
+      }
+    }
+    g.items.forEach((i) => {
+      if (i.kind === "B") {
+        const rec = crmRec(i.crm);
+        if (!rec || isCrmClosed(rec.status || "(blank)")) invalid.set(i.id, "CRM case is already closed");
+        else { const reopened = i.devops.find((d) => live.has(d.id) && !CLOSED.includes(live.get(d.id).state)); if (reopened) invalid.set(i.id, `DevOps ${reopened.id} is open again`); }
+        return;
+      }
+      const L = live.get(i.id);
+      if (!L) { invalid.set(i.id, "Item not found in DevOps"); return; }
+      if (CLOSED.includes(L.state)) { invalid.set(i.id, `Already ${L.state}`); return; }
+      if (L.email !== email) { invalid.set(i.id, `Now assigned to ${L.name || "nobody"}`); return; }
+      if (i.kind === "A") { const rec = crmRec(i.crm); if (!rec || !isCrmClosed(rec.status)) i.kind = undefined; }   // CRM reopened: normal reminder
+    });
+  } catch (e) {
+    if (note) note.textContent = "Couldn't check DevOps right now (" + e.message + "). Check the items before sending.";
+  }
+  if (REM[gi] !== g) return;
+  invalid.forEach((why, id) => {
+    g.checked.delete(id);
+    const cb = document.querySelector(`input[data-gi="${gi}"][data-iid="${id}"]`);
+    if (cb) { cb.checked = false; cb.disabled = true; }
+    const b = document.querySelector(`[data-upd="${id}"]`);
+    if (b) b.innerHTML = `<span class="badge b-red">No longer valid: ${esc(why)}</span>`;
+  });
+  g.validating = false;
+  refreshMessage(gi);
+  const extra = p && p.leave ? ` <span class="badge b-amber">${esc(p.name)} is on leave</span>` : "";
+  if (note && invalid.size) note.innerHTML = `<b>${invalid.size} item${invalid.size === 1 ? " is" : "s are"} no longer valid</b> and ${invalid.size === 1 ? "was" : "were"} left out.${extra}`;
+  else if (note && extra) note.innerHTML = "All items checked." + extra;
+  await dropUpdatedItems(g, gi);
 }
 /* When was this item last reminded about (Teams or automatic)? */
 function lastRemindedAt(id) {
@@ -1355,6 +1415,7 @@ $("remGroups").addEventListener("click", async (e) => {
   if (open) {
     const gi = Number(open.dataset.open);
     const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
+    if (REM[gi].validating) { e.preventDefault(); document.querySelector(`[data-warn="${gi}"]`).textContent = "Still checking the reminder is valid. Try again in a moment."; return; }
     if (!msg) { e.preventDefault(); return; }
     const rich = richMessage(msg, REM[gi].items);
     const pre = S.teamsMode === "fill" ? prefilledLink(REM[gi].person.email, msg, REM[gi].items) : { link: teamsLink(REM[gi].person.email), mode: "paste" };
@@ -1838,6 +1899,8 @@ async function postComment(project, id, html) {
 }
 
 async function remindItem(rule, it) {
+  const who = staff().find((p) => lc(p.email) === lc(rule.email));
+  if (who && who.leave) return `Skipped this time: ${rule.name} is on leave`;
   if (S.demo) {
     const live = S.team.find((x) => x.id === it.id);
     if (live && live.assignedEmail !== lc(rule.email)) { closeItem(it, `Reassigned to ${live.assignedName || "nobody"}`); return "Stopped: item was reassigned"; }
@@ -2015,7 +2078,8 @@ function renderRules() {
     return `<div class="group">
       <div class="sechead"><h2>${esc(r.name)} ${badge}</h2>
         <div class="filters">
-          ${r.active ? `<button class="btn2 small" type="button" data-rule-run="${r.id}">Send now</button>` : ""}
+          ${r.items.some((i) => !i.done) ? `<button class="btn small" type="button" data-rule-teams="${r.id}">Remind in Teams now</button>` : ""}
+          ${r.active ? `<button class="btn2 small" type="button" data-rule-run="${r.id}">Post DevOps comment now</button>` : ""}
           ${r.status !== "Completed" ? `<button class="btn2 small" type="button" data-rule-toggle="${r.id}">${r.active ? "Pause" : "Resume"}</button>` : ""}
           <button class="btn2 small" type="button" data-rule-edit="${r.id}">Edit</button>
           <button class="iconbtn" type="button" data-rule-del="${r.id}" aria-label="Delete reminder for ${esc(r.name)}">✕</button>
@@ -2033,12 +2097,32 @@ $("rules").addEventListener("click", async (e) => {
   const find = (id) => S.rules.find((r) => r.id === id);
   const run = e.target.closest("[data-rule-run]"), tog = e.target.closest("[data-rule-toggle]");
   const ed = e.target.closest("[data-rule-edit]"), del = e.target.closest("[data-rule-del]");
-  if (run) { const r = find(run.dataset.ruleRun); if (r && confirm(`Post the reminder for ${r.name} now?`)) { run.disabled = true; await tick(r.id); renderTeam(); } }
+  if (run) { const r = find(run.dataset.ruleRun); if (r && confirm(`Check and post the DevOps reminder comment for ${r.name} now? Items that are no longer valid are skipped.`)) { run.disabled = true; await tick(r.id); renderTeam(); } }
+  const tm = e.target.closest("[data-rule-teams]");
+  if (tm) {
+    const r = find(tm.dataset.ruleTeams);
+    if (r) {
+      const live = new Map([...S.team, ...S.items].map((i) => [i.id, i]));
+      const items = r.items.filter((i) => !i.done).map((i) => live.get(i.id) || { ...i, assignedEmail: lc(r.email), assignedName: r.name, url: "" });
+      items.forEach((i) => { if (!i.assignedEmail) { i.assignedEmail = lc(r.email); i.assignedName = r.name; } });
+      openRemind(items.map((i) => (live.has(i.id) && live.get(i.id).assignedEmail !== lc(r.email) ? { ...i, assignedEmail: lc(r.email), assignedName: r.name } : i)), false);
+    }
+  }
   if (tog) { const r = find(tog.dataset.ruleToggle); if (r) { r.active = !r.active; r.status = r.active ? "Active" : "Paused"; if (r.active) r.lastRun = new Date().toISOString(); saveRules(); renderTeam(); } }
   if (ed) { const r = find(ed.dataset.ruleEdit); if (r) openSchedule({ rule: r }); }
   if (del) { const r = find(del.dataset.ruleDel); if (r && confirm(`Delete the automatic reminder for ${r.name}? Comments already posted stay in DevOps.`)) { S.rules = S.rules.filter((x) => x !== r); saveRules(); renderTeam(); } }
 });
 $("schedForm").addEventListener("submit", saveSchedule);
+$("runAllRules").addEventListener("click", async () => {
+  const active = myRules().filter((r) => r.active);
+  if (!active.length) { banner("info", "There are no active automatic reminders."); return; }
+  if (!confirm(`Check all ${active.length} active automatic reminder(s) now and post a DevOps comment for every item that still needs one? Items that are no longer valid are skipped.`)) return;
+  $("runAllRules").disabled = true;
+  for (const r of active) await tick(r.id);
+  $("runAllRules").disabled = false;
+  banner("info", "All active automatic reminders were checked. See each reminder's History for what was posted or skipped.");
+  renderTeam();
+});
 $("schedForm").addEventListener("input", schedFormChanged);
 $("schedCancel").addEventListener("click", () => $("sched").close());
 $("schedWeekdays").addEventListener("click", () => { document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = ["1", "2", "3", "4", "5"].includes(c.value); }); });
