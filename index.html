@@ -147,6 +147,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" data-view="mine" type="button">My work</button>
     <button class="tab" role="tab" data-view="team" type="button">Team</button>
+    <button class="tab" role="tab" data-view="follow" type="button">Follow-up</button>
     <button class="tab" role="tab" data-view="admin" type="button">Admin</button>
   </nav>
   <span class="spacer"></span>
@@ -263,6 +264,45 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="sechead"><h2 id="schedListH">Automatic reminders</h2><span class="muted" style="font-size:13px" id="schedCount"></span></div>
       <div class="help" id="schedNote"></div>
       <div id="rules" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+  </section>
+
+  <!-- ===================== FOLLOW-UP ===================== -->
+  <section id="vFollow" aria-label="Reminder follow-up" style="display:flex;flex-direction:column;gap:18px" hidden>
+    <section class="card sec" aria-labelledby="fuH">
+      <div class="sechead"><h2 id="fuH">Reminder follow-up</h2>
+        <div class="filters">
+          <label class="check">Expect action within
+            <select class="inp" id="fuDays"><option value="1">1 working day</option><option value="2">2 working days</option><option value="3">3 working days</option><option value="5">5 working days</option></select></label>
+          <label class="check">Period
+            <select class="inp" id="fuPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
+          <button class="btn2" type="button" id="fuRecheck">Check now</button>
+        </div></div>
+      <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. If the expected time passes with no change, it shows as <b>Ignored</b>. A reply in Teams alone doesn't count, because the dashboard can't see Teams.</div>
+    </section>
+    <div class="kpis">
+      <button type="button" class="card kpi kbtn" data-fus="" aria-pressed="false"><span class="l" style="display:block">Reminders sent</span><span class="v" style="display:block" id="fuSent">–</span><span class="s" style="display:block">Click a tile to filter the list</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="acted" aria-pressed="false"><span class="l" style="display:block">Acted on time</span><span class="v" style="display:block" id="fuActed">–</span><span class="s" style="display:block">Updated within the expected time</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="late" aria-pressed="false"><span class="l" style="display:block">Acted late</span><span class="v" style="display:block" id="fuLate">–</span><span class="s" style="display:block">Updated after the expected time</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="ignored" aria-pressed="false"><span class="l" style="display:block">Ignored</span><span class="v" style="display:block" id="fuIgnored">–</span><span class="s" style="display:block">No update by the expected time</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="waiting" aria-pressed="false"><span class="l" style="display:block">Waiting</span><span class="v" style="display:block" id="fuWaiting">–</span><span class="s" style="display:block">Still within the expected time</span></button>
+      <div class="card kpi"><div class="l">Response rate</div><div class="v" id="fuRate">–</div><div class="s">Acted on (on time or late)</div></div>
+      <div class="card kpi"><div class="l">Avg time to act</div><div class="v" id="fuAvg">–</div><div class="s">From reminder to first update</div></div>
+    </div>
+    <section class="card sec" aria-labelledby="fuPH">
+      <div class="sechead"><h2 id="fuPH">By consultant</h2><span class="muted" style="font-size:13px">Lowest response rate first. Click a name to filter the list below.</span></div>
+      <div class="tablebox"><table style="min-width:900px">
+        <thead><tr><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">On time</th><th style="padding:8px 10px">Late</th><th style="padding:8px 10px">Ignored</th><th style="padding:8px 10px">Waiting</th><th style="padding:8px 10px">Response rate</th><th style="padding:8px 10px">Avg time to act</th><th style="padding:8px 10px">Last ignored</th></tr></thead>
+        <tbody id="fuPeople"></tbody>
+      </table></div>
+    </section>
+    <section class="card sec" aria-labelledby="fuLH">
+      <div class="sechead"><h2 id="fuLH">Reminders</h2><span class="muted" style="font-size:13px" id="fuCount"></span></div>
+      <div class="help" id="fuFilter"></div>
+      <div class="tablebox"><table style="min-width:1000px">
+        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">Channel</th><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Status</th><th style="padding:8px 10px">Acted / expected</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
+        <tbody id="fuList"></tbody>
+      </table></div>
     </section>
   </section>
 
@@ -908,6 +948,7 @@ function renderTeam() {
     ...people.map((p) => `<option value="${esc(lc(p.email))}" ${i.assignedEmail === lc(p.email) ? "selected" : ""}>${esc(p.name)}${p.leave ? " (leave)" : ""}</option>`),
     ...(i.assignedEmail && !personOf(i) ? [`<option value="${esc(i.assignedEmail)}" selected>${esc(i.assignedName || i.assignedEmail)}</option>`] : [])].join("");
   const auto = pendingAuto();
+  const ign = ignoredItems();
   $("teamItems").innerHTML = !all.length
     ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">${connected() ? "No open items for your staff or watched projects." : "Connect Azure DevOps in Settings first."}</td></tr>`
     : !list.length ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">${S.personFilter && !S.personFilter.size ? "Nobody is ticked in the person filter. Tick one or more people, or click Select all." : "Nothing matches this filter."}</td></tr>`
@@ -922,7 +963,7 @@ function renderTeam() {
       <td class="muted proj">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
       <td>${fmtDue(i.due)}</td><td>${i.assignedEmail ? fmtDT(i.assignedAt) : '<span class="muted">—</span>'}</td><td>${fmtDT(i.changed, isStale(i))}</td>
       <td class="nowrap stick"><button class="btn2 small" type="button" data-remind="${i.id}" ${i.assignedEmail ? "" : "disabled"} aria-label="Remind about ${i.id} in Teams">Remind</button>
-        ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}${auto.has(i.id) ? `<span class="reminded" style="color:var(--green)">Auto reminder on</span>` : ""}</td></tr>`;
+        ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}${auto.has(i.id) ? `<span class="reminded" style="color:var(--green)">Auto reminder on</span>` : ""}${ign.has(i.id) ? `<span class="reminded" style="color:var(--red);font-weight:600">Ignored ${ign.get(i.id)} reminder${ign.get(i.id) === 1 ? "" : "s"}</span>` : ""}</td></tr>`;
     }).join("");
   const shown = list.map((i) => i.id);
   const sa = $("selAll");
@@ -1102,7 +1143,11 @@ function checkLength(gi) {
 function markReminded(gi) {
   const g = REM[gi];
   const now = new Date().toISOString();
-  g.items.filter((i) => g.checked.has(i.id)).forEach((i) => { S.reminded[i.id] = now; });
+  g.items.filter((i) => g.checked.has(i.id)).forEach((i) => {
+    S.reminded[i.id] = now;
+    const recent = myLog().some((e) => e.itemId === i.id && e.email === lc(g.person.email) && e.channel === "Teams" && Date.now() - new Date(e.at) < 600000);
+    if (!recent) logReminder(i, g.person, "Teams");
+  });
   const keep = new Set(S.team.map((i) => String(i.id)));
   Object.keys(S.reminded).forEach((k) => { if (!keep.has(k)) delete S.reminded[k]; });
   store.set("sh.reminded", S.reminded);
@@ -1144,8 +1189,8 @@ $("remGroups").addEventListener("click", async (e) => {
     const gi = Number(copy.dataset.copy);
     const ta = document.querySelector(`[data-msg="${gi}"]`);
     const rich = richMessage(ta.value.trim(), REM[gi].items);
-    if (!copyRich(rich.html, rich.plain)) { ta.select(); document.execCommand("copy"); }
     markReminded(gi);
+    if (!copyRich(rich.html, rich.plain)) { try { ta.select(); document.execCommand("copy"); } catch (err) { /* nothing more to try */ } }
     copy.textContent = "Copied ✓";
     setTimeout(renderTeam, 100);
   }
@@ -1189,12 +1234,13 @@ function download(name, text, type) {
 function show(view) {
   S.view = view; store.set("sh.view", view);
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === view)));
-  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin";
+  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow";
   render();
 }
 function render() {
   if (S.view === "team") renderTeam();
   else if (S.view === "admin") renderAdmin();
+  else if (S.view === "follow") renderFollow();
   else renderMine();
 }
 
@@ -1216,7 +1262,7 @@ async function refresh() {
   }
   render();
   fillAssignedDates();
-  tick();
+  tick().then(evaluateFollowUps);
 }
 function schedule() {
   clearInterval(S.timer);
@@ -1246,7 +1292,7 @@ $("connectBtn").addEventListener("click", () => {
   $("settings").close(); banner("", ""); schedule(); refresh();
 });
 $("demoBtn").addEventListener("click", () => {
-  S.demo = true; S.selected.clear(); demoData(); $("settings").close();
+  S.demo = true; S.selected.clear(); demoData(); demoFollowLog(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
   schedule(); render(); tick();
@@ -1479,7 +1525,7 @@ $("importTeam").addEventListener("click", async () => {
 });
 
 $("exportCfg").addEventListener("click", () => {
-  download("support-hub-settings.json", JSON.stringify({ version: 3, org: S.org, staff: S.staff, watch: S.watch, crmField: S.crmField, rules: S.rules.filter((r) => !r.demo), todos: S.todos }, null, 2), "application/json");
+  download("support-hub-settings.json", JSON.stringify({ version: 3, org: S.org, staff: S.staff, watch: S.watch, crmField: S.crmField, rules: S.rules.filter((r) => !r.demo), todos: S.todos, remlog: S.remlog.filter((e) => !e.demo), followDays: S.followDays }, null, 2), "application/json");
 });
 $("importCfg").addEventListener("change", () => {
   const f = $("importCfg").files[0];
@@ -1493,6 +1539,8 @@ $("importCfg").addEventListener("change", () => {
       S.watch = Array.isArray(cfg.watch) ? cfg.watch.map(String) : [];
       if (typeof cfg.crmField === "string") { S.crmField = cfg.crmField; S.crmFieldBad = false; store.set("sh.crmField", S.crmField); }
       if (Array.isArray(cfg.rules)) { S.rules = [...S.rules.filter((r) => r.demo), ...cfg.rules.filter((r) => r && r.id && Array.isArray(r.items) && Array.isArray(r.days))]; saveRules(); }
+      if (Array.isArray(cfg.remlog)) { const have = new Set(S.remlog.map((e) => e.id)); cfg.remlog.filter((e) => e && e.id && e.itemId && !have.has(e.id)).forEach((e) => S.remlog.push(e)); saveLog(); }
+      if (cfg.followDays) { S.followDays = Number(cfg.followDays) || 1; store.set("sh.followDays", S.followDays); }
       if (Array.isArray(cfg.todos)) { const have = new Set(S.todos.map((t) => String(t.id))); cfg.todos.filter((t) => t && t.text && !have.has(String(t.id))).forEach((t) => S.todos.push(t)); store.set("sh.todos", S.todos); }
       saveStaff(); store.set("sh.watch", S.watch);
       if (cfg.org && !S.org) { S.org = String(cfg.org); store.set("sh.org", S.org); }
@@ -1600,6 +1648,7 @@ async function remindItem(rule, it) {
     const live = S.team.find((x) => x.id === it.id);
     if (live && live.assignedEmail !== lc(rule.email)) { closeItem(it, `Reassigned to ${live.assignedName || "nobody"}`); return "Stopped: item was reassigned"; }
     it.sent = (it.sent || 0) + 1; it.lastSent = new Date().toISOString();
+    logReminder({ ...it, url: (live && live.url) || "" }, { email: rule.email, name: rule.name }, "DevOps (automatic)");
     return "Sample data: a reminder comment would be posted now";
   }
   const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
@@ -1622,6 +1671,9 @@ async function remindItem(rule, it) {
   }
   await postComment(f["System.TeamProject"] || it.project, it.id, commentHtml(rule, a));
   it.sent = (it.sent || 0) + 1; it.lastSent = new Date().toISOString();
+  const proj = f["System.TeamProject"] || it.project;
+  logReminder({ ...it, title: f["System.Title"] || it.title, url: `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(proj)}/_workitems/edit/${it.id}` },
+    { email: rule.email, name: rule.name }, "DevOps (automatic)");
   return "Reminder comment posted";
 }
 
@@ -1763,8 +1815,241 @@ $("schedCancel").addEventListener("click", () => $("sched").close());
 $("schedWeekdays").addEventListener("click", () => { document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = ["1", "2", "3", "4", "5"].includes(c.value); }); });
 $("schedEveryday").addEventListener("click", () => { document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = true; }); });
 
+/* ---------- Reminder follow-up ----------
+   Every reminder (Teams or automatic DevOps comment) is logged per item. The dashboard then
+   reads each item's DevOps history to see whether the consultant changed it afterwards:
+     Acted        – they updated it within the expected time
+     Acted late   – they updated it, but after the expected time
+     Ignored      – the expected time has passed and they haven't touched it
+     Waiting      – still within the expected time
+     No longer theirs – closed or reassigned by someone else before they acted */
+S.remlog = store.get("sh.remlog", []);
+S.followDays = store.get("sh.followDays", 1);
+S.followPeriod = store.get("sh.followPeriod", 30);
+S.followPerson = "";
+S.followStatus = "";
+S.evaluating = false;
+const FOLLOW_KEEP_DAYS = 180;
+const myLog = () => S.remlog.filter((e) => !!e.demo === !!S.demo);
+function saveLog() {
+  const cutoff = Date.now() - FOLLOW_KEEP_DAYS * 86400000;
+  S.remlog = S.remlog.filter((e) => new Date(e.at) > cutoff);
+  store.set("sh.remlog", S.remlog);
+}
+function logReminder(item, person, channel) {
+  S.remlog.push({
+    id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo,
+    itemId: item.id, title: item.title, crm: item.crm || "", url: item.url || "", project: item.project || "",
+    email: lc(person.email), name: person.name || person.email,
+    at: new Date().toISOString(), channel, status: "waiting", actedAt: null,
+  });
+  saveLog();
+}
+
+/* Deadline = the reminder time plus N working days (Saturdays and Sundays don't count). */
+function deadlineOf(at, n = S.followDays) {
+  const d = new Date(at);
+  let left = Number(n) || 1;
+  while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+  return d;
+}
+function duration(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${Math.max(m, 1)} min`;
+  const h = m / 60;
+  if (h < 24) return `${Math.round(h * 10) / 10} h`;
+  return `${Math.round((h / 24) * 10) / 10} days`;
+}
+
+async function itemHistory(id) {
+  const out = [];
+  for (let page = 0, skip = 0; page < 5; page++, skip += 200) {
+    const r = await ado(`_apis/wit/workItems/${id}/updates?api-version=${API}&$top=200&$skip=${skip}`);
+    const ups = r.value || [];
+    ups.forEach((u) => {
+      const cd = u.fields && u.fields["System.ChangedDate"];
+      out.push({ who: lc(u.revisedBy && u.revisedBy.uniqueName), when: (cd && cd.newValue) || u.revisedDate });
+    });
+    if (ups.length < 200) break;
+  }
+  return out;
+}
+
+function settle(e, actedAt) {
+  e.actedAt = actedAt;
+  e.status = new Date(actedAt) <= deadlineOf(e.at) ? "acted" : "late";
+}
+
+/* Check open reminders against DevOps history. Runs after each refresh. */
+async function evaluateFollowUps() {
+  if (S.evaluating || !connected()) return;
+  const open = myLog().filter((e) => e.status === "waiting" || e.status === "ignored");
+  if (!open.length) return;
+  S.evaluating = true;
+  try {
+    if (S.demo) {
+      open.forEach((e) => { if (new Date() > deadlineOf(e.at)) e.status = "ignored"; });
+    } else {
+      const byItem = new Map();
+      open.forEach((e) => { if (!byItem.has(e.itemId)) byItem.set(e.itemId, []); byItem.get(e.itemId).push(e); });
+      const ids = [...byItem.keys()];
+      let idx = 0;
+      const live = new Map([...S.team, ...S.items].map((i) => [i.id, i]));
+      async function worker() {
+        while (idx < ids.length) {
+          const id = ids[idx++];
+          let hist;
+          try { hist = await itemHistory(id); } catch (err) { continue; }
+          for (const e of byItem.get(id)) {
+            const mine = hist.filter((h) => h.who === e.email && h.when && new Date(h.when) > new Date(e.at))
+              .sort((a, b) => new Date(a.when) - new Date(b.when));
+            if (mine.length) { settle(e, mine[0].when); continue; }
+            const now = live.get(id);
+            const someoneElse = hist.some((h) => h.who && h.who !== e.email && new Date(h.when) > new Date(e.at));
+            if ((!now || now.assignedEmail !== e.email) && someoneElse && S.team.length) { e.status = "gone"; continue; }
+            if (new Date() > deadlineOf(e.at)) e.status = "ignored";
+          }
+        }
+      }
+      await Promise.all([worker(), worker(), worker(), worker()]);
+    }
+    saveLog();
+  } finally { S.evaluating = false; }
+  if (S.view === "follow") renderFollow();
+  if (S.view === "team") renderTeam();
+}
+
+/* Items whose most recent reminder was ignored (shown in the Team table). */
+function ignoredItems() {
+  const latest = new Map();
+  myLog().forEach((e) => { const p = latest.get(e.itemId); if (!p || p.at < e.at) latest.set(e.itemId, e); });
+  const m = new Map();
+  latest.forEach((e, id) => { if (e.status === "ignored") m.set(id, myLog().filter((x) => x.itemId === id && x.status === "ignored").length); });
+  return m;
+}
+
+const STATUS = {
+  acted: { label: "Acted on time", cls: "b-green" },
+  late: { label: "Acted late", cls: "b-amber" },
+  ignored: { label: "Ignored", cls: "b-red" },
+  waiting: { label: "Waiting", cls: "b-own" },
+  gone: { label: "No longer theirs", cls: "b-own" },
+};
+
+function renderFollow() {
+  $("fuDays").value = String(S.followDays);
+  $("fuPeriod").value = String(S.followPeriod);
+  const since = Date.now() - S.followPeriod * 86400000;
+  const all = myLog().filter((e) => new Date(e.at) >= since);
+  const count = (list, st) => list.filter((e) => e.status === st).length;
+  const settled = (list) => list.filter((e) => e.status !== "waiting" && e.status !== "gone");
+  const rate = (list) => { const s = settled(list); return s.length ? Math.round(((count(s, "acted") + count(s, "late")) / s.length) * 100) : null; };
+  const avg = (list) => { const a = list.filter((e) => e.actedAt); return a.length ? a.reduce((t, e) => t + (new Date(e.actedAt) - new Date(e.at)), 0) / a.length : null; };
+
+  const r = rate(all), av = avg(all);
+  $("fuSent").textContent = all.length;
+  $("fuActed").textContent = count(all, "acted");
+  $("fuLate").textContent = count(all, "late");
+  $("fuIgnored").textContent = count(all, "ignored");
+  $("fuIgnored").className = "v" + (count(all, "ignored") ? " red" : "");
+  $("fuWaiting").textContent = count(all, "waiting");
+  $("fuRate").textContent = r === null ? "–" : r + "%";
+  $("fuAvg").textContent = av === null ? "–" : duration(av);
+  document.querySelectorAll("[data-fus]").forEach((b) => b.setAttribute("aria-pressed", String(S.followStatus === b.dataset.fus)));
+
+  // per consultant
+  const people = new Map();
+  all.forEach((e) => { if (!people.has(e.email)) people.set(e.email, { name: e.name, email: e.email, list: [] }); people.get(e.email).list.push(e); });
+  const rows = [...people.values()].sort((a, b) => (rate(a.list) ?? 101) - (rate(b.list) ?? 101) || a.name.localeCompare(b.name));
+  $("fuPeople").innerHTML = rows.length ? rows.map((p) => {
+    const pr = rate(p.list), pa = avg(p.list);
+    const cls = pr === null ? "" : pr >= 80 ? "" : pr >= 50 ? "warn" : "full";
+    const lastIg = p.list.filter((e) => e.status === "ignored").sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+    const on = S.followPerson === p.email;
+    return `<tr class="${on ? "picked" : ""}">
+      <td><button type="button" style="border:0;background:none;padding:6px 0;min-height:32px;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px" data-fup="${esc(p.email)}" aria-pressed="${on}">${esc(p.name)}</button></td>
+      <td>${p.list.length}</td><td>${count(p.list, "acted")}</td><td>${count(p.list, "late")}</td>
+      <td>${count(p.list, "ignored") ? `<b style="color:var(--red)">${count(p.list, "ignored")}</b>` : 0}</td><td>${count(p.list, "waiting")}</td>
+      <td style="min-width:150px">${pr === null ? '<span class="muted">Not yet</span>' : `<span style="display:flex;gap:8px;align-items:center"><span class="track" style="flex:1"><span class="fill ${cls}" style="width:${pr}%"></span></span><b>${pr}%</b></span>`}</td>
+      <td>${pa === null ? '<span class="muted">—</span>' : duration(pa)}</td>
+      <td>${lastIg ? `${esc(shortDT(lastIg.at))}<span class="sub">DevOps ${lastIg.itemId}</span>` : '<span class="muted">—</span>'}</td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="empty">No reminders sent in this period yet. Reminders you send from the Team tab, and automatic ones, are tracked here.</td></tr>`;
+
+  // reminder list
+  let list = all;
+  if (S.followPerson) list = list.filter((e) => e.email === S.followPerson);
+  if (S.followStatus) list = list.filter((e) => e.status === S.followStatus);
+  list = [...list].sort((a, b) => (a.at < b.at ? 1 : -1));
+  $("fuCount").textContent = all.length ? `${list.length} of ${all.length}` : "";
+  const filt = [S.followPerson && (people.get(S.followPerson) || {}).name, S.followStatus && STATUS[S.followStatus].label].filter(Boolean);
+  $("fuFilter").innerHTML = filt.length ? `Showing: <b>${filt.map(esc).join(" · ")}</b> <button class="btn2 small" type="button" id="fuClear">Show all</button>` : "";
+  $("fuList").innerHTML = list.length ? list.map((e) => {
+    const st = STATUS[e.status] || STATUS.waiting;
+    const due = deadlineOf(e.at);
+    const inTeam = S.team.some((i) => i.id === e.itemId && i.assignedEmail === e.email);
+    return `<tr>
+      <td>${fmtDT(e.at)}</td>
+      <td>${esc(e.channel)}</td>
+      <td>${esc(e.name)}</td>
+      <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
+      <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
+      <td class="title">${esc(e.title)}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td class="dt">${e.actedAt ? `${esc(shortDT(e.actedAt))}<small>after ${duration(new Date(e.actedAt) - new Date(e.at))}</small>`
+        : e.status === "waiting" ? `<span class="muted">Expected by</span><small>${esc(shortDT(due))}</small>`
+        : e.status === "ignored" ? `<span style="color:var(--red)">No update</span><small>expected by ${esc(shortDT(due))}</small>` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap stick">${(e.status === "ignored" || e.status === "waiting") && inTeam
+        ? `<button class="btn2 small" type="button" data-fu-again="${e.itemId}">Remind again</button>` : ""}</td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
+}
+
+$("fuDays").addEventListener("change", () => {
+  S.followDays = Number($("fuDays").value) || 1; store.set("sh.followDays", S.followDays);
+  // re-judge with the new expected time (already-acted ones keep their act time)
+  myLog().forEach((e) => {
+    if (e.actedAt) settle(e, e.actedAt);
+    else if (e.status === "ignored" && new Date() <= deadlineOf(e.at)) e.status = "waiting";
+  });
+  saveLog(); renderFollow(); evaluateFollowUps();
+});
+$("fuPeriod").addEventListener("change", () => { S.followPeriod = Number($("fuPeriod").value) || 30; store.set("sh.followPeriod", S.followPeriod); renderFollow(); });
+$("fuRecheck").addEventListener("click", async () => { $("fuRecheck").disabled = true; await evaluateFollowUps(); $("fuRecheck").disabled = false; renderFollow(); });
+document.querySelectorAll("[data-fus]").forEach((b) => b.addEventListener("click", () => {
+  S.followStatus = S.followStatus === b.dataset.fus ? "" : b.dataset.fus; renderFollow();
+}));
+$("vFollow").addEventListener("click", (e) => {
+  const p = e.target.closest("[data-fup]");
+  if (p) { S.followPerson = S.followPerson === p.dataset.fup ? "" : p.dataset.fup; renderFollow(); return; }
+  if (e.target.id === "fuClear") { S.followPerson = ""; S.followStatus = ""; renderFollow(); return; }
+  const again = e.target.closest("[data-fu-again]");
+  if (again) { const it = S.team.find((i) => String(i.id) === again.dataset.fuAgain); if (it) openRemind([it], false); }
+});
+
+function demoFollowLog() {
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const mk = (itemId, email, name, hoursAgo, channel, status, actedAfterH) => ({
+    id: "d" + itemId + hoursAgo, demo: true, itemId, email, name, channel, status,
+    at: h(hoursAgo), actedAt: actedAfterH ? h(hoursAgo - actedAfterH) : null,
+    title: (S.team.find((i) => i.id === itemId) || {}).title || "Sample item",
+    crm: (S.team.find((i) => i.id === itemId) || {}).crm || "",
+    url: (S.team.find((i) => i.id === itemId) || {}).url || "",
+  });
+  S.remlog = S.remlog.filter((e) => !e.demo).concat([
+    mk(2270, "ayesha@example.com", "Ayesha K.", 200, "Teams", "ignored"),
+    mk(2270, "ayesha@example.com", "Ayesha K.", 76, "DevOps (automatic)", "ignored"),
+    mk(2272, "ayesha@example.com", "Ayesha K.", 100, "Teams", "late", 40),
+    mk(2273, "ayesha@example.com", "Ayesha K.", 50, "Teams", "acted", 3),
+    mk(2245, "lerato@example.com", "Lerato M.", 120, "Teams", "acted", 2),
+    mk(2219, "lerato@example.com", "Lerato M.", 90, "DevOps (automatic)", "acted", 5),
+    mk(2260, "lerato@example.com", "Lerato M.", 6, "Teams", "waiting"),
+    mk(2263, "johan@example.com", "Johan V.", 70, "Teams", "late", 30),
+    mk(2262, "johan@example.com", "Johan V.", 30, "DevOps (automatic)", "ignored"),
+  ]);
+  store.set("sh.remlog", S.remlog);
+}
+
 /* ---------- start ---------- */
-show(["mine", "team", "admin"].includes(S.view) ? S.view : "mine");
+show(["mine", "team", "follow", "admin"].includes(S.view) ? S.view : "mine");
 if (S.org && S.pat) { schedule(); refresh(); }
 else openSettings();
 </script>
