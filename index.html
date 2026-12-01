@@ -342,7 +342,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="sechead"><h2 id="fuLH">Reminders</h2><span class="muted" style="font-size:13px" id="fuCount"></span></div>
       <div class="help" id="fuFilter"></div>
       <div class="tablebox"><table style="min-width:1000px">
-        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">Channel</th><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Status</th><th style="padding:8px 10px">Acted / expected</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
+        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">Channel</th><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">DevOps status</th><th style="padding:8px 10px">CRM status</th><th style="padding:8px 10px">Reminder</th><th style="padding:8px 10px">Acted / expected</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
         <tbody id="fuList"></tbody>
       </table></div>
     </section>
@@ -853,12 +853,12 @@ function demoData() {
 /* ---------- sorting ---------- */
 const MINE_COLS = [
   { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
-  { k: "client", l: "Client" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" }, { k: "due", l: "Due" },
+  { k: "client", l: "Client" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" }, { k: "due", l: "Due" },
   { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "" },
 ];
 const TEAM_COLS = [
   { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
-  { k: "client", l: "Client" }, { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" },
+  { k: "client", l: "Client" }, { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" },
   { k: "due", l: "Due" }, { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "Remind" },
 ];
 const DATE_KEYS = new Set(["due", "assignedAt", "changed"]);
@@ -2256,6 +2256,14 @@ const STATUS = {
   gone: { label: "No longer theirs", cls: "b-own" },
 };
 
+/* Current DevOps status of a reminded item, from what the dashboard has loaded. */
+function devopsStatusOf(e) {
+  const x = [...S.team, ...S.items, ...S.closed, ...(S.linked || [])].find((i) => i.id === e.itemId);
+  if (!x) return '<span class="muted" title="Not in the loaded lists (closed more than 180 days ago, or outside your staff)">Not loaded</span>';
+  const cls = CLOSED.includes(x.state) ? "b-green" : "b-do";
+  const moved = x.assignedEmail && e.email && x.assignedEmail !== e.email ? `<span class="sub">now ${esc(x.assignedName || "someone else")}</span>` : "";
+  return `<span class="badge ${cls}">${esc(x.state)}</span>${moved}`;
+}
 function renderFollow() {
   $("fuDays").value = String(S.followDays);
   $("fuPeriod").value = String(S.followPeriod);
@@ -2314,13 +2322,15 @@ function renderFollow() {
       <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
       <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
       <td class="title">${esc(e.title)}</td>
+      <td>${devopsStatusOf(e)}</td>
+      <td>${e.crm ? crmBadge({ crmStatus: (crmRec(e.crm) || {}).status || (S.crmData ? "Not in import" : "") }, true) : '<span class="muted">—</span>'}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td class="dt">${e.actedAt ? `${esc(shortDT(e.actedAt))}<small>after ${duration(new Date(e.actedAt) - new Date(e.at))}</small>`
         : e.status === "waiting" ? `<span class="muted">Expected by</span><small>${esc(shortDT(due))}</small>`
         : e.status === "ignored" ? `<span style="color:var(--red)">No update</span><small>expected by ${esc(shortDT(due))}</small>` : '<span class="muted">—</span>'}</td>
       <td class="nowrap stick">${(e.status === "ignored" || e.status === "waiting") && inTeam
         ? `<button class="btn2 small" type="button" data-fu-again="${e.itemId}">Remind again</button>` : ""}</td></tr>`;
-  }).join("") : `<tr><td colspan="9" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
+  }).join("") : `<tr><td colspan="11" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
 }
 
 $("fuDays").addEventListener("change", () => {
