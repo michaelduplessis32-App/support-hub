@@ -1039,7 +1039,7 @@ function openRemind(items, preselectAttention) {
     REM.map((g, gi) => `<section class="group" aria-label="Reminder for ${esc(g.person.name)}">
       <div class="sechead"><h2>${esc(g.person.name)}</h2><span class="muted" style="font-size:12px">${esc(g.person.email)}</span></div>
       ${g.items.length > 1 ? `<ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
-        <span>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(reasonOf(i) || "needs attention")}</span>` : ""}</span></label></li>`).join("")}</ul>` : ""}
+        <span>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>` : ""}
       <label class="field">Message<textarea data-msg="${gi}"></textarea></label>
       <div class="help" data-warn="${gi}"></div>
       <div class="filters">
@@ -1050,6 +1050,42 @@ function openRemind(items, preselectAttention) {
     </section>`).join("");
   REM.forEach((g, gi) => refreshMessage(gi));
   $("remind").showModal();
+  REM.forEach((g, gi) => { if (g.items.length > 1) dropUpdatedItems(g, gi); });
+}
+/* When was this item last reminded about (Teams or automatic)? */
+function lastRemindedAt(id) {
+  let t = S.reminded[id] ? new Date(S.reminded[id]) : null;
+  myRules().forEach((r) => r.items.forEach((it) => {
+    if (it.id === id && it.lastSent && (!t || new Date(it.lastSent) > t)) t = new Date(it.lastSent);
+  }));
+  return t;
+}
+/* Leave out items the consultant has updated since they were last reminded. */
+async function dropUpdatedItems(g, gi) {
+  const checks = g.items.filter((i) => g.checked.has(i.id) && lastRemindedAt(i.id));
+  if (!checks.length) return;
+  const note = document.querySelector(`[data-warn="${gi}"]`);
+  if (note) note.textContent = "Checking which items were updated since the last reminder…";
+  let dropped = 0;
+  await Promise.all(checks.map(async (i) => {
+    const since = lastRemindedAt(i.id);
+    let when = null;
+    try {
+      if (S.demo) when = new Date(i.changed) > since ? i.changed : null;
+      else when = await updatedBySince(i.id, g.person.email, since.toISOString());
+    } catch (e) { when = null; }
+    if (when && REM[gi] === g) {
+      g.checked.delete(i.id); dropped++;
+      const cb = document.querySelector(`input[data-gi="${gi}"][data-iid="${i.id}"]`);
+      if (cb) cb.checked = false;
+      const b = document.querySelector(`[data-upd="${i.id}"]`);
+      if (b) b.innerHTML = `<span class="badge b-green">Updated ${esc(ago(when))}</span>`;
+    }
+  }));
+  if (REM[gi] !== g || !$("remind").open) return;
+  refreshMessage(gi);
+  if (dropped) document.querySelector(`[data-warn="${gi}"]`).innerHTML =
+    `<b>${dropped} item${dropped === 1 ? " was" : "s were"} left out</b> because ${esc(g.person.name)} updated ${dropped === 1 ? "it" : "them"} since the last reminder. Tick ${dropped === 1 ? "it" : "them"} again to include ${dropped === 1 ? "it" : "them"}.`;
 }
 function refreshMessage(gi) {
   const g = REM[gi];
@@ -1575,6 +1611,11 @@ async function remindItem(rule, it) {
   const f = w.fields || {}, a = f["System.AssignedTo"], state = f["System.State"];
   if (CLOSED.includes(state)) { closeItem(it, `Item is ${state}`); return `Stopped: item is ${state}`; }
   if (!a || lc(a.uniqueName) !== lc(rule.email)) { closeItem(it, `Reassigned to ${a ? a.displayName : "nobody"}`); return "Stopped: item was reassigned"; }
+  if (rule.stop !== "updated") {
+    const since = it.lastSent || it.startedAt;
+    const when = await updatedBySince(it.id, rule.email, since);
+    if (when) return `Skipped this time: ${rule.name} updated it on ${shortDT(when)}`;
+  }
   if (rule.stop === "updated") {
     const when = await updatedBySince(it.id, rule.email, it.startedAt);
     if (when) { closeItem(it, `Updated by ${rule.name} on ${shortDT(when)}`); return "Stopped: consultant updated the item"; }
