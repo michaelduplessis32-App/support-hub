@@ -251,6 +251,11 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       </table></div>
       <div class="help">Click a column heading to sort A–Z, click again for Z–A. Tick rows and use <b>Remind selected</b> to send one Teams message per consultant. Reassigning or changing the state updates Azure DevOps under your own name.</div>
     </section>
+    <section class="card sec" aria-labelledby="schedListH">
+      <div class="sechead"><h2 id="schedListH">Automatic reminders</h2><span class="muted" style="font-size:13px" id="schedCount"></span></div>
+      <div class="help" id="schedNote"></div>
+      <div id="rules" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
   </section>
 
   <!-- ===================== ADMIN ===================== -->
@@ -305,7 +310,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 
     <section class="card sec" aria-labelledby="backupH">
       <h2 id="backupH">Back up or move these settings</h2>
-      <div class="help">Saves your staff list, watched projects and CRM setting to a file, for example to use on another computer. Your token is never included.</div>
+      <div class="help">Saves your staff list, watched projects, CRM setting, automatic reminders and to-dos to a file, for example to move to another computer or to the GitHub link. Your token is never included.</div>
       <div class="filters">
         <button class="btn2" type="button" id="exportCfg">Download settings</button>
         <label class="btn2" for="importCfg" style="cursor:pointer">Load settings file</label>
@@ -341,9 +346,53 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 <dialog id="remind" aria-labelledby="remH">
   <div class="dlg">
     <div class="sechead"><h1 id="remH">Send a reminder in Teams</h1><button class="iconbtn" type="button" id="remClose" aria-label="Close">✕</button></div>
-    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with this message ready. You still press <b>Send</b> in Teams. If Teams doesn't open, use <b>Copy message</b> and paste it into the chat yourself.</div>
+    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with this message ready. You still press <b>Send</b> in Teams. If Teams doesn't open, use <b>Copy message</b> and paste it into the chat yourself. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
     <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
+</dialog>
+
+<!-- Automatic reminder schedule -->
+<dialog id="sched" aria-labelledby="schedH">
+  <form class="dlg" id="schedForm">
+    <div class="sechead"><h1 id="schedH">Automatic DevOps reminder</h1></div>
+    <div class="help">On the days and time you choose, a comment is posted on each DevOps item <b>from your DevOps account</b>, mentioning the consultant. DevOps then emails them. Reminders for an item also stop if it is closed or reassigned.</div>
+    <div id="schedWho" style="font-size:13px"></div>
+    <fieldset style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:0">
+      <legend class="help" style="padding:0 6px">Send on</legend>
+      <div class="filters" id="schedDays">
+        <label class="check"><input class="cb" type="checkbox" value="1"> Mon</label>
+        <label class="check"><input class="cb" type="checkbox" value="2"> Tue</label>
+        <label class="check"><input class="cb" type="checkbox" value="3"> Wed</label>
+        <label class="check"><input class="cb" type="checkbox" value="4"> Thu</label>
+        <label class="check"><input class="cb" type="checkbox" value="5"> Fri</label>
+        <label class="check"><input class="cb" type="checkbox" value="6"> Sat</label>
+        <label class="check"><input class="cb" type="checkbox" value="0"> Sun</label>
+      </div>
+      <div class="filters" style="margin-top:8px">
+        <button class="btn2 small" type="button" id="schedWeekdays">Weekdays</button>
+        <button class="btn2 small" type="button" id="schedEveryday">Every day</button>
+      </div>
+    </fieldset>
+    <div class="filters">
+      <label class="field">Time<input class="inp" type="time" id="schedTime" value="09:00"></label>
+      <label class="field grow">Keep reminding
+        <select class="inp" id="schedStop">
+          <option value="updated">Until the consultant updates the item</option>
+          <option value="date">Until a date</option>
+          <option value="never">Until I stop it</option>
+        </select>
+      </label>
+      <label class="field" id="schedEndWrap" hidden>End date<input class="inp" type="date" id="schedEnd"></label>
+    </div>
+    <label class="field">Message<textarea id="schedMsg" style="min-height:90px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface)"></textarea></label>
+    <div class="help">Preview of the comment: <span id="schedPreview"></span></div>
+    <label class="check" id="schedNowWrap"><input class="cb" type="checkbox" id="schedNow"> Also post the first reminder now</label>
+    <div class="banner warn" id="schedWarn" hidden></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+      <button class="btn2" type="button" id="schedCancel">Cancel</button>
+      <button class="btn" type="submit">Save reminder</button>
+    </div>
+  </form>
 </dialog>
 
 <script>
@@ -834,6 +883,7 @@ function renderTeam() {
   const opts = (i) => [`<option value="" ${!i.assignedEmail ? "selected" : ""}>Unassigned</option>`,
     ...people.map((p) => `<option value="${esc(lc(p.email))}" ${i.assignedEmail === lc(p.email) ? "selected" : ""}>${esc(p.name)}${p.leave ? " (leave)" : ""}</option>`),
     ...(i.assignedEmail && !personOf(i) ? [`<option value="${esc(i.assignedEmail)}" selected>${esc(i.assignedName || i.assignedEmail)}</option>`] : [])].join("");
+  const auto = pendingAuto();
   $("teamItems").innerHTML = !all.length
     ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">${connected() ? "No open items for your staff or watched projects." : "Connect Azure DevOps in Settings first."}</td></tr>`
     : list.map((i) => {
@@ -848,7 +898,7 @@ function renderTeam() {
       <td class="muted">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
       <td>${fmtDue(i.due)}</td><td>${i.assignedEmail ? fmtDT(i.assignedAt) : '<span class="muted">—</span>'}</td><td>${fmtDT(i.changed, isStale(i))}</td>
       <td class="nowrap stick"><button class="btn2 small" type="button" data-remind="${i.id}" ${i.assignedEmail ? "" : "disabled"} aria-label="Remind about ${i.id} in Teams">Remind</button>
-        ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}</td></tr>`;
+        ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}${auto.has(i.id) ? `<span class="reminded" style="color:var(--green)">Auto reminder on</span>` : ""}</td></tr>`;
     }).join("");
   const shown = list.map((i) => i.id);
   const sa = $("selAll");
@@ -856,6 +906,7 @@ function renderTeam() {
   $("remindSelected").disabled = !S.selected.size;
   $("clearSelected").disabled = !S.selected.size;
   $("remindSelected").textContent = S.selected.size ? `Remind selected (${S.selected.size})` : "Remind selected";
+  renderRules();
 }
 
 function renderPersonMenu(people) {
@@ -942,6 +993,7 @@ function openRemind(items, preselectAttention) {
       <div class="filters">
         <a class="btn" href="#" target="_blank" rel="noopener" data-open="${gi}">Open in Teams</a>
         <button class="btn2" type="button" data-copy="${gi}">Copy message</button>
+        <button class="btn2" type="button" data-sched="${gi}">Set up automatic reminder…</button>
       </div>
     </section>`).join("");
   REM.forEach((g, gi) => refreshMessage(gi));
@@ -983,6 +1035,14 @@ $("remGroups").addEventListener("input", (e) => { const ta = e.target.closest("[
 $("remGroups").addEventListener("click", async (e) => {
   const open = e.target.closest("[data-open]");
   const copy = e.target.closest("[data-copy]");
+  const sch = e.target.closest("[data-sched]");
+  if (sch) {
+    const g = REM[Number(sch.dataset.sched)];
+    const items = g.items.filter((i) => g.checked.has(i.id));
+    if (!items.length) { alert("Tick at least one item."); return; }
+    openSchedule({ person: g.person, items });
+    return;
+  }
   if (open) {
     const gi = Number(open.dataset.open);
     const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
@@ -1067,6 +1127,7 @@ async function refresh() {
   }
   render();
   fillAssignedDates();
+  tick();
 }
 function schedule() {
   clearInterval(S.timer);
@@ -1099,7 +1160,7 @@ $("demoBtn").addEventListener("click", () => {
   S.demo = true; S.selected.clear(); demoData(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
-  schedule(); render();
+  schedule(); render(); tick();
 });
 
 /* ---------- events ---------- */
@@ -1313,7 +1374,7 @@ $("importTeam").addEventListener("click", async () => {
 });
 
 $("exportCfg").addEventListener("click", () => {
-  download("support-hub-settings.json", JSON.stringify({ version: 2, org: S.org, staff: S.staff, watch: S.watch, crmField: S.crmField }, null, 2), "application/json");
+  download("support-hub-settings.json", JSON.stringify({ version: 3, org: S.org, staff: S.staff, watch: S.watch, crmField: S.crmField, rules: S.rules.filter((r) => !r.demo), todos: S.todos }, null, 2), "application/json");
 });
 $("importCfg").addEventListener("change", () => {
   const f = $("importCfg").files[0];
@@ -1326,6 +1387,8 @@ $("importCfg").addEventListener("change", () => {
       S.staff = cfg.staff.filter((p) => p && p.email).map((p) => ({ id: Date.now() + Math.random(), name: String(p.name || p.email), email: lc(p.email), max: Number(p.max) || 10, leave: !!p.leave }));
       S.watch = Array.isArray(cfg.watch) ? cfg.watch.map(String) : [];
       if (typeof cfg.crmField === "string") { S.crmField = cfg.crmField; S.crmFieldBad = false; store.set("sh.crmField", S.crmField); }
+      if (Array.isArray(cfg.rules)) { S.rules = [...S.rules.filter((r) => r.demo), ...cfg.rules.filter((r) => r && r.id && Array.isArray(r.items) && Array.isArray(r.days))]; saveRules(); }
+      if (Array.isArray(cfg.todos)) { const have = new Set(S.todos.map((t) => String(t.id))); cfg.todos.filter((t) => t && t.text && !have.has(String(t.id))).forEach((t) => S.todos.push(t)); store.set("sh.todos", S.todos); }
       saveStaff(); store.set("sh.watch", S.watch);
       if (cfg.org && !S.org) { S.org = String(cfg.org); store.set("sh.org", S.org); }
       banner("info", `Loaded ${S.staff.length} staff and ${S.watch.length} watched project(s).`);
@@ -1335,6 +1398,260 @@ $("importCfg").addEventListener("change", () => {
   };
   r.readAsText(f);
 });
+
+/* ---------- Automatic DevOps reminders ----------
+   A reminder rule posts a comment on each DevOps item from the signed-in user's account,
+   @mentioning the consultant (DevOps then emails them). Rules run on chosen weekdays at a
+   chosen time, while this page is open, and stop per item when the consultant updates it,
+   the item is closed or reassigned, or the end date passes. */
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const DEFAULT_REMINDER_TEXT = "Please update this item in DevOps.\nThanks!";
+const COMMENTS_API = "7.1-preview.4";
+S.rules = store.get("sh.rules", []);
+S.schedCtx = null;
+S.ticking = false;
+function saveRules() { store.set("sh.rules", S.rules); }
+const myRules = () => S.rules.filter((r) => !!r.demo === !!S.demo);
+
+function slotAt(day, time) {
+  const [h, m] = String(time || "09:00").split(":").map(Number);
+  const d = new Date(day); d.setHours(h || 0, m || 0, 0, 0); return d;
+}
+const endOfDay = (ds) => { const d = new Date(ds + "T00:00:00"); d.setHours(23, 59, 59, 999); return d; };
+function nextRun(rule, from = new Date()) {
+  if (!rule.active || !rule.days.length) return null;
+  for (let k = 0; k <= 7; k++) {
+    const d = new Date(from); d.setDate(d.getDate() + k);
+    if (!rule.days.includes(d.getDay())) continue;
+    const s = slotAt(d, rule.time);
+    if (s > from) return rule.stop === "date" && rule.endDate && s > endOfDay(rule.endDate) ? null : s;
+  }
+  return null;
+}
+/* The most recent scheduled time that has passed but not run yet (catches up once after the page was closed). */
+function dueSlot(rule, now = new Date()) {
+  const anchor = new Date(rule.lastRun || rule.createdAt);
+  for (let k = 0; k <= 7; k++) {
+    const d = new Date(now); d.setDate(d.getDate() - k);
+    if (!rule.days.includes(d.getDay())) continue;
+    const s = slotAt(d, rule.time);
+    if (s <= now && s > anchor) return s;
+  }
+  return null;
+}
+function daysText(days) {
+  const set = [...days].sort().join(",");
+  if (set === "1,2,3,4,5") return "Weekdays";
+  if (days.length === 7) return "Every day";
+  return WEEK_ORDER.filter((d) => days.includes(d)).map((d) => DAY_NAMES[d]).join(", ");
+}
+const stopText = (r) => r.stop === "updated" ? "until the consultant updates the item"
+  : r.stop === "date" ? `until ${new Date(r.endDate + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`
+  : "until you stop it";
+const shortDT = (d) => d ? new Date(d).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+
+function ruleLog(rule, id, msg) {
+  rule.log = [{ at: new Date().toISOString(), id, msg }, ...(rule.log || [])].slice(0, 40);
+}
+function closeItem(it, reason) { it.done = true; it.doneAt = new Date().toISOString(); it.doneReason = reason; }
+function finishRule(rule, reason) { rule.active = false; rule.status = "Completed"; rule.endReason = reason; }
+
+async function updatedBySince(id, email, since) {
+  for (let page = 0, skip = 0; page < 5; page++, skip += 200) {
+    const r = await ado(`_apis/wit/workItems/${id}/updates?api-version=${API}&$top=200&$skip=${skip}`);
+    const ups = r.value || [];
+    for (const u of ups) {
+      const who = lc(u.revisedBy && u.revisedBy.uniqueName);
+      const cd = u.fields && u.fields["System.ChangedDate"];
+      const when = (cd && cd.newValue) || u.revisedDate;
+      if (who === lc(email) && when && new Date(when) > new Date(since)) return when;
+    }
+    if (ups.length < 200) break;
+  }
+  return null;
+}
+
+function commentHtml(rule, a) {
+  const name = (a && a.displayName) || rule.name;
+  const mention = a && a.id ? `<a href="#" data-vss-mention="version:2.0,${esc(a.id)}">@${esc(name)}</a>` : `@${esc(name)}`;
+  return `${mention} ${esc(rule.message).replace(/\n/g, "<br>")}`;
+}
+async function postComment(project, id, html) {
+  try {
+    await ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }),
+    });
+  } catch (e) {   // fall back to the item's Discussion (History) field
+    await ado(`${encodeURIComponent(project)}/_apis/wit/workitems/${id}?api-version=${API}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json-patch+json" },
+      body: JSON.stringify([{ op: "add", path: "/fields/System.History", value: html }]),
+    });
+  }
+}
+
+async function remindItem(rule, it) {
+  if (S.demo) {
+    const live = S.team.find((x) => x.id === it.id);
+    if (live && live.assignedEmail !== lc(rule.email)) { closeItem(it, `Reassigned to ${live.assignedName || "nobody"}`); return "Stopped: item was reassigned"; }
+    it.sent = (it.sent || 0) + 1; it.lastSent = new Date().toISOString();
+    return "Sample data: a reminder comment would be posted now";
+  }
+  const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids: [it.id], fields: ["System.State", "System.AssignedTo", "System.TeamProject", "System.Title"] }),
+  });
+  const w = (r.value || [])[0];
+  if (!w) { closeItem(it, "Item no longer exists"); return "Stopped: item not found"; }
+  const f = w.fields || {}, a = f["System.AssignedTo"], state = f["System.State"];
+  if (CLOSED.includes(state)) { closeItem(it, `Item is ${state}`); return `Stopped: item is ${state}`; }
+  if (!a || lc(a.uniqueName) !== lc(rule.email)) { closeItem(it, `Reassigned to ${a ? a.displayName : "nobody"}`); return "Stopped: item was reassigned"; }
+  if (rule.stop === "updated") {
+    const when = await updatedBySince(it.id, rule.email, it.startedAt);
+    if (when) { closeItem(it, `Updated by ${rule.name} on ${shortDT(when)}`); return "Stopped: consultant updated the item"; }
+  }
+  await postComment(f["System.TeamProject"] || it.project, it.id, commentHtml(rule, a));
+  it.sent = (it.sent || 0) + 1; it.lastSent = new Date().toISOString();
+  return "Reminder comment posted";
+}
+
+async function runRule(rule) {
+  const now = new Date();
+  rule.lastRun = now.toISOString(); saveRules();          // mark first so a second tab won't repeat it
+  if (rule.stop === "date" && rule.endDate && now > endOfDay(rule.endDate)) { finishRule(rule, "End date reached"); saveRules(); return; }
+  for (const it of rule.items.filter((x) => !x.done)) {
+    try { ruleLog(rule, it.id, await remindItem(rule, it)); }
+    catch (e) { ruleLog(rule, it.id, "Failed: " + e.message); }
+  }
+  if (rule.items.every((x) => x.done)) finishRule(rule, "All items updated, closed or reassigned");
+  saveRules();
+}
+
+async function tick(force) {
+  if (S.ticking || !connected()) return;
+  const lock = store.get("sh.lock", 0);
+  if (Date.now() - lock < 120000) return;                // another tab is running reminders
+  S.ticking = true; store.set("sh.lock", Date.now());
+  let ran = 0;
+  try {
+    for (const rule of myRules().filter((r) => r.active)) {
+      if (force === rule.id || dueSlot(rule)) { await runRule(rule); ran++; }
+    }
+  } finally { S.ticking = false; store.set("sh.lock", 0); }
+  if (ran && S.view === "team") renderTeam();
+}
+setInterval(() => tick(), 60000);
+
+/* ----- schedule dialog ----- */
+function openSchedule(ctx) {
+  S.schedCtx = ctx;
+  const r = ctx.rule || {};
+  const items = ctx.rule ? r.items : ctx.items;
+  const who = ctx.rule ? { name: r.name, email: r.email } : ctx.person;
+  $("schedH").textContent = ctx.rule ? "Edit automatic reminder" : "Automatic DevOps reminder";
+  $("schedWho").innerHTML = `<div><b>${esc(who.name)}</b> <span class="muted">${esc(who.email)}</span></div>
+    <ul style="margin:6px 0 0;padding-left:18px">${items.map((i) => `<li>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)}${i.done ? ' <span class="badge b-green">done</span>' : ""}</li>`).join("")}</ul>`;
+  const days = r.days || [1, 2, 3, 4, 5];
+  document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = days.includes(Number(c.value)); });
+  $("schedTime").value = r.time || "09:00";
+  $("schedStop").value = r.stop || "updated";
+  $("schedEnd").value = r.endDate || "";
+  $("schedMsg").value = r.message || DEFAULT_REMINDER_TEXT;
+  $("schedNow").checked = false;
+  $("schedNowWrap").hidden = !!ctx.rule;
+  schedFormChanged();
+  if ($("remind").open) $("remind").close();
+  $("sched").showModal();
+}
+function schedFormChanged() {
+  $("schedEndWrap").hidden = $("schedStop").value !== "date";
+  const who = S.schedCtx ? (S.schedCtx.rule ? S.schedCtx.rule.name : S.schedCtx.person.name) : "";
+  $("schedPreview").innerHTML = `<b>@${esc(who)}</b> ${esc($("schedMsg").value).replace(/\n/g, "<br>")}`;
+  const warns = [];
+  if (!S.demo && !store.get("sh.pat", "")) warns.push("Your token isn't remembered on this computer. Tick <b>Remember the token</b> in Settings, or reminders stop when you close the browser.");
+  $("schedWarn").innerHTML = warns.join("<br>");
+  $("schedWarn").hidden = !warns.length;
+}
+async function saveSchedule(e) {
+  e.preventDefault();
+  const days = [...document.querySelectorAll("#schedDays input:checked")].map((c) => Number(c.value));
+  const time = $("schedTime").value, stop = $("schedStop").value, endDate = $("schedEnd").value;
+  const message = $("schedMsg").value.trim();
+  if (!days.length) { alert("Choose at least one day."); return; }
+  if (!time) { alert("Choose a time."); return; }
+  if (stop === "date" && !endDate) { alert("Choose the end date."); return; }
+  if (!message) { alert("Write a message."); return; }
+  const ctx = S.schedCtx;
+  let rule;
+  if (ctx.rule) {
+    rule = ctx.rule;
+    Object.assign(rule, { days, time, stop, endDate, message });
+    if (rule.status === "Completed" && rule.items.some((i) => !i.done)) { rule.active = true; rule.status = "Active"; }
+    rule.lastRun = new Date().toISOString();   // new schedule starts from now
+  } else {
+    const now = new Date().toISOString();
+    rule = {
+      id: "r" + Date.now(), demo: !!S.demo, name: ctx.person.name, email: lc(ctx.person.email),
+      days, time, stop, endDate, message, active: true, status: "Active", createdAt: now, lastRun: now, log: [],
+      items: ctx.items.map((i) => ({ id: i.id, title: i.title, crm: i.crm, project: i.project, startedAt: now, sent: 0, done: false })),
+    };
+    S.rules.push(rule);
+  }
+  saveRules();
+  $("sched").close();
+  const next = nextRun(rule);
+  banner("info", `Automatic reminder saved for <b>${esc(rule.name)}</b>: ${esc(daysText(days))} at ${esc(time)}, ${esc(stopText(rule))}.${next ? ` Next: ${esc(shortDT(next))}.` : ""}`);
+  if (!ctx.rule && $("schedNow").checked) await tick(rule.id);
+  render();
+}
+
+/* ----- list on the Team tab ----- */
+function pendingAuto() {
+  const set = new Set();
+  myRules().filter((r) => r.active).forEach((r) => r.items.filter((i) => !i.done).forEach((i) => set.add(i.id)));
+  return set;
+}
+function renderRules() {
+  const rules = myRules().sort((a, b) => (b.active - a.active) || (b.createdAt > a.createdAt ? 1 : -1));
+  const active = rules.filter((r) => r.active).length;
+  $("schedCount").textContent = rules.length ? `${active} active` : "";
+  const notes = ["Reminders run while this dashboard is open in your browser. If it was closed at the scheduled time, the reminder is sent as soon as you open it again (once, not for every missed day)."];
+  if (!S.demo && !store.get("sh.pat", "") && active) notes.push("<b>Tick Remember the token in Settings</b>, or reminders stop after you close the browser.");
+  $("schedNote").innerHTML = notes.join(" ");
+  $("rules").innerHTML = rules.length ? rules.map((r) => {
+    const badge = r.active ? '<span class="badge b-green">Active</span>' : r.status === "Completed" ? '<span class="badge b-own">Completed</span>' : '<span class="badge b-amber">Paused</span>';
+    const next = nextRun(r);
+    return `<div class="group">
+      <div class="sechead"><h2>${esc(r.name)} ${badge}</h2>
+        <div class="filters">
+          ${r.active ? `<button class="btn2 small" type="button" data-rule-run="${r.id}">Send now</button>` : ""}
+          ${r.status !== "Completed" ? `<button class="btn2 small" type="button" data-rule-toggle="${r.id}">${r.active ? "Pause" : "Resume"}</button>` : ""}
+          <button class="btn2 small" type="button" data-rule-edit="${r.id}">Edit</button>
+          <button class="iconbtn" type="button" data-rule-del="${r.id}" aria-label="Delete reminder for ${esc(r.name)}">✕</button>
+        </div></div>
+      <div class="help">${esc(daysText(r.days))} at ${esc(r.time)}, ${esc(stopText(r))}. ${r.active ? `Next: <b>${esc(shortDT(next))}</b>.` : r.endReason ? esc(r.endReason) + "." : ""} Last run: ${esc(shortDT(r.log && r.log.length ? r.log[0].at : null))}.</div>
+      <ul>${r.items.map((i) => `<li style="font-size:13px">DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} —
+        ${i.done ? `<span class="badge b-green">Stopped</span> <span class="muted">${esc(i.doneReason || "")}</span>`
+          : `<span class="badge b-amber">Waiting</span> <span class="muted">${i.sent || 0} reminder(s) sent${i.lastSent ? `, last ${esc(shortDT(i.lastSent))}` : ""}</span>`}</li>`).join("")}</ul>
+      ${r.log && r.log.length ? `<details><summary class="help" style="cursor:pointer">History</summary><ul>${r.log.map((l) => `<li class="help">${esc(shortDT(l.at))} · DevOps ${l.id}: ${esc(l.msg)}</li>`).join("")}</ul></details>` : ""}
+    </div>`;
+  }).join("") : `<div class="muted">No automatic reminders yet. Use <b>Remind</b> on an item, or <b>Remind in Teams</b> on a person, then <b>Set up automatic reminder</b>.</div>`;
+}
+
+$("rules").addEventListener("click", async (e) => {
+  const find = (id) => S.rules.find((r) => r.id === id);
+  const run = e.target.closest("[data-rule-run]"), tog = e.target.closest("[data-rule-toggle]");
+  const ed = e.target.closest("[data-rule-edit]"), del = e.target.closest("[data-rule-del]");
+  if (run) { const r = find(run.dataset.ruleRun); if (r && confirm(`Post the reminder for ${r.name} now?`)) { run.disabled = true; await tick(r.id); renderTeam(); } }
+  if (tog) { const r = find(tog.dataset.ruleToggle); if (r) { r.active = !r.active; r.status = r.active ? "Active" : "Paused"; if (r.active) r.lastRun = new Date().toISOString(); saveRules(); renderTeam(); } }
+  if (ed) { const r = find(ed.dataset.ruleEdit); if (r) openSchedule({ rule: r }); }
+  if (del) { const r = find(del.dataset.ruleDel); if (r && confirm(`Delete the automatic reminder for ${r.name}? Comments already posted stay in DevOps.`)) { S.rules = S.rules.filter((x) => x !== r); saveRules(); renderTeam(); } }
+});
+$("schedForm").addEventListener("submit", saveSchedule);
+$("schedForm").addEventListener("input", schedFormChanged);
+$("schedCancel").addEventListener("click", () => $("sched").close());
+$("schedWeekdays").addEventListener("click", () => { document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = ["1", "2", "3", "4", "5"].includes(c.value); }); });
+$("schedEveryday").addEventListener("click", () => { document.querySelectorAll("#schedDays input").forEach((c) => { c.checked = true; }); });
 
 /* ---------- start ---------- */
 show(["mine", "team", "admin"].includes(S.view) ? S.view : "mine");
