@@ -223,8 +223,10 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="card kpi"><div class="l">At capacity</div><div class="v" id="tFull">–</div><div class="s">People at or over their limit</div></div>
     </div>
     <section class="card sec" aria-labelledby="peopleH">
-      <div class="sechead"><h2 id="peopleH">Workload per consultant</h2><span class="muted" style="font-size:13px">Click one or more people to filter the list below</span></div>
-      <div class="people" id="people"></div>
+      <div class="sechead"><h2 id="peopleH">Workload per consultant</h2>
+        <label class="sr" for="pSel">Choose a consultant</label>
+        <select class="inp" id="pSel" style="min-width:280px;max-width:100%"></select></div>
+      <div id="people" style="max-width:520px"></div>
     </section>
     <section class="card sec" aria-labelledby="teamH">
       <div class="sechead"><h2 id="teamH">All team work items</h2><span class="muted" style="font-size:13px" id="teamCount"></span></div>
@@ -843,7 +845,7 @@ function renderTeam() {
   $("tStale").textContent = c ? all.filter(isStale).length : "–";
 
   let full = 0;
-  const cards = people.map((p) => {
+  const entries = people.map((p) => {
     const em = lc(p.email);
     const mine = all.filter((i) => i.assignedEmail === em);
     const max = Number(p.max) || 10;
@@ -854,24 +856,38 @@ function renderTeam() {
     const ov = mine.filter(isOver).length, st = mine.filter(isStale).length;
     const att = mine.filter(needsAttention).length;
     const hrs = Math.round(mine.reduce((a, i) => a + i.remaining, 0) * 10) / 10;
-    return `<div class="person ${S.personFilter.has(em) ? "on" : ""}">
-      <button type="button" class="pfilter" data-person="${esc(em)}" aria-pressed="${S.personFilter.has(em)}">
+    const label = `${p.name} — ${p.leave ? "on leave, " : ""}${mine.length} / ${max} open${ov ? `, ${ov} overdue` : ""}${ratio >= 1 && !p.leave ? " (full)" : ""}`;
+    const html = `<div class="person">
+      <div class="pfilter" style="cursor:default">
         <span class="nm"><span>${esc(p.name)}</span>${p.leave ? '<span class="badge b-amber">On leave</span>' : `<span class="muted" style="font-weight:600">${mine.length} / ${max}</span>`}</span>
         <span class="track"><span class="fill ${cls}" style="width:${Math.min(100, Math.round(ratio * 100))}%"></span></span>
         <span class="stats">${hi ? `<span class="badge b-red">${hi} high</span>` : ""}${ov ? `<span class="badge b-red">${ov} overdue</span>` : ""}${st ? `<span class="badge b-amber">${st} stale</span>` : ""}<span class="badge b-own">${hrs}h left</span></span>
-      </button>
+      </div>
       <div class="pactions"><button type="button" class="btn2 small" data-remind-person="${esc(em)}" ${mine.length ? "" : "disabled"}
         aria-label="Remind ${esc(p.name)} in Teams">Remind in Teams${att ? ` (${att} need attention)` : mine.length ? ` (${mine.length})` : ""}</button></div>
     </div>`;
+    return { value: em, label, html, full: ratio >= 1 && !p.leave, leave: p.leave, name: p.name };
   });
   if (unassigned.length || S.watch.length) {
-    cards.unshift(`<div class="person ${S.personFilter.has("__none") ? "on" : ""}"><button type="button" class="pfilter" data-person="__none" aria-pressed="${S.personFilter.has("__none")}">
+    entries.unshift({ value: "__none", label: `Unassigned — ${unassigned.length} open`, html: `<div class="person"><div class="pfilter" style="cursor:default">
       <span class="nm"><span>Unassigned</span><span class="muted" style="font-weight:600">${unassigned.length}</span></span>
-      <span class="help">Open items in watched projects with nobody assigned</span></button></div>`);
+      <span class="help">Open items in watched projects with nobody assigned. Use the "Assigned to" column below to hand them out.</span></div></div>` });
   }
   $("tFull").textContent = c ? full : "–";
   $("tFull").className = "v" + (full ? " red" : "");
-  $("people").innerHTML = cards.join("") || `<div class="muted">Add staff on the Admin tab.</div>`;
+  const cur = S.personFilter.size === 1 ? [...S.personFilter][0] : "";
+  $("pSel").innerHTML = `<option value="">All consultants (${all.length - unassigned.length} open)</option>` +
+    entries.map((e) => `<option value="${esc(e.value)}" ${e.value === cur ? "selected" : ""}>${esc(e.label)}</option>`).join("");
+  if (S.personFilter.size > 1) $("pSel").innerHTML = `<option value="" selected>${S.personFilter.size} people selected</option>` + $("pSel").innerHTML.replace(/ selected>/g, ">");
+  const chosen = entries.find((e) => e.value === cur);
+  if (!people.length && !entries.length) $("people").innerHTML = `<div class="muted">Add staff on the Admin tab.</div>`;
+  else if (chosen) $("people").innerHTML = chosen.html;
+  else {
+    const fullNames = entries.filter((e) => e.full).map((e) => e.name), leaveNames = entries.filter((e) => e.leave).map((e) => e.name);
+    $("people").innerHTML = `<div class="help" style="font-size:13px">${all.length - unassigned.length} open item(s) across ${people.length} consultant(s)${unassigned.length ? `, plus ${unassigned.length} unassigned` : ""}.
+      ${fullNames.length ? `<br>At capacity: <b>${fullNames.map(esc).join(", ")}</b>.` : ""}${leaveNames.length ? `<br>On leave: ${leaveNames.map(esc).join(", ")}.` : ""}
+      <br>Pick a consultant above to see their workload and send reminders.</div>`;
+  }
 
   renderPersonMenu(people);
   fillSelect($("gproj"), uniq(all, "project"), "All projects");
@@ -1198,11 +1214,11 @@ $("exportCsv").addEventListener("click", exportCsv);
 
 $("people").addEventListener("click", (e) => {
   const r = e.target.closest("[data-remind-person]");
-  if (r) { openRemind(S.team.filter((i) => i.assignedEmail === r.dataset.remindPerson), true); return; }
-  const b = e.target.closest("[data-person]");
-  if (!b) return;
-  const v = b.dataset.person;
-  if (S.personFilter.has(v)) S.personFilter.delete(v); else S.personFilter.add(v);
+  if (r) openRemind(S.team.filter((i) => i.assignedEmail === r.dataset.remindPerson), true);
+});
+$("pSel").addEventListener("change", () => {
+  const v = $("pSel").value;
+  S.personFilter = v ? new Set([v]) : new Set();
   renderTeam();
 });
 
