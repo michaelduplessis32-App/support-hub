@@ -354,7 +354,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 <dialog id="remind" aria-labelledby="remH">
   <div class="dlg">
     <div class="sechead"><h1 id="remH">Send a reminder in Teams</h1><button class="iconbtn" type="button" id="remClose" aria-label="Close">✕</button></div>
-    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with this message ready. You still press <b>Send</b> in Teams. If Teams doesn't open, use <b>Copy message</b> and paste it into the chat yourself. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
+    <div class="help">Check the message, then click <b>Open in Teams</b>. The message is copied with clickable DevOps links, and Teams opens a chat with the consultant. Press <b>Ctrl+V</b> in the chat to paste it, then press <b>Send</b>. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
     <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
 </dialog>
@@ -420,7 +420,6 @@ const BASE_FIELDS = ["System.Id","System.Title","System.State","System.WorkItemT
   "Microsoft.VSTS.Common.Priority","System.ChangedDate","System.CreatedDate",
   "Microsoft.VSTS.Scheduling.RemainingWork","Microsoft.VSTS.Scheduling.DueDate",
   "Microsoft.VSTS.Scheduling.TargetDate","System.Tags"];
-const TEAMS_URL_LIMIT = 1900;
 
 const S = {
   org: store.get("sh.org", ""),
@@ -977,21 +976,46 @@ function reasonOf(i) {
   if (isStale(i)) r.push(`no update for ${days(Math.floor((Date.now() - new Date(i.changed)) / 86400000))}`);
   return r.join(", ");
 }
-function buildMessage(person, items, withLinks) {
+function buildMessage(person, items) {
   const first = String(person.name || "").split(/\s+/)[0] || "there";
   const lines = items.map((i) => {
     const why = reasonOf(i);
-    return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}${withLinks ? `\n  ${i.url}` : ""}`;
+    return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}`;
   });
   const intro = items.length === 1
     ? `Hi ${first}, a quick reminder that this DevOps item needs your attention:`
     : `Hi ${first}, a quick reminder that these ${items.length} DevOps items need your attention:`;
   return `${intro}\n\n${lines.join("\n")}\n\nPlease update the item(s) in DevOps.\nThanks!`;
 }
-const teamsLink = (email, msg) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(msg)}`;
-function bestMessage(person, items) {
-  const withLinks = buildMessage(person, items, true);
-  return teamsLink(person.email, withLinks).length <= TEAMS_URL_LIMIT ? withLinks : buildMessage(person, items, false);
+const teamsLink = (email) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}`;
+/* Turn the message into rich text: every "DevOps 1234" becomes a clickable link to that item. */
+function richMessage(text, items) {
+  const urls = new Map(items.map((i) => [String(i.id), i.url]));
+  const html = esc(text).replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `<a href="${esc(safeUrl(urls.get(id)))}">DevOps ${id}</a>` : m).replace(/\n/g, "<br>");
+  const plain = text.replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `${m} (${urls.get(id)})` : m);
+  return { html: `<div>${html}</div>`, plain };
+}
+/* Copy as rich text so the links stay clickable when pasted into Teams. */
+function copyViaSelection(html) {
+  let ok = false;
+  const box = document.createElement("div");
+  box.contentEditable = "true";
+  box.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  const range = document.createRange(); range.selectNodeContents(box);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  sel.removeAllRanges(); box.remove();
+  return ok;
+}
+function copyRich(html, plain) {
+  if (navigator.clipboard && window.ClipboardItem) {
+    navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([plain], { type: "text/plain" }) })])
+      .catch(() => { if (!copyViaSelection(html)) navigator.clipboard.writeText(plain).catch(() => {}); });
+    return true;
+  }
+  return copyViaSelection(html);
 }
 
 let REM = [];   // current dialog groups: { person, items, checked:Set }
@@ -1031,16 +1055,12 @@ function refreshMessage(gi) {
   const g = REM[gi];
   const chosen = g.items.filter((i) => g.checked.has(i.id));
   const ta = document.querySelector(`[data-msg="${gi}"]`);
-  ta.value = chosen.length ? bestMessage(g.person, chosen) : "";
+  ta.value = chosen.length ? buildMessage(g.person, chosen) : "";
   checkLength(gi);
 }
 function checkLength(gi) {
-  const g = REM[gi];
   const msg = document.querySelector(`[data-msg="${gi}"]`).value;
-  const tooLong = teamsLink(g.person.email, msg).length > TEAMS_URL_LIMIT;
-  document.querySelector(`[data-warn="${gi}"]`).textContent = tooLong
-    ? "This message is long, so Teams may cut it short. Untick some items, or use Copy message and paste it in Teams."
-    : (msg.includes("https://") ? "" : "Links were left out to keep the message short enough for Teams.");
+  document.querySelector(`[data-warn="${gi}"]`).innerHTML = "Each <b>DevOps nr</b> becomes a clickable link in Teams. Keep the words \"DevOps\" and the number together if you edit the message.";
   document.querySelector(`[data-open="${gi}"]`).toggleAttribute("aria-disabled", !msg.trim());
 }
 function markReminded(gi) {
@@ -1075,15 +1095,20 @@ $("remGroups").addEventListener("click", async (e) => {
     const gi = Number(open.dataset.open);
     const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
     if (!msg) { e.preventDefault(); return; }
-    open.href = teamsLink(REM[gi].person.email, msg);   // set just before the browser follows the link
+    const rich = richMessage(msg, REM[gi].items);
+    const copied = copyRich(rich.html, rich.plain);      // copy first, while the click still counts as the user's action
+    open.href = teamsLink(REM[gi].person.email);         // then open the chat with this consultant
     markReminded(gi);
     open.textContent = "Opened in Teams ✓";
+    document.querySelector(`[data-warn="${gi}"]`).innerHTML = copied
+      ? "<b>Message copied.</b> In the Teams chat, press <b>Ctrl+V</b> to paste it, then press Send."
+      : "Teams opened, but the message couldn't be copied automatically. Click <b>Copy message</b>, then paste it in Teams.";
     setTimeout(renderTeam, 100);
   } else if (copy) {
     const gi = Number(copy.dataset.copy);
     const ta = document.querySelector(`[data-msg="${gi}"]`);
-    try { await navigator.clipboard.writeText(ta.value); }
-    catch (err) { ta.select(); document.execCommand("copy"); }
+    const rich = richMessage(ta.value.trim(), REM[gi].items);
+    if (!copyRich(rich.html, rich.plain)) { ta.select(); document.execCommand("copy"); }
     markReminded(gi);
     copy.textContent = "Copied ✓";
     setTimeout(renderTeam, 100);
