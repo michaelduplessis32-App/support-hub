@@ -147,6 +147,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" data-view="mine" type="button">My work</button>
     <button class="tab" role="tab" data-view="team" type="button">Team</button>
+    <button class="tab" role="tab" data-view="crm" type="button">CRM check</button>
     <button class="tab" role="tab" data-view="follow" type="button">Follow-up</button>
     <button class="tab" role="tab" data-view="admin" type="button">Admin</button>
   </nav>
@@ -248,7 +249,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <label class="sr" for="gcrm">CRM status</label><select class="inp" id="gcrm"></select>
         <label class="sr" for="gstate">State</label><select class="inp" id="gstate"></select>
         <label class="sr" for="gflag">Show</label>
-        <select class="inp" id="gflag"><option value="">Show: everything</option><option value="assigned">Assigned items only</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option></select>
+        <select class="inp" id="gflag"><option value="">Show: everything</option><option value="assigned">Assigned items only</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option><option value="crmclosed">CRM closed, DevOps open</option></select>
       </div>
       <div class="filters">
         <button class="btn" type="button" id="remindSelected" disabled>Remind selected</button>
@@ -270,6 +271,41 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     </section>
   </section>
 
+  <!-- ===================== CRM CHECK ===================== -->
+  <section id="vCrm" aria-label="CRM check" style="display:flex;flex-direction:column;gap:18px" hidden>
+    <section class="card sec" id="ccNoImport">
+      <h2>CRM check</h2>
+      <div class="muted">Import your NetSuite support cases first. The dashboard then shows which DevOps items should be closed because the CRM case is closed, and which CRM cases should be closed because the DevOps work is closed.</div>
+      <div><button class="btn" type="button" data-crm-import>Import CRM cases</button></div>
+    </section>
+    <div id="ccBody" style="display:flex;flex-direction:column;gap:18px">
+      <div class="kpis">
+        <button type="button" class="card kpi kbtn" data-ccv="A" aria-pressed="true"><span class="l" style="display:block">DevOps open – CRM closed</span><span class="v" style="display:block" id="ccA">–</span><span class="s" style="display:block">DevOps items that may need closing</span></button>
+        <button type="button" class="card kpi kbtn" data-ccv="B" aria-pressed="false"><span class="l" style="display:block">CRM open – DevOps closed</span><span class="v" style="display:block" id="ccB">–</span><span class="s" style="display:block">CRM cases that may need closing</span></button>
+      </div>
+      <section class="card sec" aria-labelledby="ccTitle">
+        <div class="sechead"><h2 id="ccTitle"></h2><button class="btn2 small" type="button" data-crm-import>Import fresh CRM cases</button></div>
+        <div class="help" id="ccHelp"></div>
+        <div class="filters">
+          <label class="sr" for="ccq">Search</label><input class="inp" id="ccq" type="search" placeholder="Search title, client, DevOps nr or CRM nr">
+          <label class="sr" for="ccPerson">Consultant</label><select class="inp" id="ccPerson"></select>
+          <button class="btn" type="button" id="ccRemindSel" disabled>Remind selected</button>
+          <button class="btn2" type="button" id="ccClear">Clear selection</button>
+          <span class="spacer"></span>
+          <button class="btn2" type="button" id="ccExport">Export CSV</button>
+        </div>
+        <div class="tablebox"><table style="min-width:1100px"><thead id="ccHead"></thead><tbody id="ccItems"></tbody></table></div>
+        <div class="help" id="ccClosedNote"></div>
+      </section>
+      <details class="card sec">
+        <summary style="cursor:pointer;font-weight:600">Which CRM statuses count as closed?</summary>
+        <div class="help">Ticked statuses are treated as closed. They're preset from the status names; change them to match how your team works.</div>
+        <div class="filters" id="ccStatuses"></div>
+        <div><button class="btn2 small" type="button" id="ccResetSt">Reset to automatic</button></div>
+      </details>
+    </div>
+  </section>
+
   <!-- ===================== FOLLOW-UP ===================== -->
   <section id="vFollow" aria-label="Reminder follow-up" style="display:flex;flex-direction:column;gap:18px" hidden>
     <section class="card sec" aria-labelledby="fuH">
@@ -281,7 +317,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
             <select class="inp" id="fuPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
           <button class="btn2" type="button" id="fuRecheck">Check now</button>
         </div></div>
-      <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. If the expected time passes with no change, it shows as <b>Ignored</b>. A reply in Teams alone doesn't count, because the dashboard can't see Teams.</div>
+      <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. For a reminder to close a CRM case, it counts as acted on when a newer CRM import shows the case closed. If the expected time passes with no change, it shows as <b>Ignored</b>. A reply in Teams alone doesn't count, because the dashboard can't see Teams.</div>
     </section>
     <div class="kpis">
       <button type="button" class="card kpi kbtn" data-fus="" aria-pressed="false"><span class="l" style="display:block">Reminders sent</span><span class="v" style="display:block" id="fuSent">–</span><span class="s" style="display:block">Click a tile to filter the list</span></button>
@@ -425,6 +461,9 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     <div class="filters">
       <label class="field grow">Client / company<select class="inp" id="ciClient"></select></label>
       <label class="field grow">Subject (optional)<select class="inp" id="ciSubject"></select></label>
+    </div>
+    <div class="filters">
+      <label class="field grow">Assigned to (optional)<select class="inp" id="ciAssigned"></select></label>
     </div>
     <div id="ciPreview" style="font-size:13px"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
@@ -666,8 +705,11 @@ async function fetchBatch(ids, plain) {
   }
 }
 
-async function runQuery(where) {
-  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where}) AND [System.State] NOT IN ('${CLOSED.join("','")}') ORDER BY [System.ChangedDate] DESC`;
+async function runQuery(where, mode) {
+  const stateClause = mode === "closed"
+    ? `[System.State] IN ('${CLOSED.join("','")}') AND [System.ChangedDate] >= @Today - 180`
+    : `[System.State] NOT IN ('${CLOSED.join("','")}')`;
+  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where}) AND ${stateClause} ORDER BY [System.ChangedDate] DESC`;
   const q = await ado(`_apis/wit/wiql?api-version=${API}&$top=2000`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }),
   });
@@ -755,6 +797,9 @@ const DEMO_CRM = {
   "10462": { status: "Closed", client: "Blue Crane Logistics" },
   "10495": { status: "Not Started", client: "Harbour Pharma (Pty) Ltd" },
   "10496": { status: "In Progress", client: "Sunbird Travel cc" },
+  "10440": { status: "In Progress", client: "Acme Retail Holdings Ltd", subject: "Invoice export missing tax line", assigned: "Lerato M." },
+  "10431": { status: "Waiting for Customer", client: "Orbit Media Group", subject: "Consolidated report wrong exchange rate", assigned: "Johan V." },
+  "10402": { status: "Closed", client: "Blue Crane Logistics", subject: "Old bank file format" },
 };
 function demoData() {
   const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString(); };
@@ -824,7 +869,7 @@ function compareBy(key, dir) {
 
 function renderHead(el, cols, sort, table) {
   el.innerHTML = "<tr>" + cols.map((c) => {
-    if (c.l === "select") return `<th style="width:36px"><label class="sr" for="selAll">Select all shown</label><input class="cb" type="checkbox" id="selAll"></th>`;
+    if (c.l === "select") return `<th style="width:36px"><label class="sr" for="selAll-${table}">Select all shown</label><input class="cb" type="checkbox" id="selAll-${table}"></th>`;
     if (!c.k) return `<th style="padding:8px 10px" class="${c.l === "Remind" ? "stick" : ""}">${esc(c.l)}</th>`;
     const on = sort.key === c.k;
     const ariaSort = on ? (sort.dir === 1 ? "ascending" : "descending") : "none";
@@ -922,7 +967,7 @@ function renderTodos() {
 
 /* ---------- TEAM ---------- */
 function personOf(item) { return staff().find((p) => lc(p.email) === item.assignedEmail); }
-const needsAttention = (i) => isOver(i) || isStale(i) || (i.priority && i.priority <= 2) || (i.due && dayDiff(i.due) <= 2);
+const needsAttention = (i) => i.kind === "A" || i.kind === "B" || isOver(i) || isStale(i) || (i.priority && i.priority <= 2) || (i.due && dayDiff(i.due) <= 2);
 
 function renderTeam() {
   const people = staff();
@@ -1021,7 +1066,7 @@ function renderTeam() {
         ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}${auto.has(i.id) ? `<span class="reminded" style="color:var(--green)">Auto reminder on</span>` : ""}${ign.has(i.id) ? `<span class="reminded" style="color:var(--red);font-weight:600">Ignored ${ign.get(i.id)} reminder${ign.get(i.id) === 1 ? "" : "s"}</span>` : ""}</td></tr>`;
     }).join("");
   const shown = list.map((i) => i.id);
-  const sa = $("selAll");
+  const sa = $("selAll-team");
   if (sa) { sa.checked = shown.length > 0 && shown.every((id) => S.selected.has(id)); sa.indeterminate = !sa.checked && shown.some((id) => S.selected.has(id)); }
   $("remindSelected").disabled = !S.selected.size;
   $("clearSelected").disabled = !S.selected.size;
@@ -1048,7 +1093,7 @@ function teamFiltered() {
     matchesSearch(i, q) &&
     (!pf || (i.assignedEmail ? pf.has(i.assignedEmail) : pf.has("__none"))) &&
     (!pr || i.project === pr) && (!ty || i.type === ty) && (!cs || i.crmStatus === cs) && (!st || i.state === st) &&
-    (!fl || (fl === "assigned" && i.assignedEmail) || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)))
+    (!fl || (fl === "assigned" && i.assignedEmail) || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)) || (fl === "crmclosed" && i.crm && crmRec(i.crm) && isCrmClosed(crmRec(i.crm).status)))
   ).sort(compareBy(S.sortTeam.key, S.sortTeam.dir));
 }
 
@@ -1073,6 +1118,8 @@ function reasonOf(i) {
   return r.join(", ");
 }
 function buildMessage(person, items) {
+  const a = items.filter((i) => i.kind === "A"), b = items.filter((i) => i.kind === "B"), n = items.filter((i) => i.kind !== "A" && i.kind !== "B");
+  if (a.length || b.length) return buildGuidedMessage(person, n, a, b);
   const first = String(person.name || "").split(/\s+/)[0] || "there";
   const lines = items.map((i) => {
     const why = reasonOf(i);
@@ -1083,10 +1130,19 @@ function buildMessage(person, items) {
     : `Hi ${first}, a quick reminder that these ${items.length} DevOps items need your attention:`;
   return `${intro}\n\n${lines.join("\n")}\n\nPlease update the item(s) in DevOps.\nThanks!`;
 }
+function buildGuidedMessage(person, n, a, b) {
+  const first = String(person.name || "").split(/\s+/)[0] || "there";
+  const parts = [`Hi ${first}, a quick reminder about the following:`];
+  if (n.length) parts.push(`These DevOps items need your attention:\n${n.map((i) => { const why = reasonOf(i); return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}`; }).join("\n")}\nPlease update the item(s) in DevOps.`);
+  if (a.length) parts.push(`The CRM case is closed, but the DevOps item is still open:\n${a.map((i) => `• DevOps ${i.id} (CRM ${i.crm} is ${i.crmStatus}): ${i.title}. DevOps is still ${i.state}.`).join("\n")}\nPlease close the DevOps item(s) if the work is done. If work is still needed, reopen or update the CRM case instead.`);
+  if (b.length) parts.push(`The DevOps work is closed, but the CRM case is still open:\n${b.map((i) => `• CRM ${i.crm} (${i.crmStatus}): ${i.title}${i.client ? ` – ${i.client}` : ""}. ${i.devops.map((d) => `DevOps ${d.id}`).join(", ")} ${i.devops.length > 1 ? "are" : "is"} closed.`).join("\n")}\nPlease update the client and close the CRM case(s) in NetSuite if the issue is resolved.`);
+  parts.push("Thanks!");
+  return parts.join("\n\n");
+}
 const teamsLink = (email) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}`;
 /* Turn the message into rich text: every "DevOps 1234" becomes a clickable link to that item. */
 function richMessage(text, items) {
-  const urls = new Map(items.map((i) => [String(i.id), i.url]));
+  const urls = new Map([...items, ...items.flatMap((i) => i.devops || [])].map((i) => [String(i.id), i.url]));
   const html = esc(text).replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `<a href="${esc(safeUrl(urls.get(id)))}">DevOps ${id}</a>` : m).replace(/\n/g, "<br>");
   const plain = text.replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `${m} (${urls.get(id)})` : m);
   return { html: `<div>${html}</div>`, plain };
@@ -1116,6 +1172,7 @@ function copyRich(html, plain) {
 
 let REM = [];   // current dialog groups: { person, items, checked:Set }
 function openRemind(items, preselectAttention) {
+  crmCheck();   // refresh which open items have a closed CRM case, so the message gives the right guidance
   const groups = new Map();
   let skipped = 0;
   items.forEach((i) => {
@@ -1158,7 +1215,7 @@ function lastRemindedAt(id) {
 }
 /* Leave out items the consultant has updated since they were last reminded. */
 async function dropUpdatedItems(g, gi) {
-  const checks = g.items.filter((i) => g.checked.has(i.id) && lastRemindedAt(i.id));
+  const checks = g.items.filter((i) => i.kind !== "B" && g.checked.has(i.id) && lastRemindedAt(i.id));
   if (!checks.length) return;
   const note = document.querySelector(`[data-warn="${gi}"]`);
   if (note) note.textContent = "Checking which items were updated since the last reminder…";
@@ -1199,12 +1256,13 @@ function markReminded(gi) {
   const g = REM[gi];
   const now = new Date().toISOString();
   g.items.filter((i) => g.checked.has(i.id)).forEach((i) => {
-    S.reminded[i.id] = now;
-    const recent = myLog().some((e) => e.itemId === i.id && e.email === lc(g.person.email) && e.channel === "Teams" && Date.now() - new Date(e.at) < 600000);
-    if (!recent) logReminder(i, g.person, "Teams");
+    S.reminded[i.kind === "B" ? "crm:" + i.crm : i.id] = now;
+    const channel = i.kind === "A" ? "Teams (close DevOps)" : i.kind === "B" ? "Teams (close CRM case)" : "Teams";
+    const recent = myLog().some((e) => e.itemId === i.id && e.email === lc(g.person.email) && e.channel === channel && Date.now() - new Date(e.at) < 600000);
+    if (!recent) logReminder(i, g.person, channel);
   });
-  const keep = new Set(S.team.map((i) => String(i.id)));
-  Object.keys(S.reminded).forEach((k) => { if (!keep.has(k)) delete S.reminded[k]; });
+  const keep = new Set([...S.team, ...S.items].map((i) => String(i.id)));
+  Object.keys(S.reminded).forEach((k) => { if (!keep.has(k) && !k.startsWith("crm:")) delete S.reminded[k]; });
   store.set("sh.reminded", S.reminded);
 }
 
@@ -1222,8 +1280,11 @@ $("remGroups").addEventListener("click", async (e) => {
   const sch = e.target.closest("[data-sched]");
   if (sch) {
     const g = REM[Number(sch.dataset.sched)];
-    const items = g.items.filter((i) => g.checked.has(i.id));
-    if (!items.length) { alert("Tick at least one item."); return; }
+    const ticked = g.items.filter((i) => g.checked.has(i.id));
+    const items = ticked.filter((i) => i.kind !== "B");
+    if (!ticked.length) { alert("Tick at least one item."); return; }
+    if (!items.length) { alert("Automatic reminders are posted on open DevOps items, so they can't be used for CRM cases whose DevOps work is closed. Use Open in Teams for those."); return; }
+    if (items.length < ticked.length) alert("CRM cases with closed DevOps work are left out of the automatic reminder. Use Open in Teams for those.");
     openSchedule({ person: g.person, items });
     return;
   }
@@ -1294,13 +1355,14 @@ function download(name, text, type) {
 function show(view) {
   S.view = view; store.set("sh.view", view);
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === view)));
-  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow";
+  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow"; $("vCrm").hidden = view !== "crm";
   render();
 }
 function render() {
   if (S.view === "team") renderTeam();
   else if (S.view === "admin") renderAdmin();
   else if (S.view === "follow") renderFollow();
+  else if (S.view === "crm") renderCrmCheck();
   else renderMine();
 }
 
@@ -1309,7 +1371,8 @@ async function refresh() {
   if (!S.org || !S.pat) { setStatus("", "Not connected"); render(); return; }
   setStatus("", "Refreshing…");
   await detectCrmFields();
-  const [mine, team] = await Promise.allSettled([loadMine(), loadTeam()]);
+  const [mine, team, closed] = await Promise.allSettled([loadMine(), loadTeam(), loadClosed()]);
+  if (closed.status === "fulfilled") { S.closed = closed.value; S.closedAt = new Date().toISOString(); }
   const errs = [];
   if (mine.status === "fulfilled") S.items = mine.value; else errs.push("My work: " + mine.reason.message);
   if (team.status === "fulfilled") S.team = team.value; else errs.push("Team: " + team.reason.message);
@@ -1352,7 +1415,7 @@ $("connectBtn").addEventListener("click", () => {
   $("settings").close(); banner("", ""); schedule(); refresh();
 });
 $("demoBtn").addEventListener("click", () => {
-  S.demo = true; S.selected.clear(); demoData(); demoFollowLog(); $("settings").close();
+  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
   schedule(); render(); tick();
@@ -1365,7 +1428,7 @@ document.addEventListener("click", (e) => {
   if (g) { show(g.dataset.go); return; }
   const sb = e.target.closest("[data-sort]");
   if (sb) {
-    const key = sb.dataset.sort, which = sb.dataset.table === "team" ? "sortTeam" : "sortMine";
+    const key = sb.dataset.sort, which = { team: "sortTeam", mine: "sortMine", ca: "sortCa", cb: "sortCb" }[sb.dataset.table] || "sortMine";
     S[which] = S[which].key === key ? { key, dir: -S[which].dir } : { key, dir: 1 };
     store.set("sh." + which, S[which]);
     render();
@@ -1441,7 +1504,7 @@ document.addEventListener("focusin", async (e) => {
 document.addEventListener("change", async (e) => {
   const pick = e.target.closest("input[data-pick]");
   if (pick) { const id = Number(pick.dataset.pick); if (pick.checked) S.selected.add(id); else S.selected.delete(id); renderTeam(); return; }
-  if (e.target.id === "selAll") {
+  if (e.target.id === "selAll-team") {
     const shown = teamFiltered().map((i) => i.id);
     shown.forEach((id) => (e.target.checked ? S.selected.add(id) : S.selected.delete(id)));
     renderTeam(); return;
@@ -1685,10 +1748,12 @@ async function updatedBySince(id, email, since) {
   return null;
 }
 
-function commentHtml(rule, a) {
+function mentionOf(rule, a) {
   const name = (a && a.displayName) || rule.name;
-  const mention = a && a.id ? `<a href="#" data-vss-mention="version:2.0,${esc(a.id)}">@${esc(name)}</a>` : `@${esc(name)}`;
-  return `${mention} ${esc(rule.message).replace(/\n/g, "<br>")}`;
+  return a && a.id ? `<a href="#" data-vss-mention="version:2.0,${esc(a.id)}">@${esc(name)}</a>` : `@${esc(name)}`;
+}
+function commentHtml(rule, a) {
+  return `${mentionOf(rule, a)} ${esc(rule.message).replace(/\n/g, "<br>")}`;
 }
 async function postComment(project, id, html) {
   try {
@@ -1729,7 +1794,13 @@ async function remindItem(rule, it) {
     const when = await updatedBySince(it.id, rule.email, it.startedAt);
     if (when) { closeItem(it, `Updated by ${rule.name} on ${shortDT(when)}`); return "Stopped: consultant updated the item"; }
   }
-  await postComment(f["System.TeamProject"] || it.project, it.id, commentHtml(rule, a));
+  const rec = crmRec(it.crm);
+  const guided = rec && isCrmClosed(rec.status || "");
+  const html = guided
+    ? `${mentionOf(rule, a)} The CRM case ${esc(it.crm)} is <b>${esc(rec.status)}</b> in NetSuite, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.<br>Thanks!`
+    : commentHtml(rule, a);
+  if (guided) it.kind = "A";
+  await postComment(f["System.TeamProject"] || it.project, it.id, html);
   it.sent = (it.sent || 0) + 1; it.lastSent = new Date().toISOString();
   const proj = f["System.TeamProject"] || it.project;
   logReminder({ ...it, title: f["System.Title"] || it.title, url: `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(proj)}/_workitems/edit/${it.id}` },
@@ -1901,7 +1972,7 @@ function logReminder(item, person, channel) {
     id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo,
     itemId: item.id, title: item.title, crm: item.crm || "", url: item.url || "", project: item.project || "",
     email: lc(person.email), name: person.name || person.email,
-    at: new Date().toISOString(), channel, status: "waiting", actedAt: null,
+    at: new Date().toISOString(), channel, status: "waiting", actedAt: null, kind: item.kind || "",
   });
   saveLog();
 }
@@ -1947,11 +2018,18 @@ async function evaluateFollowUps() {
   if (!open.length) return;
   S.evaluating = true;
   try {
+    // CRM-case reminders: acted on when a newer CRM import shows the case closed
+    open.filter((e) => e.kind === "B").forEach((e) => {
+      const rec = crmRec(e.crm), impAt = S.crmData ? S.crmData.importedAt : null;
+      if (rec && isCrmClosed(rec.status || "") && impAt && new Date(impAt) > new Date(e.at)) settle(e, impAt);
+      else if (new Date() > deadlineOf(e.at)) e.status = "ignored";
+    });
+    const devOpen = open.filter((e) => e.kind !== "B");
     if (S.demo) {
-      open.forEach((e) => { if (new Date() > deadlineOf(e.at)) e.status = "ignored"; });
+      devOpen.forEach((e) => { if (new Date() > deadlineOf(e.at)) e.status = "ignored"; });
     } else {
       const byItem = new Map();
-      open.forEach((e) => { if (!byItem.has(e.itemId)) byItem.set(e.itemId, []); byItem.get(e.itemId).push(e); });
+      devOpen.forEach((e) => { if (!byItem.has(e.itemId)) byItem.set(e.itemId, []); byItem.get(e.itemId).push(e); });
       const ids = [...byItem.keys()];
       let idx = 0;
       const live = new Map([...S.team, ...S.items].map((i) => [i.id, i]));
@@ -2133,12 +2211,13 @@ function applyCrm(item) {
   return item;
 }
 function reapplyCrm() { [...S.items, ...S.team].forEach(applyCrm); }
-function crmBadge(i) {
+function crmBadge(i, noFlag) {
   const s = i.crmStatus;
   if (!s) return '<span class="muted">—</span>';
   if (s === "Not in import") return '<span class="muted" style="font-size:12px">Not in import</span>';
   const cls = /closed|resolved|complete|done|cancel/i.test(s) ? "b-green" : /wait|pending|hold|escalat|customer|client|reply/i.test(s) ? "b-amber" : /new|not started|open|re-?open/i.test(s) ? "b-do" : "b-own";
-  return `<span class="badge ${cls}" style="white-space:normal">${esc(s)}</span>`;
+  return `<span class="badge ${cls}" style="white-space:normal">${esc(s)}</span>` +
+    (!noFlag && isCrmClosed(s) ? '<span class="reminded" style="color:var(--amber);font-weight:600">DevOps still open</span>' : "");
 }
 const crmStatusCell = (i) => `<td>${crmBadge(i)}</td>`;
 const clientCell = (i) => `<td class="proj" title="${esc(i.clientFull || "")}" style="max-width:140px">${i.client ? esc(i.client) : '<span class="muted">—</span>'}</td>`;
@@ -2189,6 +2268,7 @@ const GUESS = {
   status: [/^status$/i, /case\s*status/i, /status/i],
   client: [/^(company|customer|client)(\s*name)?$/i, /(company|customer|client)/i],
   subject: [/^(subject|title)$/i, /subject|title/i],
+  assigned: [/^assigned\s*to$/i, /assigned/i],
 };
 function findHeader(rows) {
   for (let r = 0; r < Math.min(rows.length, 15); r++) {
@@ -2214,6 +2294,7 @@ async function startCrmImport(file) {
     $("ciStatus").innerHTML = opts(guessCol(headers, "status"));
     $("ciClient").innerHTML = opts(guessCol(headers, "client"));
     $("ciSubject").innerHTML = opts(guessCol(headers, "subject"));
+    $("ciAssigned").innerHTML = opts(guessCol(headers, "assigned"));
     $("ciFile").textContent = `${file.name} · ${S.crmPending.data.length} rows`;
     previewCrmImport();
     $("crmDlg").showModal();
@@ -2222,13 +2303,13 @@ async function startCrmImport(file) {
   }
 }
 function pendingRows() {
-  const P = S.crmPending, c = Number($("ciCase").value), st = Number($("ciStatus").value), cl = Number($("ciClient").value), su = Number($("ciSubject").value);
+  const P = S.crmPending, c = Number($("ciCase").value), st = Number($("ciStatus").value), cl = Number($("ciClient").value), su = Number($("ciSubject").value), as = Number($("ciAssigned").value);
   const out = {};
   if (c < 0) return out;
   P.data.forEach((r) => {
     const k = caseKey(r[c]);
     if (!k) return;
-    out[k] = { status: st >= 0 ? String(r[st] || "").trim() : "", client: cl >= 0 ? String(r[cl] || "").trim() : "", subject: su >= 0 ? String(r[su] || "").trim() : "" };
+    out[k] = { status: st >= 0 ? String(r[st] || "").trim() : "", client: cl >= 0 ? String(r[cl] || "").trim() : "", subject: su >= 0 ? String(r[su] || "").trim() : "", assigned: as >= 0 ? String(r[as] || "").trim() : "" };
   });
   return out;
 }
@@ -2266,7 +2347,7 @@ function renderCrmAdmin() {
   $("ciRemove").hidden = false;
 }
 
-["ciCase", "ciStatus", "ciClient", "ciSubject"].forEach((id) => $(id).addEventListener("change", previewCrmImport));
+["ciCase", "ciStatus", "ciClient", "ciSubject", "ciAssigned"].forEach((id) => $(id).addEventListener("change", previewCrmImport));
 $("ciSave").addEventListener("click", saveCrmImport);
 $("ciCancel").addEventListener("click", () => { S.crmPending = null; $("crmDlg").close(); });
 document.querySelectorAll("[data-crm-import]").forEach((b) => b.addEventListener("click", () => $("crmFile").click()));
@@ -2276,8 +2357,190 @@ $("ciRemove").addEventListener("click", () => {
   S.crmData = null; store.del("sh.crmData"); reapplyCrm(); render();
 });
 
+/* ---------- CRM check: DevOps and CRM out of step ----------
+   A = DevOps item still open, but its CRM case is closed      -> close the DevOps item (or update the CRM case)
+   B = CRM case still open, but every linked DevOps item is closed -> update the client and close the CRM case */
+S.closed = [];
+S.crmClosed = store.get("sh.crmClosed", null);   // statuses that count as closed; null = automatic
+S.ccView = "A";
+S.ccSel = new Set();
+S.ccPerson = "";
+S.sortCa = store.get("sh.sortCa", { key: "changed", dir: 1 });
+S.sortCb = store.get("sh.sortCb", { key: "closedAt", dir: 1 });
+const CLOSED_CRM_RE = /closed|resolved|complete|cancel|done|no longer/i;
+
+function crmRec(key) {
+  if (!key) return null;
+  if (S.crmData) return S.crmData.rows[caseKey(key)] || null;
+  if (S.demo && DEMO_CRM[key]) return DEMO_CRM[key];
+  return null;
+}
+function allCrmStatuses() {
+  const rows = S.crmData ? Object.values(S.crmData.rows) : S.demo ? Object.values(DEMO_CRM) : [];
+  return [...new Set(rows.map((r) => r.status || "(blank)"))].sort();
+}
+function isCrmClosed(status) {
+  if (!status || status === "Not in import") return false;
+  return S.crmClosed ? S.crmClosed.includes(status) : CLOSED_CRM_RE.test(status);
+}
+
+function loadClosed() {
+  if (!S.crmData) return Promise.resolve([]);
+  const parts = ["[System.AssignedTo] = @Me", ...S.staff.map((p) => `[System.AssignedTo] = '${wq(p.email)}'`)];
+  if (S.watch.length) parts.push(`[System.TeamProject] IN ('${S.watch.map(wq).join("','")}')`);
+  return runQuery(parts.join(" OR "), "closed");
+}
+
+function staffByName(name) {
+  const n = lc(name);
+  if (!n) return null;
+  return staff().find((p) => lc(p.name) === n) || staff().find((p) => { const a = lc(p.name).split(/\s+/); return a.length > 1 && n.includes(a[0]) && n.includes(a[a.length - 1].replace(/\.$/, "")); }) || null;
+}
+
+function crmCheck() {
+  const open = [...new Map([...S.items, ...S.team].map((i) => [i.id, i])).values()];
+  const A = open.filter((i) => i.crm && crmRec(i.crm) && isCrmClosed(crmRec(i.crm).status)).map((i) => Object.assign(i, { kind: "A" }));
+  const byCase = new Map();
+  const add = (i, open) => { if (!i.crm) return; const k = caseKey(i.crm); if (!byCase.has(k)) byCase.set(k, { open: [], closed: [] }); byCase.get(k)[open ? "open" : "closed"].push(i); };
+  open.forEach((i) => add(i, true));
+  S.closed.forEach((i) => add(i, false));
+  const B = [];
+  byCase.forEach((v, k) => {
+    if (v.open.length || !v.closed.length) return;
+    const rec = crmRec(k);
+    if (!rec || isCrmClosed(rec.status || "(blank)")) return;
+    const last = [...v.closed].sort((a, b) => (a.changed < b.changed ? 1 : -1))[0];
+    const owner = staffByName(rec.assigned) || personOf(last) || null;
+    B.push({
+      kind: "B", id: last.id, crm: k, crmStatus: rec.status || "(blank)", title: rec.subject || last.title,
+      clientFull: last.clientField || rec.client || "", client: shortClient(last.clientField || rec.client || ""),
+      devops: v.closed, state: last.state, closedAt: last.changed, url: last.url, project: last.project,
+      assignedEmail: owner ? lc(owner.email) : last.assignedEmail, assignedName: owner ? owner.name : last.assignedName,
+      crmAssigned: rec.assigned || "", priority: last.priority,
+    });
+  });
+  return { A, B };
+}
+
+function ccList() {
+  const { A, B } = crmCheck();
+  const q = lc($("ccq").value);
+  let list = S.ccView === "A" ? A : B;
+  if (S.ccPerson) list = list.filter((i) => (S.ccPerson === "__none" ? !i.assignedEmail : i.assignedEmail === S.ccPerson));
+  if (q) list = list.filter((i) => matchesSearch(i, q) || (i.devops || []).some((d) => String(d.id).includes(q)));
+  const sort = S.ccView === "A" ? S.sortCa : S.sortCb;
+  return { A, B, list: [...list].sort(compareBy(sort.key, sort.dir)) };
+}
+const CA_COLS = [
+  { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
+  { k: "client", l: "Client" }, { k: "assignedName", l: "Assigned to" }, { k: "state", l: "DevOps state" }, { k: "changed", l: "Last updated" },
+  { k: null, l: "What to do" }, { k: null, l: "Remind" },
+];
+const CB_COLS = [
+  { k: null, l: "select" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Subject" }, { k: "client", l: "Client" },
+  { k: "assignedName", l: "Consultant" }, { k: "id", l: "Linked DevOps" }, { k: "closedAt", l: "DevOps closed" },
+  { k: null, l: "What to do" }, { k: null, l: "Remind" },
+];
+DATE_KEYS.add("closedAt");
+const selKey = (i) => i.kind + ":" + (i.kind === "B" ? i.crm : i.id);
+
+function renderCrmCheck() {
+  const has = !!S.crmData || S.demo;
+  $("ccNoImport").hidden = has;
+  $("ccBody").hidden = !has;
+  if (!has) return;
+  const { A, B, list } = ccList();
+  $("ccA").textContent = A.length; $("ccB").textContent = B.length;
+  $("ccA").className = "v" + (A.length ? " red" : ""); $("ccB").className = "v" + (B.length ? " red" : "");
+  document.querySelectorAll("[data-ccv]").forEach((b) => b.setAttribute("aria-pressed", String(S.ccView === b.dataset.ccv)));
+  $("ccTitle").textContent = S.ccView === "A" ? "DevOps still open – CRM case closed" : "CRM case still open – DevOps closed";
+  $("ccHelp").innerHTML = S.ccView === "A"
+    ? "The CRM case is closed in NetSuite, but the DevOps item is still open. Check whether the DevOps item can be <b>closed</b>. If work is still needed, the CRM case should be reopened or updated instead."
+    : `The CRM case is still open in NetSuite, but all its linked DevOps items are closed (checked over the last 180 days). The consultant should <b>update the client and close the CRM case</b> if the issue is resolved.${S.demo || S.crmData ? "" : ""}`;
+  const people = [...staff()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  fillSelect($("ccPerson"), [{ value: "__none", label: "Unassigned" }, ...people.map((p) => ({ value: lc(p.email), label: p.name }))], "Everyone");
+  $("ccPerson").value = S.ccPerson;
+  const shown = new Set(list.map(selKey));
+  [...S.ccSel].forEach((k) => { if (!shown.has(k) && ![...A, ...B].some((i) => selKey(i) === k)) S.ccSel.delete(k); });
+  renderHead($("ccHead"), S.ccView === "A" ? CA_COLS : CB_COLS, S.ccView === "A" ? S.sortCa : S.sortCb, S.ccView === "A" ? "ca" : "cb");
+  const cols = (S.ccView === "A" ? CA_COLS : CB_COLS).length;
+  $("ccItems").innerHTML = !list.length
+    ? `<tr><td colspan="${cols}" class="empty">${(S.ccView === "A" ? A : B).length ? "Nothing matches this filter." : S.ccView === "A" ? "No open DevOps items with a closed CRM case. All in step." : S.closedLoaded === false ? "Loading closed DevOps items…" : "No open CRM cases whose DevOps items are all closed. All in step."}</td></tr>`
+    : list.map((i) => {
+      const k = selKey(i), picked = S.ccSel.has(k), rem = S.reminded[i.kind === "B" ? "crm:" + i.crm : i.id];
+      const pick = `<td><label class="sr" for="cc${esc(k)}">Select</label><input class="cb" type="checkbox" id="cc${esc(k)}" data-ccpick="${esc(k)}" ${picked ? "checked" : ""}></td>`;
+      const remind = `<td class="nowrap stick"><button class="btn2 small" type="button" data-ccremind="${esc(k)}" ${i.assignedEmail ? "" : "disabled"}>Remind</button>${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}</td>`;
+      if (i.kind === "A") return `<tr class="${picked ? "picked" : ""}">${pick}
+        <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>
+        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
+        <td>${esc(i.assignedName || "Unassigned")}</td><td><span class="badge b-do">${esc(i.state)}</span></td><td>${fmtDT(i.changed, isStale(i))}</td>
+        <td style="font-size:13px;max-width:200px">Close the DevOps item, or reopen the CRM case if work remains</td>${remind}</tr>`;
+      return `<tr class="${picked ? "picked" : ""}">${pick}
+        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
+        <td>${esc(i.assignedName || "Unknown")}${i.crmAssigned && lc(i.crmAssigned) !== lc(i.assignedName) ? `<span class="sub">CRM: ${esc(i.crmAssigned)}</span>` : ""}</td>
+        <td>${i.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-green">${esc(d.state)}</span>`).join("<br>")}</td>
+        <td>${fmtDT(i.closedAt)}</td>
+        <td style="font-size:13px;max-width:200px">Update the client and close the CRM case in NetSuite</td>${remind}</tr>`;
+    }).join("");
+  const sa = $("selAll-" + (S.ccView === "A" ? "ca" : "cb"));
+  if (sa) { const ks = list.map(selKey); sa.checked = ks.length > 0 && ks.every((x) => S.ccSel.has(x)); sa.indeterminate = !sa.checked && ks.some((x) => S.ccSel.has(x)); }
+  $("ccRemindSel").disabled = !S.ccSel.size;
+  $("ccRemindSel").textContent = S.ccSel.size ? `Remind selected (${S.ccSel.size})` : "Remind selected";
+  // closed-status setup
+  const sts = allCrmStatuses();
+  $("ccStatuses").innerHTML = sts.length ? sts.map((s2) => `<label class="check"><input class="cb" type="checkbox" data-ccst="${esc(s2)}" ${isCrmClosed(s2) ? "checked" : ""}> ${esc(s2)}</label>`).join("") : '<span class="muted">Import CRM cases first.</span>';
+  $("ccClosedNote").textContent = `Checked closed DevOps items from the last 180 days${S.closedAt ? ", updated " + ago(S.closedAt) : ""}.`;
+}
+
+function ccExport() {
+  const { list } = ccList();
+  const dt = (d) => (d ? new Date(d).toLocaleString() : "");
+  const rows = S.ccView === "A"
+    ? [["DevOps nr", "CRM nr", "CRM status", "Title", "Client", "Assigned to", "DevOps state", "Last updated", "What to do", "Link"],
+      ...list.map((i) => [i.id, i.crm, i.crmStatus, i.title, i.clientFull, i.assignedName, i.state, dt(i.changed), "Close the DevOps item, or reopen the CRM case if work remains", i.url])]
+    : [["CRM nr", "CRM status", "Subject", "Client", "Consultant", "Linked DevOps", "DevOps closed", "What to do"],
+      ...list.map((i) => [i.crm, i.crmStatus, i.title, i.clientFull, i.assignedName, i.devops.map((d) => `${d.id} (${d.state})`).join("; "), dt(i.closedAt), "Update the client and close the CRM case in NetSuite"])];
+  const csv = rows.map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  download((S.ccView === "A" ? "devops-open-crm-closed-" : "crm-open-devops-closed-") + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + csv, "text/csv");
+}
+
+function ccFind(k) { const { A, B } = crmCheck(); return [...A, ...B].find((i) => selKey(i) === k); }
+document.querySelectorAll("[data-ccv]").forEach((b) => b.addEventListener("click", () => { S.ccView = b.dataset.ccv; renderCrmCheck(); }));
+$("ccq").addEventListener("input", renderCrmCheck);
+$("ccPerson").addEventListener("change", () => { S.ccPerson = $("ccPerson").value; renderCrmCheck(); });
+$("ccExport").addEventListener("click", ccExport);
+$("ccRemindSel").addEventListener("click", () => { const { A, B } = crmCheck(); openRemind([...A, ...B].filter((i) => S.ccSel.has(selKey(i))), false); });
+$("ccClear").addEventListener("click", () => { S.ccSel.clear(); renderCrmCheck(); });
+$("vCrm").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-ccremind]");
+  if (r) { const it = ccFind(r.dataset.ccremind); if (it) openRemind([it], false); }
+});
+$("vCrm").addEventListener("change", (e) => {
+  const p = e.target.closest("[data-ccpick]");
+  if (p) { if (p.checked) S.ccSel.add(p.dataset.ccpick); else S.ccSel.delete(p.dataset.ccpick); renderCrmCheck(); return; }
+  if (/^selAll-c[ab]$/.test(e.target.id)) { ccList().list.forEach((i) => (e.target.checked ? S.ccSel.add(selKey(i)) : S.ccSel.delete(selKey(i)))); renderCrmCheck(); return; }
+  const st = e.target.closest("[data-ccst]");
+  if (st) {
+    S.crmClosed = [...document.querySelectorAll("[data-ccst]:checked")].map((x) => x.dataset.ccst);
+    store.set("sh.crmClosed", S.crmClosed); renderCrmCheck();
+  }
+});
+$("ccResetSt").addEventListener("click", () => { S.crmClosed = null; store.del("sh.crmClosed"); renderCrmCheck(); });
+
+function demoClosed() {
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const mk = (id, crm, title, state, hoursAgo, who, name) => applyCrm({ id, crm, title, state, type: "Bug", project: "Support", changed: h(hoursAgo), priority: 2,
+    assignedEmail: who, assignedName: name, url: "https://dev.azure.com/sample/Support/_workitems/edit/" + id, remaining: 0, clientField: "" });
+  S.closed = [
+    mk(2201, "10440", "Invoice export missing tax line", "Closed", 50, "lerato@example.com", "Lerato M."),
+    mk(2205, "10431", "Consolidated report wrong exchange rate", "Resolved", 30, "johan@example.com", "Johan V."),
+    mk(2206, "10431", "Exchange rate script follow-up", "Closed", 26, "johan@example.com", "Johan V."),
+    mk(2190, "10402", "Old bank file format", "Closed", 400, "ayesha@example.com", "Ayesha K."),
+  ];
+}
+
 /* ---------- start ---------- */
-show(["mine", "team", "follow", "admin"].includes(S.view) ? S.view : "mine");
+show(["mine", "team", "crm", "follow", "admin"].includes(S.view) ? S.view : "mine");
 if (S.org && S.pat) { schedule(); refresh(); }
 else openSettings();
 </script>
