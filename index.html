@@ -937,7 +937,7 @@ function renderPersonMenu(people) {
   const opts = [{ value: "__none", label: "Unassigned" }, ...[...people].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" })).map((p) => ({ value: lc(p.email), label: p.name + (p.leave ? " (on leave)" : "") }))];
   const valid = new Set(opts.map((o) => o.value));
   [...S.personFilter].forEach((v) => { if (!valid.has(v)) S.personFilter.delete(v); });
-  $("gpersonMenu").innerHTML = `<div class="acts"><button class="btn2 small" type="button" data-pm="all">Select all</button><button class="btn2 small" type="button" data-pm="none">Everyone</button></div>` +
+  $("gpersonMenu").innerHTML = `<div class="acts"><button class="btn2 small" type="button" data-pm="all">Select all</button><button class="btn2 small" type="button" data-pm="none">Clear all</button></div>` +
     opts.map((o) => `<label><input class="cb" type="checkbox" data-pv="${esc(o.value)}" ${S.personFilter.has(o.value) ? "checked" : ""}><span>${esc(o.label)}</span></label>`).join("");
   const names = opts.filter((o) => S.personFilter.has(o.value)).map((o) => o.label.replace(" (on leave)", ""));
   $("gpersonLabel").textContent = !names.length ? "Everyone" : names.length === 1 ? names[0] : names.length === 2 ? names.join(", ") : `${names[0]} +${names.length - 1} more`;
