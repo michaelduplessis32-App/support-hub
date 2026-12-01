@@ -845,7 +845,7 @@ function renderTeam() {
   $("tStale").textContent = c ? all.filter(isStale).length : "–";
 
   let full = 0;
-  const entries = people.map((p) => {
+  const entries = [...people].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" })).map((p) => {
     const em = lc(p.email);
     const mine = all.filter((i) => i.assignedEmail === em);
     const max = Number(p.max) || 10;
@@ -926,7 +926,7 @@ function renderTeam() {
 }
 
 function renderPersonMenu(people) {
-  const opts = [{ value: "__none", label: "Unassigned" }, ...people.map((p) => ({ value: lc(p.email), label: p.name + (p.leave ? " (on leave)" : "") }))];
+  const opts = [{ value: "__none", label: "Unassigned" }, ...[...people].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" })).map((p) => ({ value: lc(p.email), label: p.name + (p.leave ? " (on leave)" : "") }))];
   const valid = new Set(opts.map((o) => o.value));
   [...S.personFilter].forEach((v) => { if (!valid.has(v)) S.personFilter.delete(v); });
   $("gpersonMenu").innerHTML = `<div class="acts"><button class="btn2 small" type="button" data-pm="all">Select all</button><button class="btn2 small" type="button" data-pm="none">Everyone</button></div>` +
