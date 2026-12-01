@@ -166,6 +166,15 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 
   <!-- ===================== MY WORK ===================== -->
   <section id="vMine" aria-label="My work" style="display:flex;flex-direction:column;gap:18px">
+    <section class="card sec" id="closeCard" aria-labelledby="closeH" hidden style="border-color:#E0A458">
+      <div class="sechead"><h2 id="closeH">Needs closing</h2><span class="badge b-amber" id="closeCount"></span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px">
+        <div><div class="l" style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Close in DevOps – CRM case already closed</div>
+          <ul id="closeA" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px"></ul></div>
+        <div><div class="l" style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Close in CRM – DevOps already closed</div>
+          <ul id="closeB" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px"></ul></div>
+      </div>
+    </section>
     <div class="kpis">
       <div class="card kpi"><div class="l">Open work items</div><div class="v" id="kOpen">–</div><div class="s" id="kOpenS">&nbsp;</div></div>
       <div class="card kpi"><div class="l">High priority</div><div class="v" id="kHigh">–</div><div class="s">Priority 1 and 2</div></div>
@@ -458,6 +467,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <label class="check"><input type="radio" name="teamsMode" value="paste"> <span><b>Paste the message with clickable links</b> (recommended): each DevOps nr is a short link. Press <b>Ctrl+V</b> in the chat, then Send.</span></label>
       <label class="check"><input type="radio" name="teamsMode" value="fill"> <span><b>Fill in the message for me</b>: no pasting, but Teams can only show links as full web addresses (placed on their own line).</span></label>
     </fieldset>
+    <label class="check"><input class="cb" type="checkbox" id="noteOnDevOps"> <span>Also add a short reminder note on the DevOps item, so it shows as a to-do on the consultant's own dashboard</span></label>
     <div class="help">To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
     <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
@@ -806,7 +816,8 @@ async function patchItem(item, field, value) {
 
 /* ---------- sample data ---------- */
 const DEMO_CRM = {
-  "10471": { status: "Escalated", client: "Kgosi Foods (Pty) Ltd" },
+  "10471": { status: "Closed", client: "Kgosi Foods (Pty) Ltd" },
+  "10455": { status: "In Progress", client: "Sunbird Travel cc", subject: "Bank statement import mapping", assigned: "You" },
   "10485": { status: "In Progress", client: "Acme Retail Holdings Ltd" },
   "10459": { status: "Waiting for Customer", client: "Harbour Pharma (Pty) Ltd" },
   "10492": { status: "Not Started", client: "Lindiwe Textiles" },
@@ -947,8 +958,9 @@ function renderMine() {
   $("kHigh").textContent = c ? S.items.filter((i) => i.priority && i.priority <= 2).length : "–";
   $("kDue").textContent = S.items.filter((i) => i.due && dayDiff(i.due) <= 7).length + openTodos.filter((x) => x.due && dayDiff(x.due + "T00:00:00") <= 7).length;
   $("kHours").textContent = c ? Math.round(S.items.reduce((a, i) => a + i.remaining, 0) * 10) / 10 : "–";
-  $("kTodo").textContent = openTodos.length;
-  $("kTodoS").textContent = openTodos.length ? `${openTodos.filter((x) => todoSource(x) === "Teams").length} from Teams` : " ";
+  const pendingRem = reminderTodos().filter((r) => !r.done).length;
+  $("kTodo").textContent = openTodos.length + pendingRem;
+  $("kTodoS").textContent = pendingRem ? `${pendingRem} from reminders` : openTodos.length ? `${openTodos.filter((x) => todoSource(x) === "Teams").length} from Teams` : "\u00a0";
   const bs = {}, bp = {};
   S.items.forEach((i) => { bs[i.state] = (bs[i.state] || 0) + 1; bp[i.project] = (bp[i.project] || 0) + 1; });
   renderBars($("byState"), bs); renderBars($("byProject"), bp);
@@ -960,6 +972,7 @@ function renderMine() {
     focus.push(`<li>${esc(x.text)} <span class="badge ${todoSource(x) === "Teams" ? "b-teams" : "b-own"}">${todoSource(x)}</span> ${fmtDue(x.due + "T00:00:00")}</li>`));
   $("focus").innerHTML = focus.length ? focus.join("") : `<li class="muted" style="list-style:none;margin-left:-18px">Nothing urgent right now.</li>`;
   renderTodos();
+  renderClosing();
 }
 
 function todoSource(t) {
@@ -973,14 +986,20 @@ function renderTodos() {
   const list = S.todos.filter((t) => showDone || !t.done)
     .sort((a, b) => (a.done - b.done) || ((a.due ? +new Date(a.due) : FAR) - (b.due ? +new Date(b.due) : FAR)) || (b.created - a.created));
   const cls = { Teams: "b-teams", DevOps: "b-do", Own: "b-own" };
-  $("todos").innerHTML = list.length ? list.map((t) => {
+  const rems = reminderTodos().filter((r) => showDone || !r.done).sort((a, b) => (a.done - b.done) || (a.at < b.at ? 1 : -1));
+  const remHtml = rems.map((r) => `<li class="todo ${r.done ? "done" : ""}">
+      <input type="checkbox" data-remdone="${esc(r.key)}" ${r.done ? "checked disabled" : ""} aria-label="Dismiss: ${esc(r.text)}">
+      <div class="body"><span class="txt"><a href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">${esc(r.text)}</a></span>
+        <span class="meta"><span class="badge b-amber">Reminder</span> from ${esc(r.by)} · ${ago(r.at)}${r.done ? ' · <span class="badge b-green">Done</span>' : ""}</span></div></li>`).join("");
+  const ownHtml = list.map((t) => {
     const src = todoSource(t), link = safeUrl(t.link);
     return `<li class="todo ${t.done ? "done" : ""}">
       <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""} aria-label="Mark done: ${esc(t.text)}">
       <div class="body"><span class="txt">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t.text)}</a>` : esc(t.text)}</span>
         <span class="meta"><span class="badge ${cls[src]}">${src}</span>${t.due ? fmtDue(t.due + "T00:00:00") : ""}</span></div>
       <button class="iconbtn" type="button" data-del="${t.id}" aria-label="Delete to-do: ${esc(t.text)}">✕</button></li>`;
-  }).join("") : `<li class="empty">No to-dos. Add one above.</li>`;
+  }).join("");
+  $("todos").innerHTML = remHtml + ownHtml || `<li class="empty">No to-dos. Add one above.</li>`;
 }
 
 /* ---------- TEAM ---------- */
@@ -1429,6 +1448,7 @@ $("remGroups").addEventListener("click", async (e) => {
     const copied = pre.mode === "paste" ? copyRich(rich.html, rich.plain) : false;   // copy while the click still counts as the user's action
     open.href = pre.link;                                 // set just before the browser follows the link
     markReminded(gi);
+    postReminderNotes(REM[gi].person, REM[gi].items.filter((i) => REM[gi].checked.has(i.id)));
     open.textContent = "Opened in Teams ✓";
     document.querySelector(`[data-warn="${gi}"]`).innerHTML =
       pre.mode === "links" ? "Teams opens with the message <b>already filled in</b>, including a link to each DevOps item. Check it and press <b>Send</b>."
@@ -1506,6 +1526,7 @@ async function refresh() {
   if (!S.org || !S.pat) { setStatus("", "Not connected"); render(); return; }
   setStatus("", "Refreshing…");
   await detectCrmFields();
+  await loadMe();
   const [mine, team, closed, linked] = await Promise.allSettled([loadMine(), loadTeam(), loadClosed(), loadLinkedByCase()]);
   if (closed.status === "fulfilled") { S.closed = closed.value; S.closedAt = new Date().toISOString(); }
   if (linked.status === "fulfilled") { S.linked = linked.value; S.linkedAt = new Date().toISOString(); S.linkedErr = ""; }
@@ -1523,6 +1544,7 @@ async function refresh() {
   render();
   fillAssignedDates();
   tick().then(evaluateFollowUps);
+  loadMyReminders();
 }
 function schedule() {
   clearInterval(S.timer);
@@ -1552,7 +1574,7 @@ $("connectBtn").addEventListener("click", () => {
   $("settings").close(); banner("", ""); schedule(); refresh();
 });
 $("demoBtn").addEventListener("click", () => {
-  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); $("settings").close();
+  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); demoMyReminders(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
   schedule(); render(); tick();
@@ -1890,7 +1912,7 @@ function mentionOf(rule, a) {
   return a && a.id ? `<a href="#" data-vss-mention="version:2.0,${esc(a.id)}">@${esc(name)}</a>` : `@${esc(name)}`;
 }
 function commentHtml(rule, a) {
-  return `${mentionOf(rule, a)} ${esc(rule.message).replace(/\n/g, "<br>")}`;
+  return `<b>[Support Hub reminder]</b><br>${mentionOf(rule, a)} ${esc(rule.message).replace(/\n/g, "<br>")}`;
 }
 async function postComment(project, id, html) {
   try {
@@ -1936,7 +1958,7 @@ async function remindItem(rule, it) {
   const rec = crmRec(it.crm);
   const guided = rec && isCrmClosed(rec.status || "");
   const html = guided
-    ? `${mentionOf(rule, a)} <br>CRM case ${esc(it.crm)} status: <b>${esc(String(rec.status).toUpperCase())}</b><br>The CRM case is closed in NetSuite, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.<br>Thanks!`
+    ? `<b>[Support Hub reminder · close DevOps · CRM ${esc(it.crm)} ${esc(String(rec.status).toUpperCase())}]</b><br>${mentionOf(rule, a)} <br>CRM case ${esc(it.crm)} status: <b>${esc(String(rec.status).toUpperCase())}</b><br>The CRM case is closed in NetSuite, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.<br>Thanks!`
     : commentHtml(rule, a);
   if (guided) it.kind = "A";
   await postComment(f["System.TeamProject"] || it.project, it.id, html);
@@ -2063,6 +2085,7 @@ function sendTeamsNow(person, items, text) {
     logReminder(i, person, i.kind === "A" ? "Teams (close DevOps)" : "Teams");
   });
   store.set("sh.reminded", S.reminded);
+  postReminderNotes(person, items);
   return note;
 }
 
@@ -2846,6 +2869,147 @@ function demoClosed() {
     mk(2190, "10402", "Old bank file format", "Closed", 400, "ayesha@example.com", "Ayesha K."),
     mk(2215, "10470", "Stock variance – first fix", "Closed", 90, "ayesha@example.com", "Ayesha K."),
   ];
+}
+
+/* ---------- My work: "Needs closing" and reminder to-dos ----------
+   Every reminder (Teams or automatic) leaves a short note on the DevOps item, marked
+   "[Support Hub reminder …]". Each consultant's own dashboard reads those notes on their items,
+   turns them into to-dos, and ticks them off once the consultant has acted on the item. */
+const REM_TAG = "Support Hub reminder";
+const REM_RE = /\[Support Hub reminder(?:\s*·\s*([^\]]+))?\]/i;
+S.me = store.get("sh.me", null);                 // { name, email }
+S.myRem = [];                                    // reminders found on my items
+S.myRemCache = store.get("sh.myRemCache", {});   // id -> { changed, rem }
+S.dismissed = store.get("sh.dismissed", {});     // reminder key -> true
+S.myClosed = [];
+S.noteOnDevOps = store.get("sh.noteOnDevOps", true);
+
+async function loadMe() {
+  if (S.demo) { S.me = { name: "You", email: "you@example.com" }; return; }
+  try {
+    const r = await ado("_apis/connectionData");
+    const u = r.authenticatedUser || {};
+    const email = (u.properties && u.properties.Account && u.properties.Account.$value) || "";
+    S.me = { name: u.providerDisplayName || u.customDisplayName || "", email: lc(email) };
+    store.set("sh.me", S.me);
+  } catch (e) { /* keep the last known identity */ }
+}
+const isMe = (nameOrEmail) => !!S.me && (lc(nameOrEmail) === lc(S.me.email) || (!!S.me.name && lc(nameOrEmail) === lc(S.me.name)) ||
+  (!!S.me.name && !!staffByName(nameOrEmail) && lc(staffByName(nameOrEmail).email) === lc(S.me.email)));
+
+/* The note text for each kind of reminder (kept short; no @mention, so it doesn't send a second email). */
+function noteHtml(i, toName) {
+  const from = S.me && S.me.name ? ` from ${esc(S.me.name)}` : "";
+  if (i.kind === "A") return `<b>[${REM_TAG} · close DevOps · CRM ${esc(i.crm)} ${esc(String(i.crmStatus || "").toUpperCase())}]</b><br>Reminder${from} for ${esc(toName)}: the CRM case is closed, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.`;
+  if (i.kind === "B") return `<b>[${REM_TAG} · close CRM case ${esc(i.crm)}]</b><br>Reminder${from} for ${esc(toName)}: the DevOps work is closed, but CRM case ${esc(i.crm)} is still open. Please update the client and close the CRM case in NetSuite if the issue is resolved.`;
+  return `<b>[${REM_TAG}]</b><br>Reminder${from} for ${esc(toName)}: please update this item in DevOps.`;
+}
+async function postReminderNotes(person, items) {
+  if (S.demo || !S.noteOnDevOps) return;
+  for (const i of items) {
+    try { await postComment(i.project || (i.devops && i.devops[0] && i.devops[0].project), i.id, noteHtml(i, person.name)); }
+    catch (e) { banner("warn", `Couldn't add the reminder note on DevOps ${i.id}: ${esc(e.message)}`); }
+  }
+}
+
+/* Read reminder notes on my open items and my recently closed items. */
+async function loadMyReminders() {
+  if (S.demo) { demoMyReminders(); return; }
+  if (!S.me) return;
+  try { S.myClosed = await runQuery("[System.AssignedTo] = @Me AND [System.ChangedDate] >= @Today - 60", "closed"); } catch (e) { S.myClosed = []; }
+  const items = [...S.items, ...S.myClosed];
+  const out = [];
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const it = items[idx++];
+      const c = S.myRemCache[it.id];
+      if (c && c.changed === it.changed) { if (c.rem) out.push({ ...c.rem, item: it }); continue; }
+      let rem = null;
+      try {
+        const r = await ado(`${encodeURIComponent(it.project)}/_apis/wit/workItems/${it.id}/comments?api-version=${COMMENTS_API}&$top=50&order=desc`);
+        const notes = (r.comments || []).filter((x) => REM_RE.test(x.text || "") && !isMe((x.createdBy && (x.createdBy.uniqueName || x.createdBy.displayName)) || ""))
+          .sort((a, b) => (a.createdDate < b.createdDate ? 1 : -1));
+        if (notes.length) {
+          const n = notes[0], m = (n.text || "").match(REM_RE), tag = (m && m[1]) || "";
+          const kind = /close crm case/i.test(tag) ? "B" : /close devops/i.test(tag) ? "A" : "";
+          const crm = ((tag.match(/(\d{3,})/) || [])[1]) || it.crm || "";
+          const acted = await updatedBySince(it.id, S.me.email, n.createdDate).catch(() => null);
+          rem = { key: `${it.id}@${n.createdDate}`, id: it.id, kind, crm, at: n.createdDate, by: n.createdBy ? n.createdBy.displayName : "your manager", acted };
+        }
+      } catch (e) { /* skip this item this time */ }
+      S.myRemCache[it.id] = { changed: it.changed, rem };
+      if (rem) out.push({ ...rem, item: it });
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  const keep = new Set(items.map((i) => String(i.id)));
+  Object.keys(S.myRemCache).forEach((k) => { if (!keep.has(k)) delete S.myRemCache[k]; });
+  store.set("sh.myRemCache", S.myRemCache);
+  S.myRem = out;
+  if (S.view === "mine") renderMine();
+}
+
+/* What needs closing, for me: from the CRM import (if this browser has one) and from reminders sent to me. */
+function myClosing() {
+  crmCheck();
+  const A = new Map(), B = new Map();
+  S.items.filter((i) => i.crm && crmRec(i.crm) && isCrmClosed(crmRec(i.crm).status)).forEach((i) => A.set(i.id, { item: i, crm: i.crm, status: crmRec(i.crm).status }));
+  if (S.crmData || S.demo) crmCheck().B.filter((b) => !b.partial && ((b.crmAssigned && isMe(b.crmAssigned)) || (S.me && b.assignedEmail === lc(S.me.email))))
+    .forEach((b) => B.set(b.crm, { crm: b.crm, status: b.crmStatus, title: b.title, client: b.client, devops: b.devops }));
+  S.myRem.filter((r) => !S.dismissed[r.key]).forEach((r) => {
+    if (r.kind === "A" && !CLOSED.includes(r.item.state) && !A.has(r.id)) A.set(r.id, { item: r.item, crm: r.crm, status: "Closed", rem: r });
+    if (r.kind === "A" && A.has(r.id)) A.get(r.id).rem = r;
+    if (r.kind === "B" && !B.has(r.crm)) B.set(r.crm, { crm: r.crm, status: (crmRec(r.crm) || {}).status || "Open", title: r.item.title, client: r.item.client, devops: [r.item], rem: r });
+  });
+  return { A: [...A.values()], B: [...B.values()] };
+}
+
+function renderClosing() {
+  const { A, B } = myClosing();
+  $("closeCard").hidden = !A.length && !B.length;
+  $("closeA").innerHTML = A.length ? A.map((x) => `<li>
+      <a href="${esc(safeUrl(x.item.url))}" target="_blank" rel="noopener"><b>DevOps ${x.item.id}</b></a> · CRM ${esc(x.crm)} <span class="badge b-green">${esc(String(x.status).toUpperCase())}</span>
+      <span class="sub" style="white-space:normal">${esc(x.item.title)}${x.item.client ? ` · ${esc(x.item.client)}` : ""}</span>
+      <span class="sub" style="white-space:normal">DevOps is still <b>${esc(x.item.state)}</b>. Close it if the work is done, or reopen the CRM case if work remains.${x.rem ? ` <span class="badge b-amber">Reminder from ${esc(x.rem.by)} ${ago(x.rem.at)}</span>` : ""}</span></li>`).join("")
+    : '<li class="muted">Nothing to close here.</li>';
+  $("closeB").innerHTML = B.length ? B.map((x) => `<li>
+      <b>CRM ${esc(x.crm)}</b> <span class="badge b-amber">${esc(x.status)}</span>${x.client ? ` · ${esc(x.client)}` : ""}
+      <span class="sub" style="white-space:normal">${esc(x.title || "")}</span>
+      <span class="sub" style="white-space:normal">${x.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">DevOps ${d.id}</a> ${esc(d.state)}`).join(", ")}. Update the client and close the case in NetSuite.${x.rem ? ` <span class="badge b-amber">Reminder from ${esc(x.rem.by)} ${ago(x.rem.at)}</span>` : ""}</span></li>`).join("")
+    : '<li class="muted">Nothing to close here.</li>';
+  $("closeCount").textContent = `${A.length + B.length} to close`;
+}
+
+/* Reminder to-dos: one per reminder received, done automatically once I've acted on the item. */
+function reminderTodos() {
+  return S.myRem.filter((r) => !S.dismissed[r.key]).map((r) => {
+    const it = r.item;
+    const text = r.kind === "A" ? `Close DevOps ${it.id} (CRM ${r.crm} is closed): ${it.title}`
+      : r.kind === "B" ? `Close CRM case ${r.crm} in NetSuite (DevOps ${it.id} is closed): ${it.title}`
+      : `Update DevOps ${it.id}: ${it.title}`;
+    const done = r.kind === "B" ? !!(crmRec(r.crm) && isCrmClosed(crmRec(r.crm).status)) : r.kind === "A" ? CLOSED.includes(it.state) : !!r.acted;
+    return { key: r.key, text, link: it.url, by: r.by, at: r.at, done };
+  });
+}
+
+$("noteOnDevOps").checked = S.noteOnDevOps;
+$("noteOnDevOps").addEventListener("change", () => { S.noteOnDevOps = $("noteOnDevOps").checked; store.set("sh.noteOnDevOps", S.noteOnDevOps); });
+$("todos").addEventListener("change", (e) => {
+  const c = e.target.closest("input[data-remdone]");
+  if (!c) return;
+  if (c.checked) S.dismissed[c.dataset.remdone] = true; else delete S.dismissed[c.dataset.remdone];
+  store.set("sh.dismissed", S.dismissed); renderMine();
+});
+
+function demoMyReminders() {
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const it = (id) => S.items.find((i) => i.id === id);
+  S.myRem = [];
+  if (it(2240)) S.myRem.push({ key: "d2240", id: 2240, kind: "", crm: "", at: h(5), by: "Nomsa D.", acted: null, item: it(2240) });
+  if (it(2231)) S.myRem.push({ key: "d2231", id: 2231, kind: "A", crm: "10471", at: h(20), by: "Nomsa D.", acted: null, item: it(2231) });
+  const closedMine = { id: 2199, title: "Bank statement import mapping", state: "Closed", url: "https://dev.azure.com/sample/Support/_workitems/edit/2199", client: "Sunbird Travel", project: "Support" };
+  S.myRem.push({ key: "d2199", id: 2199, kind: "B", crm: "10455", at: h(26), by: "Nomsa D.", acted: null, item: closedMine });
 }
 
 /* ---------- start ---------- */
