@@ -36,6 +36,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#8D94A3}
 .dot.ok{background:#2FBF7F}.dot.err{background:#FF6B5E}
 .spacer{flex:1}
+.crmline{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #3A4150;background:transparent;color:var(--bar-ink);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crmline:hover{color:#fff;border-color:#5A6170}
+.crmline.old{border-color:#C4620A;color:#FFB86B}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;text-decoration:none}
 .btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none}
 .btn:disabled,.btn2:disabled{opacity:.5;cursor:not-allowed}
@@ -152,6 +155,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     <button class="tab" role="tab" data-view="admin" type="button">Admin</button>
   </nav>
   <span class="spacer"></span>
+  <button type="button" class="crmline" id="crmLine" title="CRM case import">No CRM import</button>
   <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Not connected</span></span>
   <button class="btn2 small" id="refreshBtn" type="button">Refresh</button>
   <button class="btn2 small" id="settingsBtn" type="button">Settings</button>
@@ -2381,7 +2385,40 @@ function demoFollowLog() {
 /* ---------- CRM case import ----------
    Import an Excel or CSV export of NetSuite support cases. Rows are matched to DevOps items by
    case number (CRM nr), which fills the CRM status and Client columns. The data stays in this browser. */
-S.crmData = store.get("sh.crmData", null);   // { fileName, importedAt, map:{case,status,client,subject}, rows:{ key: {status, client, subject} } }
+S.crmData = store.get("sh.crmData", null);   // { fileName, importedAt, count, rows:{ key: {status, client, subject, assigned} } }
+/* The import is kept in this browser until you import again or remove it. Small imports go in
+   localStorage; large ones (over the ~5 MB browser limit) go in IndexedDB, which holds much more. */
+const IDB = {
+  open() { return new Promise((ok, fail) => { const r = indexedDB.open("support-hub", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); }); },
+  async get(k) { const db = await this.open(); return new Promise((ok, fail) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); }); },
+  async set(k, v) { const db = await this.open(); return new Promise((ok, fail) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); t.onerror = () => fail(t.error); }); },
+  async del(k) { const db = await this.open(); return new Promise((ok) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = () => ok(); t.onerror = () => ok(); }); },
+};
+async function persistCrm() {
+  if (!S.crmData) { store.del("sh.crmData"); store.del("sh.crmInIdb"); try { await IDB.del("crmData"); } catch (e) {} return true; }
+  store.set("sh.crmData", S.crmData);
+  const back = store.get("sh.crmData", null);
+  if (back && back.importedAt === S.crmData.importedAt) { store.del("sh.crmInIdb"); try { await IDB.del("crmData"); } catch (e) {} return true; }
+  store.del("sh.crmData");                                           // too big for localStorage
+  try { await IDB.set("crmData", S.crmData); store.set("sh.crmInIdb", true); return true; }
+  catch (e) { return false; }
+}
+async function loadCrmFromIdb() {
+  if (S.crmData || !store.get("sh.crmInIdb", false)) return;
+  try {
+    const d = await IDB.get("crmData");
+    if (d) { S.crmData = d; reapplyCrm(); renderCrmLine(); render(); if (!S.demo && S.org && S.pat) refresh(); }
+  } catch (e) { banner("warn", "Couldn't read the saved CRM import. Please import it again."); }
+}
+function renderCrmLine() {
+  const el = $("crmLine"), d = S.crmData;
+  if (!d) { el.textContent = "No CRM import · Import"; el.className = "crmline"; el.title = "Import NetSuite support cases"; return; }
+  const ageDays = Math.floor((Date.now() - new Date(d.importedAt)) / 86400000);
+  const when = new Date(d.importedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  el.textContent = `CRM: ${d.fileName} · ${when} · ${Number(d.count).toLocaleString()} cases${ageDays >= 2 ? ` · ${ageDays} days old` : ""}`;
+  el.className = "crmline" + (ageDays >= 2 ? " old" : "");
+  el.title = `CRM import: ${d.fileName}, imported ${new Date(d.importedAt).toLocaleString()}, ${d.count} cases. Click to import a fresh export.`;
+}
 S.crmPending = null;                         // parsed file waiting in the import dialog
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 const caseKey = (v) => { const s = String(v == null ? "" : v).trim(); const d = s.match(/\d{3,}/); return d ? d[0] : s.toUpperCase(); };
@@ -2520,7 +2557,8 @@ function previewCrmImport() {
 function saveCrmImport() {
   const rows = pendingRows();
   S.crmData = { fileName: S.crmPending.fileName, importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows };
-  store.set("sh.crmData", S.crmData);
+  persistCrm().then((ok) => { if (!ok) banner("err", "This CRM import is too large to keep in this browser, so it will be lost when the browser closes. Try exporting fewer columns (Number, Status, Company, Assigned To)."); });
+  renderCrmLine();
   S.crmPending = null;
   $("crmDlg").close();
   reapplyCrm();
@@ -2544,10 +2582,13 @@ function renderCrmAdmin() {
 $("ciSave").addEventListener("click", saveCrmImport);
 $("ciCancel").addEventListener("click", () => { S.crmPending = null; $("crmDlg").close(); });
 document.querySelectorAll("[data-crm-import]").forEach((b) => b.addEventListener("click", () => $("crmFile").click()));
+$("crmLine").addEventListener("click", () => { if (S.crmData) show("crm"); else $("crmFile").click(); });
+renderCrmLine();
+loadCrmFromIdb();
 $("crmFile").addEventListener("change", () => { const f = $("crmFile").files[0]; $("crmFile").value = ""; if (f) startCrmImport(f); });
 $("ciRemove").addEventListener("click", () => {
   if (!confirm("Remove the imported CRM cases? The CRM status and Client columns will be empty until you import again.")) return;
-  S.crmData = null; store.del("sh.crmData"); reapplyCrm(); render();
+  S.crmData = null; persistCrm(); renderCrmLine(); reapplyCrm(); render();
 });
 
 /* ---------- CRM check: DevOps and CRM out of step ----------
