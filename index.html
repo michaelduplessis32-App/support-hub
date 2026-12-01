@@ -1134,8 +1134,8 @@ function buildGuidedMessage(person, n, a, b) {
   const first = String(person.name || "").split(/\s+/)[0] || "there";
   const parts = [`Hi ${first}, a quick reminder about the following:`];
   if (n.length) parts.push(`These DevOps items need your attention:\n${n.map((i) => { const why = reasonOf(i); return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}`; }).join("\n")}\nPlease update the item(s) in DevOps.`);
-  if (a.length) parts.push(`The CRM case is closed, but the DevOps item is still open:\n${a.map((i) => `• DevOps ${i.id} (CRM ${i.crm} is ${i.crmStatus}): ${i.title}. DevOps is still ${i.state}.`).join("\n")}\nPlease close the DevOps item(s) if the work is done. If work is still needed, reopen or update the CRM case instead.`);
-  if (b.length) parts.push(`The DevOps work is closed, but the CRM case is still open:\n${b.map((i) => `• CRM ${i.crm} (${i.crmStatus}): ${i.title}${i.client ? ` – ${i.client}` : ""}. ${i.devops.map((d) => `DevOps ${d.id}`).join(", ")} ${i.devops.length > 1 ? "are" : "is"} closed.`).join("\n")}\nPlease update the client and close the CRM case(s) in NetSuite if the issue is resolved.`);
+  if (a.length) parts.push(`The CRM case is closed, but the DevOps item is still open:\n${a.map((i) => `• DevOps ${i.id}: ${i.title}\n   CRM case ${i.crm} status: ${i.crmStatus.toUpperCase()}  |  DevOps status: ${i.state}`).join("\n")}\nPlease close the DevOps item(s) if the work is done. If work is still needed, reopen or update the CRM case instead.`);
+  if (b.length) parts.push(`The DevOps work is closed, but the CRM case is still open:\n${b.map((i) => `• CRM ${i.crm}: ${i.title}${i.client ? ` – ${i.client}` : ""}. ${i.devops.map((d) => `DevOps ${d.id}`).join(", ")} ${i.devops.length > 1 ? "are" : "is"} closed.`).join("\n")}\nPlease update the client and close the CRM case(s) in NetSuite if the issue is resolved.`);
   parts.push("Thanks!");
   return parts.join("\n\n");
 }
@@ -1797,7 +1797,7 @@ async function remindItem(rule, it) {
   const rec = crmRec(it.crm);
   const guided = rec && isCrmClosed(rec.status || "");
   const html = guided
-    ? `${mentionOf(rule, a)} The CRM case ${esc(it.crm)} is <b>${esc(rec.status)}</b> in NetSuite, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.<br>Thanks!`
+    ? `${mentionOf(rule, a)} <br>CRM case ${esc(it.crm)} status: <b>${esc(String(rec.status).toUpperCase())}</b><br>The CRM case is closed in NetSuite, but this DevOps item is still open. Please close this DevOps item if the work is done. If work is still needed, reopen or update the CRM case instead.<br>Thanks!`
     : commentHtml(rule, a);
   if (guided) it.kind = "A";
   await postComment(f["System.TeamProject"] || it.project, it.id, html);
