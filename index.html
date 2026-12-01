@@ -136,7 +136,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 .group{border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .group ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .group li label{display:flex;gap:8px;align-items:flex-start;font-size:13px}
-.group textarea{width:100%;min-height:150px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);resize:vertical;font-size:13px;line-height:1.5}
+.group textarea{width:100%;min-height:260px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);resize:vertical;font-size:13px;line-height:1.5}
 .reminded{font-size:11px;color:var(--muted);display:block;margin-top:2px;max-width:110px}
 [hidden]{display:none !important}
 </style>
@@ -444,7 +444,12 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 <dialog id="remind" aria-labelledby="remH">
   <div class="dlg">
     <div class="sechead"><h1 id="remH">Send a reminder in Teams</h1><button class="iconbtn" type="button" id="remClose" aria-label="Close">✕</button></div>
-    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with the message already filled in, including a link to each DevOps item. Check it and press <b>Send</b>. <b>Copy message</b> copies a version where each DevOps nr is itself the link, if you prefer to paste that instead. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
+    <fieldset style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:6px">
+      <legend class="help" style="padding:0 6px">When Teams opens</legend>
+      <label class="check"><input type="radio" name="teamsMode" value="paste"> <span><b>Paste the message with clickable links</b> (recommended): each DevOps nr is a short link. Press <b>Ctrl+V</b> in the chat, then Send.</span></label>
+      <label class="check"><input type="radio" name="teamsMode" value="fill"> <span><b>Fill in the message for me</b>: no pasting, but Teams can only show links as full web addresses (placed on their own line).</span></label>
+    </fieldset>
+    <div class="help">To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
     <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
 </dialog>
@@ -1116,27 +1121,38 @@ function reasonOf(i) {
   else if (i.due && dayDiff(i.due) <= 2) r.push(`due in ${days(dayDiff(i.due))}`);
   if (i.priority && i.priority <= 2) r.push("P" + i.priority);
   if (isStale(i)) r.push(`no update for ${days(Math.floor((Date.now() - new Date(i.changed)) / 86400000))}`);
-  return r.join(", ");
+  const t = r.join(" · ");
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
 }
+/* Message layout: a short heading per group, then one block per item (number line, title, detail),
+   with a blank line between items so the message is easy to scan. */
+const IND = "     ";
+function itemBlock(i) {
+  if (i.kind === "B") {
+    const linked = i.devops.map((d) => `DevOps ${d.id}`);
+    const list = linked.length > 1 ? linked.slice(0, -1).join(", ") + " and " + linked[linked.length - 1] : linked[0];
+    return `• CRM ${i.crm}${i.client ? ` · ${i.client}` : ""}\n${IND}${i.title}\n${IND}Linked ${list} ${linked.length > 1 ? "are" : "is"} closed`;
+  }
+  if (i.kind === "A") return `• DevOps ${i.id} · CRM ${i.crm}\n${IND}${i.title}\n${IND}CRM status: ${String(i.crmStatus).toUpperCase()}  |  DevOps status: ${i.state}`;
+  const why = reasonOf(i);
+  return `• DevOps ${i.id}${i.crm ? ` · CRM ${i.crm}` : ""}\n${IND}${i.title}${why ? `\n${IND}${why}` : ""}`;
+}
+const blocks = (list) => list.map(itemBlock).join("\n\n");
 function buildMessage(person, items) {
   const a = items.filter((i) => i.kind === "A"), b = items.filter((i) => i.kind === "B"), n = items.filter((i) => i.kind !== "A" && i.kind !== "B");
   if (a.length || b.length) return buildGuidedMessage(person, n, a, b);
   const first = String(person.name || "").split(/\s+/)[0] || "there";
-  const lines = items.map((i) => {
-    const why = reasonOf(i);
-    return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}`;
-  });
   const intro = items.length === 1
-    ? `Hi ${first}, a quick reminder that this DevOps item needs your attention:`
-    : `Hi ${first}, a quick reminder that these ${items.length} DevOps items need your attention:`;
-  return `${intro}\n\n${lines.join("\n")}\n\nPlease update the item(s) in DevOps.\nThanks!`;
+    ? `Hi ${first},\n\nA quick reminder that this DevOps item needs your attention:`
+    : `Hi ${first},\n\nA quick reminder that these ${items.length} DevOps items need your attention:`;
+  return `${intro}\n\n${blocks(items)}\n\nPlease update the item(s) in DevOps.\nThanks!`;
 }
 function buildGuidedMessage(person, n, a, b) {
   const first = String(person.name || "").split(/\s+/)[0] || "there";
-  const parts = [`Hi ${first}, a quick reminder about the following:`];
-  if (n.length) parts.push(`These DevOps items need your attention:\n${n.map((i) => { const why = reasonOf(i); return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}`; }).join("\n")}\nPlease update the item(s) in DevOps.`);
-  if (a.length) parts.push(`The CRM case is closed, but the DevOps item is still open:\n${a.map((i) => `• DevOps ${i.id}: ${i.title}\n   CRM case ${i.crm} status: ${i.crmStatus.toUpperCase()}  |  DevOps status: ${i.state}`).join("\n")}\nPlease close the DevOps item(s) if the work is done. If work is still needed, reopen or update the CRM case instead.`);
-  if (b.length) parts.push(`The DevOps work is closed, but the CRM case is still open:\n${b.map((i) => `• CRM ${i.crm}: ${i.title}${i.client ? ` – ${i.client}` : ""}. ${i.devops.map((d) => `DevOps ${d.id}`).join(", ")} ${i.devops.length > 1 ? "are" : "is"} closed.`).join("\n")}\nPlease update the client and close the CRM case(s) in NetSuite if the issue is resolved.`);
+  const parts = [`Hi ${first},\n\nA quick reminder about the following:`];
+  if (n.length) parts.push(`NEEDS YOUR ATTENTION\n\n${blocks(n)}\n\n→ Please update the item(s) in DevOps.`);
+  if (a.length) parts.push(`CRM CASE CLOSED – DEVOPS STILL OPEN\n\n${blocks(a)}\n\n→ Please close the DevOps item(s) if the work is done. If work is still needed, reopen or update the CRM case instead.`);
+  if (b.length) parts.push(`DEVOPS CLOSED – CRM CASE STILL OPEN\n\n${blocks(b)}\n\n→ Please update the client and close the CRM case(s) in NetSuite if the issue is resolved.`);
   parts.push("Thanks!");
   return parts.join("\n\n");
 }
@@ -1151,12 +1167,29 @@ function prefilledLink(email, msg, items) {
   if (link.length <= TEAMS_URL_LIMIT) return { link, mode: "nolinks" };
   return { link: teamsLink(email), mode: "paste" };
 }
-/* Turn the message into rich text: every "DevOps 1234" becomes a clickable link to that item. */
+/* Rich version for pasting: each "DevOps 1234" is a clickable link (no long web address),
+   headings and item lines are bold, and the spacing is kept. */
 function richMessage(text, items) {
   const urls = new Map([...items, ...items.flatMap((i) => i.devops || [])].map((i) => [String(i.id), i.url]));
-  const html = esc(text).replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `<a href="${esc(safeUrl(urls.get(id)))}">DevOps ${id}</a>` : m).replace(/\n/g, "<br>");
-  const plain = text.replace(/DevOps (\d+)/g, (m, id) => urls.has(id) ? `${m} (${urls.get(id)})` : m);
-  return { html: `<div>${html}</div>`, plain };
+  const link = (m, id) => urls.has(id) ? `<a href="${esc(safeUrl(urls.get(id)))}">DevOps ${id}</a>` : m;
+  const html = text.split("\n").map((line) => {
+    const lead = line.match(/^ */)[0].length;
+    let h = esc(line.trim()).replace(/DevOps (\d+)/g, link);
+    if (/^[A-Z][A-Z –-]{6,}$/.test(line.trim())) h = `<b>${h}</b>`;                  // section heading
+    else if (line.startsWith("• ")) h = `<b>${h}</b>`;                                 // item number line
+    else if (lead) h = `<span style="padding-left:18px;display:inline-block">${h}</span>`;
+    return h || "";
+  }).join("<br>");
+  return { html: `<div>${html}</div>`, plain: plainWithLinks(text, urls) };
+}
+/* Plain version (for Teams' pre-filled message, which can't hold real links): the web address
+   goes on its own short line under each item instead of in the middle of the text. */
+function plainWithLinks(text, urls) {
+  return text.split("\n\n").map((block) => {
+    if (!block.startsWith("• ")) return block;
+    const ids = [...new Set([...block.matchAll(/DevOps (\d+)/g)].map((m) => m[1]))].filter((id) => urls.has(id));
+    return ids.length ? block + "\n" + ids.map((id) => `${IND}Open: ${urls.get(id)}`).join("\n") : block;
+  }).join("\n\n");
 }
 /* Copy as rich text so the links stay clickable when pasted into Teams. */
 function copyViaSelection(html) {
@@ -1182,6 +1215,11 @@ function copyRich(html, plain) {
 }
 
 let REM = [];   // current dialog groups: { person, items, checked:Set }
+S.teamsMode = store.get("sh.teamsMode", "paste");
+document.querySelectorAll('input[name="teamsMode"]').forEach((r) => {
+  r.checked = r.value === S.teamsMode;
+  r.addEventListener("change", () => { S.teamsMode = r.value; store.set("sh.teamsMode", S.teamsMode); REM.forEach((g, gi) => checkLength(gi)); });
+});
 function openRemind(items, preselectAttention) {
   crmCheck();   // refresh which open items have a closed CRM case, so the message gives the right guidance
   const groups = new Map();
@@ -1205,6 +1243,8 @@ function openRemind(items, preselectAttention) {
       ${g.items.length > 1 ? `<ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
         <span>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>` : ""}
       <label class="field">Message<textarea data-msg="${gi}"></textarea></label>
+      <details><summary class="help" style="cursor:pointer">Preview: how it will look in Teams</summary>
+        <div data-prev="${gi}" style="border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;line-height:1.5;margin-top:6px"></div></details>
       <div class="help" data-warn="${gi}"></div>
       <div class="filters">
         <a class="btn" href="#" target="_blank" rel="noopener" data-open="${gi}">Open in Teams</a>
@@ -1261,7 +1301,12 @@ function refreshMessage(gi) {
 function checkLength(gi) {
   const msg = document.querySelector(`[data-msg="${gi}"]`).value;
   const g = REM[gi];
-  const mode = msg.trim() ? prefilledLink(g.person.email, msg.trim(), g.items).mode : "links";
+  const prev = document.querySelector(`[data-prev="${gi}"]`);
+  if (prev) prev.innerHTML = S.teamsMode === "fill"
+    ? `<div style="white-space:pre-wrap">${esc(plainWithLinks(msg.trim(), new Map([...g.items, ...g.items.flatMap((i) => i.devops || [])].map((i) => [String(i.id), i.url]))))}</div>`
+    : richMessage(msg.trim(), g.items).html;
+  const mode = S.teamsMode !== "fill" ? "pastemode" : msg.trim() ? prefilledLink(g.person.email, msg.trim(), g.items).mode : "links";
+  if (mode === "pastemode") { document.querySelector(`[data-warn="${gi}"]`).innerHTML = "Each <b>DevOps nr</b> becomes a short clickable link when pasted. Keep \"DevOps\" and the number together if you edit the message."; document.querySelector(`[data-open="${gi}"]`).toggleAttribute("aria-disabled", !msg.trim()); return; }
   document.querySelector(`[data-warn="${gi}"]`).innerHTML = mode === "links" ? "Keep the words \"DevOps\" and the number together if you edit the message, so the link is added."
     : mode === "nolinks" ? "This message is long, so the DevOps links will be left out when Teams fills it in. Untick some items to keep them."
     : "This message is too long for Teams to fill in. It will be copied for you to paste instead. Untick some items to have it filled in.";
@@ -1308,15 +1353,15 @@ $("remGroups").addEventListener("click", async (e) => {
     const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
     if (!msg) { e.preventDefault(); return; }
     const rich = richMessage(msg, REM[gi].items);
-    const pre = prefilledLink(REM[gi].person.email, msg, REM[gi].items);
-    const copied = pre.mode === "paste" ? copyRich(rich.html, rich.plain) : false;   // only needed when the message is too long to pre-fill
+    const pre = S.teamsMode === "fill" ? prefilledLink(REM[gi].person.email, msg, REM[gi].items) : { link: teamsLink(REM[gi].person.email), mode: "paste" };
+    const copied = pre.mode === "paste" ? copyRich(rich.html, rich.plain) : false;   // copy while the click still counts as the user's action
     open.href = pre.link;                                 // set just before the browser follows the link
     markReminded(gi);
     open.textContent = "Opened in Teams ✓";
     document.querySelector(`[data-warn="${gi}"]`).innerHTML =
       pre.mode === "links" ? "Teams opens with the message <b>already filled in</b>, including a link to each DevOps item. Check it and press <b>Send</b>."
       : pre.mode === "nolinks" ? "Teams opens with the message <b>already filled in</b>. The DevOps links were left out to keep it short enough for Teams. Press <b>Send</b>."
-      : copied ? "This message is too long for Teams to fill in automatically, so it was <b>copied</b> instead. In the Teams chat, press <b>Ctrl+V</b>, then <b>Send</b>. Unticking some items makes it short enough to fill in."
+      : copied ? (S.teamsMode === "fill" ? "This message is too long for Teams to fill in automatically, so it was <b>copied</b> instead. In the Teams chat, press <b>Ctrl+V</b>, then <b>Send</b>." : "<b>Message copied with clickable links.</b> In the Teams chat, press <b>Ctrl+V</b>, then <b>Send</b>.")
       : "This message is too long for Teams to fill in automatically. Click <b>Copy message</b>, then paste it in the Teams chat.";
     setTimeout(renderTeam, 100);
   } else if (copy) {
