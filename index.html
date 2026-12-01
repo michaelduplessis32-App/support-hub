@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Hub – Workload</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;--surface:#fff;--border:#E3E6EB;--line:#EDEFF2;--ink:#16191F;--muted:#5A6170;
+  --accent:#1F5BD8;--accent-ink:#fff;--accent-soft:#E8F0FF;--bar:#15181E;--bar-ink:#C9CED8;
+  --red:#B42318;--red-soft:#FDECEA;--amber:#8A4300;--amber-soft:#FFF1E0;--green:#0B5E43;--green-soft:#E3F4EC;
+  --teams:#4B3FA8;--teams-soft:#EFEDFB;--do:#1A4DB8;--do-soft:#E8F0FF;--own:#3B4250;--own-soft:#EEF0F3;
+  --fill-ok:#1F5BD8;--fill-warn:#C4620A;--fill-full:#B42318;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#111318;--surface:#1A1D24;--border:#2B303A;--line:#252A33;--ink:#ECEEF2;--muted:#A3AAB8;
+  --accent:#6E9BFF;--accent-ink:#0B1020;--accent-soft:#1E2A45;--bar:#0B0D11;--bar-ink:#C9CED8;
+  --red:#FF8A80;--red-soft:#3A1F1D;--amber:#FFB86B;--amber-soft:#3A2A17;--green:#6FD6A8;--green-soft:#173327;
+  --teams:#B7AEFF;--teams-soft:#272444;--do:#8DB2FF;--do-soft:#1E2A45;--own:#C9CED8;--own-soft:#262B34;
+  --fill-ok:#6E9BFF;--fill-warn:#FFB86B;--fill-full:#FF8A80;}
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+h1{font-size:20px;margin:0;font-weight:700}
+h2{font-size:15px;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--bar);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top .brand{font-weight:700;font-size:16px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{min-height:40px;padding:0 14px;border-radius:8px;border:0;background:transparent;color:var(--bar-ink);font-weight:600;cursor:pointer}
+.tab:hover{background:#232833;color:#fff}
+.tab[aria-selected="true"]{background:#2A3140;color:#fff}
+.top .status{color:var(--bar-ink);font-size:13px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#8D94A3}
+.dot.ok{background:#2FBF7F}.dot.err{background:#FF6B5E}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;text-decoration:none}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none}
+.btn:disabled,.btn2:disabled{opacity:.5;cursor:not-allowed}
+.top .btn2{background:transparent;color:#fff;border-color:#3A4150}
+.small{min-height:32px;padding:0 10px;font-size:13px}
+.wrap{max-width:1600px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{padding:14px 16px}
+.kpi .l{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:28px;font-weight:700;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--muted)}
+.v.red{color:var(--red)}
+.grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.sec{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.sechead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.muted{color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inp{height:40px;border:1px solid var(--border);border-radius:8px;padding:0 10px;background:var(--surface);min-width:0}
+.filters input[type=search]{flex:1 1 200px}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+th .sortbtn{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:32px}
+th .sortbtn:hover{background:var(--line);color:var(--ink)}
+th[aria-sort="ascending"] .sortbtn,th[aria-sort="descending"] .sortbtn{color:var(--ink)}
+.arrow{font-size:10px;width:10px;display:inline-block}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.nowrap{white-space:nowrap}
+td,th{background:var(--surface)}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+tbody tr.picked td{background:color-mix(in srgb,var(--accent-soft) 70%,var(--surface))}
+.stick{position:sticky;right:0;z-index:1;box-shadow:-8px 0 8px -8px rgba(0,0,0,.25);border-left:1px solid var(--border)}
+th.stick{z-index:2}
+.msel{position:relative}
+.msel summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-width:170px;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary .caret{margin-left:auto;font-size:10px;color:var(--muted)}
+.msel .menu{position:absolute;z-index:20;top:44px;left:0;min-width:260px;max-height:340px;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;display:flex;flex-direction:column;gap:2px}
+.msel .menu label{display:flex;gap:10px;align-items:center;padding:8px;border-radius:6px;cursor:pointer;min-height:40px}
+.msel .menu label:hover{background:var(--line)}
+.msel .menu .acts{display:flex;gap:8px;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-do{background:var(--do-soft);color:var(--do)}.b-teams{background:var(--teams-soft);color:var(--teams)}.b-own{background:var(--own-soft);color:var(--own)}
+.b-red{background:var(--red-soft);color:var(--red)}.b-amber{background:var(--amber-soft);color:var(--amber)}.b-green{background:var(--green-soft);color:var(--green)}
+.p1{color:var(--red);font-weight:700}.p2{color:var(--amber);font-weight:700}
+.title{font-weight:500;min-width:220px}
+.dt{white-space:nowrap;font-size:13px}
+.dt small{display:block;color:var(--muted);font-size:12px}
+.sel{height:32px;border:1px solid var(--border);border-radius:6px;padding:0 6px;background:var(--surface);max-width:170px}
+.cb{width:18px;height:18px;accent-color:var(--accent)}
+.bars{display:flex;flex-direction:column;gap:10px}
+.barrow{display:grid;grid-template-columns:minmax(90px,140px) 1fr 36px;gap:10px;align-items:center;font-size:13px}
+.track{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:block}
+.fill{height:10px;border-radius:5px;background:var(--fill-ok);display:block}
+.fill.warn{background:var(--fill-warn)}.fill.full{background:var(--fill-full)}
+.todo-form{display:flex;flex-direction:column;gap:8px}
+.todo-form .row{display:flex;flex-wrap:wrap;gap:8px}
+.grow{flex:1 1 160px}
+.todos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.todo input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
+.todo .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.todo .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.todo.done .txt{text-decoration:line-through;color:var(--muted)}
+.iconbtn{border:0;background:none;color:var(--muted);cursor:pointer;min-width:32px;min-height:32px;border-radius:6px}
+.iconbtn:hover{background:var(--line);color:var(--ink)}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+.banner{padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.err{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.banner.info{background:var(--accent-soft);border-color:transparent}
+.banner.warn{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+dialog{border:1px solid var(--border);border-radius:12px;padding:0;max-width:640px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(10,12,16,.5)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px;max-height:85vh;overflow:auto}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.field .inp{width:100%}
+.help{font-size:12px;color:var(--muted);line-height:1.5}
+.check{display:flex;gap:8px;align-items:center;font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.person{display:flex;flex-direction:column;border:1px solid var(--border);background:var(--surface);border-radius:10px;overflow:hidden}
+.person.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pfilter{padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;border:0;background:none;width:100%}
+.pfilter:hover{background:var(--line)}
+.pfilter .nm{font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pfilter .stats{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.pactions{display:flex;gap:8px;padding:0 14px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:13px}
+.group{border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.group ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.group li label{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.group textarea{width:100%;min-height:150px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);resize:vertical;font-size:13px;line-height:1.5}
+.reminded{font-size:11px;color:var(--muted);display:block;margin-top:2px;white-space:nowrap}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Support Hub</span>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" data-view="mine" type="button">My work</button>
+    <button class="tab" role="tab" data-view="team" type="button">Team</button>
+    <button class="tab" role="tab" data-view="admin" type="button">Admin</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Not connected</span></span>
+  <button class="btn2 small" id="refreshBtn" type="button">Refresh</button>
+  <button class="btn2 small" id="settingsBtn" type="button">Settings</button>
+</header>
+
+<div class="wrap">
+  <div id="banner"></div>
+
+  <!-- ===================== MY WORK ===================== -->
+  <section id="vMine" aria-label="My work" style="display:flex;flex-direction:column;gap:18px">
+    <div class="kpis">
+      <div class="card kpi"><div class="l">Open work items</div><div class="v" id="kOpen">–</div><div class="s" id="kOpenS">&nbsp;</div></div>
+      <div class="card kpi"><div class="l">High priority</div><div class="v" id="kHigh">–</div><div class="s">Priority 1 and 2</div></div>
+      <div class="card kpi"><div class="l">Overdue / due this week</div><div class="v" id="kDue">–</div><div class="s">Work items and to-dos</div></div>
+      <div class="card kpi"><div class="l">Remaining hours</div><div class="v" id="kHours">–</div><div class="s">From "Remaining Work"</div></div>
+      <div class="card kpi"><div class="l">Open to-dos</div><div class="v" id="kTodo">–</div><div class="s" id="kTodoS">&nbsp;</div></div>
+    </div>
+    <div class="grid">
+      <div class="main">
+        <section class="card sec" aria-labelledby="focusH">
+          <div class="sechead"><h2 id="focusH">Focus today</h2><span class="muted" style="font-size:13px">Overdue, due today and priority 1</span></div>
+          <ul id="focus" style="margin:0;padding-left:18px"></ul>
+        </section>
+        <section class="card sec" aria-labelledby="itemsH">
+          <div class="sechead"><h2 id="itemsH">My DevOps work items</h2><span class="muted" style="font-size:13px" id="itemsCount"></span></div>
+          <div class="filters">
+            <label class="sr" for="fq">Search</label><input class="inp" id="fq" type="search" placeholder="Search title, DevOps nr or CRM nr">
+            <label class="sr" for="fproj">Project</label><select class="inp" id="fproj"></select>
+            <label class="sr" for="ftype">Type</label><select class="inp" id="ftype"></select>
+            <label class="sr" for="fstate">State</label><select class="inp" id="fstate"></select>
+          </div>
+          <div class="tablebox"><table>
+            <thead id="mineHead"></thead>
+            <tbody id="items"></tbody>
+          </table></div>
+          <div class="help">Click a column heading to sort A–Z, click again for Z–A. Changing the state updates the item in Azure DevOps under your own name.</div>
+        </section>
+      </div>
+      <aside class="side">
+        <section class="card sec" aria-labelledby="todoH">
+          <div class="sechead"><h2 id="todoH">My to-do list</h2><label class="check"><input type="checkbox" id="showDone"> Show done</label></div>
+          <form class="todo-form" id="todoForm">
+            <label class="sr" for="tText">To-do</label><input class="inp" id="tText" placeholder="What needs doing?" required>
+            <label class="sr" for="tLink">Link</label><input class="inp" id="tLink" placeholder="Paste a Teams message or DevOps link (optional)">
+            <div class="row">
+              <label class="sr" for="tDue">Due date</label><input class="inp grow" id="tDue" type="date">
+              <label class="sr" for="tSrc">Source</label>
+              <select class="inp" id="tSrc"><option value="auto">Source: auto</option><option value="Teams">Teams</option><option value="DevOps">DevOps</option><option value="Own">Own task</option></select>
+              <button class="btn" type="submit">Add</button>
+            </div>
+            <div class="help">In Teams, hover a message, click <b>…</b> &gt; <b>Copy link</b>, then paste it above.</div>
+          </form>
+          <ul class="todos" id="todos"></ul>
+        </section>
+        <section class="card sec" aria-labelledby="loadH">
+          <h2 id="loadH">Workload by state</h2><div class="bars" id="byState"></div>
+          <h2 style="margin-top:6px">Workload by project</h2><div class="bars" id="byProject"></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== TEAM ===================== -->
+  <section id="vTeam" aria-label="Team" style="display:flex;flex-direction:column;gap:18px" hidden>
+    <div id="teamEmpty" class="card sec" hidden>
+      <h2>No staff added yet</h2>
+      <div class="muted">Add your consultants on the <b>Admin</b> tab, by hand or by importing a DevOps team. Then their work appears here.</div>
+      <div><button class="btn" type="button" data-go="admin">Go to Admin</button></div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="l">Team open items</div><div class="v" id="tOpen">–</div><div class="s" id="tOpenS">&nbsp;</div></div>
+      <div class="card kpi"><div class="l">Unassigned</div><div class="v" id="tUnassigned">–</div><div class="s">In watched projects</div></div>
+      <div class="card kpi"><div class="l">High priority</div><div class="v" id="tHigh">–</div><div class="s">Priority 1 and 2</div></div>
+      <div class="card kpi"><div class="l">Overdue</div><div class="v" id="tOver">–</div><div class="s">Past due or target date</div></div>
+      <div class="card kpi"><div class="l">Stale</div><div class="v" id="tStale">–</div><div class="s">No update in 7+ days</div></div>
+      <div class="card kpi"><div class="l">At capacity</div><div class="v" id="tFull">–</div><div class="s">People at or over their limit</div></div>
+    </div>
+    <section class="card sec" aria-labelledby="peopleH">
+      <div class="sechead"><h2 id="peopleH">Workload per consultant</h2><span class="muted" style="font-size:13px">Click one or more people to filter the list below</span></div>
+      <div class="people" id="people"></div>
+    </section>
+    <section class="card sec" aria-labelledby="teamH">
+      <div class="sechead"><h2 id="teamH">All team work items</h2><span class="muted" style="font-size:13px" id="teamCount"></span></div>
+      <div class="filters">
+        <label class="sr" for="gq">Search</label><input class="inp" id="gq" type="search" placeholder="Search title, DevOps nr or CRM nr">
+        <details class="msel" id="gpersonBox">
+          <summary class="inp" aria-label="Filter by assigned person"><span id="gpersonLabel">Everyone</span><span class="caret" aria-hidden="true">▼</span></summary>
+          <div class="menu" id="gpersonMenu" role="group" aria-label="Assigned to"></div>
+        </details>
+        <label class="sr" for="gproj">Project</label><select class="inp" id="gproj"></select>
+        <label class="sr" for="gstate">State</label><select class="inp" id="gstate"></select>
+        <label class="sr" for="gflag">Show</label>
+        <select class="inp" id="gflag"><option value="">Show: everything</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option></select>
+      </div>
+      <div class="filters">
+        <button class="btn" type="button" id="remindSelected" disabled>Remind selected</button>
+        <button class="btn2" type="button" id="clearSelected" disabled>Clear selection</button>
+        <span class="spacer"></span>
+        <button class="btn2" type="button" id="exportCsv">Export CSV</button>
+      </div>
+      <div class="tablebox"><table style="min-width:1300px">
+        <thead id="teamHead"></thead>
+        <tbody id="teamItems"></tbody>
+      </table></div>
+      <div class="help">Click a column heading to sort A–Z, click again for Z–A. Tick rows and use <b>Remind selected</b> to send one Teams message per consultant. Reassigning or changing the state updates Azure DevOps under your own name.</div>
+    </section>
+  </section>
+
+  <!-- ===================== ADMIN ===================== -->
+  <section id="vAdmin" aria-label="Admin" style="display:flex;flex-direction:column;gap:18px" hidden>
+    <section class="card sec" aria-labelledby="staffH">
+      <div class="sechead"><h2 id="staffH">Staff</h2><span class="muted" style="font-size:13px" id="staffCount"></span></div>
+      <div class="help">Use each person's DevOps sign-in email. It's also used to open a Teams chat with them. "Max open" is how many items they can carry before showing as full.</div>
+      <form class="filters" id="staffForm">
+        <label class="sr" for="aName">Name</label><input class="inp grow" id="aName" placeholder="Name" required>
+        <label class="sr" for="aEmail">Email</label><input class="inp grow" id="aEmail" type="email" placeholder="DevOps sign-in email" required>
+        <label class="sr" for="aMax">Max open</label><input class="inp" id="aMax" type="number" min="1" value="10" style="width:90px" title="Max open items">
+        <button class="btn" type="submit">Add person</button>
+      </form>
+      <div class="tablebox"><table style="min-width:640px">
+        <thead><tr><th style="padding:8px 10px">Name</th><th style="padding:8px 10px">Email</th><th style="padding:8px 10px">Max open</th><th style="padding:8px 10px">On leave</th><th></th></tr></thead>
+        <tbody id="staffRows"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card sec" aria-labelledby="crmH">
+      <h2 id="crmH">Where the CRM case number comes from</h2>
+      <div class="help">The <b>CRM nr</b> column is filled in this order: (1) a <b>Case Number</b> field on the DevOps item, found automatically or entered below; (2) a tag such as <b>NS-Case-10459</b> or <b>CRM 10459</b>; (3) the title, such as "CASE-10459 Invoice missing logo"; (4) the description or repro steps, such as "Case Number: 10459".</div>
+      <div class="help" id="crmFound"></div>
+      <form class="filters" id="crmForm">
+        <label class="sr" for="crmField">DevOps field name</label>
+        <input class="inp grow" id="crmField" placeholder="Only needed if not found automatically, e.g. Custom.CaseNumber">
+        <button class="btn2" type="submit">Save</button>
+      </form>
+      <div class="help">Find the reference name in DevOps under <b>Organization settings &gt; Process</b> &gt; your process &gt; work item type &gt; the field's <b>Options</b>. Leave it empty if you only use tags or titles.</div>
+    </section>
+
+    <section class="card sec" aria-labelledby="impH">
+      <h2 id="impH">Import staff from a DevOps team</h2>
+      <div class="help">Pulls the members of a DevOps team in one go. Your token needs <b>Project and Team: Read</b> (see Settings).</div>
+      <div class="filters">
+        <button class="btn2" type="button" id="loadProjects">Load projects</button>
+        <label class="sr" for="iProj">Project</label><select class="inp" id="iProj" disabled><option value="">Choose project</option></select>
+        <label class="sr" for="iTeam">Team</label><select class="inp" id="iTeam" disabled><option value="">Choose team</option></select>
+        <button class="btn" type="button" id="importTeam" disabled>Import members</button>
+      </div>
+    </section>
+
+    <section class="card sec" aria-labelledby="watchH">
+      <h2 id="watchH">Projects to watch for unassigned work</h2>
+      <div class="help">Open items with nobody assigned in these projects show on the Team tab, so you can hand them out.</div>
+      <form class="filters" id="watchForm">
+        <label class="sr" for="wName">Project name</label><input class="inp grow" id="wName" placeholder="Project name, exactly as in DevOps">
+        <button class="btn2" type="submit">Add project</button>
+      </form>
+      <div class="chips" id="watchChips"></div>
+    </section>
+
+    <section class="card sec" aria-labelledby="backupH">
+      <h2 id="backupH">Back up or move these settings</h2>
+      <div class="help">Saves your staff list, watched projects and CRM setting to a file, for example to use on another computer. Your token is never included.</div>
+      <div class="filters">
+        <button class="btn2" type="button" id="exportCfg">Download settings</button>
+        <label class="btn2" for="importCfg" style="cursor:pointer">Load settings file</label>
+        <input id="importCfg" type="file" accept=".json,application/json" class="sr">
+      </div>
+    </section>
+  </section>
+
+  <div class="help" style="text-align:center">Your token, staff list and to-dos are stored only in this browser on this computer.</div>
+</div>
+
+<!-- Settings -->
+<dialog id="settings" aria-labelledby="setH">
+  <form class="dlg" method="dialog">
+    <h1 id="setH">Connect Azure DevOps</h1>
+    <div class="help">The dashboard uses your own DevOps access, so it shows what you're allowed to see and every change is recorded under your name.</div>
+    <label class="field">Organisation name<input class="inp" id="sOrg" placeholder="e.g. contoso (the part after dev.azure.com/)" autocomplete="off"></label>
+    <label class="field">Personal access token<input class="inp" id="sPat" type="password" autocomplete="off" placeholder="Paste your token"></label>
+    <div class="help"><b>How to get a token:</b> in Azure DevOps click the <b>user settings</b> icon (top right) &gt; <b>Personal access tokens</b> &gt; <b>New Token</b>. Name it "Support Hub" and set an expiry date. Tick <b>Work Items: Read &amp; write</b>. Managers also tick <b>Project and Team: Read</b> to import teams. Click <b>Create</b> and copy the token. It is only shown once.</div>
+    <label class="check"><input type="checkbox" id="sRemember"> Remember the token on this computer</label>
+    <label class="field">Refresh every
+      <select class="inp" id="sRefresh"><option value="0">Manual only</option><option value="5">5 minutes</option><option value="15">15 minutes</option></select>
+    </label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+      <button class="btn2" type="button" id="demoBtn">Try with sample data</button>
+      <button class="btn2" type="button" id="cancelBtn">Cancel</button>
+      <button class="btn" type="button" id="connectBtn">Connect</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Remind -->
+<dialog id="remind" aria-labelledby="remH">
+  <div class="dlg">
+    <div class="sechead"><h1 id="remH">Send a reminder in Teams</h1><button class="iconbtn" type="button" id="remClose" aria-label="Close">✕</button></div>
+    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with this message ready. You still press <b>Send</b> in Teams. If Teams doesn't open, use <b>Copy message</b> and paste it into the chat yourself.</div>
+    <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- storage (never throws) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+};
+
+const API = "7.1";
+const CLOSED = ["Closed", "Done", "Removed", "Resolved", "Completed", "Cut"];
+const BASE_FIELDS = ["System.Id","System.Title","System.State","System.WorkItemType","System.TeamProject","System.AssignedTo",
+  "Microsoft.VSTS.Common.Priority","System.ChangedDate","System.CreatedDate",
+  "Microsoft.VSTS.Scheduling.RemainingWork","Microsoft.VSTS.Scheduling.DueDate",
+  "Microsoft.VSTS.Scheduling.TargetDate","System.Tags"];
+const TEAMS_URL_LIMIT = 1900;
+
+const S = {
+  org: store.get("sh.org", ""),
+  pat: store.get("sh.pat", "") || store.sget("sh.pat") || "",
+  refresh: store.get("sh.refresh", 5),
+  view: store.get("sh.view", "mine"),
+  staff: store.get("sh.staff", []),
+  watch: store.get("sh.watch", []),
+  todos: store.get("sh.todos", []),
+  crmField: store.get("sh.crmField", ""),
+  crmFieldBad: false,
+  autoCrm: store.get("sh.autoCrm", { org: "", at: 0, fields: [] }),
+  assignedCache: store.get("sh.assignedAt", {}),
+  reminded: store.get("sh.reminded", {}),
+  sortMine: store.get("sh.sortMine", { key: "priority", dir: 1 }),
+  sortTeam: store.get("sh.sortTeam", { key: "priority", dir: 1 }),
+  demo: false, demoStaff: [],
+  items: [], team: [], states: {}, timer: null, personFilter: new Set(), selected: new Set(),
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => { try { const x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : ""; } catch (e) { return ""; } };
+const wq = (s) => String(s).replace(/'/g, "''");
+const lc = (s) => String(s || "").trim().toLowerCase();
+const staff = () => (S.demo ? S.demoStaff : S.staff);
+const connected = () => S.demo || (S.org && S.pat);
+
+/* ---------- dates ---------- */
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const dayDiff = (d) => Math.round((new Date(new Date(d).setHours(0, 0, 0, 0)) - today0()) / 86400000);
+const isOver = (i) => i.due && dayDiff(i.due) < 0;
+const isStale = (i) => i.changed && (Date.now() - new Date(i.changed)) / 86400000 >= 7;
+function fmtDue(d) {
+  if (!d) return "";
+  const n = dayDiff(d);
+  if (n < 0) return `<span class="badge b-red">${-n}d overdue</span>`;
+  if (n === 0) return `<span class="badge b-amber">Today</span>`;
+  if (n <= 7) return `<span class="badge b-amber">${n}d</span>`;
+  return esc(new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+}
+function ago(d) {
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + "m ago";
+  const h = Math.round(m / 60);
+  if (h < 48) return h + "h ago";
+  return Math.round(h / 24) + "d ago";
+}
+function fmtDT(d, stale) {
+  if (!d) return `<span class="muted">…</span>`;
+  const x = new Date(d);
+  const s = x.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) + " " +
+    x.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `<span class="dt">${esc(s)}<small>${stale ? `<span class="badge b-amber">${ago(d)}</span>` : ago(d)}</small></span>`;
+}
+
+/* ---------- status / banner ---------- */
+function setStatus(kind, text) { $("statusDot").className = "dot " + (kind || ""); $("statusText").textContent = text; }
+function banner(kind, html) { $("banner").innerHTML = html ? `<div class="banner ${kind}" role="status">${html}</div>` : ""; }
+
+/* ---------- CRM number ---------- */
+const CRM_RE = /(?:^|[^a-z0-9])(?:ns[\s_-]*)?(?:crm|case)[\s#:._-]*(?:nr\.?|no\.?|number)?[\s#:._-]*(\d{3,})/i;
+const TEXT_FIELDS = ["System.Description", "Microsoft.VSTS.TCM.ReproSteps"];
+function fieldValue(v) {
+  if (v === undefined || v === null) return "";
+  if (typeof v === "object") v = v.displayName || v.name || "";
+  return String(v).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim();
+}
+function crmFieldList() {
+  const list = [];
+  if (S.crmField && !S.crmFieldBad) list.push(S.crmField);
+  (S.autoCrm.fields || []).forEach((f) => { if (!list.includes(f.ref)) list.push(f.ref); });
+  return list;
+}
+/* Order: Case Number field(s) -> tags -> title -> description / repro steps */
+function crmOf(fields, title, tags) {
+  for (const ref of crmFieldList()) {
+    const v = fieldValue(fields[ref]);
+    if (v) { const m = v.match(/\d{3,}/); return m && v.length > 20 ? m[0] : v; }
+  }
+  for (const t of String(tags || "").split(";")) { const m = t.trim().match(CRM_RE); if (m) return m[1]; }
+  let m = String(title || "").match(CRM_RE);
+  if (m) return m[1];
+  for (const ref of TEXT_FIELDS) { m = fieldValue(fields[ref]).match(CRM_RE); if (m) return m[1]; }
+  return "";
+}
+/* Find fields such as "Case Number", "CRM nr", "NetSuite Case" in this DevOps organisation (checked once a day). */
+async function detectCrmFields() {
+  if (S.demo || !S.org) return;
+  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000) return;
+  try {
+    const r = await ado(`_apis/wit/fields?api-version=${API}`);
+    const re = /(\b(case|crm)\b.*\b(number|nr|no|num|id|ref|reference)\b)|(\bcrm\b)|(netsuite.*case)|(^case\s*#?$)/i;
+    const fields = (r.value || [])
+      .filter((f) => re.test(f.name || "") && !/test|^system\.|^microsoft\.vsts\.tcm\./i.test((f.name || "") + " " + (f.referenceName || "")))
+      .filter((f) => !f.type || /string|integer|double|plainText|html/i.test(f.type))
+      .map((f) => ({ name: f.name, ref: f.referenceName }));
+    S.autoCrm = { org: S.org, at: Date.now(), fields };
+    store.set("sh.autoCrm", S.autoCrm);
+  } catch (e) { /* not fatal: tags, titles and descriptions are still checked */ }
+}
+
+/* ---------- Azure DevOps API ---------- */
+async function ado(path, opts = {}) {
+  const url = `https://dev.azure.com/${encodeURIComponent(S.org)}/${path}`;
+  let res;
+  try {
+    res = await fetch(url, {
+      method: opts.method || "GET",
+      headers: Object.assign({ Authorization: "Basic " + btoa(":" + S.pat), Accept: "application/json" }, opts.headers || {}),
+      body: opts.body,
+    });
+  } catch (e) {
+    throw new Error("The browser could not reach Azure DevOps. Check your internet connection, then try again.");
+  }
+  if (res.status === 401 || res.status === 203) throw new Error("Azure DevOps did not accept the token. It may have expired or be missing a permission. Create a new one in Settings.");
+  if (res.status === 403) throw new Error("Your token is not allowed to do this. Check its permissions in DevOps (see Settings).");
+  if (res.status === 404) throw new Error("Not found. Check the organisation or project name.");
+  const ct = res.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await res.json() : null;
+  if (!res.ok) throw new Error((data && data.message) || `Azure DevOps returned an error (${res.status}).`);
+  if (!data) throw new Error("Unexpected reply from Azure DevOps. Check the organisation name and token.");
+  return data;
+}
+
+function normalize(w) {
+  const f = w.fields || {};
+  const a = f["System.AssignedTo"];
+  const project = f["System.TeamProject"] || "";
+  const cached = S.assignedCache[w.id];
+  const changed = f["System.ChangedDate"];
+  return {
+    id: w.id, title: f["System.Title"] || "(no title)", state: f["System.State"] || "",
+    type: f["System.WorkItemType"] || "", project,
+    assignedName: a ? (a.displayName || String(a)) : "",
+    assignedEmail: a ? lc(a.uniqueName || "") : "",
+    priority: f["Microsoft.VSTS.Common.Priority"] || null,
+    changed, created: f["System.CreatedDate"],
+    remaining: Number(f["Microsoft.VSTS.Scheduling.RemainingWork"]) || 0,
+    due: f["Microsoft.VSTS.Scheduling.DueDate"] || f["Microsoft.VSTS.Scheduling.TargetDate"] || null,
+    tags: f["System.Tags"] || "",
+    crm: crmOf(f, f["System.Title"], f["System.Tags"]),
+    assignedAt: cached && cached.changed === changed ? cached.at : null,
+    url: `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(project)}/_workitems/edit/${w.id}`,
+  };
+}
+
+async function fetchBatch(ids, plain) {
+  const fields = plain ? BASE_FIELDS : [...new Set([...BASE_FIELDS, ...TEXT_FIELDS, ...crmFieldList()])];
+  try {
+    return await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, fields }),
+    });
+  } catch (e) {
+    if (plain) throw e;
+    if (S.crmField && !S.crmFieldBad && /field/i.test(e.message)) {
+      S.crmFieldBad = true;
+      banner("warn", `The CRM field "${esc(S.crmField)}" was not accepted by DevOps, so it is skipped. Check the field name on the Admin tab.`);
+      return fetchBatch(ids);
+    }
+    return fetchBatch(ids, true);
+  }
+}
+
+async function runQuery(where) {
+  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where}) AND [System.State] NOT IN ('${CLOSED.join("','")}') ORDER BY [System.ChangedDate] DESC`;
+  const q = await ado(`_apis/wit/wiql?api-version=${API}&$top=2000`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }),
+  });
+  const ids = (q.workItems || []).map((w) => w.id);
+  const out = [];
+  for (let i = 0; i < ids.length; i += 200) out.push(...((await fetchBatch(ids.slice(i, i + 200))).value || []));
+  return out.map(normalize);
+}
+
+const loadMine = () => runQuery("[System.AssignedTo] = @Me");
+function loadTeam() {
+  const parts = S.staff.map((p) => `[System.AssignedTo] = '${wq(p.email)}'`);
+  if (S.watch.length) parts.push(`([System.AssignedTo] = '' AND [System.TeamProject] IN ('${S.watch.map(wq).join("','")}'))`);
+  if (!parts.length) return Promise.resolve([]);
+  return runQuery(parts.join(" OR "));
+}
+
+/* When was each item assigned to its current owner? Read from the item's history, cached until the item changes. */
+async function fillAssignedDates() {
+  const all = [...S.items, ...S.team];
+  const todo = [...new Map(all.filter((i) => !i.assignedAt && i.assignedEmail).map((i) => [i.id, i])).values()];
+  if (!todo.length || S.demo) return;
+  let idx = 0;
+  async function worker() {
+    while (idx < todo.length) {
+      const item = todo[idx++];
+      try {
+        const r = await ado(`_apis/wit/workItems/${item.id}/updates?api-version=${API}&$top=200`);
+        const ups = r.value || [];
+        let at = null;
+        for (let k = ups.length - 1; k >= 0; k--) {
+          const f = ups[k].fields || {};
+          if (f["System.AssignedTo"]) { at = (f["System.ChangedDate"] && f["System.ChangedDate"].newValue) || ups[k].revisedDate; break; }
+        }
+        at = at || item.created;
+        S.assignedCache[item.id] = { changed: item.changed, at };
+        all.filter((x) => x.id === item.id).forEach((x) => { x.assignedAt = at; });
+      } catch (e) { /* leave blank; it will be tried again next refresh */ }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+  const keep = new Set(all.map((i) => String(i.id)));
+  Object.keys(S.assignedCache).forEach((k) => { if (!keep.has(k)) delete S.assignedCache[k]; });
+  store.set("sh.assignedAt", S.assignedCache);
+  render();
+}
+
+async function statesFor(item) {
+  const key = item.project + "|" + item.type;
+  if (S.states[key]) return S.states[key];
+  if (S.demo) return (S.states[key] = ["New", "Active", "Resolved", "Closed"]);
+  const r = await ado(`${encodeURIComponent(item.project)}/_apis/wit/workitemtypes/${encodeURIComponent(item.type)}/states?api-version=${API}`);
+  return (S.states[key] = (r.value || []).map((s) => s.name));
+}
+
+async function patchItem(item, field, value) {
+  if (S.demo) {
+    if (field === "System.State") item.state = value;
+    if (field === "System.AssignedTo") {
+      const p = staff().find((s) => lc(s.email) === lc(value));
+      item.assignedEmail = lc(value); item.assignedName = p ? p.name : ""; item.assignedAt = new Date().toISOString();
+    }
+    item.changed = new Date().toISOString();
+    return;
+  }
+  const r = await ado(`${encodeURIComponent(item.project)}/_apis/wit/workitems/${item.id}?api-version=${API}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json-patch+json" },
+    body: JSON.stringify([{ op: "add", path: "/fields/" + field, value }]),
+  });
+  const keepAt = item.assignedAt;
+  Object.assign(item, normalize(r));
+  item.assignedAt = field === "System.AssignedTo" ? item.changed : keepAt;
+  S.assignedCache[item.id] = { changed: item.changed, at: item.assignedAt };
+  store.set("sh.assignedAt", S.assignedCache);
+}
+
+/* ---------- sample data ---------- */
+function demoData() {
+  const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString(); };
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  S.demoStaff = [
+    { id: 1, name: "Lerato M.", email: "lerato@example.com", max: 8, leave: false },
+    { id: 2, name: "Johan V.", email: "johan@example.com", max: 8, leave: false },
+    { id: 3, name: "Ayesha K.", email: "ayesha@example.com", max: 5, leave: false },
+    { id: 4, name: "Pieter S.", email: "pieter@example.com", max: 8, leave: true },
+  ];
+  const mk = (id, crm, type, title, project, priority, state, due, changed, assignedAt, remaining, who) => {
+    const p = S.demoStaff.find((s) => s.email === who);
+    return { id, crm, type, title, project, priority, state, due, changed, created: assignedAt, assignedAt: who ? assignedAt : null, remaining, tags: "",
+      assignedEmail: who || "", assignedName: p ? p.name : (who ? "You" : ""),
+      url: "https://dev.azure.com/sample/" + encodeURIComponent(project) + "/_workitems/edit/" + id };
+  };
+  const me = "you@example.com";
+  S.items = [
+    mk(2231, "10471", "Bug", "Saved search timeout on large subsidiaries", "Support", 1, "Active", d(0), h(3), h(120), 4, me),
+    mk(2240, "10485", "Bug", "Email template merge field shows blank", "Support", 2, "New", d(2), h(20), h(26), 3, me),
+    mk(2252, "", "Task", "Write test notes for client sign-off", "Support", 3, "New", null, h(5), h(30), 1, me),
+  ];
+  S.team = [
+    mk(2245, "10459", "Bug", "Payment rerun does not check earlier payment file", "Finance Dev", 2, "Active", d(-1), h(30), h(140), 2, "lerato@example.com"),
+    mk(2219, "", "Task", "Update bank import mapping", "Finance Dev", 3, "Active", d(9), h(200), h(400), 6, "lerato@example.com"),
+    mk(2260, "10492", "Bug", "Statement PDF cuts off last line", "Support", 2, "New", d(3), h(8), h(9), 2, "lerato@example.com"),
+    mk(2262, "", "Task", "Prepare release notes for client", "Support", 3, "Active", null, h(40), h(90), 2, "johan@example.com"),
+    mk(2263, "10488", "Bug", "Integration log shows duplicate entries", "Support Tools", 1, "Active", d(0), h(2), h(50), 5, "johan@example.com"),
+    mk(2270, "10470", "Bug", "Stock count variance after transfer", "Support", 2, "Active", d(-3), h(220), h(300), 4, "ayesha@example.com"),
+    mk(2271, "", "Task", "Check fulfilment script on sandbox", "Support", 3, "New", d(5), h(30), h(31), 2, "ayesha@example.com"),
+    mk(2272, "", "Task", "Update inventory guide", "Support", 4, "New", null, h(300), h(320), 1, "ayesha@example.com"),
+    mk(2273, "10462", "Bug", "Item fulfilment stuck in pending", "Support", 2, "Active", d(1), h(10), h(60), 3, "ayesha@example.com"),
+    mk(2274, "", "Task", "Review costing report", "Support", 3, "Active", d(6), h(50), h(55), 2, "ayesha@example.com"),
+    mk(2280, "10495", "Bug", "Bank feed duplicates on import", "Support", 2, "New", null, h(1), h(1), 0, ""),
+    mk(2281, "10496", "Task", "Client asks for new approval step", "Support", 3, "New", null, h(26), h(26), 0, ""),
+  ];
+}
+
+/* ---------- sorting ---------- */
+const MINE_COLS = [
+  { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "type", l: "Type" }, { k: "title", l: "Title" },
+  { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" }, { k: "due", l: "Due" },
+  { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "" },
+];
+const TEAM_COLS = [
+  { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "type", l: "Type" }, { k: "title", l: "Title" },
+  { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" },
+  { k: "due", l: "Due" }, { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "Remind" },
+];
+const DATE_KEYS = new Set(["due", "assignedAt", "changed"]);
+const NUM_KEYS = new Set(["id", "priority"]);
+
+function compareBy(key, dir) {
+  return (a, b) => {
+    let x = a[key], y = b[key];
+    const ex = x === null || x === undefined || x === "", ey = y === null || y === undefined || y === "";
+    if (ex && ey) return 0;
+    if (ex) return 1;            // empty values always go last
+    if (ey) return -1;
+    if (DATE_KEYS.has(key)) { x = +new Date(x); y = +new Date(y); return (x - y) * dir; }
+    if (NUM_KEYS.has(key)) return (Number(x) - Number(y)) * dir;
+    if (key === "crm" && /^\d+$/.test(x) && /^\d+$/.test(y)) return (Number(x) - Number(y)) * dir;
+    return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" }) * dir;
+  };
+}
+
+function renderHead(el, cols, sort, table) {
+  el.innerHTML = "<tr>" + cols.map((c) => {
+    if (c.l === "select") return `<th style="width:36px"><label class="sr" for="selAll">Select all shown</label><input class="cb" type="checkbox" id="selAll"></th>`;
+    if (!c.k) return `<th style="padding:8px 10px" class="${c.l === "Remind" ? "stick" : ""}">${esc(c.l)}</th>`;
+    const on = sort.key === c.k;
+    const ariaSort = on ? (sort.dir === 1 ? "ascending" : "descending") : "none";
+    const arrow = on ? (sort.dir === 1 ? "▲" : "▼") : "";
+    return `<th aria-sort="${ariaSort}"><button type="button" class="sortbtn" data-sort="${c.k}" data-table="${table}"
+      title="Sort by ${esc(c.l)}">${esc(c.l)}<span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
+  }).join("") + "</tr>";
+}
+
+/* ---------- shared helpers ---------- */
+function fillSelect(sel, values, label, keep = true) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${esc(label)}</option>` + values.map((v) => typeof v === "string"
+    ? `<option>${esc(v)}</option>` : `<option value="${esc(v.value)}">${esc(v.label)}</option>`).join("");
+  const vals = values.map((v) => (typeof v === "string" ? v : v.value));
+  if (keep && vals.includes(cur)) sel.value = cur;
+}
+const uniq = (list, k) => [...new Set(list.map((i) => i[k]).filter(Boolean))].sort();
+const FAR = 8.64e15;
+const matchesSearch = (i, q) => !q || lc(i.title).includes(q) || String(i.id).includes(q) || lc(i.crm).includes(q);
+const priCell = (i) => `<td class="${i.priority === 1 ? "p1" : i.priority === 2 ? "p2" : ""}">${i.priority ? "P" + i.priority : ""}</td>`;
+const stateCell = (i, scope) => `<td><label class="sr" for="${scope}st${i.id}">State of ${i.id}</label>
+  <select class="sel" id="${scope}st${i.id}" data-state="${i.id}" data-scope="${scope}"><option>${esc(i.state)}</option></select></td>`;
+const crmCell = (i) => `<td class="nowrap">${i.crm ? esc(i.crm) : '<span class="muted">—</span>'}</td>`;
+function renderBars(el, counts) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...entries.map((e) => e[1]));
+  el.innerHTML = entries.length ? entries.map(([k, n]) => `
+    <div class="barrow"><span>${esc(k)}</span><span class="track"><span class="fill" style="width:${Math.round((n / max) * 100)}%"></span></span><b style="text-align:right">${n}</b></div>`).join("")
+    : `<div class="muted">No data yet.</div>`;
+}
+
+/* ---------- MY WORK ---------- */
+function renderMine() {
+  renderHead($("mineHead"), MINE_COLS, S.sortMine, "mine");
+  fillSelect($("fproj"), uniq(S.items, "project"), "All projects");
+  fillSelect($("ftype"), uniq(S.items, "type"), "All types");
+  fillSelect($("fstate"), uniq(S.items, "state"), "All states");
+  const q = lc($("fq").value), p = $("fproj").value, t = $("ftype").value, s = $("fstate").value;
+  const list = S.items.filter((i) => matchesSearch(i, q) && (!p || i.project === p) && (!t || i.type === t) && (!s || i.state === s))
+    .sort(compareBy(S.sortMine.key, S.sortMine.dir));
+  $("itemsCount").textContent = S.items.length ? `${list.length} of ${S.items.length}` : "";
+  $("items").innerHTML = !S.items.length
+    ? `<tr><td colspan="${MINE_COLS.length}" class="empty">${connected() ? "Nothing open is assigned to you." : "Connect Azure DevOps in Settings to see your work items."}</td></tr>`
+    : list.map((i) => `<tr>
+      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a></td>${crmCell(i)}
+      <td><span class="badge b-do">${esc(i.type)}</span></td>
+      <td class="title">${esc(i.title)}</td>
+      <td class="muted">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "m")}
+      <td>${fmtDue(i.due)}</td><td>${fmtDT(i.assignedAt)}</td><td>${fmtDT(i.changed, isStale(i))}</td>
+      <td><button class="btn2 small" type="button" data-todo="${i.id}" aria-label="Add ${i.id} to my to-do list">+ To-do</button></td></tr>`).join("");
+
+  const openTodos = S.todos.filter((x) => !x.done);
+  const c = connected();
+  $("kOpen").textContent = c ? S.items.length : "–";
+  $("kOpenS").textContent = S.items.length ? `${uniq(S.items, "project").length} project(s)` : " ";
+  $("kHigh").textContent = c ? S.items.filter((i) => i.priority && i.priority <= 2).length : "–";
+  $("kDue").textContent = S.items.filter((i) => i.due && dayDiff(i.due) <= 7).length + openTodos.filter((x) => x.due && dayDiff(x.due + "T00:00:00") <= 7).length;
+  $("kHours").textContent = c ? Math.round(S.items.reduce((a, i) => a + i.remaining, 0) * 10) / 10 : "–";
+  $("kTodo").textContent = openTodos.length;
+  $("kTodoS").textContent = openTodos.length ? `${openTodos.filter((x) => todoSource(x) === "Teams").length} from Teams` : " ";
+  const bs = {}, bp = {};
+  S.items.forEach((i) => { bs[i.state] = (bs[i.state] || 0) + 1; bp[i.project] = (bp[i.project] || 0) + 1; });
+  renderBars($("byState"), bs); renderBars($("byProject"), bp);
+
+  const focus = [];
+  S.items.filter((i) => (i.due && dayDiff(i.due) <= 0) || i.priority === 1).forEach((i) =>
+    focus.push(`<li><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">DevOps ${i.id}</a>${i.crm ? ` (CRM ${esc(i.crm)})` : ""} ${esc(i.title)} ${i.priority === 1 ? '<span class="badge b-red">P1</span>' : ""} ${fmtDue(i.due)}</li>`));
+  openTodos.filter((x) => x.due && dayDiff(x.due + "T00:00:00") <= 0).forEach((x) =>
+    focus.push(`<li>${esc(x.text)} <span class="badge ${todoSource(x) === "Teams" ? "b-teams" : "b-own"}">${todoSource(x)}</span> ${fmtDue(x.due + "T00:00:00")}</li>`));
+  $("focus").innerHTML = focus.length ? focus.join("") : `<li class="muted" style="list-style:none;margin-left:-18px">Nothing urgent right now.</li>`;
+  renderTodos();
+}
+
+function todoSource(t) {
+  if (t.source && t.source !== "auto") return t.source;
+  if (/teams\.microsoft\.com|teams\.live\.com/i.test(t.link || "")) return "Teams";
+  if (/dev\.azure\.com|visualstudio\.com/i.test(t.link || "")) return "DevOps";
+  return "Own";
+}
+function renderTodos() {
+  const showDone = $("showDone").checked;
+  const list = S.todos.filter((t) => showDone || !t.done)
+    .sort((a, b) => (a.done - b.done) || ((a.due ? +new Date(a.due) : FAR) - (b.due ? +new Date(b.due) : FAR)) || (b.created - a.created));
+  const cls = { Teams: "b-teams", DevOps: "b-do", Own: "b-own" };
+  $("todos").innerHTML = list.length ? list.map((t) => {
+    const src = todoSource(t), link = safeUrl(t.link);
+    return `<li class="todo ${t.done ? "done" : ""}">
+      <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""} aria-label="Mark done: ${esc(t.text)}">
+      <div class="body"><span class="txt">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t.text)}</a>` : esc(t.text)}</span>
+        <span class="meta"><span class="badge ${cls[src]}">${src}</span>${t.due ? fmtDue(t.due + "T00:00:00") : ""}</span></div>
+      <button class="iconbtn" type="button" data-del="${t.id}" aria-label="Delete to-do: ${esc(t.text)}">✕</button></li>`;
+  }).join("") : `<li class="empty">No to-dos. Add one above.</li>`;
+}
+
+/* ---------- TEAM ---------- */
+function personOf(item) { return staff().find((p) => lc(p.email) === item.assignedEmail); }
+const needsAttention = (i) => isOver(i) || isStale(i) || (i.priority && i.priority <= 2) || (i.due && dayDiff(i.due) <= 2);
+
+function renderTeam() {
+  const people = staff();
+  $("teamEmpty").hidden = !!(people.length || S.watch.length || S.demo);
+  const all = S.team;
+  const unassigned = all.filter((i) => !i.assignedEmail);
+  const ids = new Set(all.map((i) => i.id));
+  [...S.selected].forEach((id) => { if (!ids.has(id)) S.selected.delete(id); });
+
+  const c = connected();
+  $("tOpen").textContent = c ? all.length - unassigned.length : "–";
+  $("tOpenS").textContent = people.length ? `${people.length} people` : " ";
+  $("tUnassigned").textContent = c ? unassigned.length : "–";
+  $("tUnassigned").className = "v" + (unassigned.length ? " red" : "");
+  $("tHigh").textContent = c ? all.filter((i) => i.priority && i.priority <= 2).length : "–";
+  $("tOver").textContent = c ? all.filter(isOver).length : "–";
+  $("tOver").className = "v" + (all.some(isOver) ? " red" : "");
+  $("tStale").textContent = c ? all.filter(isStale).length : "–";
+
+  let full = 0;
+  const cards = people.map((p) => {
+    const em = lc(p.email);
+    const mine = all.filter((i) => i.assignedEmail === em);
+    const max = Number(p.max) || 10;
+    const ratio = mine.length / max;
+    if (ratio >= 1 && !p.leave) full++;
+    const cls = ratio >= 1 ? "full" : ratio >= 0.75 ? "warn" : "";
+    const hi = mine.filter((i) => i.priority && i.priority <= 2).length;
+    const ov = mine.filter(isOver).length, st = mine.filter(isStale).length;
+    const att = mine.filter(needsAttention).length;
+    const hrs = Math.round(mine.reduce((a, i) => a + i.remaining, 0) * 10) / 10;
+    return `<div class="person ${S.personFilter.has(em) ? "on" : ""}">
+      <button type="button" class="pfilter" data-person="${esc(em)}" aria-pressed="${S.personFilter.has(em)}">
+        <span class="nm"><span>${esc(p.name)}</span>${p.leave ? '<span class="badge b-amber">On leave</span>' : `<span class="muted" style="font-weight:600">${mine.length} / ${max}</span>`}</span>
+        <span class="track"><span class="fill ${cls}" style="width:${Math.min(100, Math.round(ratio * 100))}%"></span></span>
+        <span class="stats">${hi ? `<span class="badge b-red">${hi} high</span>` : ""}${ov ? `<span class="badge b-red">${ov} overdue</span>` : ""}${st ? `<span class="badge b-amber">${st} stale</span>` : ""}<span class="badge b-own">${hrs}h left</span></span>
+      </button>
+      <div class="pactions"><button type="button" class="btn2 small" data-remind-person="${esc(em)}" ${mine.length ? "" : "disabled"}
+        aria-label="Remind ${esc(p.name)} in Teams">Remind in Teams${att ? ` (${att} need attention)` : mine.length ? ` (${mine.length})` : ""}</button></div>
+    </div>`;
+  });
+  if (unassigned.length || S.watch.length) {
+    cards.unshift(`<div class="person ${S.personFilter.has("__none") ? "on" : ""}"><button type="button" class="pfilter" data-person="__none" aria-pressed="${S.personFilter.has("__none")}">
+      <span class="nm"><span>Unassigned</span><span class="muted" style="font-weight:600">${unassigned.length}</span></span>
+      <span class="help">Open items in watched projects with nobody assigned</span></button></div>`);
+  }
+  $("tFull").textContent = c ? full : "–";
+  $("tFull").className = "v" + (full ? " red" : "");
+  $("people").innerHTML = cards.join("") || `<div class="muted">Add staff on the Admin tab.</div>`;
+
+  renderPersonMenu(people);
+  fillSelect($("gproj"), uniq(all, "project"), "All projects");
+  fillSelect($("gstate"), uniq(all, "state"), "All states");
+
+  renderHead($("teamHead"), TEAM_COLS, S.sortTeam, "team");
+  const list = teamFiltered();
+  $("teamCount").textContent = all.length ? `${list.length} of ${all.length}` : "";
+  const opts = (i) => [`<option value="" ${!i.assignedEmail ? "selected" : ""}>Unassigned</option>`,
+    ...people.map((p) => `<option value="${esc(lc(p.email))}" ${i.assignedEmail === lc(p.email) ? "selected" : ""}>${esc(p.name)}${p.leave ? " (leave)" : ""}</option>`),
+    ...(i.assignedEmail && !personOf(i) ? [`<option value="${esc(i.assignedEmail)}" selected>${esc(i.assignedName || i.assignedEmail)}</option>`] : [])].join("");
+  $("teamItems").innerHTML = !all.length
+    ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">${connected() ? "No open items for your staff or watched projects." : "Connect Azure DevOps in Settings first."}</td></tr>`
+    : list.map((i) => {
+      const picked = S.selected.has(i.id);
+      const rem = S.reminded[i.id];
+      return `<tr class="${picked ? "picked" : ""}">
+      <td><label class="sr" for="pk${i.id}">Select ${i.id}</label><input class="cb" type="checkbox" id="pk${i.id}" data-pick="${i.id}" ${picked ? "checked" : ""}></td>
+      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a></td>${crmCell(i)}
+      <td><span class="badge b-do">${esc(i.type)}</span></td>
+      <td class="title">${esc(i.title)}</td>
+      <td><label class="sr" for="as${i.id}">Assigned to for ${i.id}</label><select class="sel" id="as${i.id}" data-assign="${i.id}">${opts(i)}</select></td>
+      <td class="muted">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
+      <td>${fmtDue(i.due)}</td><td>${i.assignedEmail ? fmtDT(i.assignedAt) : '<span class="muted">—</span>'}</td><td>${fmtDT(i.changed, isStale(i))}</td>
+      <td class="nowrap stick"><button class="btn2 small" type="button" data-remind="${i.id}" ${i.assignedEmail ? "" : "disabled"} aria-label="Remind about ${i.id} in Teams">Remind</button>
+        ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}</td></tr>`;
+    }).join("");
+  const shown = list.map((i) => i.id);
+  const sa = $("selAll");
+  if (sa) { sa.checked = shown.length > 0 && shown.every((id) => S.selected.has(id)); sa.indeterminate = !sa.checked && shown.some((id) => S.selected.has(id)); }
+  $("remindSelected").disabled = !S.selected.size;
+  $("clearSelected").disabled = !S.selected.size;
+  $("remindSelected").textContent = S.selected.size ? `Remind selected (${S.selected.size})` : "Remind selected";
+}
+
+function renderPersonMenu(people) {
+  const opts = [{ value: "__none", label: "Unassigned" }, ...people.map((p) => ({ value: lc(p.email), label: p.name + (p.leave ? " (on leave)" : "") }))];
+  const valid = new Set(opts.map((o) => o.value));
+  [...S.personFilter].forEach((v) => { if (!valid.has(v)) S.personFilter.delete(v); });
+  $("gpersonMenu").innerHTML = `<div class="acts"><button class="btn2 small" type="button" data-pm="all">Select all</button><button class="btn2 small" type="button" data-pm="none">Everyone</button></div>` +
+    opts.map((o) => `<label><input class="cb" type="checkbox" data-pv="${esc(o.value)}" ${S.personFilter.has(o.value) ? "checked" : ""}><span>${esc(o.label)}</span></label>`).join("");
+  const names = opts.filter((o) => S.personFilter.has(o.value)).map((o) => o.label.replace(" (on leave)", ""));
+  $("gpersonLabel").textContent = !names.length ? "Everyone" : names.length === 1 ? names[0] : names.length === 2 ? names.join(", ") : `${names[0]} +${names.length - 1} more`;
+}
+
+function teamFiltered() {
+  const q = lc($("gq").value), pf = S.personFilter, pr = $("gproj").value, st = $("gstate").value, fl = $("gflag").value;
+  return S.team.filter((i) =>
+    matchesSearch(i, q) &&
+    (!pf.size || (i.assignedEmail ? pf.has(i.assignedEmail) : pf.has("__none"))) &&
+    (!pr || i.project === pr) && (!st || i.state === st) &&
+    (!fl || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)))
+  ).sort(compareBy(S.sortTeam.key, S.sortTeam.dir));
+}
+
+function exportCsv() {
+  const dt = (d) => (d ? new Date(d).toLocaleString() : "");
+  const rows = [["DevOps nr", "CRM nr", "Type", "Title", "Assigned to", "Project", "Priority", "State", "Due", "Assigned on", "Last updated", "Remaining hours", "Link"]];
+  teamFiltered().forEach((i) => rows.push([i.id, i.crm, i.type, i.title, i.assignedName || "Unassigned", i.project, i.priority || "", i.state,
+    i.due ? i.due.slice(0, 10) : "", dt(i.assignedAt), dt(i.changed), i.remaining, i.url]));
+  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  download("team-work-items-" + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + csv, "text/csv");
+}
+
+/* ---------- Teams reminders ---------- */
+const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+function reasonOf(i) {
+  const r = [];
+  if (isOver(i)) r.push(`${days(-dayDiff(i.due))} overdue`);
+  else if (i.due && dayDiff(i.due) === 0) r.push("due today");
+  else if (i.due && dayDiff(i.due) <= 2) r.push(`due in ${days(dayDiff(i.due))}`);
+  if (i.priority && i.priority <= 2) r.push("P" + i.priority);
+  if (isStale(i)) r.push(`no update for ${days(Math.floor((Date.now() - new Date(i.changed)) / 86400000))}`);
+  return r.join(", ");
+}
+function buildMessage(person, items, withLinks) {
+  const first = String(person.name || "").split(/\s+/)[0] || "there";
+  const lines = items.map((i) => {
+    const why = reasonOf(i);
+    return `• DevOps ${i.id}${i.crm ? ` (CRM ${i.crm})` : ""}: ${i.title}${why ? ` (${why})` : ""}${withLinks ? `\n  ${i.url}` : ""}`;
+  });
+  const intro = items.length === 1
+    ? `Hi ${first}, a quick reminder that this DevOps item needs your attention:`
+    : `Hi ${first}, a quick reminder that these ${items.length} DevOps items need your attention:`;
+  return `${intro}\n\n${lines.join("\n")}\n\nPlease update the item(s) in DevOps.\nThanks!`;
+}
+const teamsLink = (email, msg) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(msg)}`;
+function bestMessage(person, items) {
+  const withLinks = buildMessage(person, items, true);
+  return teamsLink(person.email, withLinks).length <= TEAMS_URL_LIMIT ? withLinks : buildMessage(person, items, false);
+}
+
+let REM = [];   // current dialog groups: { person, items, checked:Set }
+function openRemind(items, preselectAttention) {
+  const groups = new Map();
+  let skipped = 0;
+  items.forEach((i) => {
+    if (!i.assignedEmail) { skipped++; return; }
+    const p = personOf(i) || { name: i.assignedName || i.assignedEmail, email: i.assignedEmail };
+    if (!groups.has(i.assignedEmail)) groups.set(i.assignedEmail, { person: p, items: [] });
+    groups.get(i.assignedEmail).items.push(i);
+  });
+  REM = [...groups.values()].map((g) => {
+    g.items.sort(compareBy("priority", 1));
+    const att = g.items.filter(needsAttention);
+    g.checked = new Set((preselectAttention && att.length ? att : g.items).map((i) => i.id));
+    return g;
+  });
+  if (!REM.length) { banner("warn", "Those items have nobody assigned, so there is no one to remind."); return; }
+  $("remGroups").innerHTML = (skipped ? `<div class="banner warn">${skipped} unassigned item(s) skipped.</div>` : "") +
+    REM.map((g, gi) => `<section class="group" aria-label="Reminder for ${esc(g.person.name)}">
+      <div class="sechead"><h2>${esc(g.person.name)}</h2><span class="muted" style="font-size:12px">${esc(g.person.email)}</span></div>
+      ${g.items.length > 1 ? `<ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
+        <span>DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(reasonOf(i) || "needs attention")}</span>` : ""}</span></label></li>`).join("")}</ul>` : ""}
+      <label class="field">Message<textarea data-msg="${gi}"></textarea></label>
+      <div class="help" data-warn="${gi}"></div>
+      <div class="filters">
+        <a class="btn" href="#" target="_blank" rel="noopener" data-open="${gi}">Open in Teams</a>
+        <button class="btn2" type="button" data-copy="${gi}">Copy message</button>
+      </div>
+    </section>`).join("");
+  REM.forEach((g, gi) => refreshMessage(gi));
+  $("remind").showModal();
+}
+function refreshMessage(gi) {
+  const g = REM[gi];
+  const chosen = g.items.filter((i) => g.checked.has(i.id));
+  const ta = document.querySelector(`[data-msg="${gi}"]`);
+  ta.value = chosen.length ? bestMessage(g.person, chosen) : "";
+  checkLength(gi);
+}
+function checkLength(gi) {
+  const g = REM[gi];
+  const msg = document.querySelector(`[data-msg="${gi}"]`).value;
+  const tooLong = teamsLink(g.person.email, msg).length > TEAMS_URL_LIMIT;
+  document.querySelector(`[data-warn="${gi}"]`).textContent = tooLong
+    ? "This message is long, so Teams may cut it short. Untick some items, or use Copy message and paste it in Teams."
+    : (msg.includes("https://") ? "" : "Links were left out to keep the message short enough for Teams.");
+  document.querySelector(`[data-open="${gi}"]`).toggleAttribute("aria-disabled", !msg.trim());
+}
+function markReminded(gi) {
+  const g = REM[gi];
+  const now = new Date().toISOString();
+  g.items.filter((i) => g.checked.has(i.id)).forEach((i) => { S.reminded[i.id] = now; });
+  const keep = new Set(S.team.map((i) => String(i.id)));
+  Object.keys(S.reminded).forEach((k) => { if (!keep.has(k)) delete S.reminded[k]; });
+  store.set("sh.reminded", S.reminded);
+}
+
+$("remGroups").addEventListener("change", (e) => {
+  const cb = e.target.closest("input[data-gi]");
+  if (!cb) return;
+  const g = REM[cb.dataset.gi], id = Number(cb.dataset.iid);
+  if (cb.checked) g.checked.add(id); else g.checked.delete(id);
+  refreshMessage(Number(cb.dataset.gi));
+});
+$("remGroups").addEventListener("input", (e) => { const ta = e.target.closest("[data-msg]"); if (ta) checkLength(Number(ta.dataset.msg)); });
+$("remGroups").addEventListener("click", async (e) => {
+  const open = e.target.closest("[data-open]");
+  const copy = e.target.closest("[data-copy]");
+  if (open) {
+    const gi = Number(open.dataset.open);
+    const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
+    if (!msg) { e.preventDefault(); return; }
+    open.href = teamsLink(REM[gi].person.email, msg);   // set just before the browser follows the link
+    markReminded(gi);
+    open.textContent = "Opened in Teams ✓";
+    setTimeout(renderTeam, 100);
+  } else if (copy) {
+    const gi = Number(copy.dataset.copy);
+    const ta = document.querySelector(`[data-msg="${gi}"]`);
+    try { await navigator.clipboard.writeText(ta.value); }
+    catch (err) { ta.select(); document.execCommand("copy"); }
+    markReminded(gi);
+    copy.textContent = "Copied ✓";
+    setTimeout(renderTeam, 100);
+  }
+});
+$("remClose").addEventListener("click", () => $("remind").close());
+
+/* ---------- ADMIN ---------- */
+function renderAdmin() {
+  $("staffCount").textContent = S.staff.length ? `${S.staff.length} people` : "";
+  $("staffRows").innerHTML = S.staff.length ? S.staff.map((p) => `<tr>
+    <td><label class="sr" for="sn${p.id}">Name</label><input class="inp" id="sn${p.id}" data-edit="${p.id}" data-k="name" value="${esc(p.name)}" style="width:100%"></td>
+    <td><label class="sr" for="se${p.id}">Email</label><input class="inp" id="se${p.id}" data-edit="${p.id}" data-k="email" value="${esc(p.email)}" style="width:100%"></td>
+    <td><label class="sr" for="sm${p.id}">Max open</label><input class="inp" id="sm${p.id}" type="number" min="1" data-edit="${p.id}" data-k="max" value="${esc(p.max)}" style="width:80px"></td>
+    <td><label class="check"><input type="checkbox" data-edit="${p.id}" data-k="leave" ${p.leave ? "checked" : ""}> On leave</label></td>
+    <td><button class="iconbtn" type="button" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">No staff yet. Add people above or import a DevOps team.</td></tr>`;
+  $("watchChips").innerHTML = S.watch.length ? S.watch.map((w) => `<span class="chip">${esc(w)}<button class="iconbtn" type="button" data-unwatch="${esc(w)}" aria-label="Stop watching ${esc(w)}">✕</button></span>`).join("")
+    : `<span class="muted">No projects watched yet.</span>`;
+  $("crmField").value = S.crmField;
+  const found = S.autoCrm.org === S.org ? S.autoCrm.fields || [] : [];
+  $("crmFound").innerHTML = S.demo ? "" : found.length
+    ? "Found automatically: " + found.map((f) => `<b>${esc(f.name)}</b> (${esc(f.ref)})`).join(", ")
+    : (S.org ? "No Case Number field found automatically. If your items have one under a different name, enter it below." : "");
+  if (S.demo) banner("info", "Sample data is on. Staff you add here are saved, but the Team tab shows sample people until you connect for real.");
+}
+function saveStaff() { store.set("sh.staff", S.staff); }
+function addStaff(name, email, max) {
+  email = lc(email);
+  if (!email || S.staff.some((p) => lc(p.email) === email)) return false;
+  S.staff.push({ id: Date.now() + Math.random(), name: name || email, email, max: Number(max) || 10, leave: false });
+  return true;
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- view switching / refresh ---------- */
+function show(view) {
+  S.view = view; store.set("sh.view", view);
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === view)));
+  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin";
+  render();
+}
+function render() {
+  if (S.view === "team") renderTeam();
+  else if (S.view === "admin") renderAdmin();
+  else renderMine();
+}
+
+async function refresh() {
+  if (S.demo) { render(); return; }
+  if (!S.org || !S.pat) { setStatus("", "Not connected"); render(); return; }
+  setStatus("", "Refreshing…");
+  await detectCrmFields();
+  const [mine, team] = await Promise.allSettled([loadMine(), loadTeam()]);
+  const errs = [];
+  if (mine.status === "fulfilled") S.items = mine.value; else errs.push("My work: " + mine.reason.message);
+  if (team.status === "fulfilled") S.team = team.value; else errs.push("Team: " + team.reason.message);
+  if (errs.length) {
+    setStatus("err", "Connection problem");
+    banner("err", errs.map(esc).join("<br>") + ' <button class="btn2 small" type="button" onclick="openSettings()">Open settings</button>');
+  } else {
+    setStatus("ok", "DevOps · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    if (!S.crmFieldBad) banner("", "");
+  }
+  render();
+  fillAssignedDates();
+}
+function schedule() {
+  clearInterval(S.timer);
+  const mins = Number(S.refresh) || 0;
+  if (mins > 0 && !S.demo) S.timer = setInterval(refresh, mins * 60000);
+}
+
+/* ---------- settings dialog ---------- */
+function openSettings() {
+  $("sOrg").value = S.org; $("sPat").value = S.pat;
+  $("sRemember").checked = !!store.get("sh.pat", "");
+  $("sRefresh").value = String(S.refresh);
+  $("settings").showModal();
+}
+window.openSettings = openSettings;
+$("settingsBtn").addEventListener("click", openSettings);
+$("cancelBtn").addEventListener("click", () => $("settings").close());
+$("refreshBtn").addEventListener("click", refresh);
+$("connectBtn").addEventListener("click", () => {
+  const org = $("sOrg").value.trim().replace(/^https?:\/\/dev\.azure\.com\//i, "").replace(/\/.*$/, "");
+  const pat = $("sPat").value.trim();
+  if (!org || !pat) { alert("Please enter both your organisation name and your token."); return; }
+  S.org = org; S.pat = pat; S.demo = false; S.items = []; S.team = []; S.states = {}; S.selected.clear();
+  S.refresh = Number($("sRefresh").value);
+  store.set("sh.org", org); store.set("sh.refresh", S.refresh);
+  if ($("sRemember").checked) store.set("sh.pat", pat); else { store.del("sh.pat"); store.sset("sh.pat", pat); }
+  $("settings").close(); banner("", ""); schedule(); refresh();
+});
+$("demoBtn").addEventListener("click", () => {
+  S.demo = true; S.selected.clear(); demoData(); $("settings").close();
+  setStatus("ok", "Sample data");
+  banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
+  schedule(); render();
+});
+
+/* ---------- events ---------- */
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]");
+  if (g) { show(g.dataset.go); return; }
+  const sb = e.target.closest("[data-sort]");
+  if (sb) {
+    const key = sb.dataset.sort, which = sb.dataset.table === "team" ? "sortTeam" : "sortMine";
+    S[which] = S[which].key === key ? { key, dir: -S[which].dir } : { key, dir: 1 };
+    store.set("sh." + which, S[which]);
+    render();
+  }
+});
+
+["fq", "fproj", "ftype", "fstate"].forEach((id) => $(id).addEventListener("input", renderMine));
+["gq", "gproj", "gstate", "gflag"].forEach((id) => $(id).addEventListener("input", renderTeam));
+$("gpersonMenu").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-pv]");
+  if (!cb) return;
+  if (cb.checked) S.personFilter.add(cb.dataset.pv); else S.personFilter.delete(cb.dataset.pv);
+  renderTeam();
+});
+$("gpersonMenu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pm]");
+  if (!b) return;
+  S.personFilter = b.dataset.pm === "all" ? new Set([...$("gpersonMenu").querySelectorAll("[data-pv]")].map((x) => x.dataset.pv)) : new Set();
+  renderTeam();
+});
+document.addEventListener("click", (e) => { const box = $("gpersonBox"); if (box.open && !box.contains(e.target)) box.open = false; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("gpersonBox").open) { $("gpersonBox").open = false; $("gpersonBox").querySelector("summary").focus(); } });
+$("showDone").addEventListener("change", renderTodos);
+$("exportCsv").addEventListener("click", exportCsv);
+
+$("people").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-remind-person]");
+  if (r) { openRemind(S.team.filter((i) => i.assignedEmail === r.dataset.remindPerson), true); return; }
+  const b = e.target.closest("[data-person]");
+  if (!b) return;
+  const v = b.dataset.person;
+  if (S.personFilter.has(v)) S.personFilter.delete(v); else S.personFilter.add(v);
+  renderTeam();
+});
+
+$("teamItems").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-remind]");
+  if (r) { const it = findItem(r.dataset.remind, "t"); if (it) openRemind([it], false); }
+});
+$("remindSelected").addEventListener("click", () => openRemind(S.team.filter((i) => S.selected.has(i.id)), false));
+$("clearSelected").addEventListener("click", () => { S.selected.clear(); renderTeam(); });
+
+const findItem = (id, scope) => (scope === "t" ? S.team : S.items).find((i) => String(i.id) === String(id));
+
+document.addEventListener("focusin", async (e) => {
+  const sel = e.target.closest("select[data-state]");
+  if (!sel || sel.dataset.loaded) return;
+  const item = findItem(sel.dataset.state, sel.dataset.scope);
+  if (!item) return;
+  try {
+    const states = await statesFor(item);
+    sel.innerHTML = states.map((s) => `<option ${s === item.state ? "selected" : ""}>${esc(s)}</option>`).join("");
+    sel.dataset.loaded = "1";
+  } catch (err) { banner("err", "Could not load states: " + esc(err.message)); }
+});
+
+document.addEventListener("change", async (e) => {
+  const pick = e.target.closest("input[data-pick]");
+  if (pick) { const id = Number(pick.dataset.pick); if (pick.checked) S.selected.add(id); else S.selected.delete(id); renderTeam(); return; }
+  if (e.target.id === "selAll") {
+    const shown = teamFiltered().map((i) => i.id);
+    shown.forEach((id) => (e.target.checked ? S.selected.add(id) : S.selected.delete(id)));
+    renderTeam(); return;
+  }
+  const st = e.target.closest("select[data-state]");
+  const as = e.target.closest("select[data-assign]");
+  if (!st && !as) return;
+  const item = st ? findItem(st.dataset.state, st.dataset.scope) : findItem(as.dataset.assign, "t");
+  if (!item) return;
+  let field, value, label;
+  if (st) {
+    field = "System.State"; value = st.value;
+    if (value === item.state) return;
+    label = `from "${item.state}" to "${value}"`;
+  } else {
+    field = "System.AssignedTo"; value = as.value;
+    if (lc(value) === item.assignedEmail) return;
+    const p = staff().find((x) => lc(x.email) === lc(value));
+    label = value ? `to ${p ? p.name : value}${p && p.leave ? " (on leave)" : ""}` : "to nobody (unassigned)";
+  }
+  const sel = st || as;
+  if (!confirm(`${st ? "Change" : "Reassign"} DevOps ${item.id} ${label}?`)) { render(); return; }
+  sel.disabled = true;
+  try {
+    await patchItem(item, field, value);
+    if (CLOSED.includes(item.state)) { S.items = S.items.filter((i) => i.id !== item.id); S.team = S.team.filter((i) => i.id !== item.id); }
+    const twin = findItem(item.id, (st && st.dataset.scope === "t") || as ? "m" : "t");
+    if (twin && twin !== item) Object.assign(twin, item);
+    banner("info", `DevOps ${item.id} updated${field === "System.State" ? ` to <b>${esc(item.state)}</b>` : `: now assigned to <b>${esc(item.assignedName || "nobody")}</b>`}`);
+  } catch (err) {
+    banner("err", `Could not update DevOps ${item.id}: ${esc(err.message)}`);
+  }
+  render();
+});
+
+$("items").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-todo]");
+  if (!b) return;
+  const item = findItem(b.dataset.todo, "m");
+  if (!item) return;
+  S.todos.push({ id: Date.now(), text: `DevOps ${item.id}${item.crm ? ` (CRM ${item.crm})` : ""} ${item.title}`, link: item.url, due: item.due ? item.due.slice(0, 10) : "", source: "DevOps", done: false, created: Date.now() });
+  store.set("sh.todos", S.todos); renderMine();
+});
+$("todoForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("tText").value.trim();
+  if (!text) return;
+  S.todos.push({ id: Date.now(), text, link: $("tLink").value.trim(), due: $("tDue").value, source: $("tSrc").value, done: false, created: Date.now() });
+  store.set("sh.todos", S.todos); $("todoForm").reset(); renderMine();
+});
+$("todos").addEventListener("change", (e) => {
+  const c = e.target.closest("input[data-done]");
+  if (!c) return;
+  const t = S.todos.find((x) => String(x.id) === c.dataset.done);
+  if (t) { t.done = c.checked; store.set("sh.todos", S.todos); renderMine(); }
+});
+$("todos").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-del]");
+  if (!b) return;
+  S.todos = S.todos.filter((x) => String(x.id) !== b.dataset.del);
+  store.set("sh.todos", S.todos); renderMine();
+});
+
+/* admin */
+$("staffForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!addStaff($("aName").value.trim(), $("aEmail").value, $("aMax").value)) { alert("That email is already on the list."); return; }
+  saveStaff(); $("staffForm").reset(); $("aMax").value = 10; renderAdmin(); refresh();
+});
+$("staffRows").addEventListener("change", (e) => {
+  const el = e.target.closest("[data-edit]");
+  if (!el) return;
+  const p = S.staff.find((x) => String(x.id) === el.dataset.edit);
+  if (!p) return;
+  const k = el.dataset.k;
+  p[k] = k === "leave" ? el.checked : k === "max" ? Number(el.value) || 10 : k === "email" ? lc(el.value) : el.value.trim();
+  saveStaff();
+  if (k === "email") refresh();
+});
+$("staffRows").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]");
+  if (!b) return;
+  const p = S.staff.find((x) => String(x.id) === b.dataset.rm);
+  if (p && confirm(`Remove ${p.name} from your staff list? Nothing changes in DevOps.`)) {
+    S.staff = S.staff.filter((x) => x !== p); saveStaff(); renderAdmin(); refresh();
+  }
+});
+$("crmForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  S.crmField = $("crmField").value.trim(); S.crmFieldBad = false; S.autoCrm.at = 0;
+  store.set("sh.crmField", S.crmField);
+  banner("info", S.crmField ? `CRM nr will be read from the DevOps field <b>${esc(S.crmField)}</b>, then tags and titles.` : "CRM nr will be read from tags and titles.");
+  refresh();
+});
+$("watchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("wName").value.trim();
+  if (v && !S.watch.includes(v)) { S.watch.push(v); store.set("sh.watch", S.watch); }
+  $("watchForm").reset(); renderAdmin(); refresh();
+});
+$("watchChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-unwatch]");
+  if (!b) return;
+  S.watch = S.watch.filter((w) => w !== b.dataset.unwatch); store.set("sh.watch", S.watch); renderAdmin(); refresh();
+});
+
+$("loadProjects").addEventListener("click", async () => {
+  if (S.demo || !S.org) { alert("Connect to Azure DevOps in Settings first."); return; }
+  try {
+    const r = await ado(`_apis/projects?api-version=${API}&$top=500`);
+    fillSelect($("iProj"), (r.value || []).map((p) => p.name).sort(), "Choose project", false);
+    $("iProj").disabled = false;
+  } catch (err) { banner("err", "Could not load projects: " + esc(err.message)); }
+});
+$("iProj").addEventListener("change", async () => {
+  const p = $("iProj").value;
+  $("iTeam").disabled = true; $("importTeam").disabled = true;
+  if (!p) return;
+  try {
+    const r = await ado(`_apis/projects/${encodeURIComponent(p)}/teams?api-version=${API}&$top=500`);
+    fillSelect($("iTeam"), (r.value || []).map((t) => t.name).sort(), "Choose team", false);
+    $("iTeam").disabled = false;
+  } catch (err) { banner("err", "Could not load teams: " + esc(err.message)); }
+});
+$("iTeam").addEventListener("change", () => { $("importTeam").disabled = !$("iTeam").value; });
+$("importTeam").addEventListener("click", async () => {
+  const p = $("iProj").value, t = $("iTeam").value;
+  try {
+    const r = await ado(`_apis/projects/${encodeURIComponent(p)}/teams/${encodeURIComponent(t)}/members?api-version=${API}&$top=500`);
+    let added = 0;
+    (r.value || []).forEach((m) => {
+      const id = m.identity || m;
+      if (id.isContainer) return;
+      if (addStaff(id.displayName, id.uniqueName, 10)) added++;
+    });
+    saveStaff();
+    if (!S.watch.includes(p)) { S.watch.push(p); store.set("sh.watch", S.watch); }
+    banner("info", `Imported ${added} new ${added === 1 ? "person" : "people"} from ${esc(t)}, and now watching ${esc(p)} for unassigned work. Set each person's "Max open" below.`);
+    renderAdmin(); refresh();
+  } catch (err) { banner("err", "Could not import team: " + esc(err.message)); }
+});
+
+$("exportCfg").addEventListener("click", () => {
+  download("support-hub-settings.json", JSON.stringify({ version: 2, org: S.org, staff: S.staff, watch: S.watch, crmField: S.crmField }, null, 2), "application/json");
+});
+$("importCfg").addEventListener("change", () => {
+  const f = $("importCfg").files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const cfg = JSON.parse(r.result);
+      if (!Array.isArray(cfg.staff)) throw new Error("bad file");
+      S.staff = cfg.staff.filter((p) => p && p.email).map((p) => ({ id: Date.now() + Math.random(), name: String(p.name || p.email), email: lc(p.email), max: Number(p.max) || 10, leave: !!p.leave }));
+      S.watch = Array.isArray(cfg.watch) ? cfg.watch.map(String) : [];
+      if (typeof cfg.crmField === "string") { S.crmField = cfg.crmField; S.crmFieldBad = false; store.set("sh.crmField", S.crmField); }
+      saveStaff(); store.set("sh.watch", S.watch);
+      if (cfg.org && !S.org) { S.org = String(cfg.org); store.set("sh.org", S.org); }
+      banner("info", `Loaded ${S.staff.length} staff and ${S.watch.length} watched project(s).`);
+      renderAdmin(); refresh();
+    } catch (e) { banner("err", "That file isn't a Support Hub settings file."); }
+    $("importCfg").value = "";
+  };
+  r.readAsText(f);
+});
+
+/* ---------- start ---------- */
+show(["mine", "team", "admin"].includes(S.view) ? S.view : "mine");
+if (S.org && S.pat) { schedule(); refresh(); }
+else openSettings();
+</script>
+</body>
+</html>
