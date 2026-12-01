@@ -291,6 +291,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
           <label class="sr" for="ccPerson">Consultant</label><select class="inp" id="ccPerson"></select>
           <button class="btn" type="button" id="ccRemindSel" disabled>Remind selected</button>
           <button class="btn2" type="button" id="ccClear">Clear selection</button>
+          <label class="check" id="ccPartialWrap"><input class="cb" type="checkbox" id="ccPartial"> Also show cases where some linked DevOps items are still open</label>
           <span class="spacer"></span>
           <button class="btn2" type="button" id="ccExport">Export CSV</button>
         </div>
@@ -632,7 +633,7 @@ async function detectCrmFields() {
     const fields = (r.value || [])
       .filter((f) => re.test(f.name || "") && !/test|^system\.|^microsoft\.vsts\.tcm\./i.test((f.name || "") + " " + (f.referenceName || "")))
       .filter((f) => !f.type || /string|integer|double|plainText|html/i.test(f.type))
-      .map((f) => ({ name: f.name, ref: f.referenceName }));
+      .map((f) => ({ name: f.name, ref: f.referenceName, type: f.type || "" }));
     const clientFields = (r.value || [])
       .filter((f) => /^(client|customer|company)(\s*name)?$|\b(client|customer)\s*name\b/i.test(f.name || "") && !/^system\./i.test(f.referenceName || ""))
       .map((f) => ({ name: f.name, ref: f.referenceName }))
@@ -708,8 +709,8 @@ async function fetchBatch(ids, plain) {
 async function runQuery(where, mode) {
   const stateClause = mode === "closed"
     ? `[System.State] IN ('${CLOSED.join("','")}') AND [System.ChangedDate] >= @Today - 180`
-    : `[System.State] NOT IN ('${CLOSED.join("','")}')`;
-  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where}) AND ${stateClause} ORDER BY [System.ChangedDate] DESC`;
+    : mode === "any" ? "" : `[System.State] NOT IN ('${CLOSED.join("','")}')`;
+  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where})${stateClause ? " AND " + stateClause : ""} ORDER BY [System.ChangedDate] DESC`;
   const q = await ado(`_apis/wit/wiql?api-version=${API}&$top=2000`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }),
   });
@@ -1371,8 +1372,10 @@ async function refresh() {
   if (!S.org || !S.pat) { setStatus("", "Not connected"); render(); return; }
   setStatus("", "Refreshing…");
   await detectCrmFields();
-  const [mine, team, closed] = await Promise.allSettled([loadMine(), loadTeam(), loadClosed()]);
+  const [mine, team, closed, linked] = await Promise.allSettled([loadMine(), loadTeam(), loadClosed(), loadLinkedByCase()]);
   if (closed.status === "fulfilled") { S.closed = closed.value; S.closedAt = new Date().toISOString(); }
+  if (linked.status === "fulfilled") { S.linked = linked.value; S.linkedAt = new Date().toISOString(); S.linkedErr = ""; }
+  else S.linkedErr = linked.reason ? linked.reason.message : "lookup failed";
   const errs = [];
   if (mine.status === "fulfilled") S.items = mine.value; else errs.push("My work: " + mine.reason.message);
   if (team.status === "fulfilled") S.team = team.value; else errs.push("Team: " + team.reason.message);
@@ -2333,7 +2336,8 @@ function saveCrmImport() {
   $("crmDlg").close();
   reapplyCrm();
   const items = [...new Map([...S.items, ...S.team].map((i) => [i.id, i])).values()];
-  banner("info", `Imported ${S.crmData.count} CRM cases from ${esc(S.crmData.fileName)}. ${items.filter((i) => i.crmStatus && i.crmStatus !== "Not in import").length} DevOps items now show a CRM status.`);
+  const msg = `Imported ${S.crmData.count} CRM cases from ${esc(S.crmData.fileName)}. ${items.filter((i) => i.crmStatus && i.crmStatus !== "Not in import").length} DevOps items now show a CRM status.`;
+  if (S.demo) banner("info", msg); else refresh().then(() => banner("info", msg));
   render();
 }
 function renderCrmAdmin() {
@@ -2391,6 +2395,29 @@ function loadClosed() {
   return runQuery(parts.join(" OR "), "closed");
 }
 
+/* Look up every DevOps item (any state, any person, any date) whose Case Number field holds one of
+   the open CRM cases in the import, so the check isn't limited to your staff or the last 180 days. */
+S.linked = [];
+async function loadLinkedByCase() {
+  if (!S.crmData) return [];
+  const keys = Object.entries(S.crmData.rows).filter(([k, r]) => /^\d+$/.test(k) && !isCrmClosed(r.status || "(blank)")).map(([k]) => k);
+  const fields = (S.autoCrm.fields || []).slice();
+  if (S.crmField && !S.crmFieldBad && !fields.some((f) => f.ref === S.crmField)) fields.unshift({ ref: S.crmField, name: S.crmField, type: "" });
+  if (!keys.length || !fields.length) return [];
+  const out = new Map();
+  for (const f of fields) {
+    const numeric = /integer|double/i.test(f.type);
+    for (let i = 0; i < keys.length; i += 400) {
+      const chunk = keys.slice(i, i + 400);
+      const list = (q) => chunk.map((k) => (q ? `'${k}'` : k)).join(",");
+      let items;
+      try { items = await runQuery(`[${f.ref}] IN (${list(!numeric)})`, "any"); }
+      catch (e) { items = await runQuery(`[${f.ref}] IN (${list(numeric)})`, "any"); }   // retry with the other number format
+      items.forEach((it) => out.set(it.id, it));
+    }
+  }
+  return [...out.values()];
+}
 function staffByName(name) {
   const n = lc(name);
   if (!n) return null;
@@ -2402,11 +2429,15 @@ function crmCheck() {
   const A = open.filter((i) => i.crm && crmRec(i.crm) && isCrmClosed(crmRec(i.crm).status)).map((i) => Object.assign(i, { kind: "A" }));
   const byCase = new Map();
   const add = (i, open) => { if (!i.crm) return; const k = caseKey(i.crm); if (!byCase.has(k)) byCase.set(k, { open: [], closed: [] }); byCase.get(k)[open ? "open" : "closed"].push(i); };
-  open.forEach((i) => add(i, true));
-  S.closed.forEach((i) => add(i, false));
+  const seen = new Set();
+  open.forEach((i) => { seen.add(i.id); add(i, true); });
+  S.linked.filter((i) => !CLOSED.includes(i.state)).forEach((i) => { if (!seen.has(i.id)) { seen.add(i.id); add(i, true); } });
+  [...S.closed, ...S.linked.filter((i) => CLOSED.includes(i.state))].forEach((i) => { if (!seen.has(i.id)) { seen.add(i.id); add(i, false); } });
   const B = [];
   byCase.forEach((v, k) => {
-    if (v.open.length || !v.closed.length) return;
+    if (!v.closed.length) return;
+    const partial = v.open.length > 0;
+    if (partial && !S.ccPartial) return;
     const rec = crmRec(k);
     if (!rec || isCrmClosed(rec.status || "(blank)")) return;
     const last = [...v.closed].sort((a, b) => (a.changed < b.changed ? 1 : -1))[0];
@@ -2416,7 +2447,7 @@ function crmCheck() {
       clientFull: last.clientField || rec.client || "", client: shortClient(last.clientField || rec.client || ""),
       devops: v.closed, state: last.state, closedAt: last.changed, url: last.url, project: last.project,
       assignedEmail: owner ? lc(owner.email) : last.assignedEmail, assignedName: owner ? owner.name : last.assignedName,
-      crmAssigned: rec.assigned || "", priority: last.priority,
+      crmAssigned: rec.assigned || "", priority: last.priority, openLinked: v.open, partial,
     });
   });
   return { A, B };
@@ -2478,9 +2509,10 @@ function renderCrmCheck() {
       return `<tr class="${picked ? "picked" : ""}">${pick}
         <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
         <td>${esc(i.assignedName || "Unknown")}${i.crmAssigned && lc(i.crmAssigned) !== lc(i.assignedName) ? `<span class="sub">CRM: ${esc(i.crmAssigned)}</span>` : ""}</td>
-        <td>${i.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-green">${esc(d.state)}</span>`).join("<br>")}</td>
+        <td>${i.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-green">${esc(d.state)}</span>${d.assignedName && lc(d.assignedName) !== lc(i.assignedName) ? `<span class="sub">${esc(d.assignedName)}</span>` : ""}`).join("<br>")}
+          ${i.openLinked.map((d) => `<br><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-amber">${esc(d.state)}</span>`).join("")}</td>
         <td>${fmtDT(i.closedAt)}</td>
-        <td style="font-size:13px;max-width:200px">Update the client and close the CRM case in NetSuite</td>${remind}</tr>`;
+        <td style="font-size:13px;max-width:200px">${i.partial ? `<span style="color:var(--amber);font-weight:600">Wait:</span> ${i.openLinked.length} linked DevOps item${i.openLinked.length === 1 ? " is" : "s are"} still open` : "Update the client and close the CRM case in NetSuite"}</td>${i.partial ? '<td class="stick"></td>' : remind}</tr>`;
     }).join("");
   const sa = $("selAll-" + (S.ccView === "A" ? "ca" : "cb"));
   if (sa) { const ks = list.map(selKey); sa.checked = ks.length > 0 && ks.every((x) => S.ccSel.has(x)); sa.indeterminate = !sa.checked && ks.some((x) => S.ccSel.has(x)); }
@@ -2489,7 +2521,13 @@ function renderCrmCheck() {
   // closed-status setup
   const sts = allCrmStatuses();
   $("ccStatuses").innerHTML = sts.length ? sts.map((s2) => `<label class="check"><input class="cb" type="checkbox" data-ccst="${esc(s2)}" ${isCrmClosed(s2) ? "checked" : ""}> ${esc(s2)}</label>`).join("") : '<span class="muted">Import CRM cases first.</span>';
-  $("ccClosedNote").textContent = `Checked closed DevOps items from the last 180 days${S.closedAt ? ", updated " + ago(S.closedAt) : ""}.`;
+  $("ccPartialWrap").hidden = S.ccView !== "B";
+  $("ccPartial").checked = !!S.ccPartial;
+  const caseFields = (S.autoCrm.fields || []).map((f) => f.name).concat(S.crmField && !S.crmFieldBad ? [S.crmField] : []);
+  $("ccClosedNote").innerHTML = S.demo ? "Sample data." : !caseFields.length
+    ? "No Case Number field was found in DevOps, so only closed items for your staff from the last 180 days are checked (matched by tags and titles)."
+    : S.linkedErr ? `The full lookup by <b>${esc(caseFields.join(", "))}</b> failed (${esc(S.linkedErr)}), so only closed items for your staff from the last 180 days are checked.`
+    : `Every DevOps item whose <b>${esc(caseFields.join(" / "))}</b> holds an open CRM case from the import is checked, whoever it belongs to and however long ago it closed${S.linkedAt ? ` (updated ${ago(S.linkedAt)})` : ""}. Closed items for your staff from the last 180 days are added too.`;
 }
 
 function ccExport() {
@@ -2509,8 +2547,9 @@ document.querySelectorAll("[data-ccv]").forEach((b) => b.addEventListener("click
 $("ccq").addEventListener("input", renderCrmCheck);
 $("ccPerson").addEventListener("change", () => { S.ccPerson = $("ccPerson").value; renderCrmCheck(); });
 $("ccExport").addEventListener("click", ccExport);
-$("ccRemindSel").addEventListener("click", () => { const { A, B } = crmCheck(); openRemind([...A, ...B].filter((i) => S.ccSel.has(selKey(i))), false); });
+$("ccRemindSel").addEventListener("click", () => { const { A, B } = crmCheck(); openRemind([...A, ...B].filter((i) => S.ccSel.has(selKey(i)) && !i.partial), false); });
 $("ccClear").addEventListener("click", () => { S.ccSel.clear(); renderCrmCheck(); });
+$("ccPartial").addEventListener("change", () => { S.ccPartial = $("ccPartial").checked; renderCrmCheck(); });
 $("vCrm").addEventListener("click", (e) => {
   const r = e.target.closest("[data-ccremind]");
   if (r) { const it = ccFind(r.dataset.ccremind); if (it) openRemind([it], false); }
@@ -2536,6 +2575,7 @@ function demoClosed() {
     mk(2205, "10431", "Consolidated report wrong exchange rate", "Resolved", 30, "johan@example.com", "Johan V."),
     mk(2206, "10431", "Exchange rate script follow-up", "Closed", 26, "johan@example.com", "Johan V."),
     mk(2190, "10402", "Old bank file format", "Closed", 400, "ayesha@example.com", "Ayesha K."),
+    mk(2215, "10470", "Stock variance – first fix", "Closed", 90, "ayesha@example.com", "Ayesha K."),
   ];
 }
 
