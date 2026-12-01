@@ -53,7 +53,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kbtn:hover{border-color:var(--accent)}
 .kbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.main{flex:999 1 900px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .sec{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .sechead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -62,13 +62,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .inp{height:40px;border:1px solid var(--border);border-radius:8px;padding:0 10px;background:var(--surface);min-width:0}
 .filters input[type=search]{flex:1 1 200px}
 .tablebox{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:1100px}
+table{border-collapse:collapse;width:100%;min-width:880px}
 th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
 th .sortbtn{border:0;background:none;padding:6px 4px;border-radius:6px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:32px}
 th .sortbtn:hover{background:var(--line);color:var(--ink)}
 th[aria-sort="ascending"] .sortbtn,th[aria-sort="descending"] .sortbtn{color:var(--ink)}
 .arrow{font-size:10px;width:10px;display:inline-block}
-td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.nowrap{white-space:nowrap}
 td,th{background:var(--surface)}
 tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
@@ -87,10 +87,12 @@ th.stick{z-index:2}
 .b-do{background:var(--do-soft);color:var(--do)}.b-teams{background:var(--teams-soft);color:var(--teams)}.b-own{background:var(--own-soft);color:var(--own)}
 .b-red{background:var(--red-soft);color:var(--red)}.b-amber{background:var(--amber-soft);color:var(--amber)}.b-green{background:var(--green-soft);color:var(--green)}
 .p1{color:var(--red);font-weight:700}.p2{color:var(--amber);font-weight:700}
-.title{font-weight:500;min-width:220px}
-.dt{white-space:nowrap;font-size:13px}
+.title{font-weight:500;min-width:160px}
+.proj{max-width:110px;font-size:13px}
+.sub{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.dt{white-space:nowrap;font-size:12.5px}
 .dt small{display:block;color:var(--muted);font-size:12px}
-.sel{height:32px;border:1px solid var(--border);border-radius:6px;padding:0 6px;background:var(--surface);max-width:170px}
+.sel{height:32px;border:1px solid var(--border);border-radius:6px;padding:0 4px;background:var(--surface);max-width:130px}
 .cb{width:18px;height:18px;accent-color:var(--accent)}
 .bars{display:flex;flex-direction:column;gap:10px}
 .barrow{display:grid;grid-template-columns:minmax(90px,140px) 1fr 36px;gap:10px;align-items:center;font-size:13px}
@@ -240,6 +242,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
           <div class="menu" id="gpersonMenu" role="group" aria-label="Assigned to"></div>
         </details>
         <label class="sr" for="gproj">Project</label><select class="inp" id="gproj"></select>
+        <label class="sr" for="gtype">Type</label><select class="inp" id="gtype"></select>
         <label class="sr" for="gstate">State</label><select class="inp" id="gstate"></select>
         <label class="sr" for="gflag">Show</label>
         <select class="inp" id="gflag"><option value="">Show: everything</option><option value="assigned">Assigned items only</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option></select>
@@ -250,7 +253,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <span class="spacer"></span>
         <button class="btn2" type="button" id="exportCsv">Export CSV</button>
       </div>
-      <div class="tablebox"><table style="min-width:1300px">
+      <div class="tablebox"><table style="min-width:1040px">
         <thead id="teamHead"></thead>
         <tbody id="teamItems"></tbody>
       </table></div>
@@ -470,7 +473,7 @@ function ago(d) {
 function fmtDT(d, stale) {
   if (!d) return `<span class="muted">…</span>`;
   const x = new Date(d);
-  const s = x.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) + " " +
+  const s = x.toLocaleDateString(undefined, x.getFullYear() === new Date().getFullYear() ? { day: "2-digit", month: "short" } : { day: "2-digit", month: "short", year: "2-digit" }) + " " +
     x.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return `<span class="dt">${esc(s)}<small>${stale ? `<span class="badge b-amber">${ago(d)}</span>` : ago(d)}</small></span>`;
 }
@@ -701,12 +704,12 @@ function demoData() {
 
 /* ---------- sorting ---------- */
 const MINE_COLS = [
-  { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "type", l: "Type" }, { k: "title", l: "Title" },
+  { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "title", l: "Title" },
   { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" }, { k: "due", l: "Due" },
   { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "" },
 ];
 const TEAM_COLS = [
-  { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "type", l: "Type" }, { k: "title", l: "Title" },
+  { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "title", l: "Title" },
   { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "State" },
   { k: "due", l: "Due" }, { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "Remind" },
 ];
@@ -775,10 +778,9 @@ function renderMine() {
   $("items").innerHTML = !S.items.length
     ? `<tr><td colspan="${MINE_COLS.length}" class="empty">${connected() ? "Nothing open is assigned to you." : "Connect Azure DevOps in Settings to see your work items."}</td></tr>`
     : list.map((i) => `<tr>
-      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a></td>${crmCell(i)}
-      <td><span class="badge b-do">${esc(i.type)}</span></td>
+      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>${crmCell(i)}
       <td class="title">${esc(i.title)}</td>
-      <td class="muted">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "m")}
+      <td class="muted proj">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "m")}
       <td>${fmtDue(i.due)}</td><td>${fmtDT(i.assignedAt)}</td><td>${fmtDT(i.changed, isStale(i))}</td>
       <td><button class="btn2 small" type="button" data-todo="${i.id}" aria-label="Add ${i.id} to my to-do list">+ To-do</button></td></tr>`).join("");
 
@@ -890,12 +892,13 @@ function renderTeam() {
   else {
     const fullNames = entries.filter((e) => e.full).map((e) => e.name), leaveNames = entries.filter((e) => e.leave).map((e) => e.name);
     $("people").innerHTML = `<div class="help" style="font-size:13px">${all.length - unassigned.length} open item(s) across ${people.length} consultant(s)${unassigned.length ? `, plus ${unassigned.length} unassigned` : ""}.
-      ${fullNames.length ? `<br>At capacity: <b>${fullNames.map(esc).join(", ")}</b>.` : ""}${leaveNames.length ? `<br>On leave: ${leaveNames.map(esc).join(", ")}.` : ""}
+      ${fullNames.length ? `<br>At capacity: <b>${fullNames.map(esc).join(", ")}</b>` : ""}${leaveNames.length ? `<br>On leave: ${leaveNames.map(esc).join(", ")}` : ""}
       <br>Pick a consultant above to see their workload and send reminders.</div>`;
   }
 
   renderPersonMenu(people);
   fillSelect($("gproj"), uniq(all, "project"), "All projects");
+  fillSelect($("gtype"), uniq(all, "type"), "All types");
   fillSelect($("gstate"), uniq(all, "state"), "All states");
 
   renderHead($("teamHead"), TEAM_COLS, S.sortTeam, "team");
@@ -913,11 +916,10 @@ function renderTeam() {
       const rem = S.reminded[i.id];
       return `<tr class="${picked ? "picked" : ""}">
       <td><label class="sr" for="pk${i.id}">Select ${i.id}</label><input class="cb" type="checkbox" id="pk${i.id}" data-pick="${i.id}" ${picked ? "checked" : ""}></td>
-      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a></td>${crmCell(i)}
-      <td><span class="badge b-do">${esc(i.type)}</span></td>
+      <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>${crmCell(i)}
       <td class="title">${esc(i.title)}</td>
       <td><label class="sr" for="as${i.id}">Assigned to for ${i.id}</label><select class="sel" id="as${i.id}" data-assign="${i.id}">${opts(i)}</select></td>
-      <td class="muted">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
+      <td class="muted proj">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
       <td>${fmtDue(i.due)}</td><td>${i.assignedEmail ? fmtDT(i.assignedAt) : '<span class="muted">—</span>'}</td><td>${fmtDT(i.changed, isStale(i))}</td>
       <td class="nowrap stick"><button class="btn2 small" type="button" data-remind="${i.id}" ${i.assignedEmail ? "" : "disabled"} aria-label="Remind about ${i.id} in Teams">Remind</button>
         ${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}${auto.has(i.id) ? `<span class="reminded" style="color:var(--green)">Auto reminder on</span>` : ""}</td></tr>`;
@@ -942,11 +944,11 @@ function renderPersonMenu(people) {
 }
 
 function teamFiltered() {
-  const q = lc($("gq").value), pf = S.personFilter, pr = $("gproj").value, st = $("gstate").value, fl = $("gflag").value;
+  const q = lc($("gq").value), pf = S.personFilter, pr = $("gproj").value, ty = $("gtype").value, st = $("gstate").value, fl = $("gflag").value;
   return S.team.filter((i) =>
     matchesSearch(i, q) &&
     (!pf.size || (i.assignedEmail ? pf.has(i.assignedEmail) : pf.has("__none"))) &&
-    (!pr || i.project === pr) && (!st || i.state === st) &&
+    (!pr || i.project === pr) && (!ty || i.type === ty) && (!st || i.state === st) &&
     (!fl || (fl === "assigned" && i.assignedEmail) || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)))
   ).sort(compareBy(S.sortTeam.key, S.sortTeam.dir));
 }
@@ -1200,12 +1202,12 @@ document.addEventListener("click", (e) => {
 });
 
 ["fq", "fproj", "ftype", "fstate"].forEach((id) => $(id).addEventListener("input", renderMine));
-["gq", "gproj", "gstate", "gflag"].forEach((id) => $(id).addEventListener("input", () => { S.kpi = ""; renderTeam(); }));
+["gq", "gproj", "gtype", "gstate", "gflag"].forEach((id) => $(id).addEventListener("input", () => { S.kpi = ""; renderTeam(); }));
 /* Clicking a summary tile filters the work items list to match it; clicking it again clears the filter. */
 document.querySelectorAll("[data-kpi]").forEach((b) => b.addEventListener("click", () => {
   const k = b.dataset.kpi, again = S.kpi === k;
   if (!again && k === "full" && !(S.fullEmails || []).length) { banner("info", "Nobody is at capacity right now."); return; }
-  $("gq").value = ""; $("gproj").value = ""; $("gstate").value = ""; $("gflag").value = "";
+  $("gq").value = ""; $("gproj").value = ""; $("gtype").value = ""; $("gstate").value = ""; $("gflag").value = "";
   S.personFilter = new Set(); S.kpi = again ? "" : k;
   if (!again) {
     if (k === "open") $("gflag").value = "assigned";
