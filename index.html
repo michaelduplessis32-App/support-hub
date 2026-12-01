@@ -444,7 +444,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 <dialog id="remind" aria-labelledby="remH">
   <div class="dlg">
     <div class="sechead"><h1 id="remH">Send a reminder in Teams</h1><button class="iconbtn" type="button" id="remClose" aria-label="Close">✕</button></div>
-    <div class="help">Check the message, then click <b>Open in Teams</b>. The message is copied with clickable DevOps links, and Teams opens a chat with the consultant. Press <b>Ctrl+V</b> in the chat to paste it, then press <b>Send</b>. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
+    <div class="help">Check the message, then click <b>Open in Teams</b>. Teams opens a chat with the consultant with the message already filled in, including a link to each DevOps item. Check it and press <b>Send</b>. <b>Copy message</b> copies a version where each DevOps nr is itself the link, if you prefer to paste that instead. To keep reminding on a schedule, use <b>Set up automatic reminder</b>.</div>
     <div id="remGroups" style="display:flex;flex-direction:column;gap:14px"></div>
   </div>
 </dialog>
@@ -1140,7 +1140,17 @@ function buildGuidedMessage(person, n, a, b) {
   parts.push("Thanks!");
   return parts.join("\n\n");
 }
-const teamsLink = (email) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}`;
+const TEAMS_URL_LIMIT = 2000;   // longer links may be cut off by the browser or Teams
+const teamsLink = (email, msg) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}` + (msg ? `&message=${encodeURIComponent(msg)}` : "");
+/* Teams only accepts plain text in a pre-filled message, so each DevOps nr is followed by its web address (Teams makes it clickable). */
+function prefilledLink(email, msg, items) {
+  const withLinks = richMessage(msg, items).plain;
+  let link = teamsLink(email, withLinks);
+  if (link.length <= TEAMS_URL_LIMIT) return { link, mode: "links" };
+  link = teamsLink(email, msg);
+  if (link.length <= TEAMS_URL_LIMIT) return { link, mode: "nolinks" };
+  return { link: teamsLink(email), mode: "paste" };
+}
 /* Turn the message into rich text: every "DevOps 1234" becomes a clickable link to that item. */
 function richMessage(text, items) {
   const urls = new Map([...items, ...items.flatMap((i) => i.devops || [])].map((i) => [String(i.id), i.url]));
@@ -1250,7 +1260,11 @@ function refreshMessage(gi) {
 }
 function checkLength(gi) {
   const msg = document.querySelector(`[data-msg="${gi}"]`).value;
-  document.querySelector(`[data-warn="${gi}"]`).innerHTML = "Each <b>DevOps nr</b> becomes a clickable link in Teams. Keep the words \"DevOps\" and the number together if you edit the message.";
+  const g = REM[gi];
+  const mode = msg.trim() ? prefilledLink(g.person.email, msg.trim(), g.items).mode : "links";
+  document.querySelector(`[data-warn="${gi}"]`).innerHTML = mode === "links" ? "Keep the words \"DevOps\" and the number together if you edit the message, so the link is added."
+    : mode === "nolinks" ? "This message is long, so the DevOps links will be left out when Teams fills it in. Untick some items to keep them."
+    : "This message is too long for Teams to fill in. It will be copied for you to paste instead. Untick some items to have it filled in.";
   document.querySelector(`[data-open="${gi}"]`).toggleAttribute("aria-disabled", !msg.trim());
 }
 function markReminded(gi) {
@@ -1294,13 +1308,16 @@ $("remGroups").addEventListener("click", async (e) => {
     const msg = document.querySelector(`[data-msg="${gi}"]`).value.trim();
     if (!msg) { e.preventDefault(); return; }
     const rich = richMessage(msg, REM[gi].items);
-    const copied = copyRich(rich.html, rich.plain);      // copy first, while the click still counts as the user's action
-    open.href = teamsLink(REM[gi].person.email);         // then open the chat with this consultant
+    const pre = prefilledLink(REM[gi].person.email, msg, REM[gi].items);
+    const copied = pre.mode === "paste" ? copyRich(rich.html, rich.plain) : false;   // only needed when the message is too long to pre-fill
+    open.href = pre.link;                                 // set just before the browser follows the link
     markReminded(gi);
     open.textContent = "Opened in Teams ✓";
-    document.querySelector(`[data-warn="${gi}"]`).innerHTML = copied
-      ? "<b>Message copied.</b> In the Teams chat, press <b>Ctrl+V</b> to paste it, then press Send."
-      : "Teams opened, but the message couldn't be copied automatically. Click <b>Copy message</b>, then paste it in Teams.";
+    document.querySelector(`[data-warn="${gi}"]`).innerHTML =
+      pre.mode === "links" ? "Teams opens with the message <b>already filled in</b>, including a link to each DevOps item. Check it and press <b>Send</b>."
+      : pre.mode === "nolinks" ? "Teams opens with the message <b>already filled in</b>. The DevOps links were left out to keep it short enough for Teams. Press <b>Send</b>."
+      : copied ? "This message is too long for Teams to fill in automatically, so it was <b>copied</b> instead. In the Teams chat, press <b>Ctrl+V</b>, then <b>Send</b>. Unticking some items makes it short enough to fill in."
+      : "This message is too long for Teams to fill in automatically. Click <b>Copy message</b>, then paste it in the Teams chat.";
     setTimeout(renderTeam, 100);
   } else if (copy) {
     const gi = Number(copy.dataset.copy);
