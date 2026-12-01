@@ -49,6 +49,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kpi .v{font-size:28px;font-weight:700;margin-top:4px}
 .kpi .s{font-size:12px;color:var(--muted)}
 .v.red{color:var(--red)}
+.kbtn{text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.kbtn:hover{border-color:var(--accent)}
+.kbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
 .main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px}
@@ -215,12 +218,12 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div><button class="btn" type="button" data-go="admin">Go to Admin</button></div>
     </div>
     <div class="kpis">
-      <div class="card kpi"><div class="l">Team open items</div><div class="v" id="tOpen">–</div><div class="s" id="tOpenS">&nbsp;</div></div>
-      <div class="card kpi"><div class="l">Unassigned</div><div class="v" id="tUnassigned">–</div><div class="s">In watched projects</div></div>
-      <div class="card kpi"><div class="l">High priority</div><div class="v" id="tHigh">–</div><div class="s">Priority 1 and 2</div></div>
-      <div class="card kpi"><div class="l">Overdue</div><div class="v" id="tOver">–</div><div class="s">Past due or target date</div></div>
-      <div class="card kpi"><div class="l">Stale</div><div class="v" id="tStale">–</div><div class="s">No update in 7+ days</div></div>
-      <div class="card kpi"><div class="l">At capacity</div><div class="v" id="tFull">–</div><div class="s">People at or over their limit</div></div>
+      <button type="button" class="card kpi kbtn" data-kpi="open" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">Team open items</span><span class="v" style="display:block" id="tOpen">–</span><span class="s" style="display:block" id="tOpenS">&nbsp;</span></button>
+      <button type="button" class="card kpi kbtn" data-kpi="unassigned" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">Unassigned</span><span class="v" style="display:block" id="tUnassigned">–</span><span class="s" style="display:block">In watched projects</span></button>
+      <button type="button" class="card kpi kbtn" data-kpi="high" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">High priority</span><span class="v" style="display:block" id="tHigh">–</span><span class="s" style="display:block">Priority 1 and 2</span></button>
+      <button type="button" class="card kpi kbtn" data-kpi="over" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">Overdue</span><span class="v" style="display:block" id="tOver">–</span><span class="s" style="display:block">Past due or target date</span></button>
+      <button type="button" class="card kpi kbtn" data-kpi="stale" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">Stale</span><span class="v" style="display:block" id="tStale">–</span><span class="s" style="display:block">No update in 7+ days</span></button>
+      <button type="button" class="card kpi kbtn" data-kpi="full" aria-pressed="false" title="Show these in the list below"><span class="l" style="display:block">At capacity</span><span class="v" style="display:block" id="tFull">–</span><span class="s" style="display:block">People at or over their limit</span></button>
     </div>
     <section class="card sec" aria-labelledby="peopleH">
       <div class="sechead"><h2 id="peopleH">Workload per consultant</h2>
@@ -239,7 +242,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <label class="sr" for="gproj">Project</label><select class="inp" id="gproj"></select>
         <label class="sr" for="gstate">State</label><select class="inp" id="gstate"></select>
         <label class="sr" for="gflag">Show</label>
-        <select class="inp" id="gflag"><option value="">Show: everything</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option></select>
+        <select class="inp" id="gflag"><option value="">Show: everything</option><option value="assigned">Assigned items only</option><option value="high">Priority 1–2 only</option><option value="over">Overdue only</option><option value="stale">Stale only</option></select>
       </div>
       <div class="filters">
         <button class="btn" type="button" id="remindSelected" disabled>Remind selected</button>
@@ -844,13 +847,13 @@ function renderTeam() {
   $("tOver").className = "v" + (all.some(isOver) ? " red" : "");
   $("tStale").textContent = c ? all.filter(isStale).length : "–";
 
-  let full = 0;
+  let full = 0; const fullSet = [];
   const entries = [...people].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" })).map((p) => {
     const em = lc(p.email);
     const mine = all.filter((i) => i.assignedEmail === em);
     const max = Number(p.max) || 10;
     const ratio = mine.length / max;
-    if (ratio >= 1 && !p.leave) full++;
+    if (ratio >= 1 && !p.leave) { full++; fullSet.push(em); }
     const cls = ratio >= 1 ? "full" : ratio >= 0.75 ? "warn" : "";
     const hi = mine.filter((i) => i.priority && i.priority <= 2).length;
     const ov = mine.filter(isOver).length, st = mine.filter(isStale).length;
@@ -873,6 +876,8 @@ function renderTeam() {
       <span class="nm"><span>Unassigned</span><span class="muted" style="font-weight:600">${unassigned.length}</span></span>
       <span class="help">Open items in watched projects with nobody assigned. Use the "Assigned to" column below to hand them out.</span></div></div>` });
   }
+  S.fullEmails = fullSet;
+  document.querySelectorAll("[data-kpi]").forEach((b) => b.setAttribute("aria-pressed", String(S.kpi === b.dataset.kpi)));
   $("tFull").textContent = c ? full : "–";
   $("tFull").className = "v" + (full ? " red" : "");
   const cur = S.personFilter.size === 1 ? [...S.personFilter][0] : "";
@@ -902,6 +907,7 @@ function renderTeam() {
   const auto = pendingAuto();
   $("teamItems").innerHTML = !all.length
     ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">${connected() ? "No open items for your staff or watched projects." : "Connect Azure DevOps in Settings first."}</td></tr>`
+    : !list.length ? `<tr><td colspan="${TEAM_COLS.length}" class="empty">Nothing matches this filter.</td></tr>`
     : list.map((i) => {
       const picked = S.selected.has(i.id);
       const rem = S.reminded[i.id];
@@ -941,7 +947,7 @@ function teamFiltered() {
     matchesSearch(i, q) &&
     (!pf.size || (i.assignedEmail ? pf.has(i.assignedEmail) : pf.has("__none"))) &&
     (!pr || i.project === pr) && (!st || i.state === st) &&
-    (!fl || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)))
+    (!fl || (fl === "assigned" && i.assignedEmail) || (fl === "high" && i.priority && i.priority <= 2) || (fl === "over" && isOver(i)) || (fl === "stale" && isStale(i)))
   ).sort(compareBy(S.sortTeam.key, S.sortTeam.dir));
 }
 
@@ -1194,12 +1200,27 @@ document.addEventListener("click", (e) => {
 });
 
 ["fq", "fproj", "ftype", "fstate"].forEach((id) => $(id).addEventListener("input", renderMine));
-["gq", "gproj", "gstate", "gflag"].forEach((id) => $(id).addEventListener("input", renderTeam));
+["gq", "gproj", "gstate", "gflag"].forEach((id) => $(id).addEventListener("input", () => { S.kpi = ""; renderTeam(); }));
+/* Clicking a summary tile filters the work items list to match it; clicking it again clears the filter. */
+document.querySelectorAll("[data-kpi]").forEach((b) => b.addEventListener("click", () => {
+  const k = b.dataset.kpi, again = S.kpi === k;
+  if (!again && k === "full" && !(S.fullEmails || []).length) { banner("info", "Nobody is at capacity right now."); return; }
+  $("gq").value = ""; $("gproj").value = ""; $("gstate").value = ""; $("gflag").value = "";
+  S.personFilter = new Set(); S.kpi = again ? "" : k;
+  if (!again) {
+    if (k === "open") $("gflag").value = "assigned";
+    if (k === "unassigned") S.personFilter = new Set(["__none"]);
+    if (k === "high" || k === "over" || k === "stale") $("gflag").value = k;
+    if (k === "full") S.personFilter = new Set(S.fullEmails);
+  }
+  renderTeam();
+  if (!again) $("teamH").scrollIntoView({ behavior: "smooth", block: "start" });
+}));
 $("gpersonMenu").addEventListener("change", (e) => {
   const cb = e.target.closest("[data-pv]");
   if (!cb) return;
   if (cb.checked) S.personFilter.add(cb.dataset.pv); else S.personFilter.delete(cb.dataset.pv);
-  renderTeam();
+  S.kpi = ""; renderTeam();
 });
 $("gpersonMenu").addEventListener("click", (e) => {
   const b = e.target.closest("[data-pm]");
@@ -1219,7 +1240,7 @@ $("people").addEventListener("click", (e) => {
 $("pSel").addEventListener("change", () => {
   const v = $("pSel").value;
   S.personFilter = v ? new Set([v]) : new Set();
-  renderTeam();
+  S.kpi = ""; renderTeam();
 });
 
 $("teamItems").addEventListener("click", (e) => {
