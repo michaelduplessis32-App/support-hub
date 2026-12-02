@@ -339,14 +339,27 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. For a reminder to close a CRM case, it counts as acted on when a newer CRM import shows the case closed. If the expected time passes with no change, it shows as <b>Ignored</b>. A reply in Teams alone doesn't count, because the dashboard can't see Teams.</div>
     </section>
     <div class="kpis">
-      <button type="button" class="card kpi kbtn" data-fus="" aria-pressed="false"><span class="l" style="display:block">Reminders sent</span><span class="v" style="display:block" id="fuSent">–</span><span class="s" style="display:block">Click a tile to filter the list</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="all" aria-pressed="false"><span class="l" style="display:block">Reminders sent</span><span class="v" style="display:block" id="fuSent">–</span><span class="s" style="display:block">Click a tile to see the reminders</span></button>
       <button type="button" class="card kpi kbtn" data-fus="acted" aria-pressed="false"><span class="l" style="display:block">Acted on time</span><span class="v" style="display:block" id="fuActed">–</span><span class="s" style="display:block">Updated within the expected time</span></button>
       <button type="button" class="card kpi kbtn" data-fus="late" aria-pressed="false"><span class="l" style="display:block">Acted late</span><span class="v" style="display:block" id="fuLate">–</span><span class="s" style="display:block">Updated after the expected time</span></button>
       <button type="button" class="card kpi kbtn" data-fus="ignored" aria-pressed="false"><span class="l" style="display:block">Ignored</span><span class="v" style="display:block" id="fuIgnored">–</span><span class="s" style="display:block">No update by the expected time</span></button>
       <button type="button" class="card kpi kbtn" data-fus="waiting" aria-pressed="false"><span class="l" style="display:block">Waiting</span><span class="v" style="display:block" id="fuWaiting">–</span><span class="s" style="display:block">Still within the expected time</span></button>
-      <div class="card kpi"><div class="l">Response rate</div><div class="v" id="fuRate">–</div><div class="s">Acted on (on time or late)</div></div>
-      <div class="card kpi"><div class="l">Avg time to act</div><div class="v" id="fuAvg">–</div><div class="s">From reminder to first update</div></div>
+      <button type="button" class="card kpi kbtn" data-fus="actioned" aria-pressed="false"><span class="l" style="display:block">Response rate</span><span class="v" style="display:block" id="fuRate">–</span><span class="s" style="display:block">Acted on (on time or late)</span></button>
+      <button type="button" class="card kpi kbtn" data-fus="speed" aria-pressed="false"><span class="l" style="display:block">Avg time to act</span><span class="v" style="display:block" id="fuAvg">–</span><span class="s" style="display:block">From reminder to first update</span></button>
     </div>
+    <section class="card sec" aria-labelledby="fuAH">
+      <div class="sechead"><h2 id="fuAH">Actioned reminders</h2><span class="muted" style="font-size:13px" id="fuACount"></span></div>
+      <div class="help">Reminders the consultant acted on, newest first: what they were reminded about, when, and how quickly they acted.</div>
+      <div class="filters">
+        <label class="sr" for="fuAPerson">Consultant</label><select class="inp" id="fuAPerson"></select>
+        <label class="sr" for="fuAWhen">Timing</label>
+        <select class="inp" id="fuAWhen"><option value="">On time and late</option><option value="acted">On time only</option><option value="late">Late only</option></select>
+      </div>
+      <div class="tablebox"><table style="min-width:980px">
+        <thead><tr><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Reminded about</th><th style="padding:8px 10px">Reminder sent</th><th style="padding:8px 10px">Actioned</th><th style="padding:8px 10px">Took</th><th style="padding:8px 10px">Result</th></tr></thead>
+        <tbody id="fuActioned"></tbody>
+      </table></div>
+    </section>
     <section class="card sec" aria-labelledby="fuPH">
       <div class="sechead"><h2 id="fuPH">By consultant</h2><span class="muted" style="font-size:13px">Lowest response rate first. Click a name to filter the list below.</span></div>
       <div class="tablebox"><table style="min-width:900px">
@@ -2333,13 +2346,39 @@ function renderFollow() {
       <td>${lastIg ? `${esc(shortDT(lastIg.at))}<span class="sub">DevOps ${lastIg.itemId}</span>` : '<span class="muted">—</span>'}</td></tr>`;
   }).join("") : `<tr><td colspan="9" class="empty">No reminders sent in this period yet. Reminders you send from the Team tab, and automatic ones, are tracked here.</td></tr>`;
 
+  // actioned reminders
+  const actioned = all.filter((e) => e.actedAt && (e.status === "acted" || e.status === "late"));
+  const ap = $("fuAPerson").value, aw = $("fuAWhen").value;
+  fillSelect($("fuAPerson"), [...new Map(actioned.map((e) => [e.email, e.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([v, l]) => ({ value: v, label: l })), "All consultants");
+  if (ap && [...$("fuAPerson").options].some((o) => o.value === ap)) $("fuAPerson").value = ap;
+  const alist = actioned.filter((e) => (!$("fuAPerson").value || e.email === $("fuAPerson").value) && (!aw || e.status === aw))
+    .sort((a, b) => (a.actedAt < b.actedAt ? 1 : -1));
+  $("fuACount").textContent = actioned.length ? `${alist.length} of ${actioned.length}` : "";
+  const about = (e) => /close devops/i.test(e.channel) || e.kind === "A" ? "Close the DevOps item (CRM closed)" : /close crm/i.test(e.channel) || e.kind === "B" ? "Close the CRM case (DevOps closed)" : "Update the DevOps item";
+  $("fuActioned").innerHTML = alist.length ? alist.map((e) => `<tr>
+      <td style="font-weight:600">${esc(e.name)}</td>
+      <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
+      <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
+      <td class="title">${esc(e.title)}</td>
+      <td style="font-size:13px">${esc(about(e))}<span class="sub">${esc(e.channel)}</span></td>
+      <td>${fmtDT(e.at)}</td>
+      <td>${fmtDT(e.actedAt)}</td>
+      <td class="nowrap"><b>${duration(new Date(e.actedAt) - new Date(e.at))}</b></td>
+      <td><span class="badge ${STATUS[e.status].cls}">${STATUS[e.status].label}</span></td></tr>`).join("")
+    : `<tr><td colspan="9" class="empty">${actioned.length ? "Nothing matches this filter." : "No reminders have been actioned in this period yet."}</td></tr>`;
+
   // reminder list
   let list = all;
   if (S.followPerson) list = list.filter((e) => e.email === S.followPerson);
-  if (S.followStatus) list = list.filter((e) => e.status === S.followStatus);
-  list = [...list].sort((a, b) => (a.at < b.at ? 1 : -1));
+  if (S.followStatus === "actioned") list = list.filter((e) => e.status === "acted" || e.status === "late");
+  else if (S.followStatus === "speed") list = list.filter((e) => e.actedAt);
+  else if (S.followStatus && S.followStatus !== "all") list = list.filter((e) => e.status === S.followStatus);
+  list = S.followStatus === "speed"
+    ? [...list].sort((a, b) => (new Date(b.actedAt) - new Date(b.at)) - (new Date(a.actedAt) - new Date(a.at)))   // slowest first
+    : [...list].sort((a, b) => (a.at < b.at ? 1 : -1));
   $("fuCount").textContent = all.length ? `${list.length} of ${all.length}` : "";
-  const filt = [S.followPerson && (people.get(S.followPerson) || {}).name, S.followStatus && STATUS[S.followStatus].label].filter(Boolean);
+  const tileLabel = { all: "All reminders", actioned: "Acted on (on time or late)", speed: "Acted on, slowest first" }[S.followStatus] || (S.followStatus && STATUS[S.followStatus].label);
+  const filt = [S.followPerson && (people.get(S.followPerson) || {}).name, tileLabel].filter(Boolean);
   $("fuFilter").innerHTML = filt.length ? `Showing: <b>${filt.map(esc).join(" · ")}</b> <button class="btn2 small" type="button" id="fuClear">Show all</button>` : "";
   $("fuList").innerHTML = list.length ? list.map((e) => {
     const st = STATUS[e.status] || STATUS.waiting;
@@ -2375,8 +2414,11 @@ $("fuDays").addEventListener("change", () => {
 $("fuPeriod").addEventListener("change", () => { S.followPeriod = Number($("fuPeriod").value) || 30; store.set("sh.followPeriod", S.followPeriod); renderFollow(); });
 $("fuRecheck").addEventListener("click", async () => { $("fuRecheck").disabled = true; await evaluateFollowUps(); $("fuRecheck").disabled = false; renderFollow(); });
 document.querySelectorAll("[data-fus]").forEach((b) => b.addEventListener("click", () => {
-  S.followStatus = S.followStatus === b.dataset.fus ? "" : b.dataset.fus; renderFollow();
+  const again = S.followStatus === b.dataset.fus;
+  S.followStatus = again ? "" : b.dataset.fus; renderFollow();
+  if (!again) $("fuLH").scrollIntoView({ behavior: "smooth", block: "start" });
 }));
+["fuAPerson", "fuAWhen"].forEach((id) => $(id).addEventListener("change", renderFollow));
 $("vFollow").addEventListener("click", (e) => {
   const p = e.target.closest("[data-fup]");
   if (p) { S.followPerson = S.followPerson === p.dataset.fup ? "" : p.dataset.fup; renderFollow(); return; }
