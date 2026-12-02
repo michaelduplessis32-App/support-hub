@@ -3371,15 +3371,15 @@ const FACTORS = [
   { k: "compliance", l: "Compliance", g: "Consider regulatory, contractual or compliance requirements.", w: 10 },
 ];
 const DEFAULT_THEMES = [
-  { name: "Reporting", keywords: "report, dashboard, analytics, kpi, chart, pdf, print, saved search, summary, excel, export, age analysis", adj: 0 },
-  { name: "Integrations", keywords: "integration, api, interface, sync, bank feed, connector, webhook, edi, third party", adj: 0 },
-  { name: "Automation", keywords: "automate, automatic, automation, scheduled, schedule, reminder, notification, alert, batch", adj: 0 },
-  { name: "Performance", keywords: "slow, performance, timeout, speed, faster, load time, optimise, optimize", adj: 0 },
-  { name: "User experience", keywords: "screen, layout, usability, user friendly, button, navigation, display, ui, ux, view", adj: 0 },
-  { name: "Workflow improvements", keywords: "workflow, approval, approve, process, routing, step, status", adj: 0 },
-  { name: "Data management", keywords: "import, data, cleanup, duplicate, migration, mass update, archive, record, field", adj: 0 },
-  { name: "Security and permissions", keywords: "permission, role, access, security, login, password, mfa, 2fa, restrict", adj: 0 },
-  { name: "Compliance", keywords: "compliance, regulatory, legal, popia, tax, vat, sars, statutory, audit", adj: 0 },
+  { name: "Reporting", keywords: "report, dashboard, analytics, kpi, chart, graph, pdf, print, saved search, summary, excel, export, csv, age analysis, statement, listing, drill down, column, totals, trial balance, financial statement, management account, spreadsheet, extract", adj: 0 },
+  { name: "Integrations", keywords: "integration, integrate, api, interface, sync, synchron, bank feed, connector, webhook, edi, third party, 3rd party, external system, sftp, ftp, xml, json, endpoint, middleware, payroll interface, bank file, host to host, h2h, salesforce, shopify", adj: 0 },
+  { name: "Automation", keywords: "automate, automatic, automation, auto-, scheduled, schedule, reminder, notification, notify, alert, batch, recurring, trigger, script, without manual, manually each, auto email, email automatically", adj: 0 },
+  { name: "Performance", keywords: "slow, performance, time out, timing out, speed, faster, load time, loading, optimise, optimize, lag, hangs, freezes, takes long, governance limit, usage limit, large volume", adj: 0 },
+  { name: "User experience", keywords: "screen, layout, usability, user friendly, button, navigation, display, ui, ux, view, look and feel, colour, color, font, design, form layout, field order, sublist, pop up, mobile, easier, intuitive, cosmetic", adj: 0 },
+  { name: "Workflow improvements", keywords: "workflow, approval, approve, approver, process, routing, route, step, status, sign off, escalat, delegat, hand over, handover, stage, pending approval, reject, authoris, authoriz", adj: 0 },
+  { name: "Data management", keywords: "import, data, clean up, duplicate, migration, migrate, mass update, archive, record, field, master data, csv import, upload, validation, validate, mandatory, default value, mapping, map field, deduplicat, purge", adj: 0 },
+  { name: "Security and permissions", keywords: "permission, role, access, security, log in, password, mfa, 2fa, two factor, multi-factor, restrict, sso, single sign, audit trail, segregation, authentication, user rights, lock", adj: 0 },
+  { name: "Compliance", keywords: "compliance, compliant, regulatory, regulation, legal, popia, gdpr, tax, vat, sars, statutory, audit, ifrs, irp5, emp201, emp501, b-bbee, bbbee, legislation, cipc, e-filing, efiling, tax certificate", adj: 0 },
   { name: "Product-specific functionality", keywords: "", adj: 0 },
 ];
 const DEFAULT_STRATEGIC = [
@@ -3390,7 +3390,7 @@ const DEFAULT_STRATEGIC = [
 
 function defaultRules() {
   return {
-    version: 1,
+    version: 2,
     identify: { tags: ["Enhancement"], classificationValues: ["Enhancement"] },
     fields: Object.fromEntries(PF.map((f) => [f.k, "auto"])),
     factors: Object.fromEntries(FACTORS.map((f) => [f.k, { on: true, w: f.w }])),
@@ -3435,6 +3435,13 @@ async function prioLoad() {
       const def = defaultRules();
       P.rules = { ...def, ...P.rules, identify: { ...def.identify, ...(P.rules || {}).identify }, fields: { ...def.fields, ...(P.rules || {}).fields },
         factors: { ...def.factors, ...(P.rules || {}).factors }, bands: { ...def.bands, ...(P.rules || {}).bands }, similarity: { ...def.similarity, ...(P.rules || {}).similarity } };
+      if ((d.rules && d.rules.version || 1) < 2) {                  // add the wider theme keywords, keep the user's own words
+        P.rules.themes = (P.rules.themes || def.themes).map((t) => {
+          const dt = def.themes.find((x) => lc(x.name) === lc(t.name));
+          return dt ? { ...t, keywords: [...new Set([...splitList(t.keywords), ...splitList(dt.keywords)])].join(", ") } : t;
+        });
+        P.rules.version = 2;
+      }
     }
   } catch (e) { /* start fresh */ }
   PV++;
@@ -3513,7 +3520,9 @@ function toRecord(w, iters, rules) {
   const effRef = fieldRef("effort", rules);
   const blockedField = f["Microsoft.VSTS.CMMI.Blocked"];
   return {
-    id: w.id, title: f["System.Title"] || "(no title)", desc: fieldValue(f["System.Description"]).slice(0, 1500),
+    id: w.id, title: f["System.Title"] || "(no title)", desc: fieldValue(f["System.Description"]).slice(0, 3000),
+    extra: [f["Microsoft.VSTS.Common.AcceptanceCriteria"], f["Microsoft.VSTS.TCM.ReproSteps"], f["Microsoft.VSTS.CMMI.Justification"]].map(fieldValue).filter(Boolean).join(" ").slice(0, 2000),
+    commentCount: Number(f["System.CommentCount"]) || 0,
     state: f["System.State"] || "", type: f["System.WorkItemType"] || "", project: f["System.TeamProject"] || "",
     area: f["System.AreaPath"] || "", iteration: iterPath, sprint: it && (it.start || it.end) ? { name: it.name, start: it.start, end: it.end, path: iterPath } : null,
     tags, classification, matchedBy: [tagHit && "Tag", clsHit && "Issue Classification"].filter(Boolean),
@@ -3573,9 +3582,13 @@ async function syncEnhancements(manual) {
     ids = [...new Set(ids)];                                        // one record per ticket, even if both rules match
     const items = await fetchFull(ids);
     const iters = await iterationMap([...new Set(items.map((w) => (w.fields || {})["System.TeamProject"]).filter(Boolean))]);
-    const now = new Date().toISOString(), seen = new Set();
+    const now = new Date().toISOString(), seen = new Set(), notEnh = new Map();
     items.forEach((w) => {
       const rec = toRecord(w, iters, rules), old = P.records[rec.id];
+      // only requests marked as enhancements: Issue Classification says Enhancement, or it is blank and the item has the Enhancement tag.
+      // An item tagged Enhancement but classified as something else (e.g. Bug, Query) is left out.
+      const clsIsEnh = rec.matchedBy.includes("Issue Classification"), tagged = rec.matchedBy.includes("Tag");
+      if (!clsIsEnh && !(tagged && !rec.classification)) { notEnh.set(rec.id, rec.classification || "not tagged"); return; }
       seen.add(rec.id);
       if (old) {
         if (!old.active) addHistory("DevOps", "t:" + rec.id, `DevOps ${rec.id} reopened (now ${rec.state})`, old.state, rec.state);
@@ -3592,18 +3605,49 @@ async function syncEnhancements(manual) {
       gone.forEach((id) => {
         const r = P.records[id], w = found.get(id);
         const st = w ? (w.fields || {})["System.State"] : "Deleted";
-        const reason = !w ? "Deleted or no longer accessible" : ENH_CLOSED.includes(st) ? `${st} in DevOps` : "No longer tagged or classified as an enhancement";
+        const reason = !w ? "Deleted or no longer accessible" : ENH_CLOSED.includes(st) ? `${st} in DevOps`
+          : notEnh.has(id) ? `Issue Classification is ${notEnh.get(id)}, not an enhancement` : "No longer tagged or classified as an enhancement";
         Object.assign(r, { active: false, state: st, endedAt: now, endReason: reason });
         addHistory("DevOps", "t:" + id, `DevOps ${id} left the backlog: ${reason}`, "Open", st);
       });
     }
+    if (notEnh.size) note = (note ? note + " " : "") + `${notEnh.size} item${notEnh.size === 1 ? " has" : "s have"} the Enhancement tag but a different Issue Classification (for example ${[...new Set(notEnh.values())].slice(0, 3).join(", ")}), so ${notEnh.size === 1 ? "it was" : "they were"} left out.`;
     P.lastSync = now; P.syncErr = ""; P.syncNote = note; P.used = true;
     prioSave();
+    loadDiscussions();                                              // reads DevOps comments in the background (for themes)
   } catch (e) {
     P.syncErr = e.message;
   } finally {
     S.prioSyncing = false; PV++;
     renderPrio();
+  }
+}
+
+/* ---------- discussion (DevOps comments) – read only, used to work out the theme ---------- */
+S.discBusy = false; S.discProgress = "";
+const cleanComment = (t) => fieldValue(t).replace(/\[Support Hub reminder[^\]]*\][\s\S]*/i, "").replace(/\s+/g, " ").trim();
+async function loadDiscussions() {
+  if (S.demo || S.discBusy || !S.org || !S.pat) return;
+  const todo = Object.values(P.records).filter((r) => r.active && r.commentCount > 0 && r.discKey !== r.commentCount + "|" + r.changed).slice(0, 400);
+  if (!todo.length) return;
+  S.discBusy = true;
+  let done = 0, failed = 0;
+  const worker = async () => {
+    while (todo.length) {
+      const r = todo.shift();
+      try {
+        const res = await ado(`${encodeURIComponent(r.project)}/_apis/wit/workItems/${r.id}/comments?api-version=${COMMENTS_API}&$top=50`);
+        r.discussion = (res.comments || []).map((c) => cleanComment(c.text)).filter(Boolean).join(" \n ").slice(0, 4000);
+        r.discKey = r.commentCount + "|" + r.changed;
+      } catch (e) { failed++; }
+      done++;
+      if (done % 10 === 0) { S.discProgress = `Reading discussions for themes… ${done}`; renderPrioStatus(); }
+    }
+  };
+  try { await Promise.all([worker(), worker(), worker(), worker()]); }
+  finally {
+    S.discBusy = false; S.discProgress = failed ? `${failed} discussion${failed === 1 ? "" : "s"} couldn't be read; themes for those use the title and description only.` : "";
+    PV++; prioSave(); if (S.view === "prio") renderPrio();
   }
 }
 
@@ -3668,20 +3712,57 @@ function clientInfo(r, rules) {
   if (isDealer && !types.some((t) => /dealer/i.test(t))) types.push("Dealer");
   return { strat, isDealer, types, dealerKnown: !!fieldRef("dealer", rules) || !!r.clientType || rules.dealers.length > 0 };
 }
-function themeOf(r, rules) {
-  if (P.themeSet[r.id]) return { theme: P.themeSet[r.id], src: "manual" };
-  if (r.category && rules.themes.some((t) => lc(t.name) === lc(r.category))) return { theme: rules.themes.find((t) => lc(t.name) === lc(r.category)).name, src: "DevOps category" };
-  const title = " " + lc(r.title) + " ", body = " " + lc(r.desc + " " + r.module + " " + r.tags.join(" ")) + " ";
-  let best = null, bestScore = 0;
-  rules.themes.forEach((t) => {
-    let s = 0;
+/* Theme: read the title, product/module/tags, description (incl. acceptance criteria) and the DevOps discussion.
+   Each keyword found adds points: title 3, product/module/tags 2, description 1.5, discussion 1 (repeats add a little).
+   Very common words (data, view, status…) count half. A theme is only given when the evidence is strong enough. */
+const WEAK_WORDS = new Set(["data", "record", "field", "view", "display", "status", "step", "process", "screen", "statement", "summary", "button", "column", "stage", "lock", "route", "upload", "design", "easier", "access", "loading", "role"]);
+const THEME_MIN = 2.5;
+const THEME_CACHE = new Map();
+function keywordRe(k) {
+  const key = lc(k).trim();
+  if (!THEME_CACHE.has(key)) THEME_CACHE.set(key, new RegExp(`(^|[^a-z0-9])${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[\\s-]*")}`, "g"));
+  const re = THEME_CACHE.get(key); re.lastIndex = 0; return re;
+}
+function themeEvidence(r, rules) {
+  const parts = [
+    ["title", 3, lc(r.title)],
+    ["product/module", 2, lc([...(r.products || []), r.module || "", ...(r.tags || [])].join(" "))],
+    ["description", 1.5, lc((r.desc || "") + " " + (r.extra || ""))],
+    ["discussion", 1, lc(r.discussion || "")],
+  ];
+  return rules.themes.map((t) => {
+    let score = 0; const found = [], seenK = new Set();
     splitList(t.keywords).forEach((k) => {
-      const re = new RegExp(`[^a-z0-9]${lc(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-      if (re.test(title)) s += 2; else if (re.test(body)) s += 1;
+      const norm = lc(k).replace(/[\s-]+/g, "");                 // "log in", "log-in" and "login" count once
+      if (seenK.has(norm)) return; seenK.add(norm);
+      const weak = WEAK_WORDS.has(lc(k)) ? 0.5 : 1;
+      parts.forEach(([where, w, text]) => {
+        if (!text) return;
+        const n = (text.match(keywordRe(k)) || []).length;
+        if (!n) return;
+        score += weak * (w + Math.min(n - 1, 2) * 0.25 * w);
+        found.push({ k, where });
+      });
     });
-    if (s > bestScore) { bestScore = s; best = t.name; }
-  });
-  return bestScore >= 2 ? { theme: best, src: "auto" } : { theme: "Unclassified", src: "auto" };
+    return { name: t.name, score: Math.round(score * 10) / 10, found };
+  }).sort((a, b) => b.score - a.score);
+}
+function themeOf(r, rules) {
+  if (P.themeSet[r.id]) return { theme: P.themeSet[r.id], src: "manual", why: "Set manually" };
+  if (r.category && rules.themes.some((t) => lc(t.name) === lc(r.category))) return { theme: rules.themes.find((t) => lc(t.name) === lc(r.category)).name, src: "DevOps category", why: "From the DevOps category field" };
+  const ev = themeEvidence(r, rules), best = ev[0], second = ev[1];
+  if (!best || best.score < THEME_MIN) {
+    return { theme: "Unclassified", src: "auto", score: best ? best.score : 0,
+      why: best && best.score ? `Not enough to go on: only ${describeFound(best.found)} hint at ${best.name}.` : (r.desc || r.discussion ? "No theme keywords in the title, description or discussion." : "Title only, no description or discussion to read.") };
+  }
+  const close = second && second.score >= THEME_MIN && best.score - second.score < 1;
+  return { theme: best.name, src: "auto", score: best.score, conf: best.score >= 5 && !close ? "Strong" : "Likely",
+    why: `Found ${describeFound(best.found)}.` + (close ? ` Also close to ${second.name}.` : "") };
+}
+function describeFound(found) {
+  const by = new Map();
+  found.forEach((f) => { if (!by.has(f.where)) by.set(f.where, new Set()); by.get(f.where).add(f.k); });
+  return [...by].map(([where, ks]) => `"${[...ks].slice(0, 4).join('", "')}" in the ${where}`).join("; ");
 }
 const months = (ms) => Math.max(0, Math.round(ms / (30.4 * 86400000)));
 function impactValue(text, devPriority) {
@@ -3802,6 +3883,14 @@ function prioCalc(rules = P.rules, cacheable = true) {
   clusters("Suggested");
   // themes
   const th = new Map(recs.map((r) => [r.id, themeOf(r, rules)]));
+  // a ticket with too little text takes the theme of the related requests it is grouped with
+  groups.forEach((g) => {
+    const known = g.members.map((id) => th.get(id)).filter((x) => x.theme !== "Unclassified");
+    if (!known.length) return;
+    const tally = new Map(); known.forEach((x) => tally.set(x.theme, (tally.get(x.theme) || 0) + 1));
+    const top = [...tally].sort((a, b) => b[1] - a[1])[0][0];
+    g.members.forEach((id) => { if (th.get(id).theme === "Unclassified" && th.get(id).src === "auto") th.set(id, { theme: top, src: "related", conf: "Likely", why: `Taken from the related requests it is grouped with (${g.src}).` }); });
+  });
   // score every ticket using its group's combined demand, and every group as one requirement
   const T = new Map();
   recs.forEach((r) => {
@@ -3810,7 +3899,7 @@ function prioCalc(rules = P.rules, cacheable = true) {
     const members = useGroup ? g.members.map((id) => byId.get(id)) : [r];
     const sc = scoreUnit(members, rules, [th.get(r.id).theme]);
     const ci = clientInfo(r, rules);
-    T.set(r.id, { ...r, ...sc, strat: ci.strat, isDealer: ci.isDealer, types: ci.types, theme: th.get(r.id).theme, themeSrc: th.get(r.id).src, group: g || null, own: useGroup ? scoreUnit([r], rules, [th.get(r.id).theme]) : null });
+    T.set(r.id, { ...r, ...sc, strat: ci.strat, isDealer: ci.isDealer, types: ci.types, theme: th.get(r.id).theme, themeSrc: th.get(r.id).src, themeWhy: th.get(r.id).why || "", themeConf: th.get(r.id).conf || "", group: g || null, own: useGroup ? scoreUnit([r], rules, [th.get(r.id).theme]) : null });
   });
   groups.forEach((g) => {
     const members = g.members.map((id) => byId.get(id));
@@ -3944,6 +4033,10 @@ function demoPrio() {
   const now = new Date().toISOString();
   Object.assign(P, { rules: defaultRules(), records: {}, overrides: {}, themeSet: {}, groups: [], rejected: [], decisions: {}, history: [], views: [], syncErr: "", syncNote: "", capacity: 20 });
   demoWorkItems().forEach((w) => { P.records[w.id] = { ...toRecord(w, DEMO_ITERS, P.rules), url: "https://dev.azure.com/sample/Ops/_workitems/edit/" + w.id, active: true, firstSeen: now, lastSeen: now }; });
+  // sample discussion (DevOps comments) – used to work out the theme when the title alone isn't enough
+  P.records[3150].discussion = "Client confirmed the leave balance must print on the payslip PDF report, same layout as the current leave summary. Export to Excel not needed.";
+  P.records[3150].commentCount = 2;
+  P.records[3121].discussion = "Dealer asked for two-factor authentication and stricter role permissions on the portal login.";
   P.records[3160] = { ...toRecord({ id: 3160, fields: { "System.Title": "Approval reminders by email", "System.State": "Closed", "System.TeamProject": "Ops", "System.Tags": "Enhancement", "System.CreatedDate": now, "System.ChangedDate": now } }, DEMO_ITERS, P.rules), active: false, endedAt: now, endReason: "Closed in DevOps" };
   P.overrides["t:3150"] = { priority: "High", reason: "Payroll go-live for Hopelands in January", by: "Nomsa D.", at: now };
   P.decisions[3132] = { proposed: { by: "Nomsa D.", at: now } };
@@ -3997,7 +4090,7 @@ function renderPrioStatus() {
   el.innerHTML = S.prioSyncing ? "Refreshing from DevOps…"
     : !last ? "Not synchronised yet"
     : `Last synchronised ${last.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} (${ago(last)})` +
-      (mins > 60 ? ' <span class="badge b-amber">May be outdated</span>' : "");
+      (mins > 60 ? ' <span class="badge b-amber">May be outdated</span>' : "") + (S.discProgress ? ` <span class="muted">· ${esc(S.discProgress)}</span>` : "");
   const notes = [];
   if (P.syncErr) notes.push(`<div class="banner err">Couldn't refresh from DevOps: ${esc(P.syncErr)}${last ? " Showing the data from the last successful refresh." : ""}</div>`);
   if (P.syncNote) notes.push(`<div class="banner warn">${esc(P.syncNote)}</div>`);
@@ -4094,7 +4187,7 @@ function cellOf(t, k) {
     case "module": return `<td class="proj">${esc(t.module || "") || '<span class="muted">—</span>'}</td>`;
     case "client": return `<td class="proj" title="${esc(t.clients.join(", "))}">${t.clients.length ? esc(t.clients.slice(0, 2).map(shortClient).join(", ")) + (t.clients.length > 2 ? ` +${t.clients.length - 2}` : "") : '<span class="muted">—</span>'}${t.strat.length ? '<span class="sub" style="color:var(--accent)">Strategic</span>' : ""}${t.isDealer ? '<span class="sub">Dealer</span>' : ""}</td>`;
     case "clientType": return `<td class="proj">${esc(t.types.join(", ")) || '<span class="muted">—</span>'}</td>`;
-    case "theme": return `<td class="proj">${esc(t.theme)}${t.themeSrc === "manual" ? '<span class="sub">Set manually</span>' : ""}</td>`;
+    case "theme": return `<td class="proj" title="${esc(t.themeWhy || "")}">${esc(t.theme)}${t.themeSrc === "manual" ? '<span class="sub">Set manually</span>' : t.themeSrc === "related" ? '<span class="sub">From related requests</span>' : t.themeConf === "Likely" ? '<span class="sub">Likely</span>' : ""}</td>`;
     case "created": return `<td class="nowrap">${dOnly(t.created)}</td>`;
     case "ageDays": return `<td class="nowrap">${t.ageDays > P.rules.ageingDays ? `<span class="badge b-amber">${t.ageDays}d</span>` : t.ageDays + "d"}</td>`;
     case "related": return `<td>${t.related ? (t.kind === "g" ? `${t.related} tickets` : `+${t.related}`) : '<span class="muted">—</span>'}</td>`;
@@ -4203,7 +4296,7 @@ function detailHtml(t) {
       <div class="filters">
         <button class="btn2 small" type="button" data-pset="${esc(t.key)}" ${canPlan() ? "" : "disabled"}>${t.manual && !(t.kind === "t" && t.manualFrom === "group") ? "Change manual priority" : "Set manual priority"}</button>
         ${ov.priority || typeof ov.sortKey === "number" ? `<button class="btn2 small" type="button" data-prevert="${esc(t.key)}" ${canPlan() ? "" : "disabled"}>Revert to system recommendation</button>` : ""}
-        ${t.kind === "t" ? `<label class="check">Theme <select class="inp" data-ptheme="${t.id}" style="height:32px" ${canPlan() ? "" : "disabled"}>${themeOpts.map((o) => `<option value="${esc(o)}" ${(P.themeSet[t.id] || "") === o ? "selected" : ""}>${o ? esc(o) : `Automatic (${esc(themeOf(t, P.rules).theme)})`}</option>`).join("")}</select></label>` : ""}
+        ${t.kind === "t" ? `<label class="check">Theme <select class="inp" data-ptheme="${t.id}" style="height:32px" ${canPlan() ? "" : "disabled"}>${themeOpts.map((o) => `<option value="${esc(o)}" ${(P.themeSet[t.id] || "") === o ? "selected" : ""}>${o ? esc(o) : `Automatic (${esc(themeOf(t, P.rules).theme)})`}</option>`).join("")}</select></label>` : ""}${t.kind === "t" && t.themeWhy ? `<span class="sub" style="white-space:normal;max-width:420px">${esc(t.themeWhy)}</span>` : ""}
       </div>
       ${t.kind === "t" ? `<div class="filters">
         <button class="btn2 small" type="button" data-pdec="proposed" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>${d.proposed ? "Remove from proposals" : "Propose for development"}</button>
