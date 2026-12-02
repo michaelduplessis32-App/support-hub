@@ -18,6 +18,8 @@
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
  *   format  – "csv" to download the rows as a CSV file instead
+ *   live    – "1" keeps this window open and sends fresh cases every few minutes (Live mode)
+ *   every   – minutes between live updates, 2 to 60 (default 5)
  *
  * @NApiVersion 2.1
  * @NScriptType Suitelet
@@ -100,7 +102,9 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
           <p>This dashboard address isn't on the connector's allowed list${origin ? ` (<b>${esc(origin)}</b>)` : ''}, so the cases can't be sent to it directly.</p>${download}`));
         return;
       }
-      const payload = { source: 'aht-support-hub', version: 1, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
+      const live = String(request.parameters.live || '') === '1';
+      const everyMin = Math.min(60, Math.max(2, parseInt(String(request.parameters.every || '5'), 10) || 5));
+      const payload = { source: 'aht-support-hub', version: 1, live, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
         columns: data.columns, rows: data.rows, total: data.total, truncated: data.truncated };
       const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       response.write(page('AHT Support Hub', `<h1>AHT Support Hub</h1><p id="msg">Sending ${data.rows.length} cases to the dashboard…</p><div id="dl" hidden>${download}</div>
@@ -112,8 +116,19 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
   if (window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(data, target);
-      msg.textContent = 'Done. ' + data.rows.length + ' cases were sent to the dashboard. This window will close.';
-      setTimeout(function () { window.close(); }, 1500);
+      if (data.live) {
+        var next = new Date(Date.now() + data.everyMin * 60000);
+        msg.innerHTML = '<b>Live.</b> ' + data.rows.length + ' cases sent to the dashboard at ' + new Date().toLocaleTimeString() +
+          '. Next update at ' + next.toLocaleTimeString() + '.<br><br>Keep this window open (you can minimise it). Close it to stop live updates.';
+        document.title = 'AHT Support Hub – Live';
+        setTimeout(function () {
+          if (window.opener && !window.opener.closed) location.reload();      // reads the saved search again
+          else window.close();                                                  // dashboard closed: stop
+        }, data.everyMin * 60000);
+      } else {
+        msg.textContent = 'Done. ' + data.rows.length + ' cases were sent to the dashboard. This window will close.';
+        setTimeout(function () { window.close(); }, 1500);
+      }
       return;
     } catch (e) { /* fall through to the download */ }
   }

@@ -159,6 +159,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" data-view="mine" type="button">My work</button>
     <button class="tab" role="tab" data-view="team" type="button">Team</button>
+    <button class="tab" role="tab" data-view="crmall" type="button">CRM</button>
     <button class="tab" role="tab" data-view="crm" type="button">CRM check</button>
     <button class="tab" role="tab" data-view="prio" type="button">DevOps Prioritisation</button>
     <button class="tab" role="tab" data-view="follow" type="button">Follow-up</button>
@@ -295,6 +296,43 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="help" id="schedNote"></div>
       <div id="rules" style="display:flex;flex-direction:column;gap:12px"></div>
     </section>
+  </section>
+
+  <!-- ===================== CRM (all NetSuite cases, live) ===================== -->
+  <section id="vCrmAll" aria-label="CRM cases" style="display:flex;flex-direction:column;gap:18px" hidden>
+    <section class="card sec">
+      <div class="sechead"><h2>CRM cases</h2>
+        <div class="filters">
+          <span id="ctLive"></span>
+          <button class="btn" type="button" id="ctGoLive">Go live</button>
+          <button class="btn2" type="button" data-ns-get>Refresh now</button>
+          <button class="btn2" type="button" data-crm-import>Import file</button>
+          <button class="btn2" type="button" id="ctExport">Export CSV</button>
+        </div></div>
+      <div class="help" id="ctSource"></div>
+    </section>
+    <div id="ctEmpty" class="card sec" hidden>
+      <div class="muted">No CRM cases yet. Click <b>Go live</b> to get the cases from NetSuite and keep them up to date, or <b>Import file</b> to use a CSV or Excel export.</div>
+    </div>
+    <div id="ctBody" style="display:flex;flex-direction:column;gap:18px">
+      <div class="kpis" id="ctKpis"></div>
+      <section class="card sec" aria-label="Cases">
+        <div class="filters">
+          <input class="inp" id="ctQ" type="search" placeholder="Search any column" style="flex:1;min-width:220px" aria-label="Search cases">
+          <span id="ctMsels" class="filters"></span>
+          <select class="inp" id="ctLink" aria-label="DevOps link">
+            <option value="">DevOps: all</option><option value="linked">Linked to DevOps</option><option value="none">Not linked to DevOps</option>
+            <option value="devopen">DevOps open</option><option value="devclosed">All DevOps closed</option>
+          </select>
+          <select class="inp" id="ctAge" aria-label="Age"><option value="">Any age</option><option value="7">Created in the last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="o90">Older than 90 days</option></select>
+          <details class="msel" id="ctColsBox"><summary class="inp"><span>Columns</span><span class="caret" aria-hidden="true">▼</span></summary><div class="menu" id="ctCols"></div></details>
+          <button class="btn2" type="button" id="ctClear">Clear all filters</button>
+        </div>
+        <div class="help" id="ctCount"></div>
+        <div class="tablebox"><table style="min-width:900px"><thead id="ctHead"></thead><tbody id="ctRows"></tbody></table></div>
+        <div><button class="btn2" type="button" id="ctMore" hidden>Show more</button></div>
+      </section>
+    </div>
   </section>
 
   <!-- ===================== CRM CHECK ===================== -->
@@ -1774,7 +1812,7 @@ function download(name, text, type) {
 function show(view) {
   S.view = view; store.set("sh.view", view);
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === view)));
-  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow"; $("vCrm").hidden = view !== "crm"; $("vPrio").hidden = view !== "prio";
+  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow"; $("vCrm").hidden = view !== "crm"; $("vPrio").hidden = view !== "prio"; $("vCrmAll").hidden = view !== "crmall";
   render();
 }
 function render() {
@@ -1782,6 +1820,7 @@ function render() {
   else if (S.view === "admin") renderAdmin();
   else if (S.view === "follow") renderFollow();
   else if (S.view === "crm") renderCrmCheck();
+  else if (S.view === "crmall") renderCrmTab();
   else if (S.view === "prio") {
     renderPrio();
     const old = !P.lastSync || Date.now() - new Date(P.lastSync) > 10 * 60000;
@@ -2896,7 +2935,7 @@ function openCrmMapping(fileName, rows, auto, live) {
     $("ciAssigned").innerHTML = opts(guessCol(headers, "assigned"));
     $("ciFile").textContent = `${fileName} · ${S.crmPending.data.length} rows`;
     previewCrmImport();
-    if (auto && guessCol(headers, "case") >= 0 && guessCol(headers, "status") >= 0) { saveCrmImport(); return; }
+    if (auto && guessCol(headers, "case") >= 0 && guessCol(headers, "status") >= 0) { saveCrmImport(auto === "quiet"); return; }
     $("crmDlg").showModal();
   }
 }
@@ -2910,6 +2949,7 @@ function pendingRows() {
     out[k] = { status: st >= 0 ? String(r[st] || "").trim() : "", client: cl >= 0 ? String(r[cl] || "").trim() : "", subject: su >= 0 ? String(r[su] || "").trim() : "", assigned: as >= 0 ? String(r[as] || "").trim() : "" };
     if (P.devCol >= 0) { const d = (String(r[P.devCol] || "").match(/\d{3,}/g) || []).map(Number); if (d.length) out[k].devops = d; }
     if (P.prodCol >= 0 && String(r[P.prodCol] || "").trim()) out[k].product = String(r[P.prodCol]).trim();
+    out[k].all = P.headers.map((_, j) => (r[j] == null ? "" : String(r[j]).trim()));     // every column, for the CRM tab
   });
   return out;
 }
@@ -2931,14 +2971,15 @@ function previewCrmImport() {
       ${keys.slice(0, 5).map((k) => `<tr><td>${esc(k)}</td><td>${esc(rows[k].status)}</td><td>${esc(rows[k].client)}</td><td>${esc(shortClient(rows[k].client))}</td></tr>`).join("")}</tbody></table></div>`;
   $("ciSave").disabled = !ok || !keys.length;
 }
-function saveCrmImport() {
+function saveCrmImport(quiet) {
   const rows = pendingRows();
-  S.crmData = { fileName: S.crmPending.fileName, importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows, byDevops: devopsIndex(rows), live: !!S.crmPending.live };
+  S.crmData = { fileName: S.crmPending.fileName, importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows, byDevops: devopsIndex(rows), live: !!S.crmPending.live, cols: S.crmPending.headers };
   persistCrm().then((ok) => { if (!ok) banner("err", "This CRM import is too large to keep in this browser, so it will be lost when the browser closes. Try exporting fewer columns (Number, Status, Company, Assigned To)."); });
   renderCrmLine();
   S.crmPending = null;
   $("crmDlg").close();
   reapplyCrm();
+  if (quiet === true) { render(); return; }                         // live update: no message, no DevOps refresh
   const items = [...new Map([...S.items, ...S.team].map((i) => [i.id, i])).values()];
   const msg = `Imported ${S.crmData.count} CRM cases from ${esc(S.crmData.fileName)}. ${items.filter((i) => i.crmStatus && i.crmStatus !== "Not in import").length} DevOps items now show a CRM status.`;
   if (S.demo) banner("info", msg); else refresh().then(() => banner("info", msg));
@@ -2956,10 +2997,10 @@ function renderCrmAdmin() {
 }
 
 ["ciCase", "ciStatus", "ciClient", "ciSubject", "ciAssigned"].forEach((id) => $(id).addEventListener("change", previewCrmImport));
-$("ciSave").addEventListener("click", saveCrmImport);
+$("ciSave").addEventListener("click", () => saveCrmImport());
 $("ciCancel").addEventListener("click", () => { S.crmPending = null; $("crmDlg").close(); });
 document.querySelectorAll("[data-crm-import]").forEach((b) => b.addEventListener("click", () => $("crmFile").click()));
-$("crmLine").addEventListener("click", () => { if (S.crmData) show("crm"); else $("crmFile").click(); });
+$("crmLine").addEventListener("click", () => { if (S.crmData) show("crmall"); else $("crmFile").click(); });
 renderCrmLine();
 loadCrmFromIdb();
 $("crmFile").addEventListener("change", () => { const f = $("crmFile").files[0]; $("crmFile").value = ""; if (f) startCrmImport(f); });
@@ -2984,14 +3025,20 @@ function renderNsInfo() {
     : (location.origin === "null" ? '<span class="badge b-amber">Opened as a file</span> Cases can only be sent straight to the dashboard when it is opened from its web link (GitHub). From a file, NetSuite offers a CSV download instead, which you then import. ' : "") +
       (d && d.live ? `Last fetched from NetSuite ${esc(shortDT(d.importedAt))} (${ago(new Date(d.importedAt))}): ${Number(d.count).toLocaleString()} cases.` : "Linked. Click <b>Get cases from NetSuite</b> to fetch the cases.");
 }
-function getFromNetSuite() {
+S.nsLive = false; S.nsWin = null; S.nsEvery = 5;
+function getFromNetSuite(e, live) {
   if (S.demo) { banner("info", "Sample mode: connect to DevOps first, then get cases from NetSuite."); return; }
   if (!S.nsUrl) { show("admin"); banner("warn", "Paste the AHT Support Hub Connector link under <b>NetSuite connection</b> first."); $("nsUrl").focus(); return; }
   const u = new URL(S.nsUrl);
   if (location.origin !== "null") u.searchParams.set("origin", location.origin);
+  if (live === true) {
+    if (location.origin === "null") { banner("warn", "Live mode needs the dashboard opened from its web link (GitHub), not as a file."); return; }
+    u.searchParams.set("live", "1"); u.searchParams.set("every", String(S.nsEvery));
+  }
   const w = window.open(u.toString(), "ahtSupportHubNs", "width=600,height=560");
   if (!w) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for this dashboard and try again."); return; }
-  S.nsWaiting = true;
+  S.nsWaiting = true; S.nsWin = w;
+  if (live === true) { S.nsLive = true; renderLive(); }
   banner("info", location.origin === "null"
     ? "NetSuite opened in a new window. Because the dashboard is opened as a file, click <b>Download cases (CSV)</b> there, then use <b>Import CRM cases (file)</b>."
     : "Getting cases from NetSuite… If NetSuite asks you to sign in, do so in the new window.");
@@ -3005,7 +3052,10 @@ window.addEventListener("message", (e) => {
   S.nsWaiting = false;
   if (!d.rows.length) { banner("warn", "NetSuite returned no cases. Check the saved search criteria with the NetSuite administrator."); return; }
   const rows = [d.columns.map(String), ...d.rows.map((r) => (Array.isArray(r) ? r.map((v) => (v == null ? "" : String(v))) : []))];
-  openCrmMapping(`NetSuite (${d.user || "live"})`, rows, true, true);
+  const quietUpdate = d.live && S.crmData && S.crmData.live;          // later live updates arrive silently
+  S.nsLast = Date.now(); if (d.live) { S.nsLive = true; S.nsEvery = d.everyMin || S.nsEvery; }
+  openCrmMapping(`NetSuite (${d.user || "live"})`, rows, quietUpdate ? "quiet" : true, true);
+  renderLive();
   if (d.truncated) banner("warn", `NetSuite has more than ${d.rows.length.toLocaleString()} cases in the saved search; only the first ${d.rows.length.toLocaleString()} were read. Narrow the saved search criteria.`);
   renderNsInfo();
 });
@@ -3016,8 +3066,199 @@ $("nsForm").addEventListener("submit", (e) => {
   S.nsUrl = v; if (v) store.set("sh.nsUrl", v); else store.del("sh.nsUrl");
   renderNsInfo(); banner("info", v ? "NetSuite link saved." : "NetSuite link removed.");
 });
-document.querySelectorAll("[data-ns-get]").forEach((b) => b.addEventListener("click", getFromNetSuite));
+document.querySelectorAll("[data-ns-get]").forEach((b) => b.addEventListener("click", () => {
+  if (S.nsLive && S.nsWin && !S.nsWin.closed) { try { S.nsWin.location.reload(); return; } catch (x) { /* window is on NetSuite: reopen below */ } }
+  getFromNetSuite(null, S.nsLive);
+}));
 renderNsInfo();
+
+/* ---------- CRM tab: every NetSuite case, all columns, filters, live updates ---------- */
+const CT_MS = [
+  { id: "status", l: "Status", get: (r) => r.status || "(blank)" },
+  { id: "assigned", l: "Assigned to", get: (r) => r.assigned || "Unassigned" },
+  { id: "client", l: "Client", get: (r) => r.client || "(no client)" },
+  { id: "product", l: "Product", get: (r) => r.product || "(no product)" },
+];
+S.ct = Object.assign({ q: "", link: "", age: "", ms: {}, sort: { key: "", dir: 1 }, hide: [], kpi: "" }, store.get("sh.ct", {}));
+S.ct.ms = Object.fromEntries(Object.entries(S.ct.ms || {}).map(([k, v]) => [k, new Set(v)]));
+S.ctLimit = 200;
+function saveCt() { store.set("sh.ct", { ...S.ct, ms: Object.fromEntries(Object.entries(S.ct.ms).map(([k, v]) => [k, [...v]])) }); }
+function devopsUrl(id) { return `https://dev.azure.com/${encodeURIComponent(S.org || "")}/_workitems/edit/${id}`; }
+/* DevOps items linked to each case: from DevOps (CRM nr on the item) and from NetSuite (DevOps number on the case). */
+function caseLinks() {
+  const m = new Map();
+  const add = (k, d) => { if (!m.has(k)) m.set(k, new Map()); const cur = m.get(k).get(d.id); if (!cur || (!cur.state && d.state)) m.get(k).set(d.id, d); };
+  [...S.items, ...S.team, ...(S.closed || []), ...(S.linked || [])].forEach((i) => { if (i.crm) add(caseKey(i.crm), { id: i.id, state: i.state || "", url: i.url, title: i.title }); });
+  if (tabCrm()) Object.entries(tabCrm().rows).forEach(([k, r]) => (r.devops || []).forEach((id) => add(k, { id, state: "", url: devopsUrl(id), title: "" })));
+  return m;
+}
+const devClosed = (st) => CLOSED.includes(st);
+/* Sample mode: build a small case list from the sample CRM data so the tab can be tried out. */
+function demoCrmData() {
+  const items = [...S.items, ...S.team];
+  const cols = ["Number", "Subject", "Status", "Company", "Assigned To", "Date Created", "Product"];
+  const rows = {};
+  Object.entries(DEMO_CRM).forEach(([k, r], n) => {
+    const it = items.find((i) => i.crm === k);
+    const created = new Date(Date.now() - (5 + n * 11) * 864e5);
+    const sub = r.subject || (it ? it.title : "Support request"), as = r.assigned || (it ? it.assignedName : "") || "";
+    rows[k] = { status: r.status, client: r.client, subject: sub, assigned: as, product: it ? it.product : "",
+      all: [k, sub, r.status, r.client, as, `${created.getDate()}/${created.getMonth() + 1}/${created.getFullYear()}`, it ? it.product : ""] };
+  });
+  return { fileName: "Sample cases", importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows, cols, live: false, demo: true };
+}
+const tabCrm = () => S.crmData || (S.demo ? S.demoCrmTab || (S.demoCrmTab = demoCrmData()) : null);
+function ctRows() {
+  const d = tabCrm(); if (!d) return [];
+  const links = caseLinks(), cols = d.cols || [];
+  const created = cols.findIndex((c) => /date\s*created|^created/i.test(c));
+  return Object.entries(d.rows).map(([k, r]) => {
+    const dl = [...(links.get(k) || new Map()).values()];
+    const known = dl.filter((x) => x.state);
+    return { key: k, ...r, all: r.all || [k, r.status, r.client, r.subject, r.assigned], links: dl,
+      devState: !dl.length ? "none" : known.length && known.every((x) => devClosed(x.state)) ? "closed" : known.some((x) => !devClosed(x.state)) ? "open" : "unknown",
+      crmClosed: isCrmClosed(r.status), created: created >= 0 && r.all ? parseDate(r.all[created]) : null };
+  });
+}
+function parseDate(v) {
+  const s = String(v || "").trim(); if (!s) return null;
+  const m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);            // NetSuite day/month/year
+  const t = m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(s);
+  return isNaN(t) ? null : t;
+}
+const CT_KPIS = [
+  { id: "", l: "All cases", s: "Everything in the saved search", f: () => true },
+  { id: "open", l: "Open", s: "Not closed in NetSuite", f: (r) => !r.crmClosed },
+  { id: "closed", l: "Closed", s: "Closed in NetSuite", f: (r) => r.crmClosed },
+  { id: "linked", l: "Linked to DevOps", s: "Has a DevOps item", f: (r) => r.links.length > 0 },
+  { id: "devwait", l: "Waiting on DevOps", s: "Open case, DevOps still open", f: (r) => !r.crmClosed && r.devState === "open" },
+  { id: "toclose", l: "Can be closed", s: "Open case, all DevOps closed", f: (r) => !r.crmClosed && r.devState === "closed", warn: true },
+  { id: "devleft", l: "DevOps left open", s: "Closed case, DevOps still open", f: (r) => r.crmClosed && r.devState === "open", warn: true },
+];
+function ctFiltered(all) {
+  const q = lc(S.ct.q), kp = CT_KPIS.find((k) => k.id === S.ct.kpi) || CT_KPIS[0], now = Date.now();
+  return all.filter((r) => kp.f(r) &&
+    (!q || r.all.some((v) => lc(v).includes(q)) || r.links.some((x) => String(x.id).includes(q))) &&
+    CT_MS.every((m) => { const set = S.ct.ms[m.id]; return !set || set.has(m.get(r)); }) &&
+    (!S.ct.link || (S.ct.link === "linked" ? r.links.length > 0 : S.ct.link === "none" ? !r.links.length : S.ct.link === "devopen" ? r.devState === "open" : r.devState === "closed")) &&
+    (!S.ct.age || (r.created && (S.ct.age === "o90" ? now - r.created > 90 * 864e5 : now - r.created <= Number(S.ct.age) * 864e5))));
+}
+function renderLive() {
+  const el = $("ctLive"); if (!el) return;
+  if (S.nsLive && S.nsWin && S.nsWin.closed) { S.nsLive = false; }
+  const stale = S.nsLive && S.nsLast && Date.now() - S.nsLast > (S.nsEvery * 2 + 1) * 60000;
+  el.innerHTML = S.nsLive ? (stale ? '<span class="badge b-amber">Live link stopped – NetSuite may have signed you out</span>' : `<span class="badge b-green">● Live · every ${S.nsEvery} min</span>`)
+    : (S.crmData && S.crmData.live ? '<span class="badge">Not live</span>' : "");
+  $("ctGoLive").textContent = S.nsLive && !stale ? "Stop live" : "Go live";
+}
+setInterval(() => { renderLive(); if (S.view === "crmall") renderCtSource(); }, 30000);
+function renderCtSource() {
+  const d = tabCrm();
+  $("ctSource").innerHTML = !d ? "" : d.demo ? "Sample cases. Connect to DevOps and click <b>Go live</b> to see your NetSuite cases." : `${d.live ? "From NetSuite" : "From file <b>" + esc(d.fileName) + "</b>"} · updated ${esc(shortDT(d.importedAt))} (${ago(new Date(d.importedAt))}) · ${Number(d.count).toLocaleString()} cases` +
+    (S.nsLive ? " · the small NetSuite window keeps this up to date. Keep it open (minimised is fine)." : "");
+}
+function ctSortVal(r, key) {
+  if (key === "_links") return r.links.length ? r.links[0].id : null;
+  if (key === "_dev") return r.devState === "none" ? null : r.devState;
+  const i = Number(key); const v = r.all[i];
+  if (v === undefined || v === "") return null;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  const cn = (tabCrm().cols || [])[i] || "";
+  if (/date|created|modified|updated|closed/i.test(cn)) { const t = parseDate(v); if (t) return +t; }
+  return v;
+}
+function renderCrmTab() {
+  S.demoCrmTab = null;                                              // sample cases follow the current sample items
+  renderLive(); renderCtSource();
+  const d = tabCrm();
+  $("ctEmpty").hidden = !!d; $("ctBody").hidden = !d;
+  if (!d) return;
+  const all = ctRows();
+  const cols = (d.cols || ["Number", "Status", "Client", "Subject", "Assigned to"]).map((l, i) => ({ k: String(i), l })).concat([{ k: "_links", l: "Linked DevOps" }, { k: "_dev", l: "DevOps status" }]);
+  const hide = new Set(S.ct.hide);
+  const shownCols = cols.filter((c) => !hide.has(c.l));
+  $("ctKpis").innerHTML = CT_KPIS.map((k) => `<button type="button" class="card kpi kbtn" data-ctk="${k.id}" aria-pressed="${S.ct.kpi === k.id}"><span class="l" style="display:block">${esc(k.l)}</span><span class="v" style="display:block;${k.warn && all.filter(k.f).length ? "color:var(--amber)" : ""}">${all.filter(k.f).length.toLocaleString()}</span><span class="s" style="display:block">${esc(k.s)}</span></button>`).join("");
+  $("ctMsels").innerHTML = CT_MS.map((m) => {
+    const vals = [...new Set(all.map(m.get))].sort((a, b) => a.localeCompare(b));
+    const set = S.ct.ms[m.id];
+    const label = !set ? `${m.l}: all` : !set.size ? `${m.l}: none` : set.size <= 2 ? `${m.l}: ${[...set].join(", ")}` : `${m.l}: ${set.size} selected`;
+    return `<details class="msel" data-ctms="${m.id}"><summary class="inp" aria-label="Filter by ${m.l}"><span>${esc(label)}</span><span class="caret" aria-hidden="true">▼</span></summary><div class="menu">
+      <div class="acts"><button class="btn2 small" type="button" data-ctall="${m.id}">Select all</button><button class="btn2 small" type="button" data-ctnone="${m.id}">Clear all</button></div>
+      ${vals.map((v) => `<label><input class="cb" type="checkbox" data-ctv="${m.id}" value="${esc(v)}" ${!set || set.has(v) ? "checked" : ""}><span>${esc(v)} <span class="muted">(${all.filter((r) => m.get(r) === v).length})</span></span></label>`).join("")}</div></details>`;
+  }).join("");
+  $("ctQ").value = S.ct.q; $("ctLink").value = S.ct.link; $("ctAge").value = S.ct.age;
+  $("ctAge").disabled = !all.some((r) => r.created);
+  $("ctCols").innerHTML = cols.map((c) => `<label><input class="cb" type="checkbox" data-ctcol="${esc(c.l)}" ${hide.has(c.l) ? "" : "checked"}><span>${esc(c.l)}</span></label>`).join("");
+  let list = ctFiltered(all);
+  if (S.ct.sort.key) {
+    const k = S.ct.sort.key, dir = S.ct.sort.dir;
+    list = [...list].sort((a, b) => {
+      const x = ctSortVal(a, k), y = ctSortVal(b, k);
+      if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" })) * dir;
+    });
+  }
+  S.ctList = list;
+  $("ctCount").textContent = `${list.length.toLocaleString()} of ${all.length.toLocaleString()} cases`;
+  $("ctHead").innerHTML = "<tr>" + shownCols.map((c) => { const on = S.ct.sort.key === c.k;
+    return `<th aria-sort="${on ? (S.ct.sort.dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-ctsort="${c.k}" title="Sort by ${esc(c.l)}">${esc(c.l)}<span class="arrow" aria-hidden="true">${on ? (S.ct.sort.dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("") + "</tr>";
+  const statusIdx = (d.cols || []).findIndex((c) => GUESS.status.some((re) => re.test(c)));
+  const cell = (r, c) => {
+    if (c.k === "_links") return `<td class="nowrap">${r.links.length ? r.links.map((x) => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" title="${esc(x.title || "")}">${x.id}</a>`).join(", ") : '<span class="muted">—</span>'}</td>`;
+    if (c.k === "_dev") return `<td>${r.links.length ? r.links.map((x) => `<span class="badge ${!x.state ? "" : devClosed(x.state) ? "b-green" : "b-do"}" style="margin:1px">${esc(x.state || "Not loaded")}</span>`).join("") : '<span class="muted">—</span>'}${!r.crmClosed && r.devState === "closed" ? '<span class="sub" style="color:var(--amber)">Case can be closed</span>' : r.crmClosed && r.devState === "open" ? '<span class="sub" style="color:var(--amber)">DevOps still open</span>' : ""}</td>`;
+    const i = Number(c.k), v = r.all[i] || "";
+    if (i === statusIdx) return `<td><span class="badge ${r.crmClosed ? "b-green" : /wait|pending|hold|escalat|customer|reply/i.test(v) ? "b-amber" : "b-do"}">${esc(v || "—")}</span></td>`;
+    return `<td style="max-width:320px">${v ? esc(v) : '<span class="muted">—</span>'}</td>`;
+  };
+  $("ctRows").innerHTML = list.length ? list.slice(0, S.ctLimit).map((r) => `<tr>${shownCols.map((c) => cell(r, c)).join("")}</tr>`).join("")
+    : `<tr><td colspan="${shownCols.length || 1}" class="empty">Nothing matches these filters. <button class="btn2 small" type="button" data-ctclear>Clear all filters</button></td></tr>`;
+  $("ctMore").hidden = list.length <= S.ctLimit;
+  $("ctMore").textContent = `Show more (${(list.length - S.ctLimit).toLocaleString()} more)`;
+}
+function ctClear() { S.ct = { ...S.ct, q: "", link: "", age: "", ms: {}, kpi: "" }; S.ctLimit = 200; saveCt(); renderCrmTab(); }
+$("ctQ").addEventListener("input", () => { S.ct.q = $("ctQ").value; S.ctLimit = 200; saveCt(); renderCrmTab(); $("ctQ").focus(); });
+$("ctLink").addEventListener("change", () => { S.ct.link = $("ctLink").value; saveCt(); renderCrmTab(); });
+$("ctAge").addEventListener("change", () => { S.ct.age = $("ctAge").value; saveCt(); renderCrmTab(); });
+$("ctClear").addEventListener("click", ctClear);
+$("ctMore").addEventListener("click", () => { S.ctLimit += 500; renderCrmTab(); });
+$("ctGoLive").addEventListener("click", () => {
+  if (S.nsLive && $("ctGoLive").textContent === "Stop live") { try { S.nsWin && S.nsWin.close(); } catch (x) {} S.nsLive = false; S.nsWin = null; renderLive(); renderCtSource(); return; }
+  getFromNetSuite(null, true);
+});
+$("ctExport").addEventListener("click", () => {
+  const d = tabCrm(); if (!d) return;
+  const cols = d.cols || [];
+  const rows = [[...cols, "Linked DevOps", "DevOps status"], ...(S.ctList || []).map((r) => [...cols.map((_, i) => r.all[i] || ""), r.links.map((x) => x.id).join("; "), r.links.map((x) => x.state || "Not loaded").join("; ")])];
+  download(`CRM cases ${new Date().toISOString().slice(0, 10)}.csv`, rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\r\n"), "text/csv");
+});
+$("vCrmAll").addEventListener("click", (e) => {
+  const k = e.target.closest("[data-ctk]");
+  if (k) { S.ct.kpi = S.ct.kpi === k.dataset.ctk ? "" : k.dataset.ctk; S.ctLimit = 200; saveCt(); renderCrmTab(); return; }
+  const so = e.target.closest("[data-ctsort]");
+  if (so) { const key = so.dataset.ctsort; S.ct.sort = S.ct.sort.key === key ? { key, dir: -S.ct.sort.dir } : { key, dir: 1 }; saveCt(); renderCrmTab(); return; }
+  if (e.target.closest("[data-ctclear]")) { ctClear(); return; }
+  const a = e.target.closest("[data-ctall],[data-ctnone]");
+  if (a) {
+    const id = a.dataset.ctall || a.dataset.ctnone;
+    if (a.dataset.ctall) delete S.ct.ms[id]; else S.ct.ms[id] = new Set();
+    saveCt(); renderCrmTab(); const box = document.querySelector(`[data-ctms="${id}"]`); if (box) box.open = true;
+  }
+});
+$("vCrmAll").addEventListener("change", (e) => {
+  const v = e.target.closest("[data-ctv]");
+  if (v) {
+    const id = v.dataset.ctv, vals = [...document.querySelectorAll(`[data-ctv="${id}"]`)];
+    const on = vals.filter((x) => x.checked).map((x) => x.value);
+    if (on.length === vals.length) delete S.ct.ms[id]; else S.ct.ms[id] = new Set(on);
+    saveCt(); renderCrmTab(); const box = document.querySelector(`[data-ctms="${id}"]`); if (box) box.open = true;
+    return;
+  }
+  const c = e.target.closest("[data-ctcol]");
+  if (c) {
+    const h = new Set(S.ct.hide); if (c.checked) h.delete(c.dataset.ctcol); else h.add(c.dataset.ctcol);
+    S.ct.hide = [...h]; saveCt(); renderCrmTab(); $("ctColsBox").open = true;
+  }
+});
 
 /* ---------- CRM check: DevOps and CRM out of step ----------
    A = DevOps item still open, but its CRM case is closed      -> close the DevOps item (or update the CRM case)
