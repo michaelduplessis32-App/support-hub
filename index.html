@@ -36,6 +36,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#8D94A3}
 .dot.ok{background:#2FBF7F}.dot.err{background:#FF6B5E}
 .spacer{flex:1}
+.subtab{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
+.subtab:hover{border-color:var(--accent)}
+.subtab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink);font-weight:500;text-align:left;cursor:pointer}
+.linkbtn:hover{color:var(--accent);text-decoration:underline}
+.pdet{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px;padding:8px 4px}
+.pdet-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+tr.pdetail td{background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface))}
+tr[draggable="true"]{cursor:grab}
 .crmline{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #3A4150;background:transparent;color:var(--bar-ink);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crmline:hover{color:#fff;border-color:#5A6170}
 .crmline.old{border-color:#C4620A;color:#FFB86B}
@@ -151,6 +160,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     <button class="tab" role="tab" data-view="mine" type="button">My work</button>
     <button class="tab" role="tab" data-view="team" type="button">Team</button>
     <button class="tab" role="tab" data-view="crm" type="button">CRM check</button>
+    <button class="tab" role="tab" data-view="prio" type="button">DevOps Prioritisation</button>
     <button class="tab" role="tab" data-view="follow" type="button">Follow-up</button>
     <button class="tab" role="tab" data-view="admin" type="button">Admin</button>
   </nav>
@@ -380,6 +390,201 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     </section>
   </section>
 
+  <!-- ===================== DEVOPS PRIORITISATION ===================== -->
+  <section id="vPrio" aria-label="DevOps Prioritisation" style="display:flex;flex-direction:column;gap:16px" hidden>
+    <div class="card sec" style="gap:10px">
+      <div class="sechead">
+        <h2>DevOps Prioritisation</h2>
+        <div class="filters">
+          <span class="help" id="prSync" style="font-size:13px"></span>
+          <button class="btn2 small" type="button" id="prRefresh">Refresh from DevOps</button>
+        </div>
+      </div>
+      <div id="prNotice"></div>
+      <nav class="filters" aria-label="Prioritisation sections" id="prNav">
+        <button type="button" class="subtab" data-pv="overview">Overview</button>
+        <button type="button" class="subtab" data-pv="backlog">Enhancement Backlog</button>
+        <button type="button" class="subtab" data-pv="products">Product Prioritisation</button>
+        <button type="button" class="subtab" data-pv="themes">Themes and Requests</button>
+        <button type="button" class="subtab" data-pv="planning">Sprint Planning</button>
+        <button type="button" class="subtab" data-pv="rules">Prioritisation Rules</button>
+        <button type="button" class="subtab" data-pv="history">History</button>
+      </nav>
+    </div>
+
+    <!-- Overview -->
+    <div id="pvOverview" class="pv" style="display:flex;flex-direction:column;gap:16px">
+      <div class="kpis" id="prTiles"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px" id="prBreakdowns"></div>
+    </div>
+
+    <!-- Backlog -->
+    <div id="pvBacklog" class="pv card sec" hidden>
+      <div class="sechead"><h2>Enhancement Backlog</h2>
+        <div class="filters">
+          <label class="check">Show
+            <select class="inp" id="prMode"><option value="tickets">Individual tickets</option><option value="req">Requirements (related tickets combined)</option></select></label>
+          <span class="muted" style="font-size:13px" id="prCount"></span>
+        </div></div>
+      <div class="help" id="prGuide"></div>
+      <div class="filters">
+        <label class="sr" for="prQ">Search</label><input class="inp" id="prQ" type="search" placeholder="Search title, ID, client, product or module" style="flex:1 1 240px">
+        <span id="prMsels" class="filters"></span>
+        <label class="sr" for="prSprint">Sprint</label>
+        <select class="inp" id="prSprint"><option value="">Any sprint status</option><option value="in">In a sprint</option><option value="not">Not in a sprint</option></select>
+        <label class="sr" for="prAge">Age</label>
+        <select class="inp" id="prAge"><option value="">Any age</option><option value="90">Older than 90 days</option><option value="ageing">Ageing</option><option value="365">Older than 1 year</option></select>
+        <label class="sr" for="prFlag">Show only</label>
+        <select class="inp" id="prFlag"><option value="">All enhancements</option><option value="needs">Needs classification</option><option value="strategic">Strategic clients</option><option value="dealer">Dealer requests</option><option value="related">Has related requests</option><option value="manual">Manual priority or ranking</option><option value="unassigned">Unassigned</option><option value="deps">Has dependencies</option><option value="multiprod">Affects several products</option></select>
+      </div>
+      <div class="filters">
+        <button class="btn2 small" type="button" id="prClear">Clear all filters</button>
+        <details class="msel" id="prColsBox"><summary class="inp small" style="min-height:32px">Columns<span class="caret" aria-hidden="true">▼</span></summary><div class="menu" id="prCols"></div></details>
+        <label class="sr" for="prView">Saved views</label><select class="inp" id="prView" style="min-height:32px;height:32px"></select>
+        <button class="btn2 small" type="button" id="prSaveView">Save view</button>
+        <button class="btn2 small" type="button" id="prDelView">Delete view</button>
+        <span class="spacer"></span>
+        <button class="btn2 small" type="button" id="prGroupSel" disabled>Group selected as one requirement</button>
+        <button class="btn2 small" type="button" id="prExport">Export CSV</button>
+      </div>
+      <div class="help" id="prDragHelp"></div>
+      <div class="tablebox"><table id="prTable" style="min-width:1100px"><thead id="prHead"></thead><tbody id="prBody"></tbody></table></div>
+      <div class="filters"><button class="btn2 small" type="button" id="prMore" hidden>Show more</button></div>
+    </div>
+
+    <!-- Product prioritisation -->
+    <div id="pvProducts" class="pv card sec" hidden>
+      <div class="sechead"><h2>Ranked by group</h2>
+        <label class="check">Rank within
+          <select class="inp" id="prBy">
+            <option value="product">Product</option><option value="module">Product module</option><option value="theme">Theme</option>
+            <option value="client">Client</option><option value="clientType">Client type</option><option value="dealer">Dealer</option>
+            <option value="strategic">Strategic client</option><option value="effective">Priority</option><option value="age">Ticket age</option>
+            <option value="status">Development status</option><option value="sprint">Sprint allocation</option>
+          </select></label></div>
+      <div class="help">Each group shows its enhancements in effective priority order (your manual decisions first, then the recommended score). The number before each ticket is its rank within the group; the overall rank is shown on the right.</div>
+      <div id="prGroups" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px"></div>
+    </div>
+
+    <!-- Themes and requests -->
+    <div id="pvThemes" class="pv" hidden style="display:flex;flex-direction:column;gap:16px">
+      <section class="card sec">
+        <div class="sechead"><h2>Related and duplicate requests</h2>
+          <div class="filters"><label class="sr" for="prGSrc">Show</label>
+            <select class="inp" id="prGSrc"><option value="">All groups</option><option value="Confirmed">Confirmed by you</option><option value="DevOps link">Linked as duplicates in DevOps</option><option value="Suggested">Suggested (similar wording)</option></select>
+            <span class="muted" style="font-size:13px" id="prGCount"></span></div></div>
+        <div class="help">Tickets asking for the same thing are grouped so they're prioritised as one requirement. <b>Suggested</b> groups come from similar wording; confirm them or mark them as not related. Nothing is merged, closed or changed in DevOps.</div>
+        <form class="filters" id="prNewGroup">
+          <label class="sr" for="prNGIds">Ticket IDs</label><input class="inp grow" id="prNGIds" placeholder="Group tickets yourself: DevOps IDs, e.g. 2301, 2318, 2342">
+          <label class="sr" for="prNGName">Requirement name</label><input class="inp grow" id="prNGName" placeholder="Requirement name (optional)">
+          <button class="btn2" type="submit">Create group</button>
+        </form>
+        <div id="prGList" style="display:flex;flex-direction:column;gap:12px"></div>
+      </section>
+      <section class="card sec">
+        <h2>Themes</h2>
+        <div class="help">Themes are suggested from ticket wording; tickets without enough information stay <b>Unclassified</b> rather than being forced into a theme. Correct any ticket's theme in its expanded details in the backlog.</div>
+        <div class="tablebox"><table style="min-width:700px"><thead><tr><th style="padding:8px 10px">Theme</th><th style="padding:8px 10px">Enhancements</th><th style="padding:8px 10px">Critical / High</th><th style="padding:8px 10px">With related requests</th><th style="padding:8px 10px">Clients</th><th style="padding:8px 10px">Average score</th><th style="padding:8px 10px">Theme rule</th></tr></thead><tbody id="prThemeRows"></tbody></table></div>
+      </section>
+    </div>
+
+    <!-- Sprint planning -->
+    <div id="pvPlanning" class="pv" hidden style="display:flex;flex-direction:column;gap:16px">
+      <section class="card sec">
+        <div class="sechead"><h2>Sprint Planning</h2>
+          <div class="filters">
+            <label class="sr" for="prPlProd">Product</label><select class="inp" id="prPlProd"></select>
+            <label class="check">Your capacity for the next sprint <input class="inp" type="number" min="0" id="prCap" style="width:90px" placeholder="points"></label>
+          </div></div>
+        <div class="help">Recommendations stay <b>proposals</b> until the ticket is in a DevOps sprint or an authorised planner records the acceptance. Sprint end dates are <b>planned</b> dates, not delivery commitments. Capacity isn't read from DevOps; enter it here if you want proposals checked against it.</div>
+        <div class="help" id="prPlGuide"></div>
+      </section>
+      <section class="card sec"><div class="sechead"><h2>Recommended next</h2><span class="muted" style="font-size:13px">Not yet in a sprint, not blocked or deferred. Tick to propose.</span></div>
+        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">Propose</th><th style="padding:8px 10px">Rank</th><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Theme</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Notes</th></tr></thead><tbody id="prPlRec"></tbody></table></div></section>
+      <section class="card sec"><div class="sechead"><h2>Proposed for development</h2><span id="prPlCapNote" class="muted" style="font-size:13px"></span></div>
+        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Related</th><th style="padding:8px 10px"></th></tr></thead><tbody id="prPlProp"></tbody></table></div></section>
+      <section class="card sec"><div class="sechead"><h2>Prioritised but awaiting sprint allocation</h2><span class="muted" style="font-size:13px">Critical or High with no sprint yet</span></div>
+        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Waiting since</th></tr></thead><tbody id="prPlWait"></tbody></table></div></section>
+      <section class="card sec"><h2>In sprints</h2><div id="prPlSprints" style="display:flex;flex-direction:column;gap:12px"></div></section>
+      <section class="card sec"><h2>Blocked or with dependencies</h2>
+        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Status</th><th style="padding:8px 10px">Depends on</th></tr></thead><tbody id="prPlBlock"></tbody></table></div></section>
+    </div>
+
+    <!-- Rules -->
+    <div id="pvRules" class="pv" hidden style="display:flex;flex-direction:column;gap:16px">
+      <section class="card sec">
+        <div class="sechead"><h2>Prioritisation Rules</h2>
+          <div class="filters">
+            <button class="btn2" type="button" id="ruPreview">Preview impact</button>
+            <button class="btn" type="button" id="ruSave">Save and apply</button>
+            <button class="btn2" type="button" id="ruDiscard">Discard changes</button>
+            <button class="btn2" type="button" id="ruRecalc">Recalculate</button>
+            <button class="btn2" type="button" id="ruReset" style="border-color:var(--red);color:var(--red)">Reset to default</button>
+          </div></div>
+        <div class="help" id="ruState">Changes here are a draft until you click <b>Save and apply</b>. Use <b>Preview impact</b> to see what would change first.</div>
+        <div id="ruPreviewOut"></div>
+      </section>
+      <section class="card sec"><h2>How the score works</h2>
+        <div class="help" style="font-size:13px;line-height:1.6">Each factor below is worth up to its weight. A factor counts in full when its condition is fully met (for example 5 or more independent clients) and partly when partly met. The score is the share of all switched-on weight that a ticket earns, out of 100. Product, theme and client-type rules then add or subtract up to 30 points.
+        Factors with no information in DevOps earn nothing, and the ticket shows what's missing rather than guessing. No single factor can make a ticket Critical: <b>Critical</b> needs at least 3 strong factors, and <b>High</b> at least 2. Related tickets share their combined demand (requests, clients, dealers, strategic clients).</div></section>
+      <section class="card sec"><h2>Prioritisation factors</h2>
+        <div class="tablebox"><table style="min-width:760px"><thead><tr><th style="padding:8px 10px">Use</th><th style="padding:8px 10px">Factor</th><th style="padding:8px 10px">Guideline</th><th style="padding:8px 10px">Weight</th></tr></thead><tbody id="ruFactors"></tbody></table></div>
+        <div class="help" id="ruWeightSum"></div></section>
+      <section class="card sec"><h2>Priority bands</h2>
+        <div class="filters">
+          <label class="check">Critical from <input class="inp" type="number" min="1" max="100" id="ruCrit" style="width:80px"></label>
+          <label class="check">High from <input class="inp" type="number" min="1" max="100" id="ruHigh" style="width:80px"></label>
+          <label class="check">Medium from <input class="inp" type="number" min="1" max="100" id="ruMed" style="width:80px"></label>
+          <label class="check">Ticket counts as ageing after <input class="inp" type="number" min="1" id="ruAgeing" style="width:80px"> days</label>
+        </div></section>
+      <section class="card sec"><h2>Strategic and corporate clients</h2>
+        <div class="help">These clients get preference. Add other names the client appears under in DevOps, separated by commas.</div>
+        <div id="ruStrat" style="display:flex;flex-direction:column;gap:6px"></div>
+        <form class="filters" id="ruStratAdd"><input class="inp grow" id="ruStratName" placeholder="Client name"><input class="inp grow" id="ruStratAlias" placeholder="Other names (optional)"><button class="btn2" type="submit">Add client</button></form></section>
+      <section class="card sec"><h2>Dealers</h2>
+        <div class="help">Requests count as dealer requests when the DevOps dealer field is filled in, the client type says dealer, or the client name matches one of these dealers.</div>
+        <label class="field">Dealer names (comma-separated)<input class="inp" id="ruDealers"></label></section>
+      <section class="card sec"><h2>Client type priorities</h2><div class="filters" id="ruTypes"></div>
+        <form class="filters" id="ruTypeAdd"><input class="inp" id="ruTypeName" placeholder="Client type"><button class="btn2" type="submit">Add client type</button></form></section>
+      <section class="card sec"><h2>Product rules</h2><div class="help">Raise or lower all enhancements for a product.</div><div class="filters" id="ruProducts"></div></section>
+      <section class="card sec"><h2>Themes</h2>
+        <div class="help">Keywords decide a ticket's suggested theme (a ticket needs a keyword in its title, or two in its description). Each theme can be raised or lowered.</div>
+        <div id="ruThemes" style="display:flex;flex-direction:column;gap:8px"></div>
+        <form class="filters" id="ruThemeAdd"><input class="inp" id="ruThemeName" placeholder="New theme"><button class="btn2" type="submit">Add theme</button></form></section>
+      <section class="card sec"><h2>Related requests</h2>
+        <div class="filters">
+          <label class="check">Similarity needed for a suggestion
+            <select class="inp" id="ruSim"><option value="0.35">Low (more suggestions)</option><option value="0.45">Medium</option><option value="0.6">High (fewer, closer matches)</option></select></label>
+          <label class="check"><input class="cb" type="checkbox" id="ruCountSug"> Count suggested groups in scores (before you confirm them)</label>
+        </div></section>
+      <section class="card sec"><h2>Identifying enhancements in DevOps</h2>
+        <div class="filters">
+          <label class="field grow">Tags (comma-separated)<input class="inp" id="ruTags"></label>
+          <label class="field grow">Issue Classification values (comma-separated)<input class="inp" id="ruClsVals"></label>
+        </div>
+        <h2 style="margin-top:8px">DevOps field mapping</h2>
+        <div class="help">"Automatic" picks the matching DevOps field by name. Choose a field yourself if the automatic one is wrong, or "Not used" if your tickets don't have it.</div>
+        <div id="ruFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px"></div></section>
+      <section class="card sec"><h2>Business context and guidelines</h2>
+        <div class="help">Shown to planners on the backlog and planning views. This guides people; it doesn't change the score.</div>
+        <textarea id="ruGuide" style="min-height:110px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface)"></textarea></section>
+      <section class="card sec"><h2>Authorised planners</h2>
+        <div class="help">DevOps sign-in emails of people allowed to change rules, priorities, groupings and planning decisions. Leave empty to allow anyone using this dashboard. Others can still view everything.</div>
+        <label class="field">Emails (comma-separated)<input class="inp" id="ruPlanners"></label>
+        <div class="filters"><button class="btn2 small" type="button" id="ruExport">Download prioritisation data</button>
+          <label class="btn2 small" for="ruImport" style="cursor:pointer">Load prioritisation data</label><input id="ruImport" type="file" accept=".json" class="sr"></div>
+        <div class="help">Use these to share rules, decisions and groupings with another planner, or to move them to another computer.</div></section>
+    </div>
+
+    <!-- History -->
+    <div id="pvHistory" class="pv card sec" hidden>
+      <div class="sechead"><h2>History</h2>
+        <div class="filters"><label class="sr" for="prHType">Type</label><select class="inp" id="prHType"></select>
+          <label class="sr" for="prHQ">Search</label><input class="inp" id="prHQ" type="search" placeholder="Search"></div></div>
+      <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">When</th><th style="padding:8px 10px">Who</th><th style="padding:8px 10px">Type</th><th style="padding:8px 10px">Change</th><th style="padding:8px 10px">Before</th><th style="padding:8px 10px">After</th><th style="padding:8px 10px">Reason</th></tr></thead><tbody id="prHRows"></tbody></table></div>
+    </div>
+  </section>
+
   <!-- ===================== ADMIN ===================== -->
   <section id="vAdmin" aria-label="Admin" style="display:flex;flex-direction:column;gap:18px" hidden>
     <section class="card sec" aria-labelledby="staffH">
@@ -512,6 +717,16 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <button class="btn" type="button" id="ciSave">Import</button>
     </div>
   </div>
+</dialog>
+
+<dialog id="prDlg" aria-labelledby="prDlgH">
+  <form class="dlg" id="prDlgForm">
+    <h1 id="prDlgH">Set priority</h1>
+    <div class="help" id="prDlgSub"></div>
+    <label class="field" id="prDlgPriWrap">Manual priority<select class="inp" id="prDlgPri"><option value="">Use the system recommendation</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+    <label class="field">Reason or comment<textarea id="prDlgReason" style="min-height:80px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface)"></textarea></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn2" type="button" id="prDlgCancel">Cancel</button><button class="btn" type="submit">Save</button></div>
+  </form>
 </dialog>
 
 <!-- Automatic reminder schedule -->
@@ -1526,7 +1741,7 @@ function download(name, text, type) {
 function show(view) {
   S.view = view; store.set("sh.view", view);
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === view)));
-  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow"; $("vCrm").hidden = view !== "crm";
+  $("vMine").hidden = view !== "mine"; $("vTeam").hidden = view !== "team"; $("vAdmin").hidden = view !== "admin"; $("vFollow").hidden = view !== "follow"; $("vCrm").hidden = view !== "crm"; $("vPrio").hidden = view !== "prio";
   render();
 }
 function render() {
@@ -1534,6 +1749,11 @@ function render() {
   else if (S.view === "admin") renderAdmin();
   else if (S.view === "follow") renderFollow();
   else if (S.view === "crm") renderCrmCheck();
+  else if (S.view === "prio") {
+    renderPrio();
+    const old = !P.lastSync || Date.now() - new Date(P.lastSync) > 10 * 60000;
+    if ((S.demo && !Object.keys(P.records).length) || (!S.demo && S.org && S.pat && old && !S.prioSyncing && !P.syncErr)) syncEnhancements();
+  }
   else renderMine();
 }
 
@@ -1560,6 +1780,7 @@ async function refresh() {
   render();
   fillAssignedDates();
   tick().then(evaluateFollowUps);
+  if (P.used && !S.prioSyncing && (!P.lastSync || Date.now() - new Date(P.lastSync) > 4 * 60000)) syncEnhancements();
   loadMyReminders();
 }
 function schedule() {
@@ -1587,10 +1808,10 @@ $("connectBtn").addEventListener("click", () => {
   S.refresh = Number($("sRefresh").value);
   store.set("sh.org", org); store.set("sh.refresh", S.refresh);
   if ($("sRemember").checked) store.set("sh.pat", pat); else { store.del("sh.pat"); store.sset("sh.pat", pat); }
-  $("settings").close(); banner("", ""); schedule(); refresh();
+  $("settings").close(); banner("", ""); schedule(); P.records = {}; P.lastSync = null; prioLoad().then(() => refresh());
 });
 $("demoBtn").addEventListener("click", () => {
-  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); demoMyReminders(); $("settings").close();
+  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); demoMyReminders(); demoPrio(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Open <b>Settings</b> and click <b>Connect</b> to use your real DevOps work.");
   schedule(); render(); tick();
@@ -3081,8 +3302,1335 @@ function demoMyReminders() {
   S.myRem.push({ key: "d2199", id: 2199, kind: "B", crm: "10455", at: h(26), by: "Nomsa D.", acted: null, item: closedMine });
 }
 
+/* =====================================================================
+   DevOps Prioritisation – engine
+   DevOps stays the source of truth for ticket data and development status. Everything this
+   tab adds (rules, scores, manual decisions, groupings, themes, history) is stored in this
+   browser and never written back to DevOps.
+   ===================================================================== */
+const ENH_CLOSED = [...CLOSED, "Cancelled", "Canceled", "Rejected", "Won't Fix", "Wont Fix", "Obsolete"];
+const ADJ = [{ v: -10, l: "Lower" }, { v: 0, l: "Normal" }, { v: 10, l: "Higher" }, { v: 20, l: "Highest" }];
+const CLASSES = ["Critical", "High", "Medium", "Low"];
+const CLASS_CLS = { Critical: "b-red", High: "b-amber", Medium: "b-do", Low: "b-own" };
+const PF = [
+  { k: "classification", l: "Issue Classification", re: /issue\s*classification|^classification$/i },
+  { k: "product", l: "Product", re: /^products?(\s*name)?$/i },
+  { k: "module", l: "Product module / component", re: /^(product\s*)?(module|component)s?$/i },
+  { k: "client", l: "Client", re: /^(client|customer|company)(\s*name)?$|\b(client|customer)\s*name\b/i },
+  { k: "clientType", l: "Client type", re: /(client|customer)\s*(type|category|segment|tier|class)/i },
+  { k: "dealer", l: "Dealer", re: /^dealer|reseller|^partner(\s*name)?$/i },
+  { k: "impact", l: "Business impact", re: /business\s*impact|^impact$|^business\s*value$/i },
+  { k: "users", l: "Users or clients affected", re: /(users?|clients?)\s*(affected|impacted)|impact\s*scope|^reach$/i },
+  { k: "deadline", l: "Business deadline", re: /deadline|required\s*by|needed\s*by|go.?live\s*date/i, builtin: ["Microsoft.VSTS.Scheduling.DueDate"] },
+  { k: "compliance", l: "Compliance or regulatory", re: /complian|regulat|legal\s*requirement|statutory/i },
+  { k: "category", l: "Category", re: /^category$/i },
+  { k: "effort", l: "Development effort", builtin: ["Microsoft.VSTS.Scheduling.Effort", "Microsoft.VSTS.Scheduling.StoryPoints", "Microsoft.VSTS.Scheduling.Size", "Microsoft.VSTS.Scheduling.OriginalEstimate"] },
+  { k: "target", l: "Expected completion date", builtin: ["Microsoft.VSTS.Scheduling.TargetDate", "Microsoft.VSTS.Scheduling.FinishDate"] },
+];
+const FACTORS = [
+  { k: "dealer", l: "Dealer requests", g: "Give preference to enhancements requested by dealers.", w: 8 },
+  { k: "repeated", l: "Repeated requests", g: "Give preference to enhancements requested multiple times.", w: 8 },
+  { k: "multiClients", l: "Multiple affected clients", g: "Increase priority where several independent clients need the same enhancement.", w: 12 },
+  { k: "strategic", l: "Corporate and strategic clients", g: "Give preference to enhancements affecting strategic or corporate clients.", w: 15 },
+  { k: "impact", l: "Business impact", g: "Consider the impact on client operations and business processes.", w: 15 },
+  { k: "productImpact", l: "Product impact", g: "Consider how many users, clients or products could benefit.", w: 5 },
+  { k: "age", l: "Ticket age", g: "Consider how long the enhancement has been outstanding.", w: 5 },
+  { k: "frequency", l: "Frequency", g: "Consider how often the same requirement has been raised recently.", w: 4 },
+  { k: "effort", l: "Development effort", g: "Favour lower effort where a reliable estimate exists.", w: 5 },
+  { k: "urgency", l: "Urgency", g: "Consider documented deadlines and other time-sensitive needs.", w: 10 },
+  { k: "compliance", l: "Compliance", g: "Consider regulatory, contractual or compliance requirements.", w: 10 },
+];
+const DEFAULT_THEMES = [
+  { name: "Reporting", keywords: "report, dashboard, analytics, kpi, chart, pdf, print, saved search, summary, excel, export, age analysis", adj: 0 },
+  { name: "Integrations", keywords: "integration, api, interface, sync, bank feed, connector, webhook, edi, third party", adj: 0 },
+  { name: "Automation", keywords: "automate, automatic, automation, scheduled, schedule, reminder, notification, alert, batch", adj: 0 },
+  { name: "Performance", keywords: "slow, performance, timeout, speed, faster, load time, optimise, optimize", adj: 0 },
+  { name: "User experience", keywords: "screen, layout, usability, user friendly, button, navigation, display, ui, ux, view", adj: 0 },
+  { name: "Workflow improvements", keywords: "workflow, approval, approve, process, routing, step, status", adj: 0 },
+  { name: "Data management", keywords: "import, data, cleanup, duplicate, migration, mass update, archive, record, field", adj: 0 },
+  { name: "Security and permissions", keywords: "permission, role, access, security, login, password, mfa, 2fa, restrict", adj: 0 },
+  { name: "Compliance", keywords: "compliance, regulatory, legal, popia, tax, vat, sars, statutory, audit", adj: 0 },
+  { name: "Product-specific functionality", keywords: "", adj: 0 },
+];
+const DEFAULT_STRATEGIC = [
+  ["NWU", "North-West University", "North West University"], ["UJ", "University of Johannesburg"], ["CancerCare", "Cancer Care"],
+  ["ABJ"], ["Hopelands"], ["UPSA"], ["SU (Stellenbosch)", "SU", "Stellenbosch", "Stellenbosch University"],
+  ["Impala", "Impala Platinum", "Implats"], ["Toyota"], ["Clover"],
+].map(([name, ...aliases]) => ({ name, aliases }));
+
+function defaultRules() {
+  return {
+    version: 1,
+    identify: { tags: ["Enhancement"], classificationValues: ["Enhancement"] },
+    fields: Object.fromEntries(PF.map((f) => [f.k, "auto"])),
+    factors: Object.fromEntries(FACTORS.map((f) => [f.k, { on: true, w: f.w }])),
+    strategic: DEFAULT_STRATEGIC.map((s) => ({ ...s, aliases: [...s.aliases] })),
+    dealers: [],
+    clientTypes: { Strategic: 0, Corporate: 0, Dealer: 0, Standard: 0 },
+    products: {},
+    themes: DEFAULT_THEMES.map((t) => ({ ...t })),
+    bands: { critical: 70, high: 45, medium: 25 },
+    ageingDays: 180,
+    similarity: { threshold: 0.45, countSuggested: true },
+    guidelines: "",
+    planners: [],
+  };
+}
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+/* ---------- stored data ---------- */
+const P = {
+  rules: defaultRules(), records: {}, overrides: {}, themeSet: {}, groups: [], rejected: [], decisions: {},
+  history: [], views: [], lastSync: null, lastTry: null, syncErr: "", syncNote: "", used: false,
+};
+let PV = 0;                 // bumps whenever data or rules change, to refresh the cached calculation
+let prioSaveTimer = null;
+function prioSave(now) {
+  PV++;
+  clearTimeout(prioSaveTimer);
+  const doSave = async () => {
+    const data = { ...P };
+    if (S.demo) return;                           // sample data is never saved
+    try { await IDB.set("prio", data); store.set("sh.prioInIdb", true); }
+    catch (e) { store.set("sh.prio", data); }
+  };
+  if (now) return doSave();
+  prioSaveTimer = setTimeout(doSave, 300);
+}
+async function prioLoad() {
+  try {
+    const d = store.get("sh.prioInIdb", false) ? await IDB.get("prio") : store.get("sh.prio", null);
+    if (d) {
+      Object.assign(P, d);
+      const def = defaultRules();
+      P.rules = { ...def, ...P.rules, identify: { ...def.identify, ...(P.rules || {}).identify }, fields: { ...def.fields, ...(P.rules || {}).fields },
+        factors: { ...def.factors, ...(P.rules || {}).factors }, bands: { ...def.bands, ...(P.rules || {}).bands }, similarity: { ...def.similarity, ...(P.rules || {}).similarity } };
+    }
+  } catch (e) { /* start fresh */ }
+  PV++;
+}
+function addHistory(type, key, text, from, to, reason) {
+  P.history.unshift({ at: new Date().toISOString(), by: (S.me && S.me.name) || "You", type, key: key || "", text, from: from ?? "", to: to ?? "", reason: reason || "" });
+  if (P.history.length > 3000) P.history.length = 3000;
+}
+const canPlan = () => S.demo || !P.rules.planners.length || (!!S.me && P.rules.planners.map(lc).includes(lc(S.me.email)));
+
+/* ---------- DevOps fields ---------- */
+S.prioFields = store.get("sh.prioFields", null);   // { org, at, list:[{name, ref, type}] }
+async function loadOrgFields() {
+  if (S.demo) return;
+  if (S.prioFields && S.prioFields.org === S.org && Date.now() - S.prioFields.at < 86400000) return;
+  const r = await ado(`_apis/wit/fields?api-version=${API}`);
+  S.prioFields = { org: S.org, at: Date.now(), list: (r.value || []).map((f) => ({ name: f.name, ref: f.referenceName, type: f.type || "" })) };
+  store.set("sh.prioFields", S.prioFields);
+}
+const orgFields = () => (S.prioFields && S.prioFields.org === S.org ? S.prioFields.list : []);
+function autoField(def) {
+  const list = orgFields();
+  if (def.k === "client") { const c = clientFieldList()[0]; if (c) return c; }
+  if (def.re) {
+    const hit = list.filter((f) => def.re.test(f.name) && !/^system\./i.test(f.ref))
+      .sort((a, b) => (/^custom\./i.test(b.ref) ? 1 : 0) - (/^custom\./i.test(a.ref) ? 1 : 0))[0];
+    if (hit) return hit.ref;
+  }
+  if (def.builtin) return def.builtin.find((ref) => !list.length || list.some((f) => f.ref === ref)) || "";
+  return "";
+}
+function fieldRef(k, rules = P.rules) {
+  const v = rules.fields[k];
+  if (v === "") return "";
+  if (v && v !== "auto") return v;
+  return S.demo ? DEMO_REFS[k] || "" : autoField(PF.find((f) => f.k === k));
+}
+const fieldName = (ref) => (orgFields().find((f) => f.ref === ref) || {}).name || ref;
+
+/* ---------- sync ---------- */
+const splitList = (v) => String(v || "").split(/[;,\n\/|]+/).map((x) => x.trim()).filter(Boolean);
+const wiqlStr = (s) => String(s).replace(/'/g, "''");
+async function iterationMap(projects) {
+  const map = {};
+  for (const proj of projects) {
+    try {
+      const r = await ado(`${encodeURIComponent(proj)}/_apis/wit/classificationnodes/Iterations?$depth=20&api-version=${API}`);
+      const walk = (n) => {
+        const path = String(n.path || "").replace(/^\\/, "").replace(/\\Iteration(\\|$)/i, "$1").replace(/\\$/, "");
+        const a = n.attributes || {};
+        map[lc(path)] = { name: n.name, start: a.startDate || null, end: a.finishDate || null };
+        (n.children || []).forEach(walk);
+      };
+      walk(r);
+    } catch (e) { /* sprint dates unavailable for this project */ }
+  }
+  return map;
+}
+function toRecord(w, iters, rules) {
+  const f = w.fields || {};
+  const get = (k) => { const ref = fieldRef(k, rules); return ref ? f[ref] : undefined; };
+  const tags = String(f["System.Tags"] || "").split(";").map((t) => t.trim()).filter(Boolean);
+  const classification = fieldValue(get("classification"));
+  const tagHit = tags.some((t) => rules.identify.tags.some((x) => lc(x) === lc(t)));
+  const clsHit = !!classification && rules.identify.classificationValues.some((x) => lc(x) === lc(classification));
+  const a = f["System.AssignedTo"];
+  const iterPath = f["System.IterationPath"] || "";
+  const it = iters[lc(iterPath)];
+  const rel = (w.relations || []);
+  const relIds = (re) => rel.filter((r) => re.test(r.rel || "")).map((r) => Number(String(r.url || "").split("/").pop())).filter(Boolean);
+  const effRef = fieldRef("effort", rules);
+  const blockedField = f["Microsoft.VSTS.CMMI.Blocked"];
+  return {
+    id: w.id, title: f["System.Title"] || "(no title)", desc: fieldValue(f["System.Description"]).slice(0, 1500),
+    state: f["System.State"] || "", type: f["System.WorkItemType"] || "", project: f["System.TeamProject"] || "",
+    area: f["System.AreaPath"] || "", iteration: iterPath, sprint: it && (it.start || it.end) ? { name: it.name, start: it.start, end: it.end, path: iterPath } : null,
+    tags, classification, matchedBy: [tagHit && "Tag", clsHit && "Issue Classification"].filter(Boolean),
+    products: splitList(fieldValue(get("product"))), module: fieldValue(get("module")),
+    clients: splitList(fieldValue(get("client"))), clientType: fieldValue(get("clientType")), dealerField: fieldValue(get("dealer")),
+    impact: fieldValue(get("impact")), devPriority: f["Microsoft.VSTS.Common.Priority"] || null, users: fieldValue(get("users")),
+    deadline: get("deadline") || null, compliance: fieldValue(get("compliance")), category: fieldValue(get("category")),
+    effort: effRef && f[effRef] !== undefined && f[effRef] !== null && f[effRef] !== "" ? Number(f[effRef]) : null,
+    effortUnit: /estimate|hours|remaining|completed/i.test(effRef) ? "h" : "pts",
+    target: get("target") || null,
+    assigned: a ? a.displayName || "" : "", assignedEmail: a ? lc(a.uniqueName || "") : "",
+    created: f["System.CreatedDate"], changed: f["System.ChangedDate"], closedDate: f["Microsoft.VSTS.Common.ClosedDate"] || null,
+    blocked: /^yes$/i.test(String(blockedField || "")) || tags.some((t) => /^blocked$/i.test(t)),
+    dependsOn: relIds(/Dependency-Reverse/i), duplicates: relIds(/Duplicate/i),
+    url: `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(f["System.TeamProject"] || "")}/_workitems/edit/${w.id}`,
+  };
+}
+async function fetchFull(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ids.slice(i, i + 200), $expand: "Relations", errorPolicy: "Omit" }),
+    });
+    out.push(...(r.value || []).filter(Boolean));
+  }
+  return out;
+}
+S.prioSyncing = false;
+async function syncEnhancements(manual) {
+  if (S.prioSyncing) return;
+  if (S.demo) { demoPrio(); P.lastSync = new Date().toISOString(); P.syncErr = ""; PV++; renderPrio(); return; }
+  if (!S.org || !S.pat) return;
+  S.prioSyncing = true; P.lastTry = new Date().toISOString(); renderPrioStatus();
+  const rules = P.rules;
+  try {
+    await loadOrgFields().catch(() => {});
+    const clsRef = fieldRef("classification");
+    const tagConds = rules.identify.tags.filter(Boolean).map((t) => `[System.Tags] CONTAINS '${wiqlStr(t)}'`);
+    const clsCond = clsRef && rules.identify.classificationValues.length ? `[${clsRef}] IN ('${rules.identify.classificationValues.map(wiqlStr).join("','")}')` : "";
+    const openClause = `[System.State] NOT IN ('${ENH_CLOSED.map(wiqlStr).join("','")}')`;
+    const q = async (conds) => {
+      const r = await ado(`_apis/wit/wiql?api-version=${API}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: `SELECT [System.Id] FROM WorkItems WHERE (${conds.join(" OR ")}) AND ${openClause}` }),
+      });
+      return (r.workItems || []).map((x) => x.id);
+    };
+    let ids, note = "";
+    if (!tagConds.length && !clsCond) throw new Error("No tag or Issue Classification is set up to identify enhancements. See Prioritisation Rules.");
+    try { ids = await q([...tagConds, ...(clsCond ? [clsCond] : [])]); }
+    catch (e) {
+      if (!clsCond || !tagConds.length) throw e;
+      ids = await q(tagConds); note = `The Issue Classification field (${clsRef}) couldn't be searched, so only the tag was used.`;
+    }
+    if (!clsRef) note = "No Issue Classification field was found in DevOps, so enhancements are found by tag only. You can pick the field in Prioritisation Rules.";
+    ids = [...new Set(ids)];                                        // one record per ticket, even if both rules match
+    const items = await fetchFull(ids);
+    const iters = await iterationMap([...new Set(items.map((w) => (w.fields || {})["System.TeamProject"]).filter(Boolean))]);
+    const now = new Date().toISOString(), seen = new Set();
+    items.forEach((w) => {
+      const rec = toRecord(w, iters, rules), old = P.records[rec.id];
+      seen.add(rec.id);
+      if (old) {
+        if (!old.active) addHistory("DevOps", "t:" + rec.id, `DevOps ${rec.id} reopened (now ${rec.state})`, old.state, rec.state);
+        if ((old.iteration || "") !== rec.iteration && (old.sprint || rec.sprint))
+          addHistory("DevOps", "t:" + rec.id, `DevOps ${rec.id} moved between sprints`, (old.sprint && old.sprint.name) || "No sprint", (rec.sprint && rec.sprint.name) || "No sprint");
+      }
+      P.records[rec.id] = { ...(old || {}), ...rec, active: true, firstSeen: (old && old.firstSeen) || now, lastSeen: now, endedAt: null, endReason: "" };
+    });
+    // tickets no longer in the open list: find out why, but keep their history and decisions
+    const gone = Object.values(P.records).filter((r) => r.active && !seen.has(r.id)).map((r) => r.id);
+    if (gone.length) {
+      const back = await fetchFull(gone);
+      const found = new Map(back.map((w) => [w.id, w]));
+      gone.forEach((id) => {
+        const r = P.records[id], w = found.get(id);
+        const st = w ? (w.fields || {})["System.State"] : "Deleted";
+        const reason = !w ? "Deleted or no longer accessible" : ENH_CLOSED.includes(st) ? `${st} in DevOps` : "No longer tagged or classified as an enhancement";
+        Object.assign(r, { active: false, state: st, endedAt: now, endReason: reason });
+        addHistory("DevOps", "t:" + id, `DevOps ${id} left the backlog: ${reason}`, "Open", st);
+      });
+    }
+    P.lastSync = now; P.syncErr = ""; P.syncNote = note; P.used = true;
+    prioSave();
+  } catch (e) {
+    P.syncErr = e.message;
+  } finally {
+    S.prioSyncing = false; PV++;
+    renderPrio();
+  }
+}
+
+/* ---------- text similarity (finds related or duplicate requests) ---------- */
+const STOP = new Set("a an the and or of to in on for with from by at as is are be this that it its into via per not no can could should would will need needs want wants request requested please add allow able enhancement ticket client user users system when where which what how also more new option".split(" "));
+function tokens(text) {
+  return lc(text).replace(/<[^>]*>/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map((w) => w.replace(/(ing|ed|es|s)$/, ""));
+}
+function similarPairs(recs, threshold) {
+  const docs = recs.map((r) => {
+    const tf = new Map();
+    const add = (t, wgt) => tokens(t).forEach((w) => tf.set(w, (tf.get(w) || 0) + wgt));
+    add(r.title, 3); add(r.desc, 1); add(r.module, 2); add(r.tags.join(" "), 1);
+    return { id: r.id, tf };
+  });
+  const df = new Map();
+  docs.forEach((d) => d.tf.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1)));
+  const N = docs.length || 1;
+  docs.forEach((d) => {
+    let norm = 0;
+    d.vec = new Map();
+    d.tf.forEach((c, w) => { const v = (1 + Math.log(c)) * Math.log(1 + N / df.get(w)); d.vec.set(w, v); norm += v * v; });
+    norm = Math.sqrt(norm) || 1;
+    d.vec.forEach((v, w) => d.vec.set(w, v / norm));
+  });
+  const index = new Map();
+  docs.forEach((d, i) => d.vec.forEach((_, w) => { if (df.get(w) <= Math.max(25, N * 0.05)) { if (!index.has(w)) index.set(w, []); index.get(w).push(i); } }));
+  const pairs = [], done = new Set();
+  docs.forEach((d, i) => {
+    const cand = new Set();
+    d.vec.forEach((_, w) => (index.get(w) || []).forEach((j) => { if (j > i) cand.add(j); }));
+    cand.forEach((j) => {
+      const key = i + ":" + j;
+      if (done.has(key)) return; done.add(key);
+      let s = 0; const o = docs[j];
+      const [small, big] = d.vec.size < o.vec.size ? [d.vec, o.vec] : [o.vec, d.vec];
+      small.forEach((v, w) => { const u = big.get(w); if (u) s += v * u; });
+      if (s >= threshold) pairs.push([d.id, o.id, s]);
+    });
+  });
+  return pairs;
+}
+
+/* ---------- scoring ---------- */
+function strategicHits(clients, rules) {
+  const hits = new Set();
+  clients.forEach((c) => rules.strategic.forEach((s) => {
+    const names = [s.name, ...(s.aliases || [])].filter(Boolean);
+    if (names.some((n) => new RegExp(`(^|[^a-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").toLowerCase()}($|[^a-z0-9])`).test(lc(c)))) hits.add(s.name);
+  }));
+  return [...hits];
+}
+const truthy = (v) => !!v && !/^(no|false|0|none|n\/a|-)$/i.test(String(v).trim());
+function clientInfo(r, rules) {
+  const strat = strategicHits(r.clients, rules);
+  const dealerByName = r.clients.some((c) => rules.dealers.some((d) => d && lc(c).includes(lc(d))));
+  const isDealer = truthy(r.dealerField) || /dealer|reseller|partner/i.test(r.clientType) || dealerByName;
+  const types = [];
+  if (r.clientType) types.push(r.clientType);
+  if (strat.length && !types.some((t) => /strategic|corporate/i.test(t))) types.push("Strategic");
+  if (isDealer && !types.some((t) => /dealer/i.test(t))) types.push("Dealer");
+  return { strat, isDealer, types, dealerKnown: !!fieldRef("dealer", rules) || !!r.clientType || rules.dealers.length > 0 };
+}
+function themeOf(r, rules) {
+  if (P.themeSet[r.id]) return { theme: P.themeSet[r.id], src: "manual" };
+  if (r.category && rules.themes.some((t) => lc(t.name) === lc(r.category))) return { theme: rules.themes.find((t) => lc(t.name) === lc(r.category)).name, src: "DevOps category" };
+  const title = " " + lc(r.title) + " ", body = " " + lc(r.desc + " " + r.module + " " + r.tags.join(" ")) + " ";
+  let best = null, bestScore = 0;
+  rules.themes.forEach((t) => {
+    let s = 0;
+    splitList(t.keywords).forEach((k) => {
+      const re = new RegExp(`[^a-z0-9]${lc(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+      if (re.test(title)) s += 2; else if (re.test(body)) s += 1;
+    });
+    if (s > bestScore) { bestScore = s; best = t.name; }
+  });
+  return bestScore >= 2 ? { theme: best, src: "auto" } : { theme: "Unclassified", src: "auto" };
+}
+const months = (ms) => Math.max(0, Math.round(ms / (30.4 * 86400000)));
+function impactValue(text, devPriority) {
+  const t = lc(text);
+  if (t) {
+    if (/critical|very high|severe|^4$|^5$/.test(t)) return { v: 1, text: `${text} business impact` };
+    if (/high|major|^3$/.test(t)) return { v: 0.85, text: `${text} business impact` };
+    if (/medium|moderate|^2$/.test(t)) return { v: 0.5, text: `${text} business impact` };
+    if (/low|minor|^1$/.test(t)) return { v: 0.2, text: `${text} business impact` };
+  }
+  if (devPriority) return { v: { 1: 1, 2: 0.7, 3: 0.4, 4: 0.15 }[devPriority] ?? 0.3, text: `DevOps priority ${devPriority} (no business impact field)` };
+  return null;
+}
+function factorValues(members, rules) {
+  const F = {};
+  const clientsKnown = members.some((r) => r.clients.length);
+  const clientSet = new Map();
+  members.forEach((r) => r.clients.forEach((c) => { const k = lc(c); if (!clientSet.has(k)) clientSet.set(k, c); }));
+  const clients = [...clientSet.values()];
+  const infos = members.map((r) => clientInfo(r, rules));
+  const strat = [...new Set(infos.flatMap((i) => i.strat))];
+  const now = Date.now();
+  const n = members.length;
+  const products = [...new Set(members.flatMap((r) => r.products))];
+  // dealer
+  F.dealer = infos.some((i) => i.isDealer) ? { v: 1, text: "Includes a dealer request" }
+    : clientsKnown || infos.some((i) => i.dealerKnown) ? { v: 0, text: "No dealer request" } : null;
+  F.repeated = { v: Math.min(1, (n - 1) / 4), text: n > 1 ? `${n} related requests` : "Single request" };
+  F.multiClients = clientsKnown ? { v: Math.min(1, (clients.length - 1) / 4), text: `${clients.length} independent client${clients.length === 1 ? "" : "s"}${n > clients.length ? ` (${n} requests in total)` : ""}` } : null;
+  F.strategic = clientsKnown ? { v: strat.length >= 2 ? 1 : strat.length ? 0.7 : 0, text: strat.length ? `Strategic client${strat.length > 1 ? "s" : ""}: ${strat.join(", ")}` : "No strategic clients" } : null;
+  const imp = members.map((r) => impactValue(r.impact, r.devPriority)).filter(Boolean).sort((a, b) => b.v - a.v)[0];
+  F.impact = imp || null;
+  const usersNum = members.map((r) => Number(String(r.users).replace(/[^\d.]/g, ""))).filter((x) => x > 0).sort((a, b) => b - a)[0];
+  F.productImpact = usersNum ? { v: Math.min(1, Math.log10(usersNum) / 3), text: `About ${usersNum} users or clients affected` }
+    : products.length ? { v: products.length >= 3 ? 1 : products.length === 2 ? 0.7 : 0.35, text: `Affects ${products.length} product${products.length === 1 ? "" : "s"}` } : null;
+  const earliest = Math.min(...members.map((r) => +new Date(r.created || now)));
+  F.age = { v: Math.min(1, (now - earliest) / (365 * 86400000)), text: `Outstanding for ${months(now - earliest)} month${months(now - earliest) === 1 ? "" : "s"}` };
+  const recent = members.filter((r) => now - new Date(r.created) <= 182 * 86400000).length;
+  F.frequency = { v: Math.min(1, (recent - 1) / 3 > 0 ? (recent - 1) / 3 : 0), text: `${recent} request${recent === 1 ? "" : "s"} in the last 6 months` };
+  const eff = members.filter((r) => r.effort !== null && !isNaN(r.effort));
+  if (eff.length === n && n) {
+    const total = eff.reduce((s, r) => s + r.effort, 0), unit = eff[0].effortUnit;
+    const v = unit === "h" ? (total <= 16 ? 1 : total <= 40 ? 0.6 : total <= 80 ? 0.3 : 0.1) : (total <= 3 ? 1 : total <= 8 ? 0.6 : total <= 13 ? 0.3 : 0.1);
+    F.effort = { v, text: `Estimated effort ${total} ${unit === "h" ? "hours" : "points"}` };
+  } else F.effort = null;
+  const deadlines = members.map((r) => r.deadline).filter(Boolean).map((d) => +new Date(d)).sort((a, b) => a - b);
+  const urgentTag = members.some((r) => r.tags.some((t) => /urgent|deadline/i.test(t)));
+  if (deadlines.length) {
+    const days = Math.round((deadlines[0] - now) / 86400000);
+    F.urgency = { v: days <= 30 ? 1 : days <= 60 ? 0.8 : days <= 90 ? 0.6 : days <= 180 ? 0.3 : 0.1, text: days < 0 ? `Deadline passed ${-days} days ago` : `Deadline in ${days} days` };
+  } else F.urgency = { v: urgentTag ? 0.8 : 0, text: urgentTag ? "Tagged as urgent" : "No deadline documented" };
+  const comp = members.some((r) => truthy(r.compliance) || /complian|regulat|legal|statutor|popia|sars|\bvat\b|\btax\b|audit/i.test(r.title + " " + r.tags.join(" ") + " " + r.classification));
+  F.compliance = { v: comp ? 1 : 0, text: comp ? "Compliance or regulatory requirement" : "No compliance requirement indicated" };
+  return { F, clients, strat, products, isDealer: infos.some((i) => i.isDealer), types: [...new Set(infos.flatMap((i) => i.types))] };
+}
+function scoreUnit(members, rules, themes) {
+  const fv = factorValues(members, rules);
+  let total = 0, wOn = 0, wKnown = 0;
+  const parts = FACTORS.map((f) => {
+    const cfg = rules.factors[f.k] || { on: false, w: 0 };
+    const val = fv.F[f.k];
+    const w = cfg.on ? Number(cfg.w) || 0 : 0;
+    wOn += w;
+    const known = !!val;
+    if (known) wKnown += w;
+    const points = known && w ? w * val.v : 0;
+    total += points;
+    return { k: f.k, l: f.l, on: cfg.on, w, known, v: known ? val.v : null, points, text: known ? val.text : "Not available in DevOps" };
+  });
+  const base = wOn ? (total / wOn) * 100 : 0;
+  const adjs = [];
+  const prodAdj = Math.max(...fv.products.map((p) => rules.products[p] || 0), fv.products.length ? -99 : 0);
+  if (fv.products.length && prodAdj) adjs.push({ l: `Product rule (${fv.products.filter((p) => (rules.products[p] || 0) === prodAdj).join(", ")})`, v: prodAdj });
+  const thAdj = Math.max(...themes.map((t) => (rules.themes.find((x) => x.name === t) || {}).adj || 0), themes.length ? -99 : 0);
+  if (themes.length && thAdj) adjs.push({ l: `Theme rule (${themes.join(", ")})`, v: thAdj });
+  const typeAdj = Math.max(...fv.types.map((t) => rules.clientTypes[t] ?? 0), fv.types.length ? -99 : 0);
+  if (fv.types.length && typeAdj) adjs.push({ l: `Client type rule (${fv.types.join(", ")})`, v: typeAdj });
+  const adjTotal = Math.max(-30, Math.min(30, adjs.reduce((s, a) => s + a.v, 0)));
+  const score = Math.max(0, Math.min(100, Math.round(base + adjTotal)));
+  const strong = parts.filter((p) => p.known && p.w && p.v >= 0.5).length;
+  let cls = score >= rules.bands.critical ? "Critical" : score >= rules.bands.high ? "High" : score >= rules.bands.medium ? "Medium" : "Low";
+  let capped = "";
+  if (cls === "Critical" && strong < 3) { cls = "High"; capped = `Kept at High: only ${strong} strong factor${strong === 1 ? "" : "s"} (Critical needs at least 3).`; }
+  if (cls === "High" && strong < 2) { cls = "Medium"; capped = `Kept at Medium: only ${strong} strong factor (High needs at least 2).`; }
+  const completeness = wOn ? Math.round((wKnown / wOn) * 100) : 0;
+  const top = parts.filter((p) => p.known && p.points > 0).sort((a, b) => b.points - a.points).slice(0, 4).map((p) => p.text);
+  const missing = parts.filter((p) => p.on && p.w && !p.known).map((p) => p.l.toLowerCase());
+  const why = `${cls} priority – ${top.length ? top.join("; ") : "no strong factors"}.` + (missing.length ? ` Not known: ${missing.join(", ")}.` : "");
+  return { score, base: Math.round(base), cls, parts, adjs, adjTotal, capped, completeness, why, fv };
+}
+
+/* ---------- full calculation (cached until data or rules change) ---------- */
+let PC = null, PCV = -1, SIMC = { key: "", pairs: [] };
+function prioCalc(rules = P.rules, cacheable = true) {
+  if (cacheable && PC && PCV === PV) return PC;
+  const recs = Object.values(P.records).filter((r) => r.active);
+  const byId = new Map(recs.map((r) => [r.id, r]));
+  // groups: confirmed (yours) > DevOps duplicate links > suggested by text similarity
+  const groupOf = new Map(), groups = [];
+  P.groups.forEach((g) => {
+    const m = g.members.filter((id) => byId.has(id) && !groupOf.has(id));
+    if (m.length >= 2) { const G = { id: g.id, name: g.name, src: "Confirmed", members: m }; groups.push(G); m.forEach((id) => groupOf.set(id, G)); }
+  });
+  const uf = new Map(), find = (x) => (uf.get(x) === x ? x : (uf.set(x, find(uf.get(x))), uf.get(x)));
+  const union = (a, b) => { if (!uf.has(a)) uf.set(a, a); if (!uf.has(b)) uf.set(b, b); uf.set(find(a), find(b)); };
+  recs.forEach((r) => r.duplicates.forEach((d) => { if (byId.has(d) && !groupOf.has(r.id) && !groupOf.has(d)) union(r.id, d); }));
+  const clusters = (srcName) => {
+    const m = new Map();
+    [...uf.keys()].forEach((x) => { const root = find(x); if (!m.has(root)) m.set(root, []); m.get(root).push(x); });
+    m.forEach((ids) => { if (ids.length >= 2) { const G = { id: srcName[0].toLowerCase() + Math.min(...ids), name: "", src: srcName, members: ids }; groups.push(G); ids.forEach((id) => groupOf.set(id, G)); } });
+    uf.clear();
+  };
+  clusters("DevOps link");
+  const simKey = recs.map((r) => r.id + ":" + r.changed).join("|") + "@" + rules.similarity.threshold;
+  if (SIMC.key !== simKey) SIMC = { key: simKey, pairs: similarPairs(recs, rules.similarity.threshold) };
+  const rej = new Set(P.rejected);
+  SIMC.pairs.forEach(([a, b]) => { if (!groupOf.has(a) && !groupOf.has(b) && !rej.has(Math.min(a, b) + "-" + Math.max(a, b))) union(a, b); });
+  clusters("Suggested");
+  // themes
+  const th = new Map(recs.map((r) => [r.id, themeOf(r, rules)]));
+  // score every ticket using its group's combined demand, and every group as one requirement
+  const T = new Map();
+  recs.forEach((r) => {
+    const g = groupOf.get(r.id);
+    const useGroup = g && (g.src !== "Suggested" || rules.similarity.countSuggested);
+    const members = useGroup ? g.members.map((id) => byId.get(id)) : [r];
+    const sc = scoreUnit(members, rules, [th.get(r.id).theme]);
+    const ci = clientInfo(r, rules);
+    T.set(r.id, { ...r, ...sc, strat: ci.strat, isDealer: ci.isDealer, types: ci.types, theme: th.get(r.id).theme, themeSrc: th.get(r.id).src, group: g || null, own: useGroup ? scoreUnit([r], rules, [th.get(r.id).theme]) : null });
+  });
+  groups.forEach((g) => {
+    const members = g.members.map((id) => byId.get(id));
+    const themes = [...new Set(g.members.map((id) => th.get(id).theme))];
+    const gs = scoreUnit(members, rules, themes);
+    Object.assign(g, gs, { clients: gs.fv.clients, products: gs.fv.products, types: gs.fv.types, strat: gs.fv.strat, isDealer: gs.fv.isDealer,
+      themes, title: g.name || T.get(g.members[0]).title,
+      earliest: members.map((m) => m.created).sort()[0], latest: members.map((m) => m.created).sort().pop(),
+    });
+  });
+  // manual decisions, effective priority and ranking
+  const eff = (key) => {
+    const o = P.overrides[key];
+    return { manual: o && o.priority ? o.priority : "", sortKey: o && typeof o.sortKey === "number" ? o.sortKey : null, o };
+  };
+  T.forEach((t) => {
+    const ot = eff("t:" + t.id), og = t.group ? eff("g:" + t.group.id) : { manual: "", sortKey: null };
+    t.manual = ot.manual || og.manual;
+    t.manualFrom = ot.manual ? "ticket" : og.manual ? "group" : "";
+    t.effective = t.manual || t.cls;
+    t.manualKey = ot.sortKey ?? og.sortKey;
+    t.rankKey = t.manualKey ?? (3 - CLASSES.indexOf(t.effective)) * 1000 + t.score;   // effective priority first, then score
+    t.status = devStatus(t);
+    t.ageDays = Math.floor((Date.now() - new Date(t.created)) / 86400000);
+    t.needs = needsInfo(t, rules);
+  });
+  groups.forEach((g) => {
+    const o = eff("g:" + g.id);
+    g.manual = o.manual; g.effective = o.manual || g.cls; g.manualKey = o.sortKey; g.rankKey = o.sortKey ?? (3 - CLASSES.indexOf(g.effective)) * 1000 + g.score;
+  });
+  const ranked = [...T.values()].sort((a, b) => b.rankKey - a.rankKey || a.id - b.id);
+  ranked.forEach((t, i) => { t.rank = i + 1; });
+  const res = { T, groups, ranked, byId };
+  if (cacheable) { PC = res; PCV = PV; }
+  return res;
+}
+function needsInfo(t, rules) {
+  const n = [];
+  if (!t.products.length) n.push("No product");
+  if (!t.clients.length) n.push("No client");
+  if (fieldRef("clientType", rules) && !t.clientType) n.push("No client type");
+  if (t.theme === "Unclassified") n.push("No theme");
+  return n;
+}
+const STATUSES = ["Not yet prioritised", "Prioritised", "Proposed for development", "Awaiting sprint allocation", "Accepted into a sprint", "In development", "In testing", "Blocked", "Deferred", "Completed"];
+function devStatus(t) {
+  const d = P.decisions[t.id] || {};
+  if (!t.active) return "Completed";
+  if (d.deferred || t.tags.some((x) => /defer|on hold/i.test(x)) || /defer|hold/i.test(t.state)) return "Deferred";
+  if (t.blocked) return "Blocked";
+  if (/test|qa|uat|verif|review/i.test(t.state)) return "In testing";
+  if (/active|progress|committed|doing|develop/i.test(t.state)) return "In development";
+  if (t.sprint || d.accepted) return "Accepted into a sprint";
+  if (d.proposed) return "Proposed for development";
+  if (t.effective === "Critical" || t.effective === "High") return "Awaiting sprint allocation";
+  if (t.manual || t.manualKey !== null) return "Prioritised";
+  return "Not yet prioritised";
+}
+
+/* ---------- manual decisions ---------- */
+function setOverride(key, patch, reason, label) {
+  if (!canPlan()) { banner("warn", "Only authorised planners can change priorities. See Prioritisation Rules › Authorised planners."); return false; }
+  const old = P.overrides[key] || {};
+  const next = { ...old, ...patch, by: (S.me && S.me.name) || "You", at: new Date().toISOString() };
+  if (reason !== undefined) next.reason = reason;
+  Object.keys(next).forEach((k) => { if (next[k] === null || next[k] === "") delete next[k]; });
+  if (!next.priority && typeof next.sortKey !== "number") delete P.overrides[key]; else P.overrides[key] = next;
+  if ("priority" in patch) addHistory("Manual priority", key, `${label}: manual priority ${patch.priority ? "set" : "removed"}`, old.priority || "System", patch.priority || "System", reason);
+  if ("sortKey" in patch) addHistory("Manual ranking", key, `${label}: ${patch.sortKey === null ? "manual ranking removed" : "moved in the ranking"}`, old.sortKey === undefined ? "System order" : "Manual", patch.sortKey === null ? "System order" : "Manual", reason);
+  prioSave();
+  return true;
+}
+function setDecision(id, patch, text, reason) {
+  if (!canPlan()) { banner("warn", "Only authorised planners can record planning decisions."); return false; }
+  const old = P.decisions[id] || {};
+  const next = { ...old, ...patch };
+  Object.keys(next).forEach((k) => { if (!next[k]) delete next[k]; });
+  if (Object.keys(next).length) P.decisions[id] = next; else delete P.decisions[id];
+  addHistory("Planning decision", "t:" + id, text, "", "", reason);
+  prioSave();
+  return true;
+}
+
+/* ----- sample enhancements (covers the test scenarios) ----- */
+const DEMO_REFS = {
+  classification: "Custom.IssueClassification", product: "Custom.Product", module: "Custom.Module", client: "Custom.ClientName",
+  clientType: "Custom.ClientType", dealer: "Custom.Dealer", impact: "Custom.BusinessImpact", deadline: "Microsoft.VSTS.Scheduling.DueDate",
+  effort: "Microsoft.VSTS.Scheduling.StoryPoints", target: "Microsoft.VSTS.Scheduling.TargetDate", users: "", compliance: "", category: "",
+};
+function demoWorkItems() {
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString();
+  const W = (id, o) => ({
+    id, relations: (o.rel || []).map(([rel, to]) => ({ rel, url: "https://dev.azure.com/sample/_apis/wit/workItems/" + to })),
+    fields: {
+      "System.Title": o.t, "System.Description": o.d || "", "System.State": o.state || "New", "System.WorkItemType": o.type || "User Story",
+      "System.TeamProject": "Ops", "System.AreaPath": "Ops\\" + (o.team || "Finance Team"), "System.IterationPath": o.it ? "Ops\\" + o.it : "Ops",
+      "System.Tags": (o.tag === false ? [] : ["Enhancement"]).concat(o.tags || []).join("; "), "Custom.IssueClassification": o.cls || "",
+      "Custom.Product": o.p || "", "Custom.Module": o.m || "", "Custom.ClientName": o.c || "", "Custom.ClientType": o.ct || "",
+      "Custom.Dealer": o.dealer || "", "Custom.BusinessImpact": o.imp || "", "Microsoft.VSTS.Common.Priority": o.pri || 3,
+      "Microsoft.VSTS.Scheduling.StoryPoints": o.sp ?? null, "Microsoft.VSTS.Scheduling.DueDate": o.due !== undefined ? day(o.due) : null,
+      "Microsoft.VSTS.Scheduling.TargetDate": o.target !== undefined ? day(o.target) : null,
+      "System.AssignedTo": o.who ? { displayName: o.who, uniqueName: lc(o.who.split(" ")[0]) + "@example.com" } : null,
+      "System.CreatedDate": day(-o.age), "System.ChangedDate": day(-Math.min(o.age, 3)),
+    },
+  });
+  return [
+    W(3101, { t: "Export debtor age analysis to Excel with filters", d: "Finance users need the debtors age analysis report exported to Excel with date and branch filters.", p: "Finance Cloud", m: "Debtors", c: "NWU", ct: "Corporate", imp: "High", sp: 5, age: 220, cls: "" }),
+    W(3102, { t: "Debtors age analysis export to Excel", d: "Please allow the age analysis report to be exported to Excel.", p: "Finance Cloud", m: "Debtors", c: "University of Johannesburg", ct: "Corporate", imp: "Medium", sp: 5, age: 150, cls: "Enhancement" }),
+    W(3103, { t: "Age analysis report export to Excel with date filters", d: "Dealer request on behalf of client: export the debtors age analysis to Excel.", p: "Finance Cloud", m: "Debtors", c: "Kgosi Foods", ct: "Standard", dealer: "Mzansi Systems", age: 40, tag: false, cls: "Enhancement" }),
+    W(3104, { t: "Age analysis Excel export – add branch filter", d: "Second request from Kgosi Foods for the debtors age analysis Excel export.", p: "Finance Cloud", m: "Debtors", c: "Kgosi Foods", ct: "Standard", age: 20 }),
+    W(3110, { t: "Bulk approve purchase requisitions", d: "Approvers want to approve several requisitions at once.", p: "Procure", m: "Approvals", c: "Toyota SA", ct: "Corporate", imp: "High", sp: 3, age: 95, it: "Sprint 24", who: "Sipho N.", team: "Procure Team" }),
+    W(3111, { t: "Delegate approvals while on leave", d: "Approval workflow should allow delegation when the approver is on leave.", p: "Procure", m: "Approvals", c: "Clover", ct: "Corporate", imp: "Medium", sp: 8, age: 130, state: "Active", it: "Sprint 24", who: "Sipho N.", team: "Procure Team" }),
+    W(3120, { t: "Payroll tax certificate changes for SARS 2027", d: "Statutory SARS tax certificate format changes must be in place before the filing season.", p: "Payroll", m: "Tax", c: "Impala Platinum", ct: "Strategic", imp: "High", sp: 13, due: 45, age: 30, cls: "Enhancement", pri: 1 }),
+    W(3121, { t: "Add MFA login option for the dealer portal", d: "Multi-factor login for dealer portal users.", p: "Dealer Portal", m: "Security", c: "Hopelands; UPSA", ct: "Dealer", dealer: "Yes", imp: "Medium", age: 60 }),
+    W(3130, { t: "Improve slow loading of stock valuation screen", d: "", age: 400 }),
+    W(3131, { t: "Dashboard for overdue service contracts", d: "Show overdue service contracts on a dashboard for finance and service managers.", p: "Finance Cloud; Service", c: "CancerCare", ct: "Corporate", imp: "Medium", age: 75, tag: false, cls: "Enhancement", tags: ["Blocked"], rel: [["System.LinkTypes.Dependency-Reverse", 3110]] }),
+    W(3132, { t: "Schedule customer statement emails", d: "Customer statements should be emailed automatically on a schedule each month.", p: "Finance Cloud", m: "Statements", c: "ABJ Engineering", ct: "Standard", imp: "Low", sp: 2, age: 300 }),
+    W(3133, { t: "Customer statements emailed automatically on a monthly schedule", d: "Email customer statements automatically every month on a schedule.", p: "Finance Cloud", m: "Statements", c: "Stellenbosch University", ct: "Corporate", age: 200 }),
+    W(3140, { t: "Custom colour themes for printed reports", d: "Allow company colours on printed reports.", p: "Reporting Suite", c: "Small Co", ct: "Standard", imp: "Low", age: 500, tags: ["Deferred"] }),
+    W(3141, { t: "API for bank statement import", d: "Integration API to import bank statements automatically.", p: "Integrations Hub", c: "Toyota SA; Clover", ct: "Corporate", imp: "High", sp: 20, age: 260, state: "Testing", it: "Sprint 23", who: "Ayanda K.", team: "Integrations Team", target: 6 }),
+    W(3142, { t: "Duplicate supplier check on capture", d: "Warn users when a supplier with the same VAT number already exists.", p: "Procure", m: "Suppliers", c: "NWU", ct: "Corporate", imp: "Medium", age: 110, rel: [["System.LinkTypes.Duplicate-Forward", 3143]] }),
+    W(3143, { t: "Stop users capturing the same supplier twice", d: "Supplier master data cleanup: prevent capturing an existing supplier again.", p: "Procure", m: "Suppliers", c: "UJ", ct: "Corporate", age: 70, rel: [["System.LinkTypes.Duplicate-Reverse", 3142]] }),
+    W(3150, { t: "Show leave balance on payslip", d: "Employees want their leave balance printed on the payslip.", p: "Payroll", m: "Payslips", c: "Hopelands", ct: "Standard", imp: "Medium", sp: 3, age: 10, it: "Sprint 25", who: "Lindiwe M.", team: "Payroll Team" }),
+  ];
+}
+const DEMO_ITERS = (() => {
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString();
+  return { "ops": { name: "Ops" }, "ops\\sprint 23": { name: "Sprint 23", start: day(-24), end: day(-11) }, "ops\\sprint 24": { name: "Sprint 24", start: day(-10), end: day(4) }, "ops\\sprint 25": { name: "Sprint 25", start: day(5), end: day(18) } };
+})();
+function demoPrio() {
+  const now = new Date().toISOString();
+  Object.assign(P, { rules: defaultRules(), records: {}, overrides: {}, themeSet: {}, groups: [], rejected: [], decisions: {}, history: [], views: [], syncErr: "", syncNote: "", capacity: 20 });
+  demoWorkItems().forEach((w) => { P.records[w.id] = { ...toRecord(w, DEMO_ITERS, P.rules), url: "https://dev.azure.com/sample/Ops/_workitems/edit/" + w.id, active: true, firstSeen: now, lastSeen: now }; });
+  P.records[3160] = { ...toRecord({ id: 3160, fields: { "System.Title": "Approval reminders by email", "System.State": "Closed", "System.TeamProject": "Ops", "System.Tags": "Enhancement", "System.CreatedDate": now, "System.ChangedDate": now } }, DEMO_ITERS, P.rules), active: false, endedAt: now, endReason: "Closed in DevOps" };
+  P.overrides["t:3150"] = { priority: "High", reason: "Payroll go-live for Hopelands in January", by: "Nomsa D.", at: now };
+  P.decisions[3132] = { proposed: { by: "Nomsa D.", at: now } };
+  P.history = [
+    { at: now, by: "Nomsa D.", type: "Manual priority", key: "t:3150", text: "DevOps 3150: manual priority set", from: "System", to: "High", reason: "Payroll go-live for Hopelands in January" },
+    { at: now, by: "System", type: "DevOps", key: "t:3150", text: "DevOps 3150 moved between sprints", from: "Sprint 24", to: "Sprint 25", reason: "" },
+    { at: now, by: "System", type: "DevOps", key: "t:3160", text: "DevOps 3160 left the backlog: Closed in DevOps", from: "Open", to: "Closed", reason: "" },
+  ];
+  P.lastSync = now;
+  PV++;
+}
+
+/* =====================================================================
+   DevOps Prioritisation – screens
+   ===================================================================== */
+S.pv = store.get("sh.pv", "overview");
+S.pf = { q: "", msel: {}, sprint: "", age: "", flag: "" };
+S.pmode = "tickets";
+S.psort = { key: "rank", dir: 1 };
+S.pexp = new Set();
+S.psel = new Set();
+S.plimit = 200;
+S.draft = null;
+const PCOLS = [
+  { k: "rank", l: "Rank", def: true }, { k: "id", l: "DevOps ID", def: true }, { k: "title", l: "Title", def: true },
+  { k: "product", l: "Product", def: true }, { k: "module", l: "Module" }, { k: "client", l: "Client", def: true },
+  { k: "clientType", l: "Client type" }, { k: "theme", l: "Theme", def: true }, { k: "created", l: "Logged" },
+  { k: "ageDays", l: "Age", def: true }, { k: "related", l: "Related", def: true }, { k: "nClients", l: "Clients affected" },
+  { k: "score", l: "Score", def: true }, { k: "manual", l: "Manual priority" }, { k: "effective", l: "Effective priority", def: true },
+  { k: "status", l: "Dev status", def: true }, { k: "sprintName", l: "Sprint", def: true }, { k: "sprintDates", l: "Sprint dates" },
+  { k: "assigned", l: "Assigned to" },
+];
+S.pcols = new Set(store.get("sh.pcols", PCOLS.filter((c) => c.def).map((c) => c.k)));
+const MSELS = [
+  { id: "product", l: "Product", get: (t) => (t.products.length ? t.products : ["(No product)"]) },
+  { id: "clientType", l: "Client type", get: (t) => (t.types.length ? t.types : ["(Unknown)"]) },
+  { id: "theme", l: "Theme", get: (t) => [t.theme] },
+  { id: "effective", l: "Priority", get: (t) => [t.effective] },
+  { id: "status", l: "Dev status", get: (t) => [t.status] },
+];
+const dOnly = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+const pBadge = (c) => (c ? `<span class="badge ${CLASS_CLS[c] || "b-own"}">${esc(c)}</span>` : "");
+const scoreBar = (s) => `<span style="display:inline-flex;align-items:center;gap:6px"><b>${s}</b><span class="track" style="width:44px;display:inline-block"><span class="fill ${s >= P.rules.bands.critical ? "full" : s >= P.rules.bands.high ? "warn" : ""}" style="width:${s}%"></span></span></span>`;
+const sprintDates = (sp) => (sp && (sp.start || sp.end) ? `${dOnly(sp.start)} – ${dOnly(sp.end)}` : "");
+
+function renderPrioStatus() {
+  const el = $("prSync");
+  if (!el) return;
+  const last = P.lastSync ? new Date(P.lastSync) : null;
+  const mins = last ? (Date.now() - last) / 60000 : null;
+  el.innerHTML = S.prioSyncing ? "Refreshing from DevOps…"
+    : !last ? "Not synchronised yet"
+    : `Last synchronised ${last.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} (${ago(last)})` +
+      (mins > 60 ? ' <span class="badge b-amber">May be outdated</span>' : "");
+  const notes = [];
+  if (P.syncErr) notes.push(`<div class="banner err">Couldn't refresh from DevOps: ${esc(P.syncErr)}${last ? " Showing the data from the last successful refresh." : ""}</div>`);
+  if (P.syncNote) notes.push(`<div class="banner warn">${esc(P.syncNote)}</div>`);
+  if (!canPlan()) notes.push(`<div class="banner info">You can view priorities, but only authorised planners can change them.</div>`);
+  if (S.demo) notes.push(`<div class="banner info">Sample enhancements. Connect to DevOps to see your real backlog.</div>`);
+  $("prNotice").innerHTML = notes.join("");
+}
+
+function renderPrio() {
+  if (S.view !== "prio") return;
+  renderPrioStatus();
+  document.querySelectorAll("[data-pv]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pv === S.pv)));
+  ["overview", "backlog", "products", "themes", "planning", "rules", "history"].forEach((v) => { $("pv" + v[0].toUpperCase() + v.slice(1)).hidden = v !== S.pv; });
+  const empty = !Object.values(P.records).some((r) => r.active);
+  if (empty && S.pv !== "rules" && S.pv !== "history") {
+    $("prTiles").innerHTML = ""; $("prBreakdowns").innerHTML = `<div class="card sec"><h2>No enhancements loaded yet</h2><div class="muted">${S.org || S.demo ? "Click <b>Refresh from DevOps</b>. If nothing appears, check the tag and Issue Classification under Prioritisation Rules." : "Connect to Azure DevOps in Settings first."}</div></div>`;
+    if (S.pv !== "overview") { S.pv = "overview"; return renderPrio(); }
+    return;
+  }
+  ({ overview: renderPOverview, backlog: renderPBacklog, products: renderPProducts, themes: renderPThemes, planning: renderPPlanning, rules: renderPRules, history: renderPHistory })[S.pv]();
+}
+
+/* ----- Overview ----- */
+function renderPOverview() {
+  const { ranked, groups } = prioCalc();
+  const R = P.rules;
+  const count = (fn) => ranked.filter(fn).length;
+  const tiles = [
+    ["all", "Outstanding enhancements", ranked.length, "All open enhancement tickets"],
+    ["high", "Critical and High", count((t) => t.effective === "Critical" || t.effective === "High"), "Effective priority"],
+    ["sprint", "Accepted into sprints", count((t) => ["Accepted into a sprint", "In development", "In testing"].includes(t.status)), "In a DevOps sprint or recorded as accepted"],
+    ["awaiting", "Awaiting sprint allocation", count((t) => t.status === "Awaiting sprint allocation"), "Critical or High, no sprint yet"],
+    ["ageing", "Ageing", count((t) => t.ageDays > R.ageingDays), `Older than ${R.ageingDays} days`],
+    ["needs", "Needs classification", count((t) => t.needs.length), "Missing product, client, client type or theme"],
+  ];
+  $("prTiles").innerHTML = tiles.map(([k, l, v, s]) => `<button type="button" class="card kpi kbtn" data-ptile="${k}"><span class="l" style="display:block">${l}</span><span class="v" style="display:block">${v}</span><span class="s" style="display:block">${s}</span></button>`).join("");
+  const tally = (fn) => { const m = new Map(); ranked.forEach((t) => fn(t).forEach((k) => m.set(k, (m.get(k) || 0) + 1))); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const bars = (title, rows, filterKind, note) => {
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    return `<section class="card sec"><div class="sechead"><h2>${title}</h2>${note ? `<span class="muted" style="font-size:12px">${note}</span>` : ""}</div><div class="bars">${rows.slice(0, 10).map(([k, n]) =>
+      `<button type="button" class="barrow" data-pbar="${filterKind}" data-pval="${esc(k)}" style="border:0;background:none;padding:2px 0;cursor:pointer;text-align:left;font:inherit;color:inherit"><span>${esc(k)}</span><span class="track"><span class="fill" style="width:${Math.round((n / max) * 100)}%"></span></span><b style="text-align:right">${n}</b></button>`).join("") || '<div class="muted">No data.</div>'}</div></section>`;
+  };
+  const freq = groups.filter((g) => g.members.length > 1).sort((a, b) => b.members.length - a.members.length || b.clients.length - a.clients.length).slice(0, 8);
+  $("prBreakdowns").innerHTML =
+    bars("Per product", tally((t) => (t.products.length ? t.products : ["(No product)"])), "product") +
+    bars("Per client", tally((t) => (t.clients.length ? t.clients.map(shortClient) : ["(No client)"])), "client", "Top 10") +
+    bars("Per client type", tally((t) => (t.types.length ? t.types : ["(Unknown)"])), "clientType") +
+    bars("Per theme", tally((t) => [t.theme]), "theme") +
+    bars("Per priority", CLASSES.map((c) => [c, count((t) => t.effective === c)]).filter((r) => r[1]), "effective") +
+    bars("Per development status", tally((t) => [t.status]), "status") +
+    `<section class="card sec"><h2>Frequently requested</h2>${freq.length ? `<div class="tablebox"><table style="min-width:0"><tbody>${freq.map((g) => `<tr>
+      <td><button type="button" class="linkbtn" style="color:var(--accent)" data-pgo-group="${esc(g.id)}">${esc(g.title)}</button><span class="sub">${g.src}</span></td>
+      <td class="nowrap">${g.members.length} requests</td><td class="nowrap">${g.clients.length} clients</td><td>${pBadge(g.effective)}</td></tr>`).join("")}</tbody></table></div>` : '<div class="muted">No related requests found yet.</div>'}</section>`;
+}
+
+/* ----- Backlog ----- */
+function unitRows() {
+  const C = prioCalc();
+  if (S.pmode === "tickets") return C.ranked.map((t) => ({ ...t, key: "t:" + t.id, kind: "t", related: t.group ? t.group.members.length - 1 : 0, nClients: t.fv.clients.length }));
+  const inGroup = new Set(C.groups.flatMap((g) => g.members));
+  const units = C.groups.map((g) => {
+    const mem = g.members.map((id) => C.T.get(id));
+    return {
+      ...g, key: "g:" + g.id, kind: "g", id: g.id, title: g.title, refs: g.members, products: g.products, module: [...new Set(mem.map((m) => m.module).filter(Boolean))].join(", "),
+      clients: g.clients, types: g.types, theme: g.themes.join(", "), created: g.earliest, ageDays: Math.floor((Date.now() - new Date(g.earliest)) / 86400000),
+      related: g.members.length, nClients: g.clients.length, status: mem.map((m) => m.status).sort((a, b) => STATUSES.indexOf(b) - STATUSES.indexOf(a))[0],
+      sprint: mem.find((m) => m.sprint) ? mem.find((m) => m.sprint).sprint : null, assigned: [...new Set(mem.map((m) => m.assigned).filter(Boolean))].join(", "),
+      needs: [...new Set(mem.flatMap((m) => m.needs))], tags: mem.flatMap((m) => m.tags), assignedEmail: mem.some((m) => m.assignedEmail) ? "x" : "", dependsOn: mem.flatMap((m) => m.dependsOn), url: mem[0].url,
+    };
+  });
+  return [...units, ...C.ranked.filter((t) => !inGroup.has(t.id)).map((t) => ({ ...t, key: "t:" + t.id, kind: "t", related: 0, nClients: t.fv.clients.length }))]
+    .sort((a, b) => b.rankKey - a.rankKey).map((u, i) => ({ ...u, rank: i + 1 }));
+}
+function filteredUnits() {
+  const R = P.rules, f = S.pf, q = lc(f.q);
+  return unitRows().filter((t) =>
+    (!q || [String(t.id), (t.refs || []).join(" "), t.title, t.clients.join(" "), t.products.join(" "), t.module].some((x) => lc(x).includes(q))) &&
+    MSELS.every((m) => { const set = f.msel[m.id]; return !set || m.get(t).some((v) => set.has(v)); }) &&
+    (!f.sprint || (f.sprint === "in" ? !!t.sprint : !t.sprint)) &&
+    (!f.age || (f.age === "ageing" ? t.ageDays > R.ageingDays : t.ageDays > Number(f.age))) &&
+    (!f.flag || (f.flag === "needs" && t.needs.length) || (f.flag === "strategic" && t.strat.length) || (f.flag === "dealer" && t.isDealer) ||
+      (f.flag === "related" && t.related > 0) || (f.flag === "manual" && (t.manual || t.manualKey !== null && t.manualKey !== undefined)) ||
+      (f.flag === "unassigned" && !t.assignedEmail) || (f.flag === "deps" && t.dependsOn && t.dependsOn.length) || (f.flag === "multiprod" && t.products.length > 1)) &&
+    (!f.clientName || t.clients.some((c) => shortClient(c) === f.clientName || c === f.clientName) || (f.clientName === "(No client)" && !t.clients.length)) &&
+    (!f.group || (t.kind === "g" ? t.id === f.group : t.group && t.group.id === f.group)));
+}
+function cellOf(t, k) {
+  switch (k) {
+    case "rank": return `<td class="nowrap"><b>${t.rank}</b>${t.manualKey !== null && t.manualKey !== undefined ? '<span class="sub">Moved manually</span>' : ""}</td>`;
+    case "id": return t.kind === "g" ? `<td class="nowrap">${t.refs.map((id) => `<a href="${esc(safeUrl(prioCalc().T.get(id).url))}" target="_blank" rel="noopener">${id}</a>`).join(", ")}<span class="sub">${esc(t.src)} group</span></td>`
+      : `<td class="nowrap"><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a><span class="sub">${esc(t.matchedBy.join(" + ") || t.type)}</span></td>`;
+    case "title": return `<td class="title"><button type="button" class="linkbtn" data-pexp="${esc(t.key)}" aria-expanded="${S.pexp.has(t.key)}">${S.pexp.has(t.key) ? "▾" : "▸"} ${esc(t.title)}</button>${t.needs.length ? `<span class="sub" style="color:var(--amber)">${esc(t.needs.join(" · "))}</span>` : ""}</td>`;
+    case "product": return `<td class="proj">${t.products.length ? esc(t.products.join(", ")) : '<span class="muted">—</span>'}</td>`;
+    case "module": return `<td class="proj">${esc(t.module || "") || '<span class="muted">—</span>'}</td>`;
+    case "client": return `<td class="proj" title="${esc(t.clients.join(", "))}">${t.clients.length ? esc(t.clients.slice(0, 2).map(shortClient).join(", ")) + (t.clients.length > 2 ? ` +${t.clients.length - 2}` : "") : '<span class="muted">—</span>'}${t.strat.length ? '<span class="sub" style="color:var(--accent)">Strategic</span>' : ""}${t.isDealer ? '<span class="sub">Dealer</span>' : ""}</td>`;
+    case "clientType": return `<td class="proj">${esc(t.types.join(", ")) || '<span class="muted">—</span>'}</td>`;
+    case "theme": return `<td class="proj">${esc(t.theme)}${t.themeSrc === "manual" ? '<span class="sub">Set manually</span>' : ""}</td>`;
+    case "created": return `<td class="nowrap">${dOnly(t.created)}</td>`;
+    case "ageDays": return `<td class="nowrap">${t.ageDays > P.rules.ageingDays ? `<span class="badge b-amber">${t.ageDays}d</span>` : t.ageDays + "d"}</td>`;
+    case "related": return `<td>${t.related ? (t.kind === "g" ? `${t.related} tickets` : `+${t.related}`) : '<span class="muted">—</span>'}</td>`;
+    case "nClients": return `<td>${t.nClients || '<span class="muted">—</span>'}</td>`;
+    case "score": return `<td class="nowrap">${scoreBar(t.score)}${t.completeness < 60 ? `<span class="sub" title="Only ${t.completeness}% of the weighted information is available">Limited data</span>` : ""}</td>`;
+    case "manual": return `<td>${t.manual ? pBadge(t.manual) + (t.manualFrom === "group" ? '<span class="sub">From group</span>' : "") : '<span class="muted">—</span>'}</td>`;
+    case "effective": return `<td class="nowrap">${pBadge(t.effective)}<span class="sub">${t.manual ? "Manual" : "Recommended"}</span></td>`;
+    case "status": return `<td style="font-size:13px">${esc(t.status)}</td>`;
+    case "sprintName": return `<td class="proj">${t.sprint ? esc(t.sprint.name) : (P.decisions[t.id] || {}).accepted ? esc(P.decisions[t.id].accepted.sprint) + '<span class="sub">Recorded decision</span>' : '<span class="muted">—</span>'}</td>`;
+    case "sprintDates": return `<td class="nowrap" style="font-size:12.5px">${sprintDates(t.sprint) || '<span class="muted">—</span>'}</td>`;
+    case "assigned": return `<td class="proj">${esc(t.assigned) || '<span class="muted">Unassigned</span>'}</td>`;
+  }
+  return "<td></td>";
+}
+function renderPBacklog() {
+  $("prMode").value = S.pmode;
+  $("prGuide").innerHTML = P.rules.guidelines ? `<b>Business context:</b> ${esc(P.rules.guidelines).replace(/\n/g, "<br>")}` : "";
+  const all = unitRows();
+  // multi-select filters
+  $("prMsels").innerHTML = MSELS.map((m) => `<details class="msel" data-pms="${m.id}"><summary class="inp" aria-label="Filter by ${m.l}"><span>${esc(mselLabel(m))}</span><span class="caret" aria-hidden="true">▼</span></summary><div class="menu">
+    <div class="acts"><button class="btn2 small" type="button" data-pmsall="${m.id}">All</button><button class="btn2 small" type="button" data-pmsnone="${m.id}">None</button></div>
+    ${[...new Set(all.flatMap(m.get))].sort((a, b) => (m.id === "effective" ? CLASSES.indexOf(a) - CLASSES.indexOf(b) : m.id === "status" ? STATUSES.indexOf(a) - STATUSES.indexOf(b) : a.localeCompare(b)))
+      .map((v) => `<label><input class="cb" type="checkbox" data-pmsv="${m.id}" value="${esc(v)}" ${!S.pf.msel[m.id] || S.pf.msel[m.id].has(v) ? "checked" : ""}><span>${esc(v)}</span></label>`).join("")}</div></details>`).join("");
+  $("prQ").value = S.pf.q; $("prSprint").value = S.pf.sprint; $("prAge").value = S.pf.age; $("prFlag").value = S.pf.flag;
+  $("prCols").innerHTML = PCOLS.map((c) => `<label><input class="cb" type="checkbox" data-pcol="${c.k}" ${S.pcols.has(c.k) ? "checked" : ""}><span>${esc(c.l)}</span></label>`).join("");
+  $("prView").innerHTML = `<option value="">Saved views…</option>` + P.views.map((v, i) => `<option value="${i}">${esc(v.name)}</option>`).join("");
+  let list = filteredUnits();
+  const sk = S.psort.key;
+  if (sk !== "rank") list = [...list].sort(compareByP(sk, S.psort.dir)); else if (S.psort.dir === -1) list.reverse();
+  const extra = [S.pf.clientName && `client ${S.pf.clientName}`, S.pf.group && "one requirement group"].filter(Boolean);
+  $("prCount").innerHTML = `${list.length} of ${all.length}${extra.length ? ` · filtered to ${esc(extra.join(", "))}` : ""}`;
+  const cols = PCOLS.filter((c) => S.pcols.has(c.k));
+  const drag = sk === "rank" && S.psort.dir === 1 && canPlan();
+  $("prDragHelp").innerHTML = drag ? "Drag rows (or use ↑ ↓) to change the ranking. Manual moves are kept when scores are recalculated." : sk !== "rank" ? "Sort by <b>Rank</b> to reorder by dragging." : "";
+  $("prHead").innerHTML = "<tr>" + `<th style="width:34px"><label class="sr" for="prSelAll">Select all shown</label><input class="cb" type="checkbox" id="prSelAll"></th>` + (drag ? '<th style="width:54px"></th>' : "") +
+    cols.map((c) => `<th aria-sort="${S.psort.key === c.k ? (S.psort.dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-psort="${c.k}">${esc(c.l)}<span class="arrow" aria-hidden="true">${S.psort.key === c.k ? (S.psort.dir === 1 ? "▲" : "▼") : ""}</span></button></th>`).join("") + "</tr>";
+  const shown = list.slice(0, S.plimit);
+  $("prBody").innerHTML = shown.length ? shown.map((t) => `<tr data-pkey="${esc(t.key)}" ${drag ? 'draggable="true"' : ""} class="${S.psel.has(t.key) ? "picked" : ""}">
+      <td><input class="cb" type="checkbox" data-psel="${esc(t.key)}" aria-label="Select ${esc(t.title)}" ${S.psel.has(t.key) ? "checked" : ""}></td>
+      ${drag ? `<td class="nowrap"><button class="iconbtn" type="button" data-pmove="up" data-k="${esc(t.key)}" aria-label="Move up">↑</button><button class="iconbtn" type="button" data-pmove="down" data-k="${esc(t.key)}" aria-label="Move down">↓</button></td>` : ""}
+      ${cols.map((c) => cellOf(t, c.k)).join("")}</tr>
+      ${S.pexp.has(t.key) ? `<tr class="pdetail"><td colspan="${cols.length + (drag ? 2 : 1)}">${detailHtml(t)}</td></tr>` : ""}`).join("")
+    : `<tr><td colspan="${cols.length + 2}" class="empty">Nothing matches these filters. <button class="btn2 small" type="button" data-pclear>Clear all filters</button></td></tr>`;
+  $("prMore").hidden = list.length <= S.plimit;
+  $("prMore").textContent = `Show more (${list.length - S.plimit} more)`;
+  $("prGroupSel").disabled = !canPlan() || [...S.psel].filter((k) => k.startsWith("t:")).length < 2;
+  S.plist = list;
+}
+function mselLabel(m) {
+  const set = S.pf.msel[m.id];
+  if (!set) return `${m.l}: all`;
+  if (!set.size) return `${m.l}: none`;
+  return set.size <= 2 ? `${m.l}: ${[...set].join(", ")}` : `${m.l}: ${set.size} selected`;
+}
+function compareByP(key, dir) {
+  const val = (t) => key === "product" ? t.products.join(", ") : key === "client" ? t.clients.join(", ") : key === "clientType" ? t.types.join(", ")
+    : key === "effective" ? CLASSES.indexOf(t.effective) : key === "manual" ? (t.manual ? CLASSES.indexOf(t.manual) : null)
+    : key === "status" ? STATUSES.indexOf(t.status) : key === "sprintName" ? (t.sprint ? t.sprint.name : "") : key === "sprintDates" ? (t.sprint ? t.sprint.start : "")
+    : key === "id" ? (t.kind === "g" ? t.refs[0] : t.id) : t[key];
+  return (a, b) => {
+    const x = val(a), y = val(b);
+    const ex = x === null || x === undefined || x === "", ey = y === null || y === undefined || y === "";
+    if (ex && ey) return 0; if (ex) return 1; if (ey) return -1;
+    if (typeof x === "number" && typeof y === "number") return (x - y) * dir;
+    if (key === "created") return (new Date(x) - new Date(y)) * dir;
+    return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" }) * dir;
+  };
+}
+function detailHtml(t) {
+  const C = prioCalc();
+  const d = t.kind === "t" ? P.decisions[t.id] || {} : {};
+  const ov = P.overrides[t.key] || {};
+  const factorRows = t.parts.map((p) => `<tr><td>${esc(p.l)}</td><td>${p.on ? p.w : '<span class="muted">Off</span>'}</td>
+    <td>${p.known ? Math.round(p.v * 100) + "%" : '<span class="muted">Unknown</span>'}</td><td><b>${p.on && p.known ? Math.round((p.points / Math.max(1, t.parts.reduce((s, x) => s + x.w, 0))) * 100 * 10) / 10 : 0}</b></td><td style="font-size:12.5px">${esc(p.text)}</td></tr>`).join("");
+  const grp = t.kind === "t" && t.group ? t.group : t.kind === "g" ? t : null;
+  const members = grp ? grp.members.map((id) => C.T.get(id)) : [];
+  const clientCounts = new Map();
+  members.forEach((m) => m.clients.forEach((c) => clientCounts.set(shortClient(c), (clientCounts.get(shortClient(c)) || 0) + 1)));
+  const hist = P.history.filter((h) => h.key === t.key || (t.kind === "t" && t.group && h.key === "g:" + t.group.id)).slice(0, 8);
+  const themeOpts = ["", ...P.rules.themes.map((x) => x.name), "Unclassified"];
+  return `<div class="pdet">
+    <div class="pdet-col">
+      <div><b>${esc(t.why)}</b></div>
+      ${t.capped ? `<div class="help">${esc(t.capped)}</div>` : ""}
+      <div class="help">Score ${t.score} = factors ${t.base}${t.adjTotal ? ` ${t.adjTotal > 0 ? "+" : "−"} ${Math.abs(t.adjTotal)} from rules` : ""}. Information available for ${t.completeness}% of the weighting.${t.kind === "t" && t.own ? ` On its own (without related tickets) this ticket would score ${t.own.score}.` : ""}</div>
+      <details ${S.pexp.has(t.key + ":f") ? "open" : ""} data-pfx="${esc(t.key)}"><summary class="help" style="cursor:pointer">How the score was calculated</summary>
+        <div class="tablebox"><table style="min-width:0;font-size:13px"><thead><tr><th style="padding:6px">Factor</th><th style="padding:6px">Weight</th><th style="padding:6px">Met</th><th style="padding:6px">Points</th><th style="padding:6px">Evidence</th></tr></thead><tbody>${factorRows}
+        ${t.adjs.map((a) => `<tr><td colspan="3">${esc(a.l)}</td><td><b>${a.v > 0 ? "+" : ""}${a.v}</b></td><td></td></tr>`).join("")}</tbody></table></div></details>
+      ${grp ? `<div><b>${grp.members.length} related tickets</b> <span class="badge b-own">${esc(grp.src)}</span> · ${grp.clients.length} independent client${grp.clients.length === 1 ? "" : "s"}${members.length > grp.clients.length ? ` from ${members.length} requests` : ""}
+        <span class="sub" style="white-space:normal">${[...clientCounts.entries()].map(([c, n]) => `${esc(c)}${n > 1 ? ` (asked ${n} times)` : ""}`).join(", ") || "No clients recorded"}</span>
+        <span class="sub" style="white-space:normal">${members.map((m) => `<a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a> ${esc(m.title)}`).join("<br>")}</span>
+        <span class="sub">Combined score ${grp.score} ${grp.cls} · first requested ${dOnly(grp.earliest)} · latest ${dOnly(grp.latest)}</span></div>` : ""}
+    </div>
+    <div class="pdet-col">
+      ${t.kind === "t" ? `<div style="font-size:13px;line-height:1.6">
+        <b>Product:</b> ${esc(t.products.join(", ")) || "—"}${t.module ? ` · <b>Module:</b> ${esc(t.module)}` : ""}<br>
+        <b>Clients:</b> ${esc(t.clients.join(", ")) || "—"} · <b>Client type:</b> ${esc(t.types.join(", ")) || "—"}<br>
+        <b>Issue Classification:</b> ${esc(t.classification) || "—"} · <b>Tags:</b> ${esc(t.tags.join(", ")) || "—"}<br>
+        <b>DevOps state:</b> ${esc(t.state)} · <b>Assigned:</b> ${esc(t.assigned) || "Unassigned"} · <b>Area / team:</b> ${esc(String(t.area).split("\\").pop())}<br>
+        <b>Sprint:</b> ${t.sprint ? `${esc(t.sprint.name)} (${sprintDates(t.sprint)})` : d.accepted ? `${esc(d.accepted.sprint)} – recorded by ${esc(d.accepted.by)} on ${dOnly(d.accepted.at)}` : "Not in a sprint"}<br>
+        <b>Effort:</b> ${t.effort !== null && t.effort !== undefined ? `${t.effort} ${t.effortUnit === "h" ? "hours" : "points"}` : "Not estimated"} ·
+        <b>Planned completion:</b> ${t.target ? dOnly(t.target) + " (target date in DevOps, planned)" : t.sprint && t.sprint.end ? dOnly(t.sprint.end) + " (sprint end, planned)" : "—"}<br>
+        <b>Confirmed delivery:</b> ${d.commitment ? `${dOnly(d.commitment.date)} – confirmed by ${esc(d.commitment.by)}` : "Not confirmed"}<br>
+        ${t.dependsOn.length ? `<b>Depends on:</b> ${t.dependsOn.map((x) => `DevOps ${x}`).join(", ")}<br>` : ""}${t.blocked ? '<b style="color:var(--red)">Blocked in DevOps</b><br>' : ""}
+        ${t.desc ? `<span class="muted">${esc(t.desc.slice(0, 300))}${t.desc.length > 300 ? "…" : ""}</span>` : ""}</div>` : ""}
+      <div class="filters">
+        <button class="btn2 small" type="button" data-pset="${esc(t.key)}" ${canPlan() ? "" : "disabled"}>${t.manual && !(t.kind === "t" && t.manualFrom === "group") ? "Change manual priority" : "Set manual priority"}</button>
+        ${ov.priority || typeof ov.sortKey === "number" ? `<button class="btn2 small" type="button" data-prevert="${esc(t.key)}" ${canPlan() ? "" : "disabled"}>Revert to system recommendation</button>` : ""}
+        ${t.kind === "t" ? `<label class="check">Theme <select class="inp" data-ptheme="${t.id}" style="height:32px" ${canPlan() ? "" : "disabled"}>${themeOpts.map((o) => `<option value="${esc(o)}" ${(P.themeSet[t.id] || "") === o ? "selected" : ""}>${o ? esc(o) : `Automatic (${esc(themeOf(t, P.rules).theme)})`}</option>`).join("")}</select></label>` : ""}
+      </div>
+      ${t.kind === "t" ? `<div class="filters">
+        <button class="btn2 small" type="button" data-pdec="proposed" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>${d.proposed ? "Remove from proposals" : "Propose for development"}</button>
+        <button class="btn2 small" type="button" data-pdec="accepted" data-id="${t.id}" ${canPlan() && !t.sprint ? "" : "disabled"}>${d.accepted ? "Remove recorded sprint acceptance" : "Record sprint acceptance"}</button>
+        <button class="btn2 small" type="button" data-pdec="deferred" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>${d.deferred ? "Undo defer" : "Defer"}</button>
+        <button class="btn2 small" type="button" data-pdec="commitment" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>${d.commitment ? "Remove confirmed delivery date" : "Confirm delivery date"}</button>
+        ${t.group ? `<button class="btn2 small" type="button" data-punlink="${t.id}" ${canPlan() ? "" : "disabled"}>Not related to its group</button>` : ""}
+      </div>` : ""}
+      ${ov.reason ? `<div class="help"><b>Reason for manual decision:</b> ${esc(ov.reason)} (${esc(ov.by)}, ${dOnly(ov.at)})</div>` : ""}
+      ${hist.length ? `<div class="help"><b>Recent changes</b><br>${hist.map((h) => `${esc(shortDT(h.at))} · ${esc(h.by)}: ${esc(h.text)}${h.from || h.to ? ` (${esc(h.from)} → ${esc(h.to)})` : ""}${h.reason ? ` – “${esc(h.reason)}”` : ""}`).join("<br>")}</div>` : ""}
+    </div></div>`;
+}
+function exportPrio() {
+  const rows = [["Rank", "DevOps ID", "Title", "Product", "Module", "Clients", "Client type", "Theme", "Logged", "Age (days)", "Related", "Clients affected", "Score", "Recommended", "Manual", "Effective", "Dev status", "Sprint", "Sprint start", "Sprint end", "Assigned to", "Why", "Link"]];
+  (S.plist || []).forEach((t) => rows.push([t.rank, t.kind === "g" ? t.refs.join(" ") : t.id, t.title, t.products.join(", "), t.module || "", t.clients.join(", "), t.types.join(", "), t.theme, dOnly(t.created), t.ageDays,
+    t.related, t.nClients, t.score, t.cls, t.manual || "", t.effective, t.status, t.sprint ? t.sprint.name : "", t.sprint ? dOnly(t.sprint.start) : "", t.sprint ? dOnly(t.sprint.end) : "", t.assigned || "", t.why, t.url || ""]));
+  download("enhancement-priorities-" + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n"), "text/csv");
+}
+
+/* ----- Product prioritisation ----- */
+S.pby = "product"; S.pshowAll = new Set();
+function renderPProducts() {
+  $("prBy").value = S.pby;
+  const { ranked } = prioCalc();
+  const R = P.rules;
+  const keyOf = {
+    product: (t) => (t.products.length ? t.products : ["(No product)"]), module: (t) => [t.module || "(No module)"], theme: (t) => [t.theme],
+    client: (t) => (t.clients.length ? t.clients.map(shortClient) : ["(No client)"]), clientType: (t) => (t.types.length ? t.types : ["(Unknown)"]),
+    dealer: (t) => [t.isDealer ? "Dealer requests" : "Not from a dealer"], strategic: (t) => (t.strat.length ? t.strat : ["Not a strategic client"]),
+    effective: (t) => [t.effective], age: (t) => [t.ageDays > 365 ? "Over 1 year" : t.ageDays > R.ageingDays ? `Ageing (over ${R.ageingDays} days)` : t.ageDays > 90 ? "3 months or more" : "Under 3 months"],
+    status: (t) => [t.status], sprint: (t) => [t.sprint ? t.sprint.name : (P.decisions[t.id] || {}).accepted ? "Accepted (recorded decision)" : "Not in a sprint"],
+  }[S.pby];
+  const m = new Map();
+  ranked.forEach((t) => keyOf(t).forEach((k) => { if (!m.has(k)) m.set(k, []); m.get(k).push(t); }));
+  const order = S.pby === "effective" ? CLASSES : S.pby === "status" ? STATUSES : null;
+  const keys = [...m.keys()].sort((a, b) => order ? order.indexOf(a) - order.indexOf(b) : (/^\(|^Not /.test(a) ? 1 : 0) - (/^\(|^Not /.test(b) ? 1 : 0) || m.get(b).length - m.get(a).length);
+  $("prGroups").innerHTML = keys.map((k) => {
+    const list = m.get(k), all = S.pshowAll.has(k), hi = list.filter((t) => t.effective === "Critical" || t.effective === "High").length;
+    return `<section class="group"><div class="sechead"><h2>${esc(k)}</h2><span class="muted" style="font-size:12px">${list.length} enhancement${list.length === 1 ? "" : "s"} · ${hi} Critical/High${S.pby === "product" && R.products[k] ? ` · rule ${R.products[k] > 0 ? "+" : ""}${R.products[k]}` : ""}</span></div>
+      <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">${list.slice(0, all ? list.length : 8).map((t) => `<li style="font-size:13px">
+        <a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a> ${esc(t.title)} ${pBadge(t.effective)} <span class="muted">score ${t.score} · overall #${t.rank}${t.related ? ` · +${t.related} related` : ""}</span></li>`).join("")}</ol>
+      ${list.length > 8 ? `<button class="btn2 small" type="button" data-pall="${esc(k)}">${all ? "Show top 8" : `Show all ${list.length}`}</button>` : ""}</section>`;
+  }).join("");
+}
+
+/* ----- Themes and requests ----- */
+function renderPThemes() {
+  const { groups, T, ranked } = prioCalc();
+  const src = $("prGSrc").value;
+  const list = groups.filter((g) => !src || g.src === src).sort((a, b) => b.rankKey - a.rankKey);
+  $("prGCount").textContent = `${list.length} group${list.length === 1 ? "" : "s"}`;
+  $("prGList").innerHTML = list.length ? list.map((g) => {
+    const mem = g.members.map((id) => T.get(id));
+    const perClient = new Map();
+    mem.forEach((m) => m.clients.forEach((c) => perClient.set(shortClient(c), (perClient.get(shortClient(c)) || 0) + 1)));
+    const same = [...perClient.values()].some((n) => n > 1);
+    return `<div class="group">
+      <div class="sechead"><h2>${esc(g.title)} <span class="badge ${g.src === "Suggested" ? "b-amber" : "b-green"}">${esc(g.src)}</span></h2>
+        <div class="filters">${pBadge(g.effective)} ${scoreBar(g.score)}
+          ${g.src === "Suggested" ? `<button class="btn small" type="button" data-pgconfirm="${esc(g.id)}" ${canPlan() ? "" : "disabled"}>Confirm</button><button class="btn2 small" type="button" data-pgreject="${esc(g.id)}" ${canPlan() ? "" : "disabled"}>Not related</button>`
+            : g.src === "Confirmed" ? `<button class="btn2 small" type="button" data-pgrename="${esc(g.id)}" ${canPlan() ? "" : "disabled"}>Rename</button><button class="btn2 small" type="button" data-pgdelete="${esc(g.id)}" ${canPlan() ? "" : "disabled"}>Ungroup</button>` : ""}
+          <button class="btn2 small" type="button" data-pset="g:${esc(g.id)}" ${canPlan() ? "" : "disabled"}>Set priority</button>
+          <button class="btn2 small" type="button" data-pgo-group="${esc(g.id)}">Show in backlog</button></div></div>
+      <div class="help" style="font-size:13px"><b>${mem.length} tickets</b> · <b>${g.clients.length} independent client${g.clients.length === 1 ? "" : "s"}</b>${same ? " (some clients asked more than once)" : ""} ·
+        Products: ${esc(g.products.join(", ")) || "—"} · Client types: ${esc(g.types.join(", ")) || "—"} · First requested ${dOnly(g.earliest)} · Latest ${dOnly(g.latest)}</div>
+      <div class="help">${esc(g.why)}</div>
+      <ul>${mem.map((m) => `<li style="font-size:13px"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a> ${esc(m.title)} <span class="muted">· ${esc(m.clients.map(shortClient).join(", ") || "no client")} · ${dOnly(m.created)}</span>
+        ${g.src !== "DevOps link" ? `<button class="iconbtn" type="button" data-punlink="${m.id}" aria-label="Remove ${m.id} from this group" ${canPlan() ? "" : "disabled"}>✕</button>` : ""}</li>`).join("")}</ul>
+      ${g.src === "Confirmed" ? `<form class="filters" data-pgadd="${esc(g.id)}"><input class="inp" name="id" placeholder="Add DevOps ID" style="width:140px"><button class="btn2 small" type="submit" ${canPlan() ? "" : "disabled"}>Link ticket</button></form>` : ""}
+    </div>`;
+  }).join("") : '<div class="muted">No related requests found. Lower the similarity setting in Prioritisation Rules, or group tickets yourself above.</div>';
+  const th = new Map();
+  ranked.forEach((t) => { if (!th.has(t.theme)) th.set(t.theme, []); th.get(t.theme).push(t); });
+  $("prThemeRows").innerHTML = [...th.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, l]) => {
+    const rule = (P.rules.themes.find((x) => x.name === name) || {}).adj || 0;
+    return `<tr><td><button type="button" class="linkbtn" data-pbar="theme" data-pval="${esc(name)}">${esc(name)}</button></td><td>${l.length}</td><td>${l.filter((t) => t.effective === "Critical" || t.effective === "High").length}</td>
+      <td>${l.filter((t) => t.group).length}</td><td>${new Set(l.flatMap((t) => t.clients.map(lc))).size}</td><td>${Math.round(l.reduce((s, t) => s + t.score, 0) / l.length)}</td>
+      <td>${(ADJ.find((a) => a.v === rule) || ADJ[1]).l}</td></tr>`;
+  }).join("");
+}
+
+/* ----- Sprint planning ----- */
+function renderPPlanning() {
+  const { ranked, T } = prioCalc();
+  const prods = [...new Set(ranked.flatMap((t) => t.products))].sort();
+  fillSelect($("prPlProd"), prods, "All products");
+  $("prCap").value = P.capacity || "";
+  $("prPlGuide").innerHTML = P.rules.guidelines ? `<b>Business context:</b> ${esc(P.rules.guidelines).replace(/\n/g, "<br>")}` : "";
+  const pp = $("prPlProd").value;
+  const inP = (t) => !pp || t.products.includes(pp);
+  const eff = (t) => (t.effort !== null && t.effort !== undefined ? `${t.effort} ${t.effortUnit === "h" ? "h" : "pts"}` : '<span class="muted">—</span>');
+  const quick = (t) => (t.effective === "Critical" || t.effective === "High") && t.effort !== null && t.effort !== undefined && (t.effortUnit === "h" ? t.effort <= 16 : t.effort <= 3);
+  const rec = ranked.filter((t) => inP(t) && ["Not yet prioritised", "Prioritised", "Awaiting sprint allocation"].includes(t.status)).slice(0, 25);
+  $("prPlRec").innerHTML = rec.length ? rec.map((t) => `<tr><td><input class="cb" type="checkbox" data-pprop="${t.id}" ${canPlan() ? "" : "disabled"} aria-label="Propose ${t.id}"></td><td>${t.rank}</td>
+    <td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td class="proj">${esc(t.theme)}</td>
+    <td>${pBadge(t.effective)}</td><td>${eff(t)}</td><td style="font-size:12.5px">${[quick(t) && '<span class="badge b-green">Quick win</span>', t.related && `${t.related} related – consider building together`, t.dependsOn.length && `Depends on ${t.dependsOn.join(", ")}`, t.completeness < 60 && "Limited data"].filter(Boolean).join(" · ")}</td></tr>`).join("")
+    : '<tr><td colspan="9" class="empty">Nothing waiting for a decision.</td></tr>';
+  const prop = ranked.filter((t) => inP(t) && t.status === "Proposed for development");
+  const total = prop.reduce((s, t) => s + (t.effort || 0), 0), unknown = prop.filter((t) => t.effort === null || t.effort === undefined).length;
+  $("prPlCapNote").innerHTML = prop.length ? `Estimated effort ${total}${unknown ? ` (+${unknown} not estimated)` : ""}${P.capacity ? ` of ${P.capacity} capacity${total > P.capacity ? ' <span class="badge b-red">Over capacity</span>' : ""}` : ""}` : "";
+  $("prPlProp").innerHTML = prop.length ? prop.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td>
+    <td>${pBadge(t.effective)}</td><td>${eff(t)}</td><td>${t.related ? `+${t.related}` : "—"}</td><td><button class="btn2 small" type="button" data-pdec="proposed" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>Remove</button></td></tr>`).join("")
+    : '<tr><td colspan="7" class="empty">Nothing proposed yet. Tick tickets in Recommended next.</td></tr>';
+  const wait = ranked.filter((t) => inP(t) && t.status === "Awaiting sprint allocation");
+  $("prPlWait").innerHTML = wait.length ? wait.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td>${pBadge(t.effective)}</td><td>${dOnly(t.created)} (${t.ageDays}d)</td></tr>`).join("")
+    : '<tr><td colspan="5" class="empty">Nothing waiting.</td></tr>';
+  const sp = new Map();
+  ranked.filter((t) => inP(t) && (t.sprint || (P.decisions[t.id] || {}).accepted)).forEach((t) => {
+    const k = t.sprint ? t.sprint.path : "Recorded: " + P.decisions[t.id].accepted.sprint;
+    if (!sp.has(k)) sp.set(k, { sp: t.sprint, name: t.sprint ? t.sprint.name : P.decisions[t.id].accepted.sprint, rec: !t.sprint, list: [] });
+    sp.get(k).list.push(t);
+  });
+  $("prPlSprints").innerHTML = sp.size ? [...sp.values()].sort((a, b) => String(a.sp ? a.sp.start : "~").localeCompare(String(b.sp ? b.sp.start : "~"))).map((s) => `<div class="group">
+    <div class="sechead"><h2>${esc(s.name)}</h2><span class="muted" style="font-size:12px">${s.rec ? "Accepted by a recorded decision (not yet in a DevOps sprint)" : `${sprintDates(s.sp)} · end date is planned, not a commitment`}</span></div>
+    <ul>${s.list.map((t) => `<li style="font-size:13px"><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a> ${esc(t.title)} · ${esc(t.status)} · ${esc(t.assigned || "Unassigned")}${(P.decisions[t.id] || {}).commitment ? ` · <span class="badge b-green">Delivery confirmed ${dOnly(P.decisions[t.id].commitment.date)}</span>` : ""}</li>`).join("")}</ul></div>`).join("")
+    : '<div class="muted">No enhancements are in a sprint yet.</div>';
+  const blk = ranked.filter((t) => inP(t) && (t.blocked || t.dependsOn.length));
+  $("prPlBlock").innerHTML = blk.length ? blk.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td>${esc(t.status)}</td>
+    <td>${t.dependsOn.map((x) => `DevOps ${x}${T.has(x) ? ` (${esc(T.get(x).state)})` : ""}`).join(", ") || "—"}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">None.</td></tr>';
+}
+
+/* ----- Rules ----- */
+function renderPRules() {
+  if (!S.draft) S.draft = clone(P.rules);
+  const D = S.draft, ro = !canPlan();
+  const dirty = JSON.stringify(D) !== JSON.stringify(P.rules);
+  $("ruState").innerHTML = (dirty ? '<span class="badge b-amber">Unsaved changes</span> ' : "") + "Changes here are a draft until you click <b>Save and apply</b>. Use <b>Preview impact</b> to see what would change first." + (ro ? " <b>You can view the rules but not change them.</b>" : "");
+  ["ruPreview", "ruSave", "ruDiscard", "ruReset"].forEach((id) => { $(id).disabled = ro; });
+  const adjSel = (attr, v) => `<select class="inp" ${attr} style="height:34px" ${ro ? "disabled" : ""}>${ADJ.map((a) => `<option value="${a.v}" ${Number(v || 0) === a.v ? "selected" : ""}>${a.l}</option>`).join("")}</select>`;
+  $("ruFactors").innerHTML = FACTORS.map((f) => { const c = D.factors[f.k]; return `<tr><td><input class="cb" type="checkbox" data-rf="${f.k}" ${c.on ? "checked" : ""} ${ro ? "disabled" : ""} aria-label="Use ${f.l}"></td>
+    <td><b>${f.l}</b></td><td style="font-size:13px">${f.g}</td><td class="nowrap"><input type="range" min="0" max="30" step="1" value="${c.w}" data-rw="${f.k}" ${ro || !c.on ? "disabled" : ""} aria-label="${f.l} weight"> <b>${c.w}</b></td></tr>`; }).join("");
+  const sum = FACTORS.reduce((s, f) => s + (D.factors[f.k].on ? Number(D.factors[f.k].w) : 0), 0);
+  $("ruWeightSum").textContent = `Total weight switched on: ${sum}. Weights are relative, so they don't need to add up to 100.`;
+  $("ruCrit").value = D.bands.critical; $("ruHigh").value = D.bands.high; $("ruMed").value = D.bands.medium; $("ruAgeing").value = D.ageingDays;
+  $("ruStrat").innerHTML = D.strategic.map((s, i) => `<div class="filters"><b style="min-width:150px">${esc(s.name)}</b><input class="inp grow" data-rsa="${i}" value="${esc((s.aliases || []).join(", "))}" placeholder="Other names" ${ro ? "disabled" : ""}><button class="iconbtn" type="button" data-rsdel="${i}" aria-label="Remove ${esc(s.name)}" ${ro ? "disabled" : ""}>✕</button></div>`).join("");
+  $("ruDealers").value = D.dealers.join(", ");
+  const { ranked } = prioCalc();
+  const seenTypes = [...new Set([...Object.keys(D.clientTypes), ...ranked.flatMap((t) => t.types)])].sort();
+  $("ruTypes").innerHTML = seenTypes.map((t) => `<label class="check" style="min-width:230px">${esc(t)} ${adjSel(`data-rtype="${esc(t)}"`, D.clientTypes[t])}</label>`).join("");
+  const prods = [...new Set([...Object.keys(D.products), ...ranked.flatMap((t) => t.products)])].sort();
+  $("ruProducts").innerHTML = prods.length ? prods.map((p) => `<label class="check" style="min-width:230px">${esc(p)} ${adjSel(`data-rprod="${esc(p)}"`, D.products[p])}</label>`).join("") : '<span class="muted">No products found on the tickets yet.</span>';
+  $("ruThemes").innerHTML = D.themes.map((t, i) => `<div class="filters"><b style="min-width:190px">${esc(t.name)}</b><input class="inp grow" data-rtk="${i}" value="${esc(t.keywords)}" placeholder="Keywords, comma-separated" ${ro ? "disabled" : ""}>${adjSel(`data-rta="${i}"`, t.adj)}<button class="iconbtn" type="button" data-rtdel="${i}" aria-label="Remove theme ${esc(t.name)}" ${ro ? "disabled" : ""}>✕</button></div>`).join("");
+  $("ruSim").value = String(D.similarity.threshold); $("ruCountSug").checked = D.similarity.countSuggested;
+  $("ruTags").value = D.identify.tags.join(", "); $("ruClsVals").value = D.identify.classificationValues.join(", ");
+  const flist = orgFields();
+  $("ruFields").innerHTML = PF.map((f) => {
+    const auto = S.demo ? DEMO_REFS[f.k] : autoField(f);
+    return `<label class="field">${f.l}<select class="inp" data-rfield="${f.k}" ${ro ? "disabled" : ""}>
+      <option value="auto" ${D.fields[f.k] === "auto" ? "selected" : ""}>Automatic${auto ? ` (${esc(fieldName(auto))})` : " (none found)"}</option>
+      <option value="" ${D.fields[f.k] === "" ? "selected" : ""}>Not used</option>
+      ${flist.map((x) => `<option value="${esc(x.ref)}" ${D.fields[f.k] === x.ref ? "selected" : ""}>${esc(x.name)} (${esc(x.ref)})</option>`).join("")}</select></label>`;
+  }).join("");
+  $("ruGuide").value = D.guidelines;
+  $("ruPlanners").value = D.planners.join(", ");
+  ["ruCrit", "ruHigh", "ruMed", "ruAgeing", "ruDealers", "ruSim", "ruCountSug", "ruTags", "ruClsVals", "ruGuide", "ruPlanners"].forEach((id) => { $(id).disabled = ro; });
+}
+function readDraftInputs() {
+  const D = S.draft;
+  D.bands = { critical: Number($("ruCrit").value) || 75, high: Number($("ruHigh").value) || 55, medium: Number($("ruMed").value) || 35 };
+  D.ageingDays = Number($("ruAgeing").value) || 180;
+  D.dealers = splitList($("ruDealers").value);
+  D.similarity = { threshold: Number($("ruSim").value), countSuggested: $("ruCountSug").checked };
+  D.identify = { tags: splitList($("ruTags").value), classificationValues: splitList($("ruClsVals").value) };
+  D.guidelines = $("ruGuide").value;
+  D.planners = splitList($("ruPlanners").value).map(lc);
+}
+function previewRules() {
+  readDraftInputs();
+  const cur = prioCalc(), next = prioCalc(S.draft, false);
+  const newRank = new Map(next.ranked.map((t) => [t.id, t]));
+  const changed = cur.ranked.filter((t) => newRank.get(t.id) && newRank.get(t.id).cls !== t.cls).length;
+  const moved = next.ranked.slice(0, 25).map((t) => {
+    const old = cur.T.get(t.id);
+    const d = old ? old.rank - t.rank : 0;
+    return `<tr><td>${t.rank}</td><td>${d > 0 ? `<span style="color:var(--green)">▲ ${d}</span>` : d < 0 ? `<span style="color:var(--red)">▼ ${-d}</span>` : "–"}</td><td>${t.id}</td><td class="title">${esc(t.title)}</td>
+      <td>${old ? old.score : "—"} → <b>${t.score}</b></td><td>${old ? pBadge(old.cls) : ""} → ${pBadge(t.cls)}</td></tr>`;
+  }).join("");
+  $("ruPreviewOut").innerHTML = `<div class="group"><div class="sechead"><h2>Preview: top 25 with the draft rules</h2><span class="muted" style="font-size:12px">${changed} ticket${changed === 1 ? "" : "s"} would change priority band. Manual decisions are unaffected.</span></div>
+    <div class="tablebox"><table style="min-width:720px"><thead><tr><th style="padding:6px">New rank</th><th style="padding:6px">Move</th><th style="padding:6px">DevOps ID</th><th style="padding:6px">Title</th><th style="padding:6px">Score</th><th style="padding:6px">Recommended</th></tr></thead><tbody>${moved}</tbody></table></div></div>`;
+}
+function saveRules2() {
+  if (!canPlan()) return;
+  readDraftInputs();
+  if (S.draft.planners.length && S.me && !S.draft.planners.includes(lc(S.me.email)) && !confirm("You're not on the authorised planners list, so you won't be able to change rules afterwards. Save anyway?")) return;
+  const changes = [];
+  FACTORS.forEach((f) => { const a = P.rules.factors[f.k], b = S.draft.factors[f.k]; if (a.on !== b.on || a.w !== b.w) changes.push(`${f.l}: ${a.on ? a.w : "off"} → ${b.on ? b.w : "off"}`); });
+  ["bands", "strategic", "dealers", "clientTypes", "products", "themes", "similarity", "identify", "fields", "guidelines", "planners", "ageingDays"].forEach((k) => { if (JSON.stringify(P.rules[k]) !== JSON.stringify(S.draft[k])) changes.push(k === "strategic" ? "strategic clients" : k === "identify" ? "enhancement identification" : k === "fields" ? "field mapping" : k === "clientTypes" ? "client type rules" : k); });
+  if (!changes.length) { banner("info", "No rule changes to save."); return; }
+  const reason = prompt("Reason for these rule changes (optional):", "") || "";
+  const needSync = JSON.stringify(P.rules.identify) !== JSON.stringify(S.draft.identify) || JSON.stringify(P.rules.fields) !== JSON.stringify(S.draft.fields);
+  P.rules = clone(S.draft);
+  addHistory("Rules", "rules", "Prioritisation rules changed: " + changes.join("; "), "", "", reason);
+  prioSave();
+  $("ruPreviewOut").innerHTML = "";
+  banner("info", "Rules saved and applied. Recommended priorities were recalculated; manual decisions were kept." + (needSync ? " Refreshing from DevOps because the identification or field mapping changed." : ""));
+  if (needSync) syncEnhancements(true); else renderPrio();
+}
+
+/* ----- History ----- */
+function renderPHistory() {
+  const types = [...new Set(P.history.map((h) => h.type))].sort();
+  fillSelect($("prHType"), types, "All changes");
+  const ty = $("prHType").value, q = lc($("prHQ").value);
+  const list = P.history.filter((h) => (!ty || h.type === ty) && (!q || lc([h.text, h.by, h.reason, h.from, h.to].join(" ")).includes(q))).slice(0, 500);
+  $("prHRows").innerHTML = list.length ? list.map((h) => `<tr><td>${fmtDT(h.at)}</td><td>${esc(h.by)}</td><td>${esc(h.type)}</td><td style="font-size:13px">${esc(h.text)}</td><td>${esc(h.from)}</td><td>${esc(h.to)}</td><td style="font-size:13px">${esc(h.reason)}</td></tr>`).join("")
+    : '<tr><td colspan="7" class="empty">No changes recorded yet.</td></tr>';
+}
+
+/* ----- dialog for manual priority ----- */
+let prDlgCb = null;
+function openPrDlg(title, sub, showPri, pri, cb) {
+  $("prDlgH").textContent = title; $("prDlgSub").innerHTML = sub; $("prDlgPriWrap").hidden = !showPri;
+  $("prDlgPri").value = pri || ""; $("prDlgReason").value = ""; prDlgCb = cb; $("prDlg").showModal();
+}
+$("prDlgForm").addEventListener("submit", (e) => { e.preventDefault(); const cb = prDlgCb; $("prDlg").close(); if (cb) cb($("prDlgPri").value, $("prDlgReason").value.trim()); });
+$("prDlgCancel").addEventListener("click", () => $("prDlg").close());
+
+/* ----- events ----- */
+const unitByKey = (key) => (S.plist || []).find((u) => u.key === key) || unitRows().find((u) => u.key === key);
+function labelOf(key) { const u = unitByKey(key); return u ? (u.kind === "g" ? `Requirement "${u.title}"` : `DevOps ${u.id}`) : key; }
+function moveTo(key, newKey) {
+  setOverride(key, { sortKey: newKey }, "", labelOf(key));
+  renderPrio();
+}
+function neighbourKey(list, idx, dir) {
+  // the rank key that places an item just above (dir -1) or below (dir +1) the item at idx
+  const at = list[idx].rankKey, beyond = list[idx + dir];
+  if (!beyond) return at + (dir < 0 ? 1 : -1);
+  return (at + beyond.rankKey) / 2;
+}
+$("vPrio").addEventListener("click", (e) => {
+  const t = e.target;
+  const pv = t.closest("[data-pv]"); if (pv) { S.pv = pv.dataset.pv; store.set("sh.pv", S.pv); if (S.pv === "rules") S.draft = null; renderPrio(); return; }
+  if (t.closest("#prRefresh")) { syncEnhancements(true); return; }
+  const tile = t.closest("[data-ptile]");
+  if (tile) {
+    clearPFilters();
+    const k = tile.dataset.ptile;
+    if (k === "high") S.pf.msel.effective = new Set(["Critical", "High"]);
+    if (k === "sprint") S.pf.msel.status = new Set(["Accepted into a sprint", "In development", "In testing"]);
+    if (k === "awaiting") S.pf.msel.status = new Set(["Awaiting sprint allocation"]);
+    if (k === "ageing") S.pf.age = "ageing";
+    if (k === "needs") S.pf.flag = "needs";
+    S.pv = "backlog"; S.pmode = "tickets"; renderPrio(); return;
+  }
+  const bar = t.closest("[data-pbar]");
+  if (bar) {
+    clearPFilters();
+    const kind = bar.dataset.pbar, v = bar.dataset.pval;
+    if (kind === "client") S.pf.clientName = v; else S.pf.msel[kind] = new Set([v]);
+    S.pv = "backlog"; S.pmode = "tickets"; renderPrio(); return;
+  }
+  const gg = t.closest("[data-pgo-group]"); if (gg) { clearPFilters(); S.pf.group = gg.dataset.pgoGroup; S.pv = "backlog"; S.pmode = "tickets"; renderPrio(); return; }
+  const srt = t.closest("[data-psort]"); if (srt) { const k = srt.dataset.psort; S.psort = S.psort.key === k ? { key: k, dir: -S.psort.dir } : { key: k, dir: 1 }; renderPBacklog(); return; }
+  const ex = t.closest("[data-pexp]"); if (ex) { const k = ex.dataset.pexp; if (S.pexp.has(k)) S.pexp.delete(k); else S.pexp.add(k); renderPBacklog(); return; }
+  if (t.closest("[data-pclear]") || t.closest("#prClear")) { clearPFilters(); renderPBacklog(); return; }
+  if (t.closest("#prMore")) { S.plimit += 200; renderPBacklog(); return; }
+  if (t.closest("#prExport")) { exportPrio(); return; }
+  const all = t.closest("[data-pmsall]"); if (all) { delete S.pf.msel[all.dataset.pmsall]; renderPBacklog(); reopenMsel(all.dataset.pmsall); return; }
+  const none = t.closest("[data-pmsnone]"); if (none) { S.pf.msel[none.dataset.pmsnone] = new Set(); renderPBacklog(); reopenMsel(none.dataset.pmsnone); return; }
+  const mv = t.closest("[data-pmove]");
+  if (mv) {
+    const list = S.plist, idx = list.findIndex((u) => u.key === mv.dataset.k);
+    const target = mv.dataset.pmove === "up" ? idx - 1 : idx + 1;
+    if (target < 0 || target >= list.length) return;
+    moveTo(list[idx].key, neighbourKey(list, target, mv.dataset.pmove === "up" ? -1 : 1));
+    return;
+  }
+  const set = t.closest("[data-pset]");
+  if (set) {
+    const key = set.dataset.pset, u = unitByKey(key) || {};
+    openPrDlg(`Manual priority – ${labelOf(key)}`, `Recommended by the system: ${pBadge(u.cls)} (score ${u.score ?? "—"}). The manual priority is used for planning until you remove it.`, true, (P.overrides[key] || {}).priority,
+      (pri, reason) => { setOverride(key, { priority: pri || null }, reason, labelOf(key)); renderPrio(); });
+    return;
+  }
+  const rv = t.closest("[data-prevert]");
+  if (rv) {
+    const key = rv.dataset.prevert;
+    openPrDlg(`Revert ${labelOf(key)}`, "Removes the manual priority and manual ranking. The system recommendation is used again.", false, "",
+      (_, reason) => { setOverride(key, { priority: null, sortKey: null }, reason, labelOf(key)); renderPrio(); });
+    return;
+  }
+  const dec = t.closest("[data-pdec]");
+  if (dec) {
+    const id = Number(dec.dataset.id), kind = dec.dataset.pdec, d = P.decisions[id] || {};
+    if (kind === "proposed") setDecision(id, { proposed: d.proposed ? null : { by: (S.me && S.me.name) || "You", at: new Date().toISOString() } }, `DevOps ${id} ${d.proposed ? "removed from" : "proposed for"} development`);
+    if (kind === "deferred") { const r = d.deferred ? "" : prompt("Reason for deferring (optional):", "") ?? null; if (r === null) return; setDecision(id, { deferred: d.deferred ? null : { by: (S.me && S.me.name) || "You", at: new Date().toISOString() } }, `DevOps ${id} ${d.deferred ? "no longer deferred" : "deferred"}`, r); }
+    if (kind === "accepted") {
+      if (d.accepted) setDecision(id, { accepted: null }, `DevOps ${id}: recorded sprint acceptance removed`);
+      else { const sp = prompt("Which sprint was this accepted into? (Recorded here only; DevOps isn't changed.)", ""); if (!sp) return; setDecision(id, { accepted: { sprint: sp, by: (S.me && S.me.name) || "You", at: new Date().toISOString() } }, `DevOps ${id} recorded as accepted into ${sp}`); }
+    }
+    if (kind === "commitment") {
+      if (d.commitment) setDecision(id, { commitment: null }, `DevOps ${id}: confirmed delivery date removed`);
+      else { const dt = prompt("Confirmed delivery date (YYYY-MM-DD):", ""); if (!dt || isNaN(new Date(dt))) return; setDecision(id, { commitment: { date: dt, by: (S.me && S.me.name) || "You", at: new Date().toISOString() } }, `DevOps ${id}: delivery confirmed for ${dt}`); }
+    }
+    renderPrio(); return;
+  }
+  const ul = t.closest("[data-punlink]");
+  if (ul) {
+    if (!canPlan()) return;
+    const id = Number(ul.dataset.punlink), C = prioCalc(), g = C.T.get(id) && C.T.get(id).group;
+    if (!g) return;
+    if (g.src === "Confirmed") { const G = P.groups.find((x) => x.id === g.id); G.members = G.members.filter((x) => x !== id); if (G.members.length < 2) P.groups = P.groups.filter((x) => x !== G); }
+    else g.members.filter((x) => x !== id).forEach((o) => P.rejected.push(Math.min(id, o) + "-" + Math.max(id, o)));
+    addHistory("Grouping", "g:" + g.id, `DevOps ${id} removed from "${g.title}"`);
+    prioSave(); renderPrio(); return;
+  }
+  const gc = t.closest("[data-pgconfirm]");
+  if (gc) {
+    const g = prioCalc().groups.find((x) => x.id === gc.dataset.pgconfirm); if (!g || !canPlan()) return;
+    const name = prompt("Name this requirement:", g.title) || g.title;
+    const id = "c" + Date.now();
+    P.groups.push({ id, name, members: [...g.members], at: new Date().toISOString(), by: (S.me && S.me.name) || "You" });
+    if (P.overrides["g:" + g.id]) { P.overrides["g:" + id] = P.overrides["g:" + g.id]; delete P.overrides["g:" + g.id]; }
+    addHistory("Grouping", "g:" + id, `Confirmed related requests "${name}" (${g.members.join(", ")})`);
+    prioSave(); renderPrio(); return;
+  }
+  const gr = t.closest("[data-pgreject]");
+  if (gr) {
+    const g = prioCalc().groups.find((x) => x.id === gr.dataset.pgreject); if (!g || !canPlan()) return;
+    g.members.forEach((a) => g.members.forEach((b) => { if (a < b) P.rejected.push(a + "-" + b); }));
+    addHistory("Grouping", "g:" + g.id, `Suggested group marked as not related (${g.members.join(", ")})`);
+    prioSave(); renderPrio(); return;
+  }
+  const rn = t.closest("[data-pgrename]");
+  if (rn) { const G = P.groups.find((x) => x.id === rn.dataset.pgrename); const n = G && prompt("New name:", G.name); if (n) { addHistory("Grouping", "g:" + G.id, "Requirement renamed", G.name, n); G.name = n; prioSave(); renderPrio(); } return; }
+  const gd = t.closest("[data-pgdelete]");
+  if (gd && confirm("Ungroup these tickets? The tickets themselves aren't changed.")) { const G = P.groups.find((x) => x.id === gd.dataset.pgdelete); P.groups = P.groups.filter((x) => x !== G); G.members.forEach((a) => G.members.forEach((b) => { if (a < b) P.rejected.push(a + "-" + b); })); addHistory("Grouping", "g:" + G.id, `Requirement "${G.name}" ungrouped`); prioSave(); renderPrio(); return; }
+  const pall = t.closest("[data-pall]"); if (pall) { const k = pall.dataset.pall; if (S.pshowAll.has(k)) S.pshowAll.delete(k); else S.pshowAll.add(k); renderPProducts(); return; }
+  if (t.closest("#prGroupSel")) {
+    const ids = [...S.psel].filter((k) => k.startsWith("t:")).map((k) => Number(k.slice(2)));
+    const name = prompt(`Name for the requirement combining ${ids.length} tickets:`, "");
+    if (name === null) return;
+    createGroup(ids, name); S.psel.clear(); renderPrio(); return;
+  }
+  if (t.closest("#prSaveView")) { const n = prompt("Name this view:", ""); if (!n) return; P.views.push({ name: n, f: serialiseF(), cols: [...S.pcols], mode: S.pmode, sort: S.psort }); prioSave(); renderPBacklog(); return; }
+  if (t.closest("#prDelView")) { const i = $("prView").value; if (i === "") return; P.views.splice(Number(i), 1); prioSave(); renderPBacklog(); return; }
+  // rules
+  if (t.closest("#ruPreview")) { previewRules(); return; }
+  if (t.closest("#ruSave")) { saveRules2(); return; }
+  if (t.closest("#ruDiscard")) { S.draft = null; $("ruPreviewOut").innerHTML = ""; renderPRules(); return; }
+  if (t.closest("#ruRecalc")) { SIMC.key = ""; PV++; addHistory("Rules", "rules", "Recommended priorities recalculated"); prioSave(); banner("info", "Recommended priorities recalculated. Manual decisions were kept."); renderPrio(); return; }
+  if (t.closest("#ruReset")) {
+    if (!confirm("Reset ALL prioritisation rules to their original defaults? This replaces factors, weights, strategic clients, client type, product and theme rules, bands, field mapping and guidelines. Manual priorities, groupings and decisions are kept.")) return;
+    S.draft = defaultRules(); P.rules = defaultRules(); addHistory("Rules", "rules", "All prioritisation rules reset to defaults"); prioSave(); banner("info", "Rules reset to defaults."); syncEnhancements(true); renderPRules(); return;
+  }
+  const sd = t.closest("[data-rsdel]"); if (sd) { readDraftInputs(); S.draft.strategic.splice(Number(sd.dataset.rsdel), 1); renderPRules(); return; }
+  const tdl = t.closest("[data-rtdel]"); if (tdl) { readDraftInputs(); S.draft.themes.splice(Number(tdl.dataset.rtdel), 1); renderPRules(); return; }
+  if (t.closest("#ruExport")) { download("prioritisation-data-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ kind: "support-hub-prioritisation", version: 1, rules: P.rules, overrides: P.overrides, themeSet: P.themeSet, groups: P.groups, rejected: P.rejected, decisions: P.decisions, history: P.history, views: P.views, capacity: P.capacity }, null, 2), "application/json"); return; }
+});
+function reopenMsel(id) { const el = document.querySelector(`[data-pms="${id}"]`); if (el) el.open = true; }
+function clearPFilters() { S.pf = { q: "", msel: {}, sprint: "", age: "", flag: "" }; S.plimit = 200; }
+function serialiseF() { return { ...S.pf, msel: Object.fromEntries(Object.entries(S.pf.msel).map(([k, v]) => [k, [...v]])) }; }
+function createGroup(ids, name) {
+  if (!canPlan()) return;
+  const C = prioCalc();
+  ids = [...new Set(ids)].filter((id) => C.T.has(id));
+  if (ids.length < 2) { banner("warn", "Choose at least two open enhancement tickets to group."); return; }
+  P.groups.forEach((g) => { g.members = g.members.filter((x) => !ids.includes(x)); });
+  P.groups = P.groups.filter((g) => g.members.length >= 2);
+  const id = "c" + Date.now();
+  P.groups.push({ id, name: name || C.T.get(ids[0]).title, members: ids, at: new Date().toISOString(), by: (S.me && S.me.name) || "You" });
+  addHistory("Grouping", "g:" + id, `Grouped DevOps ${ids.join(", ")} as "${name || C.T.get(ids[0]).title}"`);
+  prioSave();
+}
+$("vPrio").addEventListener("change", (e) => {
+  const t = e.target;
+  const ms = t.closest("[data-pmsv]");
+  if (ms) {
+    const id = ms.dataset.pmsv;
+    if (!S.pf.msel[id]) S.pf.msel[id] = new Set([...document.querySelectorAll(`[data-pmsv="${id}"]`)].map((x) => x.value));
+    if (ms.checked) S.pf.msel[id].add(ms.value); else S.pf.msel[id].delete(ms.value);
+    const total = document.querySelectorAll(`[data-pmsv="${id}"]`).length;
+    if (S.pf.msel[id].size === total) delete S.pf.msel[id];
+    renderPBacklog(); reopenMsel(id); return;
+  }
+  if (t.id === "prSprint") { S.pf.sprint = t.value; renderPBacklog(); return; }
+  if (t.id === "prAge") { S.pf.age = t.value; renderPBacklog(); return; }
+  if (t.id === "prFlag") { S.pf.flag = t.value; renderPBacklog(); return; }
+  if (t.id === "prMode") { S.pmode = t.value; S.pexp.clear(); S.psel.clear(); renderPBacklog(); return; }
+  if (t.id === "prView" && t.value !== "") {
+    const v = P.views[Number(t.value)];
+    S.pf = { ...v.f, msel: Object.fromEntries(Object.entries(v.f.msel || {}).map(([k, a]) => [k, new Set(a)])) };
+    S.pcols = new Set(v.cols); S.pmode = v.mode || "tickets"; S.psort = v.sort || { key: "rank", dir: 1 };
+    renderPBacklog(); $("prView").value = t.value; return;
+  }
+  const col = t.closest("[data-pcol]"); if (col) { if (col.checked) S.pcols.add(col.dataset.pcol); else S.pcols.delete(col.dataset.pcol); store.set("sh.pcols", [...S.pcols]); renderPBacklog(); $("prColsBox").open = true; return; }
+  const sel = t.closest("[data-psel]"); if (sel) { if (sel.checked) S.psel.add(sel.dataset.psel); else S.psel.delete(sel.dataset.psel); renderPBacklog(); return; }
+  if (t.id === "prSelAll") { (S.plist || []).slice(0, S.plimit).forEach((u) => (t.checked ? S.psel.add(u.key) : S.psel.delete(u.key))); renderPBacklog(); return; }
+  const th = t.closest("[data-ptheme]");
+  if (th) { const id = Number(th.dataset.ptheme), old = P.themeSet[id] || "Automatic"; if (th.value) P.themeSet[id] = th.value; else delete P.themeSet[id]; addHistory("Theme", "t:" + id, `DevOps ${id} theme changed`, old, th.value || "Automatic"); prioSave(); renderPrio(); return; }
+  if (t.id === "prBy") { S.pby = t.value; renderPProducts(); return; }
+  if (t.id === "prGSrc") { renderPThemes(); return; }
+  if (t.id === "prPlProd") { renderPPlanning(); return; }
+  if (t.id === "prCap") { P.capacity = Number(t.value) || 0; prioSave(); renderPPlanning(); return; }
+  const pp = t.closest("[data-pprop]"); if (pp) { const id = Number(pp.dataset.pprop); setDecision(id, { proposed: { by: (S.me && S.me.name) || "You", at: new Date().toISOString() } }, `DevOps ${id} proposed for development`); renderPPlanning(); return; }
+  if (t.id === "prHType") { renderPHistory(); return; }
+  // rules draft
+  if (!S.draft) return;
+  const rf = t.closest("[data-rf]"); if (rf) { readDraftInputs(); S.draft.factors[rf.dataset.rf].on = rf.checked; renderPRules(); return; }
+  const rsa = t.closest("[data-rsa]"); if (rsa) { S.draft.strategic[Number(rsa.dataset.rsa)].aliases = splitList(rsa.value); return; }
+  const rty = t.closest("[data-rtype]"); if (rty) { S.draft.clientTypes[rty.dataset.rtype] = Number(rty.value); return; }
+  const rpr = t.closest("[data-rprod]"); if (rpr) { S.draft.products[rpr.dataset.rprod] = Number(rpr.value); return; }
+  const rtk = t.closest("[data-rtk]"); if (rtk) { S.draft.themes[Number(rtk.dataset.rtk)].keywords = rtk.value; return; }
+  const rta = t.closest("[data-rta]"); if (rta) { S.draft.themes[Number(rta.dataset.rta)].adj = Number(rta.value); return; }
+  const rfl = t.closest("[data-rfield]"); if (rfl) { S.draft.fields[rfl.dataset.rfield] = rfl.value; return; }
+});
+$("vPrio").addEventListener("input", (e) => {
+  if (e.target.id === "prQ") { S.pf.q = e.target.value; S.plimit = 200; renderPBacklog(); const q = $("prQ"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; }
+  if (e.target.id === "prHQ") { renderPHistory(); return; }
+  const rw = e.target.closest("[data-rw]"); if (rw && S.draft) { S.draft.factors[rw.dataset.rw].w = Number(rw.value); rw.nextElementSibling.textContent = rw.value; }
+});
+$("vPrio").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "prNewGroup") { createGroup(($("prNGIds").value.match(/\d+/g) || []).map(Number), $("prNGName").value.trim()); f.reset(); renderPrio(); return; }
+  if (f.dataset.pgadd) {
+    const G = P.groups.find((x) => x.id === f.dataset.pgadd), id = Number(f.elements.id.value);
+    if (!G || !canPlan() || !prioCalc().T.has(id)) { banner("warn", "That DevOps ID isn't an open enhancement."); return; }
+    P.groups.forEach((g) => { g.members = g.members.filter((x) => x !== id); });
+    G.members.push(id); addHistory("Grouping", "g:" + G.id, `DevOps ${id} linked to "${G.name}"`); prioSave(); renderPrio(); return;
+  }
+  if (f.id === "ruStratAdd" && S.draft) { readDraftInputs(); const n = $("ruStratName").value.trim(); if (n) S.draft.strategic.push({ name: n, aliases: splitList($("ruStratAlias").value) }); renderPRules(); return; }
+  if (f.id === "ruTypeAdd" && S.draft) { readDraftInputs(); const n = $("ruTypeName").value.trim(); if (n) S.draft.clientTypes[n] = 0; renderPRules(); return; }
+  if (f.id === "ruThemeAdd" && S.draft) { readDraftInputs(); const n = $("ruThemeName").value.trim(); if (n) S.draft.themes.push({ name: n, keywords: "", adj: 0 }); renderPRules(); return; }
+});
+$("ruImport").addEventListener("change", () => {
+  const f = $("ruImport").files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.kind !== "support-hub-prioritisation") throw new Error("bad");
+      if (!confirm("Replace this browser's prioritisation rules, decisions, groupings and history with the file's? DevOps tickets aren't affected.")) return;
+      ["rules", "overrides", "themeSet", "groups", "rejected", "decisions", "history", "views", "capacity"].forEach((k) => { if (d[k] !== undefined) P[k] = d[k]; });
+      addHistory("Rules", "rules", "Prioritisation data loaded from a file"); S.draft = null; prioSave(); renderPrio();
+      banner("info", "Prioritisation data loaded.");
+    } catch (e) { banner("err", "That isn't a prioritisation data file."); }
+  };
+  r.readAsText(f); $("ruImport").value = "";
+});
+// drag and drop ranking
+let dragKey = null;
+$("prBody").addEventListener("dragstart", (e) => { const tr = e.target.closest("tr[data-pkey]"); if (!tr) return; dragKey = tr.dataset.pkey; e.dataTransfer.effectAllowed = "move"; tr.style.opacity = ".5"; });
+$("prBody").addEventListener("dragend", (e) => { const tr = e.target.closest("tr[data-pkey]"); if (tr) tr.style.opacity = ""; });
+$("prBody").addEventListener("dragover", (e) => { if (dragKey) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
+$("prBody").addEventListener("drop", (e) => {
+  e.preventDefault();
+  const tr = e.target.closest("tr[data-pkey]");
+  if (!tr || !dragKey || tr.dataset.pkey === dragKey) { dragKey = null; return; }
+  const list = S.plist.filter((u) => u.key !== dragKey), idx = list.findIndex((u) => u.key === tr.dataset.pkey);
+  const above = e.offsetY < tr.offsetHeight / 2;
+  moveTo(dragKey, neighbourKey(list, idx, above ? -1 : 1));
+  dragKey = null;
+});
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("#vPrio details.msel[open]").forEach((box) => { if (e.target.isConnected && !box.contains(e.target)) box.open = false; });
+});
+
 /* ---------- start ---------- */
-show(["mine", "team", "crm", "follow", "admin"].includes(S.view) ? S.view : "mine");
+prioLoad().then(() => { if (S.view === "prio") render(); });
+show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");
 if (S.org && S.pat) { schedule(); refresh(); }
 else openSettings();
 </script>
