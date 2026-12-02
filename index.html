@@ -278,6 +278,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <button class="btn" type="button" id="remindSelected" disabled>Remind selected</button>
         <button class="btn2" type="button" id="clearSelected" disabled>Clear selection</button>
         <span class="spacer"></span>
+        <button class="btn2" type="button" data-ns-get>Get cases from NetSuite</button>
         <button class="btn2" type="button" data-crm-import>Import CRM cases</button>
         <button class="btn2" type="button" id="exportCsv">Export CSV</button>
       </div>
@@ -301,7 +302,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     <section class="card sec" id="ccNoImport">
       <h2>CRM check</h2>
       <div class="muted">Import your NetSuite support cases first. The dashboard then shows which DevOps items should be closed because the CRM case is closed, and which CRM cases should be closed because the DevOps work is closed.</div>
-      <div><button class="btn" type="button" data-crm-import>Import CRM cases</button></div>
+      <div class="filters"><button class="btn" type="button" data-ns-get>Get cases from NetSuite</button><button class="btn2" type="button" data-crm-import>Import CRM cases (file)</button></div>
     </section>
     <div id="ccBody" style="display:flex;flex-direction:column;gap:18px">
       <div class="kpis">
@@ -309,7 +310,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <button type="button" class="card kpi kbtn" data-ccv="B" aria-pressed="false"><span class="l" style="display:block">CRM open – DevOps closed</span><span class="v" style="display:block" id="ccB">–</span><span class="s" style="display:block">CRM cases that may need closing</span></button>
       </div>
       <section class="card sec" aria-labelledby="ccTitle">
-        <div class="sechead"><h2 id="ccTitle"></h2><button class="btn2 small" type="button" data-crm-import>Import fresh CRM cases</button></div>
+        <div class="sechead"><h2 id="ccTitle"></h2><span class="filters"><button class="btn small" type="button" data-ns-get>Refresh from NetSuite</button><button class="btn2 small" type="button" data-crm-import>Import file</button></span></div>
         <div class="help" id="ccHelp"></div>
         <div class="filters">
           <label class="sr" for="ccq">Search</label><input class="inp" id="ccq" type="search" placeholder="Search title, client, product, DevOps nr or CRM nr">
@@ -602,12 +603,24 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       </table></div>
     </section>
 
+    <section class="card sec" aria-labelledby="nsH">
+      <h2 id="nsH">NetSuite connection</h2>
+      <div class="help">Paste the link of the <b>AHT Support Hub Connector</b> (from its NetSuite script deployment). <b>Get cases from NetSuite</b> then opens a small NetSuite window that signs in as you, reads the AHT Support Hub saved search and hands the cases to this dashboard. Nothing in NetSuite is changed. The link is kept in this browser only.</div>
+      <form class="filters" id="nsForm">
+        <input class="inp" id="nsUrl" placeholder="https://<account>.app.netsuite.com/app/site/hosting/scriptlet.nl?script=…&deploy=1" style="flex:1;min-width:320px" autocomplete="off">
+        <button class="btn" type="submit">Save link</button>
+        <button class="btn2" type="button" data-ns-get>Get cases from NetSuite</button>
+      </form>
+      <div class="help" id="nsInfo"></div>
+    </section>
+
     <section class="card sec" aria-labelledby="ciH">
       <h2 id="ciH">CRM case import</h2>
       <div class="help">Import an Excel or CSV export of your NetSuite support cases. Cases are matched to DevOps items by CRM nr, which fills the <b>CRM status</b> and <b>Client</b> columns. In NetSuite, open your support cases saved search (include the <b>Number</b>, <b>Status</b> and <b>Company</b> columns) and click the <b>Export – Microsoft Excel</b> or <b>CSV</b> icon above the results. Import a fresh export whenever you want the statuses updated.</div>
       <div class="help" id="ciInfo"></div>
       <div class="filters">
-        <button class="btn" type="button" data-crm-import>Import CRM cases</button>
+        <button class="btn" type="button" data-ns-get>Get cases from NetSuite</button>
+        <button class="btn2" type="button" data-crm-import>Import CRM cases (file)</button>
         <button class="btn2" type="button" id="ciRemove" hidden>Remove imported data</button>
       </div>
     </section>
@@ -2774,6 +2787,8 @@ function shortClient(name) {
   return n;
 }
 function applyCrm(item) {
+  if (item.crmFromNs) { item.crm = ""; item.crmFromNs = false; }         // re-check each time: the NetSuite data may have changed
+  if (!item.crm && S.crmData && S.crmData.byDevops && S.crmData.byDevops[item.id]) { item.crm = S.crmData.byDevops[item.id]; item.crmFromNs = true; }
   const rec = S.crmData && item.crm ? S.crmData.rows[caseKey(item.crm)] : null;
   if (rec) { item.crmStatus = rec.status || "(blank)"; item.clientFull = item.clientField || rec.client || ""; }
   else if (S.crmData && item.crm) { item.crmStatus = "Not in import"; item.clientFull = item.clientField || ""; }
@@ -2842,6 +2857,8 @@ const GUESS = {
   client: [/^(company|customer|client)(\s*name)?$/i, /(company|customer|client)/i],
   subject: [/^(subject|title)$/i, /subject|title/i],
   assigned: [/^assigned\s*to$/i, /assigned/i],
+  devops: [/^devops(\s*(number|nr|no\.?|id|#))?$/i, /devops|azure|work\s*item/i],
+  product: [/^product(\s*affected)?$/i, /product|subscription/i],
 };
 function findHeader(rows) {
   for (let r = 0; r < Math.min(rows.length, 15); r++) {
@@ -2859,20 +2876,28 @@ async function startCrmImport(file) {
   try {
     const rows = await readSheet(file);
     if (!rows || rows.length < 2) throw new Error("The file looks empty.");
+    openCrmMapping(file.name, rows, false);
+  } catch (e) {
+    banner("err", "Couldn't read that file: " + esc(e.message));
+  }
+}
+/* Shared by file imports and the live NetSuite connector. With auto=true the cases are saved
+   straight away when the case number and status columns are recognised. */
+function openCrmMapping(fileName, rows, auto, live) {
+  {
     const h = findHeader(rows);
     const headers = rows[h].map((x, i) => String(x).trim() || `Column ${i + 1}`);
-    S.crmPending = { fileName: file.name, headers, data: rows.slice(h + 1) };
+    S.crmPending = { fileName, live: !!live, headers, data: rows.slice(h + 1), devCol: guessCol(headers, "devops"), prodCol: guessCol(headers, "product") };
     const opts = (sel) => `<option value="-1">— not in file —</option>` + headers.map((x, i) => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(x)}</option>`).join("");
     $("ciCase").innerHTML = opts(guessCol(headers, "case"));
     $("ciStatus").innerHTML = opts(guessCol(headers, "status"));
     $("ciClient").innerHTML = opts(guessCol(headers, "client"));
     $("ciSubject").innerHTML = opts(guessCol(headers, "subject"));
     $("ciAssigned").innerHTML = opts(guessCol(headers, "assigned"));
-    $("ciFile").textContent = `${file.name} · ${S.crmPending.data.length} rows`;
+    $("ciFile").textContent = `${fileName} · ${S.crmPending.data.length} rows`;
     previewCrmImport();
+    if (auto && guessCol(headers, "case") >= 0 && guessCol(headers, "status") >= 0) { saveCrmImport(); return; }
     $("crmDlg").showModal();
-  } catch (e) {
-    banner("err", "Couldn't read that file: " + esc(e.message));
   }
 }
 function pendingRows() {
@@ -2883,8 +2908,16 @@ function pendingRows() {
     const k = caseKey(r[c]);
     if (!k) return;
     out[k] = { status: st >= 0 ? String(r[st] || "").trim() : "", client: cl >= 0 ? String(r[cl] || "").trim() : "", subject: su >= 0 ? String(r[su] || "").trim() : "", assigned: as >= 0 ? String(r[as] || "").trim() : "" };
+    if (P.devCol >= 0) { const d = (String(r[P.devCol] || "").match(/\d{3,}/g) || []).map(Number); if (d.length) out[k].devops = d; }
+    if (P.prodCol >= 0 && String(r[P.prodCol] || "").trim()) out[k].product = String(r[P.prodCol]).trim();
   });
   return out;
+}
+/* DevOps number (from the NetSuite case) -> case number, so items without a CRM nr in DevOps still link. */
+function devopsIndex(rows) {
+  const ix = {};
+  Object.entries(rows).forEach(([k, r]) => (r.devops || []).forEach((id) => { if (!ix[id]) ix[id] = k; }));
+  return ix;
 }
 function previewCrmImport() {
   const rows = pendingRows();
@@ -2900,7 +2933,7 @@ function previewCrmImport() {
 }
 function saveCrmImport() {
   const rows = pendingRows();
-  S.crmData = { fileName: S.crmPending.fileName, importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows };
+  S.crmData = { fileName: S.crmPending.fileName, importedAt: new Date().toISOString(), count: Object.keys(rows).length, rows, byDevops: devopsIndex(rows), live: !!S.crmPending.live };
   persistCrm().then((ok) => { if (!ok) banner("err", "This CRM import is too large to keep in this browser, so it will be lost when the browser closes. Try exporting fewer columns (Number, Status, Company, Assigned To)."); });
   renderCrmLine();
   S.crmPending = null;
@@ -2934,6 +2967,57 @@ $("ciRemove").addEventListener("click", () => {
   if (!confirm("Remove the imported CRM cases? The CRM status and Client columns will be empty until you import again.")) return;
   S.crmData = null; persistCrm(); renderCrmLine(); reapplyCrm(); render();
 });
+
+/* ---------- NetSuite connector (live cases, read-only) ----------
+   Opens the AHT Support Hub Connector Suitelet in a small window. It runs under the consultant's own
+   NetSuite login, reads the saved search and posts the rows back here. Only messages from a
+   *.netsuite.com page with source "aht-support-hub" are accepted. */
+S.nsUrl = store.get("sh.nsUrl", "");
+function nsLinkOk(u) {
+  try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)netsuite\.com$/i.test(x.hostname) && /scriptlet\.nl/i.test(x.pathname); } catch (e) { return false; }
+}
+function renderNsInfo() {
+  const el = $("nsInfo"); if (!el) return;
+  $("nsUrl").value = S.nsUrl || "";
+  const d = S.crmData;
+  el.innerHTML = !S.nsUrl ? "Not set up yet. Until then, use <b>Import CRM cases (file)</b>."
+    : (location.origin === "null" ? '<span class="badge b-amber">Opened as a file</span> Cases can only be sent straight to the dashboard when it is opened from its web link (GitHub). From a file, NetSuite offers a CSV download instead, which you then import. ' : "") +
+      (d && d.live ? `Last fetched from NetSuite ${esc(shortDT(d.importedAt))} (${ago(new Date(d.importedAt))}): ${Number(d.count).toLocaleString()} cases.` : "Linked. Click <b>Get cases from NetSuite</b> to fetch the cases.");
+}
+function getFromNetSuite() {
+  if (S.demo) { banner("info", "Sample mode: connect to DevOps first, then get cases from NetSuite."); return; }
+  if (!S.nsUrl) { show("admin"); banner("warn", "Paste the AHT Support Hub Connector link under <b>NetSuite connection</b> first."); $("nsUrl").focus(); return; }
+  const u = new URL(S.nsUrl);
+  if (location.origin !== "null") u.searchParams.set("origin", location.origin);
+  const w = window.open(u.toString(), "ahtSupportHubNs", "width=600,height=560");
+  if (!w) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for this dashboard and try again."); return; }
+  S.nsWaiting = true;
+  banner("info", location.origin === "null"
+    ? "NetSuite opened in a new window. Because the dashboard is opened as a file, click <b>Download cases (CSV)</b> there, then use <b>Import CRM cases (file)</b>."
+    : "Getting cases from NetSuite… If NetSuite asks you to sign in, do so in the new window.");
+}
+window.addEventListener("message", (e) => {
+  let host = "";
+  try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!/(^|\.)netsuite\.com$/i.test(host) || !/^https:/.test(e.origin)) return;
+  const d = e.data;
+  if (!d || d.source !== "aht-support-hub" || !Array.isArray(d.columns) || !Array.isArray(d.rows)) return;
+  S.nsWaiting = false;
+  if (!d.rows.length) { banner("warn", "NetSuite returned no cases. Check the saved search criteria with the NetSuite administrator."); return; }
+  const rows = [d.columns.map(String), ...d.rows.map((r) => (Array.isArray(r) ? r.map((v) => (v == null ? "" : String(v))) : []))];
+  openCrmMapping(`NetSuite (${d.user || "live"})`, rows, true, true);
+  if (d.truncated) banner("warn", `NetSuite has more than ${d.rows.length.toLocaleString()} cases in the saved search; only the first ${d.rows.length.toLocaleString()} were read. Narrow the saved search criteria.`);
+  renderNsInfo();
+});
+$("nsForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("nsUrl").value.trim();
+  if (v && !nsLinkOk(v)) { banner("err", "That doesn't look like a NetSuite Suitelet link. It should start with https:// and contain <b>netsuite.com</b> and <b>scriptlet.nl</b>."); return; }
+  S.nsUrl = v; if (v) store.set("sh.nsUrl", v); else store.del("sh.nsUrl");
+  renderNsInfo(); banner("info", v ? "NetSuite link saved." : "NetSuite link removed.");
+});
+document.querySelectorAll("[data-ns-get]").forEach((b) => b.addEventListener("click", getFromNetSuite));
+renderNsInfo();
 
 /* ---------- CRM check: DevOps and CRM out of step ----------
    A = DevOps item still open, but its CRM case is closed      -> close the DevOps item (or update the CRM case)
@@ -3019,7 +3103,7 @@ function crmCheck() {
     B.push({
       kind: "B", id: last.id, crm: k, crmStatus: rec.status || "(blank)", title: rec.subject || last.title,
       clientFull: last.clientField || rec.client || "", client: shortClient(last.clientField || rec.client || ""),
-      product: [...new Set(v.closed.map((d) => d.product).filter(Boolean))].join("; "),
+      product: [...new Set(v.closed.map((d) => d.product).filter(Boolean))].join("; ") || rec.product || "",
       devops: v.closed, state: last.state, closedAt: last.changed, url: last.url, project: last.project,
       assignedEmail: owner ? lc(owner.email) : last.assignedEmail, assignedName: owner ? owner.name : last.assignedName,
       crmAssigned: rec.assigned || "", priority: last.priority, openLinked: v.open, partial,
