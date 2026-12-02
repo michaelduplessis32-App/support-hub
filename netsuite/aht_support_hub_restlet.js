@@ -1,5 +1,5 @@
 /**
- * Support Hub – read-only RESTlet (Phase 1).
+ * AHT Support Hub – read-only RESTlet (Phase 1).
  *
  * Returns the rows of ONE saved search: the one set in the script deployment's
  * "Saved search ID" parameter. Callers cannot choose another search, and the
@@ -18,7 +18,7 @@
  * @NModuleScope SameAccount
  */
 define(['N/search', 'N/runtime', 'N/log'], (search, runtime, log) => {
-  const PARAM_SEARCH_ID = 'custscript_sh_search_id';
+  const PARAM_SEARCH_ID = 'custscript_aht_sh_search_id';
   const MIN_PAGE = 5;      // NetSuite paged search limits
   const MAX_PAGE = 1000;
   const DEFAULT_PAGE = 500;
@@ -73,10 +73,10 @@ define(['N/search', 'N/runtime', 'N/log'], (search, runtime, log) => {
         }),
       }));
 
-      log.audit({ title: 'Support Hub read', details: `search ${searchId}: page ${pageIndex + 1} of ${pageCount}, ${reply.rows.length} rows` });
+      log.audit({ title: 'AHT Support Hub read', details: `search ${searchId}: page ${pageIndex + 1} of ${pageCount}, ${reply.rows.length} rows` });
       return reply;
     } catch (e) {
-      log.error({ title: 'Support Hub read failed', details: `${e.name}: ${e.message}` });
+      log.error({ title: 'AHT Support Hub read failed', details: `${e.name}: ${e.message}` });
       return fail(e.name || 'UNEXPECTED_ERROR', 'The saved search could not be read. Check the Saved search ID and that the role can see it.');
     }
   };
