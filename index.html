@@ -201,7 +201,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <section class="card sec" aria-labelledby="itemsH">
           <div class="sechead"><h2 id="itemsH">My DevOps work items</h2><span class="muted" style="font-size:13px" id="itemsCount"></span></div>
           <div class="filters">
-            <label class="sr" for="fq">Search</label><input class="inp" id="fq" type="search" placeholder="Search title, client, DevOps nr or CRM nr">
+            <label class="sr" for="fq">Search</label><input class="inp" id="fq" type="search" placeholder="Search title, client, product, DevOps nr or CRM nr">
             <label class="sr" for="fproj">Project</label><select class="inp" id="fproj"></select>
             <label class="sr" for="ftype">Type</label><select class="inp" id="ftype"></select>
             <label class="sr" for="fstate">State</label><select class="inp" id="fstate"></select>
@@ -262,7 +262,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
     <section class="card sec" aria-labelledby="teamH">
       <div class="sechead"><h2 id="teamH">All team work items</h2><span class="muted" style="font-size:13px" id="teamCount"></span></div>
       <div class="filters">
-        <label class="sr" for="gq">Search</label><input class="inp" id="gq" type="search" placeholder="Search title, client, DevOps nr or CRM nr">
+        <label class="sr" for="gq">Search</label><input class="inp" id="gq" type="search" placeholder="Search title, client, product, DevOps nr or CRM nr">
         <details class="msel" id="gpersonBox">
           <summary class="inp" aria-label="Filter by assigned person"><span id="gpersonLabel">Everyone</span><span class="caret" aria-hidden="true">▼</span></summary>
           <div class="menu" id="gpersonMenu" role="group" aria-label="Assigned to"></div>
@@ -312,7 +312,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <div class="sechead"><h2 id="ccTitle"></h2><button class="btn2 small" type="button" data-crm-import>Import fresh CRM cases</button></div>
         <div class="help" id="ccHelp"></div>
         <div class="filters">
-          <label class="sr" for="ccq">Search</label><input class="inp" id="ccq" type="search" placeholder="Search title, client, DevOps nr or CRM nr">
+          <label class="sr" for="ccq">Search</label><input class="inp" id="ccq" type="search" placeholder="Search title, client, product, DevOps nr or CRM nr">
           <details class="msel" id="ccPersonBox">
             <summary class="inp" aria-label="Filter by person"><span id="ccPersonLabel">Everyone</span><span class="caret" aria-hidden="true">▼</span></summary>
             <div class="menu" id="ccPersonMenu" role="group" aria-label="People"></div>
@@ -369,7 +369,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
         <select class="inp" id="fuAWhen"><option value="">On time and late</option><option value="acted">On time only</option><option value="late">Late only</option></select>
       </div>
       <div class="tablebox"><table style="min-width:980px">
-        <thead><tr><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Reminded about</th><th style="padding:8px 10px">Reminder sent</th><th style="padding:8px 10px">Actioned</th><th style="padding:8px 10px">Took</th><th style="padding:8px 10px">Result</th></tr></thead>
+        <thead><tr><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Reminded about</th><th style="padding:8px 10px">Reminder sent</th><th style="padding:8px 10px">Actioned</th><th style="padding:8px 10px">Took</th><th style="padding:8px 10px">Result</th></tr></thead>
         <tbody id="fuActioned"></tbody>
       </table></div>
     </section>
@@ -384,7 +384,7 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="sechead"><h2 id="fuLH">Reminders</h2><span class="muted" style="font-size:13px" id="fuCount"></span></div>
       <div class="help" id="fuFilter"></div>
       <div class="tablebox"><table style="min-width:1000px">
-        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">Channel</th><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">DevOps status</th><th style="padding:8px 10px">CRM status</th><th style="padding:8px 10px">Reminder</th><th style="padding:8px 10px">Acted / expected</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
+        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">Channel</th><th style="padding:8px 10px">Consultant</th><th style="padding:8px 10px">DevOps nr</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">DevOps status</th><th style="padding:8px 10px">CRM status</th><th style="padding:8px 10px">Reminder</th><th style="padding:8px 10px">Acted / expected</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
         <tbody id="fuList"></tbody>
       </table></div>
     </section>
@@ -863,6 +863,10 @@ function fieldValue(v) {
   return String(v).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim();
 }
 function clientFieldList() { return (S.autoCrm.clientFields || []).map((f) => f.ref); }
+/* Product: DevOps "Identification – Product Affected" field (falls back to a field called "Product"). */
+const PRODUCT_FIELD_RE = /^(products?\s*affected|affected\s*products?|products?(\s*name)?)$/i;
+function productFieldList() { return (S.autoCrm.productFields || []).map((f) => f.ref); }
+const productOf = (f) => productFieldList().map((ref) => fieldValue(f[ref])).find(Boolean) || "";
 function crmFieldList() {
   const list = [];
   if (S.crmField && !S.crmFieldBad) list.push(S.crmField);
@@ -884,7 +888,7 @@ function crmOf(fields, title, tags) {
 /* Find fields such as "Case Number", "CRM nr", "NetSuite Case" in this DevOps organisation (checked once a day). */
 async function detectCrmFields() {
   if (S.demo || !S.org) return;
-  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000 && Array.isArray(S.autoCrm.clientFields)) return;
+  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000 && Array.isArray(S.autoCrm.clientFields) && Array.isArray(S.autoCrm.productFields)) return;
   try {
     const r = await ado(`_apis/wit/fields?api-version=${API}`);
     const re = /(\b(case|crm)\b.*\b(number|nr|no|num|id|ref|reference)\b)|(\bcrm\b)|(netsuite.*case)|(^case\s*#?$)/i;
@@ -896,7 +900,11 @@ async function detectCrmFields() {
       .filter((f) => /^(client|customer|company)(\s*name)?$|\b(client|customer)\s*name\b/i.test(f.name || "") && !/^system\./i.test(f.referenceName || ""))
       .map((f) => ({ name: f.name, ref: f.referenceName }))
       .sort((a, b) => (/^client\s*name$/i.test(b.name) ? 1 : 0) - (/^client\s*name$/i.test(a.name) ? 1 : 0));   // "Client Name" first
-    S.autoCrm = { org: S.org, at: Date.now(), fields, clientFields };
+    const productFields = (r.value || [])
+      .filter((f) => PRODUCT_FIELD_RE.test(f.name || "") && !/^system\./i.test(f.referenceName || ""))
+      .map((f) => ({ name: f.name, ref: f.referenceName }))
+      .sort((a, b) => (/affected/i.test(b.name) ? 1 : 0) - (/affected/i.test(a.name) ? 1 : 0));   // "Product Affected" first
+    S.autoCrm = { org: S.org, at: Date.now(), fields, clientFields, productFields };
     store.set("sh.autoCrm", S.autoCrm);
   } catch (e) { /* not fatal: tags, titles and descriptions are still checked */ }
 }
@@ -942,13 +950,14 @@ function normalize(w) {
     tags: f["System.Tags"] || "",
     crm: crmOf(f, f["System.Title"], f["System.Tags"]),
     clientField: clientFieldList().map((ref) => fieldValue(f[ref])).find(Boolean) || "",
+    productField: productOf(f),
     assignedAt: cached && cached.changed === changed ? cached.at : null,
     url: `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(project)}/_workitems/edit/${w.id}`,
   });
 }
 
 async function fetchBatch(ids, plain) {
-  const fields = plain ? BASE_FIELDS : [...new Set([...BASE_FIELDS, ...TEXT_FIELDS, ...crmFieldList(), ...clientFieldList()])];
+  const fields = plain ? BASE_FIELDS : [...new Set([...BASE_FIELDS, ...TEXT_FIELDS, ...crmFieldList(), ...clientFieldList(), ...productFieldList()])];
   try {
     return await ado(`_apis/wit/workitemsbatch?api-version=${API}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, fields }),
@@ -1074,7 +1083,7 @@ function demoData() {
     const p = S.demoStaff.find((s) => s.email === who);
     const demoCrm = DEMO_CRM[crm] || {};
     return applyCrm({ id, crm, type, title, project, priority, state, due, changed, created: assignedAt, assignedAt: who ? assignedAt : null, remaining, tags: "",
-      assignedEmail: who || "", assignedName: p ? p.name : (who ? "You" : ""), demoStatus: demoCrm.status || "", demoClient: demoCrm.client || "",
+      assignedEmail: who || "", assignedName: p ? p.name : (who ? "You" : ""), demoStatus: demoCrm.status || "", demoClient: demoCrm.client || "", demoProduct: demoProductOf(title),
       url: "https://dev.azure.com/sample/" + encodeURIComponent(project) + "/_workitems/edit/" + id });
   };
   const me = "you@example.com";
@@ -1099,15 +1108,22 @@ function demoData() {
   ];
 }
 
+/* Sample product per item, picked from words in the title. */
+function demoProductOf(title) {
+  const t = lc(title);
+  return /payroll|payslip|leave/.test(t) ? "Payroll" : /bank|payment|invoice|tax|exchange|debtor|statement|costing|consolidat/.test(t) ? "Finance Cloud"
+    : /stock|inventory|item fulfil/.test(t) ? "Inventory" : /approv|requisition|supplier|purchase/.test(t) ? "Procure"
+    : /integration|import|api|feed/.test(t) ? "Integrations Hub" : /report|search|email|template|dashboard/.test(t) ? "Reporting Suite" : "Finance Cloud";
+}
 /* ---------- sorting ---------- */
 const MINE_COLS = [
   { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
-  { k: "client", l: "Client" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" }, { k: "due", l: "Due" },
+  { k: "client", l: "Client" }, { k: "product", l: "Product" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" }, { k: "due", l: "Due" },
   { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "" },
 ];
 const TEAM_COLS = [
   { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
-  { k: "client", l: "Client" }, { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" },
+  { k: "client", l: "Client" }, { k: "product", l: "Product" }, { k: "assignedName", l: "Assigned to" }, { k: "project", l: "Project" }, { k: "priority", l: "Pri" }, { k: "state", l: "DevOps status" },
   { k: "due", l: "Due" }, { k: "assignedAt", l: "Assigned on" }, { k: "changed", l: "Last updated" }, { k: null, l: "Remind" },
 ];
 const DATE_KEYS = new Set(["due", "assignedAt", "changed"]);
@@ -1149,7 +1165,7 @@ function fillSelect(sel, values, label, keep = true) {
 }
 const uniq = (list, k) => [...new Set(list.map((i) => i[k]).filter(Boolean))].sort();
 const FAR = 8.64e15;
-const matchesSearch = (i, q) => !q || lc(i.title).includes(q) || String(i.id).includes(q) || lc(i.crm).includes(q) || lc(i.clientFull).includes(q);
+const matchesSearch = (i, q) => !q || lc(i.title).includes(q) || String(i.id).includes(q) || lc(i.crm).includes(q) || lc(i.clientFull).includes(q) || lc(i.product).includes(q);
 const priCell = (i) => `<td class="${i.priority === 1 ? "p1" : i.priority === 2 ? "p2" : ""}">${i.priority ? "P" + i.priority : ""}</td>`;
 const stateCell = (i, scope) => `<td><label class="sr" for="${scope}st${i.id}">State of ${i.id}</label>
   <select class="sel" id="${scope}st${i.id}" data-state="${i.id}" data-scope="${scope}"><option>${esc(i.state)}</option></select></td>`;
@@ -1177,7 +1193,7 @@ function renderMine() {
     ? `<tr><td colspan="${MINE_COLS.length}" class="empty">${connected() ? "Nothing open is assigned to you." : "Connect Azure DevOps in Settings to see your work items."}</td></tr>`
     : list.map((i) => `<tr>
       <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>${crmCell(i)}${crmStatusCell(i)}
-      <td class="title">${esc(i.title)}</td>${clientCell(i)}
+      <td class="title">${esc(i.title)}</td>${clientCell(i)}${productCell(i)}
       <td class="muted proj">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "m")}
       <td>${fmtDue(i.due)}</td><td>${fmtDT(i.assignedAt)}</td><td>${fmtDT(i.changed, isStale(i))}</td>
       <td><button class="btn2 small" type="button" data-todo="${i.id}" aria-label="Add ${i.id} to my to-do list">+ To-do</button></td></tr>`).join("");
@@ -1198,7 +1214,7 @@ function renderMine() {
 
   const focus = [];
   S.items.filter((i) => (i.due && dayDiff(i.due) <= 0) || i.priority === 1).forEach((i) =>
-    focus.push(`<li><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">DevOps ${i.id}</a>${i.crm ? ` (CRM ${esc(i.crm)})` : ""} ${esc(i.title)} ${i.priority === 1 ? '<span class="badge b-red">P1</span>' : ""} ${fmtDue(i.due)}</li>`));
+    focus.push(`<li><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">DevOps ${i.id}</a>${i.crm ? ` (CRM ${esc(i.crm)})` : ""} ${esc(i.title)}${i.product ? ` <span class="badge">${esc(i.product)}</span>` : ""} ${i.priority === 1 ? '<span class="badge b-red">P1</span>' : ""} ${fmtDue(i.due)}</li>`));
   openTodos.filter((x) => x.due && dayDiff(x.due + "T00:00:00") <= 0).forEach((x) =>
     focus.push(`<li>${esc(x.text)} <span class="badge ${todoSource(x) === "Teams" ? "b-teams" : "b-own"}">${todoSource(x)}</span> ${fmtDue(x.due + "T00:00:00")}</li>`));
   $("focus").innerHTML = focus.length ? focus.join("") : `<li class="muted" style="list-style:none;margin-left:-18px">Nothing urgent right now.</li>`;
@@ -1221,13 +1237,13 @@ function renderTodos() {
   const remHtml = rems.map((r) => `<li class="todo ${r.done ? "done" : ""}">
       <input type="checkbox" data-remdone="${esc(r.key)}" ${r.done ? "checked disabled" : ""} aria-label="Dismiss: ${esc(r.text)}">
       <div class="body"><span class="txt"><a href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">${esc(r.text)}</a></span>
-        <span class="meta"><span class="badge b-amber">Reminder</span> from ${esc(r.by)} · ${ago(r.at)}${r.done ? ' · <span class="badge b-green">Done</span>' : ""}</span></div></li>`).join("");
+        <span class="meta"><span class="badge b-amber">Reminder</span>${r.product ? ` <span class="badge">${esc(r.product)}</span>` : ""} from ${esc(r.by)} · ${ago(r.at)}${r.done ? ' · <span class="badge b-green">Done</span>' : ""}</span></div></li>`).join("");
   const ownHtml = list.map((t) => {
     const src = todoSource(t), link = safeUrl(t.link);
     return `<li class="todo ${t.done ? "done" : ""}">
       <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""} aria-label="Mark done: ${esc(t.text)}">
       <div class="body"><span class="txt">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(t.text)}</a>` : esc(t.text)}</span>
-        <span class="meta"><span class="badge ${cls[src]}">${src}</span>${t.due ? fmtDue(t.due + "T00:00:00") : ""}</span></div>
+        <span class="meta"><span class="badge ${cls[src]}">${src}</span>${t.product ? ` <span class="badge">${esc(t.product)}</span>` : ""}${t.due ? fmtDue(t.due + "T00:00:00") : ""}</span></div>
       <button class="iconbtn" type="button" data-del="${t.id}" aria-label="Delete to-do: ${esc(t.text)}">✕</button></li>`;
   }).join("");
   $("todos").innerHTML = remHtml + ownHtml || `<li class="empty">No to-dos. Add one above.</li>`;
@@ -1326,7 +1342,7 @@ function renderTeam() {
       return `<tr class="${picked ? "picked" : ""}">
       <td><label class="sr" for="pk${i.id}">Select ${i.id}</label><input class="cb" type="checkbox" id="pk${i.id}" data-pick="${i.id}" ${picked ? "checked" : ""}></td>
       <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>${crmCell(i)}${crmStatusCell(i)}
-      <td class="title">${esc(i.title)}</td>${clientCell(i)}
+      <td class="title">${esc(i.title)}</td>${clientCell(i)}${productCell(i)}
       <td><label class="sr" for="as${i.id}">Assigned to for ${i.id}</label><select class="sel" id="as${i.id}" data-assign="${i.id}">${opts(i)}</select></td>
       <td class="muted proj">${esc(i.project)}</td>${priCell(i)}${stateCell(i, "t")}
       <td>${fmtDue(i.due)}</td><td>${i.assignedEmail ? fmtDT(i.assignedAt) : '<span class="muted">—</span>'}</td><td>${fmtDT(i.changed, isStale(i))}</td>
@@ -1367,8 +1383,8 @@ function teamFiltered() {
 
 function exportCsv() {
   const dt = (d) => (d ? new Date(d).toLocaleString() : "");
-  const rows = [["DevOps nr", "CRM nr", "CRM status", "Type", "Title", "Client", "Assigned to", "Project", "Priority", "State", "Due", "Assigned on", "Last updated", "Remaining hours", "Link"]];
-  teamFiltered().forEach((i) => rows.push([i.id, i.crm, i.crmStatus || "", i.type, i.title, i.clientFull || "", i.assignedName || "Unassigned", i.project, i.priority || "", i.state,
+  const rows = [["DevOps nr", "CRM nr", "CRM status", "Type", "Title", "Client", "Product", "Assigned to", "Project", "Priority", "State", "Due", "Assigned on", "Last updated", "Remaining hours", "Link"]];
+  teamFiltered().forEach((i) => rows.push([i.id, i.crm, i.crmStatus || "", i.type, i.title, i.clientFull || "", i.product || "", i.assignedName || "Unassigned", i.project, i.priority || "", i.state,
     i.due ? i.due.slice(0, 10) : "", dt(i.assignedAt), dt(i.changed), i.remaining, i.url]));
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
   download("team-work-items-" + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + csv, "text/csv");
@@ -1721,6 +1737,10 @@ function renderAdmin() {
   if (!S.demo && S.org) $("crmFound").innerHTML += "<br>" + (cf.length
     ? "Client column reads: " + cf.map((f) => `<b>${esc(f.name)}</b> (${esc(f.ref)})`).join(", ") + ", then the CRM import."
     : "No <b>Client Name</b> field found in DevOps yet. The Client column uses the CRM import instead.");
+  const pf = S.autoCrm.org === S.org ? S.autoCrm.productFields || [] : [];
+  if (!S.demo && S.org) $("crmFound").innerHTML += "<br>" + (pf.length
+    ? "Product column reads: " + pf.map((f) => `<b>${esc(f.name)}</b> (${esc(f.ref)})`).join(", ") + "."
+    : "No <b>Product Affected</b> field found in DevOps yet, so the Product column is empty. Click Refresh after the field is added.");
   if (S.demo) banner("info", "Sample data is on. Staff you add here are saved, but the Team tab shows sample people until you connect for real.");
 }
 function saveStaff() { store.set("sh.staff", S.staff); }
@@ -1941,7 +1961,7 @@ $("items").addEventListener("click", (e) => {
   if (!b) return;
   const item = findItem(b.dataset.todo, "m");
   if (!item) return;
-  S.todos.push({ id: Date.now(), text: `DevOps ${item.id}${item.crm ? ` (CRM ${item.crm})` : ""} ${item.title}`, link: item.url, due: item.due ? item.due.slice(0, 10) : "", source: "DevOps", done: false, created: Date.now() });
+  S.todos.push({ id: Date.now(), text: `DevOps ${item.id}${item.crm ? ` (CRM ${item.crm})` : ""} ${item.title}`, link: item.url, product: item.product || "", due: item.due ? item.due.slice(0, 10) : "", source: "DevOps", done: false, created: Date.now() });
   store.set("sh.todos", S.todos); renderMine();
 });
 $("todoForm").addEventListener("submit", (e) => {
@@ -2416,10 +2436,16 @@ function saveLog() {
   S.remlog = S.remlog.filter((e) => new Date(e.at) > cutoff);
   store.set("sh.remlog", S.remlog);
 }
+/* Product for a reminder entry: saved with the reminder, or looked up from the loaded DevOps items. */
+function productOfId(id) {
+  const hit = [...S.items, ...S.team, ...(S.closed || []), ...(S.linked || [])].find((i) => i.id === id && i.product);
+  return hit ? hit.product : "";
+}
+const logProductCell = (e) => productCell({ product: e.product || productOfId(e.itemId) });
 function logReminder(item, person, channel) {
   S.remlog.push({
     id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo,
-    itemId: item.id, title: item.title, crm: item.crm || "", url: item.url || "", project: item.project || "",
+    itemId: item.id, title: item.title, crm: item.crm || "", url: item.url || "", project: item.project || "", product: item.product || "",
     email: lc(person.email), name: person.name || person.email,
     at: new Date().toISOString(), channel, status: "waiting", actedAt: null, kind: item.kind || "",
   });
@@ -2592,13 +2618,13 @@ function renderFollow() {
       <td style="font-weight:600">${esc(e.name)}</td>
       <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
       <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
-      <td class="title">${esc(e.title)}</td>
+      <td class="title">${esc(e.title)}</td>${logProductCell(e)}
       <td style="font-size:13px">${esc(about(e))}<span class="sub">${esc(e.channel)}</span></td>
       <td>${fmtDT(e.at)}</td>
       <td>${fmtDT(e.actedAt)}</td>
       <td class="nowrap"><b>${duration(new Date(e.actedAt) - new Date(e.at))}</b></td>
       <td><span class="badge ${STATUS[e.status].cls}">${STATUS[e.status].label}</span></td></tr>`).join("")
-    : `<tr><td colspan="9" class="empty">${pick && !pick.size ? "Nobody is ticked. Tick one or more staff members, or click Select all." : actioned.length ? "Nothing matches this filter." : "No reminders have been actioned in this period yet."}</td></tr>`;
+    : `<tr><td colspan="10" class="empty">${pick && !pick.size ? "Nobody is ticked. Tick one or more staff members, or click Select all." : actioned.length ? "Nothing matches this filter." : "No reminders have been actioned in this period yet."}</td></tr>`;
 
   // reminder list
   let list = all;
@@ -2623,7 +2649,7 @@ function renderFollow() {
       <td>${esc(e.name)}</td>
       <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
       <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
-      <td class="title">${esc(e.title)}</td>
+      <td class="title">${esc(e.title)}</td>${logProductCell(e)}
       <td>${devopsStatusOf(e)}</td>
       <td>${e.crm ? crmBadge({ crmStatus: (crmRec(e.crm) || {}).status || (S.crmData ? "Not in import" : "") }, true) : '<span class="muted">—</span>'}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
@@ -2632,7 +2658,7 @@ function renderFollow() {
         : e.status === "ignored" ? `<span style="color:var(--red)">No update</span><small>expected by ${esc(shortDT(due))}</small>` : '<span class="muted">—</span>'}</td>
       <td class="nowrap stick">${(e.status === "ignored" || e.status === "waiting") && inTeam
         ? `<button class="btn2 small" type="button" data-fu-again="${e.itemId}">Remind again</button>` : ""}</td></tr>`;
-  }).join("") : `<tr><td colspan="11" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
+  }).join("") : `<tr><td colspan="12" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
 }
 
 $("fuDays").addEventListener("change", () => {
@@ -2753,6 +2779,7 @@ function applyCrm(item) {
   else if (S.crmData && item.crm) { item.crmStatus = "Not in import"; item.clientFull = item.clientField || ""; }
   else { item.crmStatus = item.demoStatus || ""; item.clientFull = item.clientField || item.demoClient || ""; }
   item.client = shortClient(item.clientFull);
+  item.product = item.productField || item.demoProduct || item.product || "";
   return item;
 }
 function reapplyCrm() { [...S.items, ...S.team].forEach(applyCrm); }
@@ -2765,6 +2792,7 @@ function crmBadge(i, noFlag) {
     (!noFlag && isCrmClosed(s) ? '<span class="reminded" style="color:var(--amber);font-weight:600">DevOps still open</span>' : "");
 }
 const crmStatusCell = (i) => `<td>${crmBadge(i)}</td>`;
+const productCell = (i) => `<td class="proj" style="max-width:140px">${i.product ? esc(String(i.product).split(/\s*;\s*/).filter(Boolean).join(", ")) : '<span class="muted">—</span>'}</td>`;
 const clientCell = (i) => `<td class="proj" title="${esc(i.clientFull || "")}" style="max-width:140px">${i.client ? esc(i.client) : '<span class="muted">—</span>'}</td>`;
 
 /* ----- reading the file ----- */
@@ -2991,6 +3019,7 @@ function crmCheck() {
     B.push({
       kind: "B", id: last.id, crm: k, crmStatus: rec.status || "(blank)", title: rec.subject || last.title,
       clientFull: last.clientField || rec.client || "", client: shortClient(last.clientField || rec.client || ""),
+      product: [...new Set(v.closed.map((d) => d.product).filter(Boolean))].join("; "),
       devops: v.closed, state: last.state, closedAt: last.changed, url: last.url, project: last.project,
       assignedEmail: owner ? lc(owner.email) : last.assignedEmail, assignedName: owner ? owner.name : last.assignedName,
       crmAssigned: rec.assigned || "", priority: last.priority, openLinked: v.open, partial,
@@ -3014,11 +3043,11 @@ function ccList() {
 }
 const CA_COLS = [
   { k: null, l: "select" }, { k: "id", l: "DevOps nr" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Title" },
-  { k: "client", l: "Client" }, { k: "assignedName", l: "Assigned to" }, { k: "state", l: "DevOps state" }, { k: "changed", l: "Last updated" },
+  { k: "client", l: "Client" }, { k: "product", l: "Product" }, { k: "assignedName", l: "Assigned to" }, { k: "state", l: "DevOps state" }, { k: "changed", l: "Last updated" },
   { k: null, l: "What to do" }, { k: null, l: "Remind" },
 ];
 const CB_COLS = [
-  { k: null, l: "select" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Subject" }, { k: "client", l: "Client" },
+  { k: null, l: "select" }, { k: "crm", l: "CRM nr" }, { k: "crmStatus", l: "CRM status" }, { k: "title", l: "Subject" }, { k: "client", l: "Client" }, { k: "product", l: "Product" },
   { k: "crmAssigned", l: "CRM assigned to" }, { k: "id", l: "Linked DevOps" }, { k: "closedAt", l: "DevOps closed" },
   { k: null, l: "What to do" }, { k: null, l: "Remind" },
 ];
@@ -3052,11 +3081,11 @@ function renderCrmCheck() {
       const remind = `<td class="nowrap stick"><button class="btn2 small" type="button" data-ccremind="${esc(k)}" ${i.assignedEmail ? "" : "disabled"}>Remind</button>${rem ? `<span class="reminded">Reminded ${ago(rem)}</span>` : ""}</td>`;
       if (i.kind === "A") return `<tr class="${picked ? "picked" : ""}">${pick}
         <td class="nowrap"><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${i.id}</a><span class="sub">${esc(i.type)}</span></td>
-        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
+        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}${productCell(i)}
         <td>${esc(i.assignedName || "Unassigned")}</td><td><span class="badge b-do">${esc(i.state)}</span></td><td>${fmtDT(i.changed, isStale(i))}</td>
         <td style="font-size:13px;max-width:200px">Close the DevOps item, or reopen the CRM case if work remains</td>${remind}</tr>`;
       return `<tr class="${picked ? "picked" : ""}">${pick}
-        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}
+        <td class="nowrap">${esc(i.crm)}</td><td>${crmBadge(i, true)}</td><td class="title">${esc(i.title)}</td>${clientCell(i)}${productCell(i)}
         <td>${i.crmAssigned ? esc(i.crmAssigned) : `<span class="muted">${S.crmData && !crmHasAssigned() ? "Not in import" : "—"}</span>`}${i.assignedName && lc(i.assignedName) !== lc(i.crmAssigned) ? `<span class="sub">Reminder goes to ${esc(i.assignedName)}</span>` : ""}</td>
         <td>${i.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-green">${esc(d.state)}</span>${d.assignedName && lc(d.assignedName) !== lc(i.assignedName) ? `<span class="sub">${esc(d.assignedName)}</span>` : ""}`).join("<br>")}
           ${i.openLinked.map((d) => `<br><a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${d.id}</a> <span class="badge b-amber">${esc(d.state)}</span>`).join("")}</td>
@@ -3083,10 +3112,10 @@ function ccExport() {
   const { list } = ccList();
   const dt = (d) => (d ? new Date(d).toLocaleString() : "");
   const rows = S.ccView === "A"
-    ? [["DevOps nr", "CRM nr", "CRM status", "Title", "Client", "Assigned to", "DevOps state", "Last updated", "What to do", "Link"],
-      ...list.map((i) => [i.id, i.crm, i.crmStatus, i.title, i.clientFull, i.assignedName, i.state, dt(i.changed), "Close the DevOps item, or reopen the CRM case if work remains", i.url])]
-    : [["CRM nr", "CRM status", "Subject", "Client", "CRM assigned to", "Reminder goes to", "Linked DevOps", "DevOps closed", "What to do"],
-      ...list.map((i) => [i.crm, i.crmStatus, i.title, i.clientFull, i.crmAssigned || "", i.assignedName, i.devops.map((d) => `${d.id} (${d.state})`).join("; "), dt(i.closedAt), "Update the client and close the CRM case in NetSuite"])];
+    ? [["DevOps nr", "CRM nr", "CRM status", "Title", "Client", "Product", "Assigned to", "DevOps state", "Last updated", "What to do", "Link"],
+      ...list.map((i) => [i.id, i.crm, i.crmStatus, i.title, i.clientFull, i.product || "", i.assignedName, i.state, dt(i.changed), "Close the DevOps item, or reopen the CRM case if work remains", i.url])]
+    : [["CRM nr", "CRM status", "Subject", "Client", "Product", "CRM assigned to", "Reminder goes to", "Linked DevOps", "DevOps closed", "What to do"],
+      ...list.map((i) => [i.crm, i.crmStatus, i.title, i.clientFull, i.product || "", i.crmAssigned || "", i.assignedName, i.devops.map((d) => `${d.id} (${d.state})`).join("; "), dt(i.closedAt), "Update the client and close the CRM case in NetSuite"])];
   const csv = rows.map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
   download((S.ccView === "A" ? "devops-open-crm-closed-" : "crm-open-devops-closed-") + new Date().toISOString().slice(0, 10) + ".csv", "﻿" + csv, "text/csv");
 }
@@ -3151,7 +3180,7 @@ $("ccResetSt").addEventListener("click", () => { S.crmClosed = null; store.del("
 function demoClosed() {
   const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
   const mk = (id, crm, title, state, hoursAgo, who, name) => applyCrm({ id, crm, title, state, type: "Bug", project: "Support", changed: h(hoursAgo), priority: 2,
-    assignedEmail: who, assignedName: name, url: "https://dev.azure.com/sample/Support/_workitems/edit/" + id, remaining: 0, clientField: "" });
+    assignedEmail: who, assignedName: name, url: "https://dev.azure.com/sample/Support/_workitems/edit/" + id, remaining: 0, clientField: "", demoProduct: demoProductOf(title) });
   S.closed = [
     mk(2201, "10440", "Invoice export missing tax line", "Closed", 50, "lerato@example.com", "Lerato M."),
     mk(2205, "10431", "Consolidated report wrong exchange rate", "Resolved", 30, "johan@example.com", "Johan V."),
@@ -3255,17 +3284,18 @@ function myClosing() {
   return { A: [...A.values()], B: [...B.values()] };
 }
 
+const prodOfList = (list) => [...new Set((list || []).map((d) => d.product || productOfId(d.id)).filter(Boolean))].join(", ");
 function renderClosing() {
   const { A, B } = myClosing();
   $("closeCard").hidden = !A.length && !B.length;
   $("closeA").innerHTML = A.length ? A.map((x) => `<li>
       <a href="${esc(safeUrl(x.item.url))}" target="_blank" rel="noopener"><b>DevOps ${x.item.id}</b></a> · CRM ${esc(x.crm)} <span class="badge b-green">${esc(String(x.status).toUpperCase())}</span>
-      <span class="sub" style="white-space:normal">${esc(x.item.title)}${x.item.client ? ` · ${esc(x.item.client)}` : ""}</span>
+      <span class="sub" style="white-space:normal">${esc(x.item.title)}${x.item.client ? ` · ${esc(x.item.client)}` : ""}${x.item.product ? ` · Product: ${esc(x.item.product)}` : ""}</span>
       <span class="sub" style="white-space:normal">DevOps is still <b>${esc(x.item.state)}</b>. Close it if the work is done, or reopen the CRM case if work remains.${x.rem ? ` <span class="badge b-amber">Reminder from ${esc(x.rem.by)} ${ago(x.rem.at)}</span>` : ""}</span></li>`).join("")
     : '<li class="muted">Nothing to close here.</li>';
   $("closeB").innerHTML = B.length ? B.map((x) => `<li>
       <b>CRM ${esc(x.crm)}</b> <span class="badge b-amber">${esc(x.status)}</span>${x.client ? ` · ${esc(x.client)}` : ""}
-      <span class="sub" style="white-space:normal">${esc(x.title || "")}</span>
+      <span class="sub" style="white-space:normal">${esc(x.title || "")}${prodOfList(x.devops) ? ` · Product: ${esc(prodOfList(x.devops))}` : ""}</span>
       <span class="sub" style="white-space:normal">${x.devops.map((d) => `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">DevOps ${d.id}</a> ${esc(d.state)}`).join(", ")}. Update the client and close the case in NetSuite.${x.rem ? ` <span class="badge b-amber">Reminder from ${esc(x.rem.by)} ${ago(x.rem.at)}</span>` : ""}</span></li>`).join("")
     : '<li class="muted">Nothing to close here.</li>';
   $("closeCount").textContent = `${A.length + B.length} to close`;
@@ -3279,7 +3309,7 @@ function reminderTodos() {
       : r.kind === "B" ? `Close CRM case ${r.crm} in NetSuite (DevOps ${it.id} is closed): ${it.title}`
       : `Update DevOps ${it.id}: ${it.title}`;
     const done = r.kind === "B" ? !!(crmRec(r.crm) && isCrmClosed(crmRec(r.crm).status)) : r.kind === "A" ? CLOSED.includes(it.state) : !!r.acted;
-    return { key: r.key, text, link: it.url, by: r.by, at: r.at, done };
+    return { key: r.key, text, link: it.url, by: r.by, at: r.at, done, product: it.product || productOfId(it.id) };
   });
 }
 
@@ -3314,7 +3344,7 @@ const CLASSES = ["Critical", "High", "Medium", "Low"];
 const CLASS_CLS = { Critical: "b-red", High: "b-amber", Medium: "b-do", Low: "b-own" };
 const PF = [
   { k: "classification", l: "Issue Classification", re: /issue\s*classification|^classification$/i },
-  { k: "product", l: "Product", re: /^products?(\s*name)?$/i },
+  { k: "product", l: "Product affected", re: PRODUCT_FIELD_RE },
   { k: "module", l: "Product module / component", re: /^(product\s*)?(module|component)s?$/i },
   { k: "client", l: "Client", re: /^(client|customer|company)(\s*name)?$|\b(client|customer)\s*name\b/i },
   { k: "clientType", l: "Client type", re: /(client|customer)\s*(type|category|segment|tier|class)/i },
@@ -3428,6 +3458,11 @@ const orgFields = () => (S.prioFields && S.prioFields.org === S.org ? S.prioFiel
 function autoField(def) {
   const list = orgFields();
   if (def.k === "client") { const c = clientFieldList()[0]; if (c) return c; }
+  if (def.k === "product") {
+    const pf = productFieldList()[0]; if (pf) return pf;
+    const hit = list.filter((f) => PRODUCT_FIELD_RE.test(f.name) && !/^system\./i.test(f.ref)).sort((a, b) => (/affected/i.test(b.name) ? 1 : 0) - (/affected/i.test(a.name) ? 1 : 0))[0];
+    if (hit) return hit.ref;
+  }
   if (def.re) {
     const hit = list.filter((f) => def.re.test(f.name) && !/^system\./i.test(f.ref))
       .sort((a, b) => (/^custom\./i.test(b.ref) ? 1 : 0) - (/^custom\./i.test(a.ref) ? 1 : 0))[0];
@@ -3861,7 +3896,7 @@ function setDecision(id, patch, text, reason) {
 
 /* ----- sample enhancements (covers the test scenarios) ----- */
 const DEMO_REFS = {
-  classification: "Custom.IssueClassification", product: "Custom.Product", module: "Custom.Module", client: "Custom.ClientName",
+  classification: "Custom.IssueClassification", product: "Custom.ProductAffected", module: "Custom.Module", client: "Custom.ClientName",
   clientType: "Custom.ClientType", dealer: "Custom.Dealer", impact: "Custom.BusinessImpact", deadline: "Microsoft.VSTS.Scheduling.DueDate",
   effort: "Microsoft.VSTS.Scheduling.StoryPoints", target: "Microsoft.VSTS.Scheduling.TargetDate", users: "", compliance: "", category: "",
 };
@@ -3873,7 +3908,7 @@ function demoWorkItems() {
       "System.Title": o.t, "System.Description": o.d || "", "System.State": o.state || "New", "System.WorkItemType": o.type || "User Story",
       "System.TeamProject": "Ops", "System.AreaPath": "Ops\\" + (o.team || "Finance Team"), "System.IterationPath": o.it ? "Ops\\" + o.it : "Ops",
       "System.Tags": (o.tag === false ? [] : ["Enhancement"]).concat(o.tags || []).join("; "), "Custom.IssueClassification": o.cls || "",
-      "Custom.Product": o.p || "", "Custom.Module": o.m || "", "Custom.ClientName": o.c || "", "Custom.ClientType": o.ct || "",
+      "Custom.ProductAffected": o.p || "", "Custom.Module": o.m || "", "Custom.ClientName": o.c || "", "Custom.ClientType": o.ct || "",
       "Custom.Dealer": o.dealer || "", "Custom.BusinessImpact": o.imp || "", "Microsoft.VSTS.Common.Priority": o.pri || 3,
       "Microsoft.VSTS.Scheduling.StoryPoints": o.sp ?? null, "Microsoft.VSTS.Scheduling.DueDate": o.due !== undefined ? day(o.due) : null,
       "Microsoft.VSTS.Scheduling.TargetDate": o.target !== undefined ? day(o.target) : null,
