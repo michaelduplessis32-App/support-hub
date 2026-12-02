@@ -351,7 +351,10 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
       <div class="sechead"><h2 id="fuAH">Actioned reminders</h2><span class="muted" style="font-size:13px" id="fuACount"></span></div>
       <div class="help">Reminders the consultant acted on, newest first: what they were reminded about, when, and how quickly they acted.</div>
       <div class="filters">
-        <label class="sr" for="fuAPerson">Consultant</label><select class="inp" id="fuAPerson"></select>
+        <details class="msel" id="fuABox">
+          <summary class="inp" aria-label="Filter by staff member"><span id="fuALabel">All staff</span><span class="caret" aria-hidden="true">▼</span></summary>
+          <div class="menu" id="fuAMenu" role="group" aria-label="Staff"></div>
+        </details>
         <label class="sr" for="fuAWhen">Timing</label>
         <select class="inp" id="fuAWhen"><option value="">On time and late</option><option value="acted">On time only</option><option value="late">Late only</option></select>
       </div>
@@ -1637,7 +1640,7 @@ $("gpersonMenu").addEventListener("click", (e) => {
   S.personFilter = b.dataset.pm === "all" ? null : new Set();
   S.kpi = ""; renderTeam();
 });
-document.addEventListener("click", (e) => { const box = $("gpersonBox"); if (box.open && !box.contains(e.target)) box.open = false; });
+document.addEventListener("click", (e) => { const box = $("gpersonBox"); if (box.open && e.target.isConnected && !box.contains(e.target)) box.open = false; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("gpersonBox").open) { $("gpersonBox").open = false; $("gpersonBox").querySelector("summary").focus(); } });
 $("showDone").addEventListener("change", renderTodos);
 $("exportCsv").addEventListener("click", exportCsv);
@@ -2348,10 +2351,19 @@ function renderFollow() {
 
   // actioned reminders
   const actioned = all.filter((e) => e.actedAt && (e.status === "acted" || e.status === "late"));
-  const ap = $("fuAPerson").value, aw = $("fuAWhen").value;
-  fillSelect($("fuAPerson"), [...new Map(actioned.map((e) => [e.email, e.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([v, l]) => ({ value: v, label: l })), "All consultants");
-  if (ap && [...$("fuAPerson").options].some((o) => o.value === ap)) $("fuAPerson").value = ap;
-  const alist = actioned.filter((e) => (!$("fuAPerson").value || e.email === $("fuAPerson").value) && (!aw || e.status === aw))
+  const aw = $("fuAWhen").value;
+  // staff tick list: everyone with reminders in this period, plus everyone on the Staff list
+  const names = new Map(staff().map((p) => [lc(p.email), p.name]));
+  all.forEach((e) => { if (!names.has(e.email)) names.set(e.email, e.name); });
+  const opts = [...names.entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { sensitivity: "base" }));
+  let pick = S.fuAPick;
+  if (pick) { [...pick].forEach((v) => { if (!names.has(v)) pick.delete(v); }); if (pick.size === names.size && names.size) S.fuAPick = pick = null; }
+  const on = (v) => !pick || pick.has(v);
+  $("fuAMenu").innerHTML = `<div class="acts"><button class="btn2 small" type="button" data-fuapm="all">Select all</button><button class="btn2 small" type="button" data-fuapm="none">Clear all</button></div>` +
+    (opts.length ? opts.map(([v, l]) => `<label><input class="cb" type="checkbox" data-fuapv="${esc(v)}" ${on(v) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("") : '<div class="help" style="padding:8px">No staff yet.</div>');
+  const chosen = opts.filter(([v]) => on(v)).map(([, l]) => l);
+  $("fuALabel").textContent = !pick ? "All staff" : !chosen.length ? "Nobody selected" : chosen.length <= 2 ? chosen.join(", ") : `${chosen[0]} +${chosen.length - 1} more`;
+  const alist = actioned.filter((e) => on(e.email) && (!aw || e.status === aw))
     .sort((a, b) => (a.actedAt < b.actedAt ? 1 : -1));
   $("fuACount").textContent = actioned.length ? `${alist.length} of ${actioned.length}` : "";
   const about = (e) => /close devops/i.test(e.channel) || e.kind === "A" ? "Close the DevOps item (CRM closed)" : /close crm/i.test(e.channel) || e.kind === "B" ? "Close the CRM case (DevOps closed)" : "Update the DevOps item";
@@ -2365,7 +2377,7 @@ function renderFollow() {
       <td>${fmtDT(e.actedAt)}</td>
       <td class="nowrap"><b>${duration(new Date(e.actedAt) - new Date(e.at))}</b></td>
       <td><span class="badge ${STATUS[e.status].cls}">${STATUS[e.status].label}</span></td></tr>`).join("")
-    : `<tr><td colspan="9" class="empty">${actioned.length ? "Nothing matches this filter." : "No reminders have been actioned in this period yet."}</td></tr>`;
+    : `<tr><td colspan="9" class="empty">${pick && !pick.size ? "Nobody is ticked. Tick one or more staff members, or click Select all." : actioned.length ? "Nothing matches this filter." : "No reminders have been actioned in this period yet."}</td></tr>`;
 
   // reminder list
   let list = all;
@@ -2418,7 +2430,22 @@ document.querySelectorAll("[data-fus]").forEach((b) => b.addEventListener("click
   S.followStatus = again ? "" : b.dataset.fus; renderFollow();
   if (!again) $("fuLH").scrollIntoView({ behavior: "smooth", block: "start" });
 }));
-["fuAPerson", "fuAWhen"].forEach((id) => $(id).addEventListener("change", renderFollow));
+$("fuAWhen").addEventListener("change", renderFollow);
+S.fuAPick = null;   // null = all staff ticked; an empty set = nobody
+$("fuAMenu").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-fuapv]");
+  if (!cb) return;
+  if (!S.fuAPick) S.fuAPick = new Set([...$("fuAMenu").querySelectorAll("[data-fuapv]")].map((x) => x.dataset.fuapv));
+  if (cb.checked) S.fuAPick.add(cb.dataset.fuapv); else S.fuAPick.delete(cb.dataset.fuapv);
+  renderFollow();
+});
+$("fuAMenu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-fuapm]");
+  if (!b) return;
+  S.fuAPick = b.dataset.fuapm === "all" ? null : new Set();
+  renderFollow();
+});
+document.addEventListener("click", (e) => { const box = $("fuABox"); if (box.open && e.target.isConnected && !box.contains(e.target)) box.open = false; });
 $("vFollow").addEventListener("click", (e) => {
   const p = e.target.closest("[data-fup]");
   if (p) { S.followPerson = S.followPerson === p.dataset.fup ? "" : p.dataset.fup; renderFollow(); return; }
@@ -2879,7 +2906,7 @@ $("ccPersonMenu").addEventListener("click", (e) => {
   S.ccPeople[S.ccView] = b.dataset.ccpm === "all" ? null : new Set();
   renderCrmCheck();
 });
-document.addEventListener("click", (e) => { const box = $("ccPersonBox"); if (box.open && !box.contains(e.target)) box.open = false; });
+document.addEventListener("click", (e) => { const box = $("ccPersonBox"); if (box.open && e.target.isConnected && !box.contains(e.target)) box.open = false; });
 $("ccExport").addEventListener("click", ccExport);
 $("ccRemindSel").addEventListener("click", () => { const { A, B } = crmCheck(); openRemind([...A, ...B].filter((i) => S.ccSel.has(selKey(i)) && !i.partial), false); });
 $("ccClear").addEventListener("click", () => { S.ccSel.clear(); renderCrmCheck(); });
