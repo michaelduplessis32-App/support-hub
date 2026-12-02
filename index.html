@@ -2945,7 +2945,7 @@ S.ccSel = new Set();
 S.ccPeople = { A: null, B: null };   // null = everyone ticked; an empty set = nobody (shows nothing)
 S.sortCa = store.get("sh.sortCa", { key: "changed", dir: 1 });
 S.sortCb = store.get("sh.sortCb", { key: "closedAt", dir: 1 });
-const CLOSED_CRM_RE = /closed|resolved|complete|cancel|done|no longer/i;
+const CLOSED_CRM_RE = /^\s*closed\s*$/i;   // AHT NetSuite: only "Closed" counts as closed (confirmed by the CRM admin, 2 Dec 2026). Can be changed in CRM check.
 
 function crmRec(key) {
   if (!key) return null;
