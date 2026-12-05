@@ -10,8 +10,8 @@
     </div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
-    <div class="cols">
-      <section class="panel maincol" aria-labelledby="dayListH">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
           <h2 id="dayListH">Do next</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -19,10 +19,11 @@
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>
         </div>
+        <div class="legend" aria-label="Colour key"><span class="pri red"><span class="dot"></span>Urgent – overdue</span><span class="pri orange"><span class="dot"></span>Soon – needs action</span><span class="pri green"><span class="dot"></span>On track</span><span class="muted">Click a column heading to sort.</span></div>
         <div id="dayList"></div>
         <button class="btn2 small" type="button" id="dayMore" hidden style="align-self:flex-start">Show more</button>
       </section>
-      <aside class="sidecol">
+      <aside class="daybottom">
         <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
           <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>

@@ -73,6 +73,12 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("staff: case opens straight in NetSuite (Internal ID)", t.E("caseUrl(caseInfo('10500'))") === "" || /supportcase\.nl\?id=9001/.test(t.E("S.nsUrl='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1'; caseUrl(caseInfo('10500'))")));
   ok("staff: automatic to-do to close the case", /Close case 10500/.test(t.d.getElementById("dayTodos").textContent), t.d.getElementById("dayTodos").textContent.slice(0, 200));
   ok("staff: automatic to-do to update the client", /Update Clover on case 10501/.test(t.d.getElementById("dayTodos").textContent));
+  ok("staff: traffic-light colours (orange for ready to close, no blue/grey)", /Soon/.test(t.d.getElementById("dayList").textContent) && !t.d.querySelector("#dayList .pri.blue, #dayList .pri.grey"));
+  ok("staff: 'Close the case' tile counts DevOps done / case open", t.d.querySelector('[data-dtile="closeCase"] .v').textContent === "1");
+  t.d.querySelector('[data-dsort="client"]').click(); await wait(50);
+  const clients = [...t.d.querySelectorAll(".daytable tbody tr td:nth-child(4)")].map((x) => x.textContent).filter((x) => x !== "—");
+  ok("staff: Do next sorts by column", clients.join() === [...clients].sort((a, b) => a.localeCompare(b)).join(), clients.join());
+  t.d.querySelector('[data-dsort="rank"]').click(); await wait(50);
   ok("staff: scorecard shows", t.d.getElementById("dayKpis").children.length === 14 && /On track|Needs attention|Off track/.test(t.d.getElementById("dayOverall").textContent));
   // insights
   await t.E("openInsight({ caseKey: '10500' })");

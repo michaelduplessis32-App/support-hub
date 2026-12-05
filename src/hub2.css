@@ -130,3 +130,25 @@ body.role-staff [data-admin]{display:none!important}
 .toast .tt{font-weight:700}.toast .acts{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:720px){.weekstrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:720px){.side{max-width:none;flex-basis:100%;position:static;height:auto}.topline,.wrap{padding-left:16px;padding-right:16px}}
+
+/* My day traffic lights: red = urgent, orange = soon, green = on track */
+:root{--tl-red:#D92D20;--tl-orange:#E8740C;--tl-green:#15924A;--tl-red-ink:#B42318;--tl-orange-ink:#A84D00;--tl-green-ink:#0E7A3C}
+:root[data-theme="dark"],:root[data-theme="dusk"]{--tl-red:#FF6B5E;--tl-orange:#FFA24A;--tl-green:#46C97E;--tl-red-ink:#FF8F85;--tl-orange-ink:#FFB46B;--tl-green-ink:#6FDC9C}
+.pri{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pri .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.pri.red{color:var(--tl-red-ink)}.pri.red .dot{background:var(--tl-red)}
+.pri.orange{color:var(--tl-orange-ink)}.pri.orange .dot{background:var(--tl-orange)}
+.pri.green{color:var(--tl-green-ink)}.pri.green .dot{background:var(--tl-green)}
+.why-red{color:var(--tl-red-ink)}.why-orange{color:var(--tl-orange-ink)}.why-green{color:var(--muted)}
+.daytable{min-width:940px;width:100%}
+.daytable td{vertical-align:middle}
+.daybottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.daytable tr.pri-red td:first-child{box-shadow:inset 4px 0 0 var(--tl-red)}
+.daytable tr.pri-orange td:first-child{box-shadow:inset 4px 0 0 var(--tl-orange)}
+.daytable tr.pri-green td:first-child{box-shadow:inset 4px 0 0 var(--tl-green)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px}
+.tile.warn{background:color-mix(in srgb,var(--tl-orange) 12%,var(--surface));border-color:color-mix(in srgb,var(--tl-orange) 45%,transparent)}
+.tile.warn .l,.tile.warn .v,.tile.warn .s{color:var(--tl-orange-ink)}
+.tile.bad{background:color-mix(in srgb,var(--tl-red) 10%,var(--surface));border-color:color-mix(in srgb,var(--tl-red) 40%,transparent)}
+.tile.bad .l,.tile.bad .v,.tile.bad .s{color:var(--tl-red-ink)}
+.tile.good .v{color:var(--tl-green-ink)}

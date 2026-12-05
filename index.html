@@ -284,6 +284,28 @@ body.role-staff [data-admin]{display:none!important}
 @media (max-width:720px){.weekstrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:720px){.side{max-width:none;flex-basis:100%;position:static;height:auto}.topline,.wrap{padding-left:16px;padding-right:16px}}
 
+/* My day traffic lights: red = urgent, orange = soon, green = on track */
+:root{--tl-red:#D92D20;--tl-orange:#E8740C;--tl-green:#15924A;--tl-red-ink:#B42318;--tl-orange-ink:#A84D00;--tl-green-ink:#0E7A3C}
+:root[data-theme="dark"],:root[data-theme="dusk"]{--tl-red:#FF6B5E;--tl-orange:#FFA24A;--tl-green:#46C97E;--tl-red-ink:#FF8F85;--tl-orange-ink:#FFB46B;--tl-green-ink:#6FDC9C}
+.pri{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pri .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.pri.red{color:var(--tl-red-ink)}.pri.red .dot{background:var(--tl-red)}
+.pri.orange{color:var(--tl-orange-ink)}.pri.orange .dot{background:var(--tl-orange)}
+.pri.green{color:var(--tl-green-ink)}.pri.green .dot{background:var(--tl-green)}
+.why-red{color:var(--tl-red-ink)}.why-orange{color:var(--tl-orange-ink)}.why-green{color:var(--muted)}
+.daytable{min-width:940px;width:100%}
+.daytable td{vertical-align:middle}
+.daybottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.daytable tr.pri-red td:first-child{box-shadow:inset 4px 0 0 var(--tl-red)}
+.daytable tr.pri-orange td:first-child{box-shadow:inset 4px 0 0 var(--tl-orange)}
+.daytable tr.pri-green td:first-child{box-shadow:inset 4px 0 0 var(--tl-green)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px}
+.tile.warn{background:color-mix(in srgb,var(--tl-orange) 12%,var(--surface));border-color:color-mix(in srgb,var(--tl-orange) 45%,transparent)}
+.tile.warn .l,.tile.warn .v,.tile.warn .s{color:var(--tl-orange-ink)}
+.tile.bad{background:color-mix(in srgb,var(--tl-red) 10%,var(--surface));border-color:color-mix(in srgb,var(--tl-red) 40%,transparent)}
+.tile.bad .l,.tile.bad .v,.tile.bad .s{color:var(--tl-red-ink)}
+.tile.good .v{color:var(--tl-green-ink)}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -359,8 +381,8 @@ body.role-staff [data-admin]{display:none!important}
     </div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
-    <div class="cols">
-      <section class="panel maincol" aria-labelledby="dayListH">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
           <h2 id="dayListH">Do next</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -368,10 +390,11 @@ body.role-staff [data-admin]{display:none!important}
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>
         </div>
+        <div class="legend" aria-label="Colour key"><span class="pri red"><span class="dot"></span>Urgent – overdue</span><span class="pri orange"><span class="dot"></span>Soon – needs action</span><span class="pri green"><span class="dot"></span>On track</span><span class="muted">Click a column heading to sort.</span></div>
         <div id="dayList"></div>
         <button class="btn2 small" type="button" id="dayMore" hidden style="align-self:flex-start">Show more</button>
       </section>
-      <aside class="sidecol">
+      <aside class="daybottom">
         <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
           <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -6012,23 +6035,27 @@ function doNextRows(view = dayPerson()) {
   const remOn = remindersOf(me, view.self);
   itemsOf(me, view.self).filter((i) => !isDoClosed(i)).forEach((i) => {
     const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
-    let rank = 6, tone = "", why = i.state || "Open";
+    // traffic light: red = urgent, orange = needs action soon, green = on track
+    let rank = 6, tone = "green", why = i.state ? `In progress (${i.state})` : "In progress";
     if (isOver(i)) { rank = 0; tone = "red"; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
-    else if (remOn.has(i.id)) { rank = 1; tone = "blue"; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
-    else if (ci && ci.closed) { rank = 2; tone = "amber"; why = `Case ${ck} is closed – close this DevOps item`; }
-    else if (i.due && dayDiff(i.due) <= 2) { rank = 3; tone = "amber"; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
-    else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "amber"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
-    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, url: i.url, action: "Update", age: i.changed });
+    else if (remOn.has(i.id)) { rank = 1; tone = "orange"; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
+    else if (ci && ci.closed) { rank = 2; tone = "orange"; why = `Case ${ck} is closed – close this DevOps item`; }
+    else if (i.due && dayDiff(i.due) <= 2) { rank = 3; tone = "orange"; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
+    else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
+    const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
+    if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
+    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
     const open = ds.filter((d) => !isDoClosed(d));
-    let rank = 6, tone = "", why = c.status || "Open", action = "Open case";
-    if (ds.length && !open.length) { rank = 2; tone = "amber"; why = `DevOps ${ds.map((d) => d.id).join(", ")} is done – close the case`; action = "Close case"; }
-    else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "blue"; why = "New case"; }
-    else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "amber"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
+    let rank = 6, tone = "green", why = "In progress", action = "Open case";
+    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} is done – close the case`; action = "Close case"; }
+    else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "orange"; why = "New case – first response"; }
+    else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
-    rows.push({ kind: "case", key: c.key, nr: c.key, title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, url: caseUrl(c), action, age: c.modified || c.created });
+    const flags = { closeCase: ds.length > 0 && !open.length };
+    rows.push({ kind: "case", key: c.key, nr: c.key, title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
   return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
 }
@@ -6064,31 +6091,51 @@ function renderDay() {
   const who = view.self ? "You have" : `${esc((me.name || "They").split(" ")[0])} has`;
   $("daySub").innerHTML = loading && !rows.length ? "Loading work from DevOps and NetSuite…" : rows.length ? `${who} <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>.${view.self ? " Everything else can wait." : ""}` : connected() ? (view.self ? "Nothing open. Enjoy the quiet." : "Nothing open.") : "Sign in to see your work.";
   const myCases = rows.filter((r) => r.kind === "case").length, myDo = rows.filter((r) => r.kind === "do").length;
-  const over = rows.filter((r) => r.rank === 0).length, ready = rows.filter((r) => r.kind === "case" && r.rank === 2).length;
-  const rem = remindersOf(me, view.self).size;
+  const over = rows.filter((r) => r.flags.overdue).length;
+  const closeCase = rows.filter((r) => r.flags.closeCase).length, closeDo = rows.filter((r) => r.flags.closeDo).length;
+  const rem = rows.filter((r) => r.flags.reminder).length;
+  const schedToday = view.self && S.sched ? (() => { const g = ENGINE.schedGroups(S.sched, Date.now()); return g.Overdue.length + g.Today.length; })() : 0;
   $("dayTiles").innerHTML = [
     { k: "", l: view.self ? "My open work" : "Open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
-    { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : "" },
-    { k: "ready", l: "Ready to close", v: ready, s: "DevOps done, case still open", cls: ready ? "warn" : "" },
-    { k: "rem", l: view.self ? "Reminders for me" : "Reminders waiting", v: rem, s: rem ? (view.self ? "Please update these" : "Not actioned yet") : "None waiting" },
-  ].map((t) => `<button type="button" class="tile ${t.cls || ""}" data-dtile="${t.k}" aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
+    { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : first.length ? "warn" : "good" },
+    { k: "closeCase", l: "Close the case", v: closeCase, s: "DevOps is closed, case still open", cls: closeCase ? "warn" : "good" },
+    { k: "closeDo", l: "Close DevOps", v: closeDo, s: "Case is closed, DevOps still open", cls: closeDo ? "warn" : "good" },
+    { k: "rem", l: view.self ? "Reminders for me" : "Reminders waiting", v: rem, s: rem ? (view.self ? "Please update these" : "Not actioned yet") : "None waiting", cls: rem ? "warn" : "good" },
+    ...(view.self ? [{ k: "sched", l: "Scheduled today", v: schedToday, s: schedToday ? "Callbacks and follow-ups" : "Nothing scheduled", go: "sched" }] : []),
+  ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
   let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, r.title, r.client, r.product].join(" ")).includes(q)));
   if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
-  if (S.dayTile === "ready") list = list.filter((r) => r.kind === "case" && r.rank === 2);
-  if (S.dayTile === "rem") list = list.filter((r) => r.rank === 1);
-  $("dayList").innerHTML = list.length ? list.slice(0, S.dayLimit).map((r) => `<div class="drow">
-      <span class="bar ${r.tone}" aria-hidden="true"></span>
-      <div class="main">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span>
-          <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Show insights">${esc(r.nr)}</button>
-          <span class="t">${esc(r.title)}</span></div>
-        <span class="m">${[r.client, r.product, r.status].filter(Boolean).map(esc).join(" · ")}</span>
-      </div>
-      <span class="why ${r.tone}">${esc(r.why)}</span>
-      <span class="acts"><button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" ${view.self ? "" : "hidden"}>Schedule</button><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
-    </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
+  if (S.dayTile === "closeCase") list = list.filter((r) => r.flags.closeCase);
+  if (S.dayTile === "closeDo") list = list.filter((r) => r.flags.closeDo);
+  if (S.dayTile === "rem") list = list.filter((r) => r.flags.reminder);
+  // sort by the chosen column
+  const sk = S.daySort.key, dir = S.daySort.dir;
+  const sv = (r) => sk === "rank" ? r.rank : sk === "age" ? (r.age ? new Date(r.age).getTime() : null) : sk === "nr" ? (r.kind === "case" ? 0 : 1e7) + Number(r.nr) : r[sk];
+  list = [...list].sort((a, b) => {
+    const x = sv(a), y = sv(b);
+    if ((x === null || x === undefined || x === "") && (y === null || y === undefined || y === "")) return a.rank - b.rank;
+    if (x === null || x === undefined || x === "") return 1;
+    if (y === null || y === undefined || y === "") return -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+    return c * dir || a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0));
+  });
+  const COLS = [["rank", "Priority"], ["nr", "Case / DevOps"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
+  const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
+  $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
+      return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
+    ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
+      <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
+      <td class="nowrap"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span> <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Show insights (history and summary)">${esc(r.nr)}</button></td>
+      <td class="title" style="min-width:200px;font-weight:600">${esc(r.title)}</td>
+      <td>${esc(r.client || "—")}</td>
+      <td class="proj">${esc(r.product || "—")}</td>
+      <td class="proj">${esc(r.status || "")}</td>
+      <td class="why-${r.tone}" style="min-width:180px;font-weight:600">${esc(r.why)}</td>
+      <td class="nowrap muted">${r.age ? esc(ago(new Date(r.age))) : "—"}</td>
+      <td class="nowrap"><span class="acts" style="display:flex;gap:6px">${r.url ? `<button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button></span></td>
+    </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
@@ -6106,7 +6153,10 @@ function renderDay() {
       <input type="checkbox" class="cb" data-dtodo="${t.type}:${esc(t.key)}" ${t.done ? "checked" : ""} ${view.self ? "" : "disabled"} style="margin-top:2px">
       <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="${t.done ? "text-decoration:line-through" : ""}">${esc(t.text)}${t.link && safeUrl(t.link) ? ` <a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">Open</a>` : ""}</span><span class="muted" style="font-size:12px">${esc(t.src)}</span></span></label>`).join("") || '<span class="muted">Nothing on your list.</span>';
 }
+S.daySort = store.get("sh.daySort", { key: "rank", dir: 1 });
 $("vDay").addEventListener("click", (e) => {
+  const so = e.target.closest("[data-dsort]");
+  if (so) { const k = so.dataset.dsort; S.daySort = S.daySort.key === k ? { key: k, dir: -S.daySort.dir } : { key: k, dir: 1 }; store.set("sh.daySort", S.daySort); renderDay(); return; }
   const t = e.target.closest("[data-dtile]"); if (t) { S.dayTile = S.dayTile === t.dataset.dtile ? "" : t.dataset.dtile; renderDay(); return; }
   const k = e.target.closest("[data-dkind]"); if (k) { S.dayKind = k.dataset.dkind; renderDay(); return; }
   if (e.target.closest("#dayMore")) { S.dayLimit = 1000; renderDay(); }
