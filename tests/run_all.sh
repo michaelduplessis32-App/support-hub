@@ -2,10 +2,18 @@
 # Runs every AHT Support Hub test. Usage: bash tests/run_all.sh
 cd "$(dirname "$0")"
 fails=0
-run() { if out=$(timeout 300 "$@" 2>&1); then echo "ok    $*  $(echo "$out" | grep -E 'passed' | tail -1)"; else echo "FAIL  $*"; echo "$out" | grep -E 'FAIL|Error|Traceback' | head -5; fails=$((fails+1)); fi; }
+run() {
+  if out=$(timeout 300 "$@" 2>&1); then
+    score=$(echo "$out" | grep -oE '[0-9]+/[0-9]+ passed' | tail -1)
+    if [ -n "$score" ] && [ "${score%%/*}" != "$(echo "$score" | sed -E 's#^[0-9]+/([0-9]+).*#\1#')" ]; then
+      echo "FAIL  $*  $score"; echo "$out" | grep -E '^FAIL' | head -5; fails=$((fails+1))
+    else echo "ok    $*  $score"; fi
+  else echo "FAIL  $*"; echo "$out" | grep -E 'FAIL|Error|Traceback' | head -5; fails=$((fails+1)); fi
+}
 run node engine.test.js
 run node sl_test.js
 run node portal.test.js
+run node nsbg.test.js
 run node ns_dash_test.js
 run node prio_accept2.js
 run node prod_test.js

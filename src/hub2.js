@@ -193,6 +193,7 @@ function show(view) {
   render();
 }
 function render() {
+  if (BUSY.quiet && userBusy()) { HUB.pendingRender = true; return; }
   hubPrepare();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
@@ -207,9 +208,20 @@ function render() {
 }
 function updateNsState() {
   const el = $("nsState"); if (!el) return;
-  const live = S.nsLive && S.nsWin && !S.nsWin.closed;
-  el.innerHTML = `<span class="dot ${live ? "ok" : S.crmData ? "" : "err"}"></span><span>${live ? "NetSuite live" : S.crmData ? `NetSuite · ${esc(ago(new Date(S.crmData.importedAt)))}` : "NetSuite not connected"}</span>`;
+  const mode = typeof NSBG !== "undefined" ? NSBG.mode : "";
+  const live = S.nsLive && S.nsWin && !S.nsWin.closed && mode !== "needs-window";
+  const when = S.crmData ? ago(new Date(S.crmData.importedAt)) : "";
+  const text = S.demo ? "NetSuite: sample data"
+    : mode === "trying" ? "NetSuite: connecting…"
+    : mode === "needs-window" && nsCanRun() ? "NetSuite paused – click anywhere to resume"
+    : mode === "blocked" ? "NetSuite paused – allow pop-ups for the Hub"
+    : live ? `NetSuite live · updated ${when}`
+    : S.crmData ? `NetSuite · updated ${when}` : S.nsUrl ? "NetSuite not connected yet" : "NetSuite not set up";
+  el.title = live ? "Cases update every 2 minutes in the background" : "";
+  el.innerHTML = `<span class="dot ${live ? "ok" : S.crmData ? "" : "err"}"></span><span>${esc(text)}</span>`;
 }
+setInterval(updateNsState, 30000);
+
 
 /* ---------- data helpers ---------- */
 function devopsAll() {
@@ -834,13 +846,20 @@ function busyStart() { BUSY.n++; busyPaint(); }
 function busyEnd() { BUSY.n = Math.max(0, BUSY.n - 1); busyPaint(); }
 /* every request to DevOps (and the settings file) counts as busy */
 const _hubFetch = window.fetch ? window.fetch.bind(window) : null;
-if (_hubFetch) window.fetch = function (...args) { busyStart(); return _hubFetch(...args).finally(busyEnd); };
+if (_hubFetch) window.fetch = function (...args) { if (BUSY.quiet) return _hubFetch(...args); busyStart(); return _hubFetch(...args).finally(busyEnd); };
+BUSY.quiet = 0;          // > 0 while a background refresh runs: no busy bar, and the screen waits if you're busy
 /* waiting for the NetSuite window to send cases (ends when they arrive, or after 45 s) */
 function nsBusyStart() { if (BUSY.nsT) clearTimeout(BUSY.nsT); BUSY.ns = 1; busyPaint(); BUSY.nsT = setTimeout(nsBusyEnd, 45000); }
 function nsBusyEnd() { if (BUSY.nsT) clearTimeout(BUSY.nsT); BUSY.nsT = null; BUSY.ns = 0; busyPaint(); }
 if (typeof getFromNetSuite === "function") {
   const _getNs = getFromNetSuite;
-  getFromNetSuite = function (...args) { const r = _getNs.apply(this, args); if (S.nsWaiting) nsBusyStart(); return r; };
+  getFromNetSuite = function (...args) {
+    if (NSBG.mode === "frame" && NSBG.frame) { nsFrameReload(); return; }      // background frame running: just ask it for fresh cases
+    const r = _getNs.apply(this, args);
+    if (S.nsWaiting) nsBusyStart();
+    if (S.nsLive && S.nsWin && !S.nsWin.closed) NSBG.mode = "window";
+    return r;
+  };
 }
 window.addEventListener("message", (e) => { const d = e.data; if (d && d.source === "aht-support-hub" && Array.isArray(d.columns)) nsBusyEnd(); });
 /* screen changes: show "Loading…" first, then build the screen, so a click always gets a visible answer */
@@ -853,8 +872,94 @@ function busyThen(fn) {
 /* remember when the first full load has finished, so empty screens say "Loading…" until then */
 if (typeof refresh === "function") {
   const _refreshCore = refresh;
-  refresh = async function (...args) { try { return await _refreshCore.apply(this, args); } finally { HUB.dataLoaded = true; if (S.view === "day") renderDay(); } };
+  refresh = async function (...args) { try { return await _refreshCore.apply(this, args); } finally { HUB.dataLoaded = true; if (S.view === "day") bgRender(); startNsBackground(); } };
 }
+
+/* ---------- background updates that never interrupt ---------- */
+let lastInputAt = 0;
+["keydown", "pointerdown", "wheel", "input"].forEach((ev) => document.addEventListener(ev, () => { lastInputAt = Date.now(); }, { passive: true, capture: true }));
+/** Is the person in the middle of something? Then a background update waits. */
+function userBusy() {
+  const a = document.activeElement;
+  if (a && a.closest && a.closest(".mainarea") && a.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select")) return true;
+  if (document.querySelector(".mainarea details[open]")) return true;
+  if (document.querySelector("dialog[open]:not(#insight)")) return true;
+  try { if (String(window.getSelection ? window.getSelection() : "").trim()) return true; } catch (e) { /* ignore */ }
+  return Date.now() - lastInputAt < 4000;
+}
+/** Redraw after a background update: now if the person is idle, otherwise as soon as they pause. */
+function bgRender() { if (userBusy()) { HUB.pendingRender = true; return; } HUB.pendingRender = false; render(); }
+setInterval(() => { if (HUB.pendingRender && !userBusy()) { HUB.pendingRender = false; render(); } }, 1500);
+/* DevOps auto-refresh runs quietly too */
+if (typeof schedule === "function") {
+  schedule = function () {
+    clearInterval(S.timer);
+    const mins = Number(S.refresh) || 0;
+    if (mins > 0 && !S.demo) S.timer = setInterval(() => { BUSY.quiet++; Promise.resolve(refresh()).finally(() => { BUSY.quiet = Math.max(0, BUSY.quiet - 1); }); }, mins * 60000);
+  };
+}
+
+/* ---------- NetSuite in the background, every 2 minutes ----------
+   1) Try a hidden frame inside the Hub (invisible). 2) If NetSuite doesn't allow that, open a small
+   NetSuite window once, on the next click (browsers only allow windows on a click). 3) Watch it,
+   and restart it on the next click if it stops (NetSuite signed out, window closed). */
+const NSBG = { mode: "", frame: null, tried: 0, noted: store.get("sh.nsBgNoted", false) };
+const nsAuto = () => store.get("sh.nsAuto", true);
+function nsBgUrl(embed) {
+  const u = new URL(S.nsUrl);
+  u.searchParams.set("origin", location.origin); u.searchParams.set("live", "1"); u.searchParams.set("every", String(S.nsEvery || 2));
+  if (embed) u.searchParams.set("embed", "1");
+  return u.toString();
+}
+function nsCanRun() { return !!S.nsUrl && !S.demo && location.origin !== "null" && connected() && nsAuto() && (typeof nsLinkOk !== "function" || nsLinkOk(S.nsUrl)); }
+function nsFrameReload() { if (NSBG.frame) NSBG.frame.src = nsBgUrl(true) + "&t=" + Date.now(); }
+function startNsBackground() {
+  if (!nsCanRun() || NSBG.frame || NSBG.mode === "window" || NSBG.mode === "trying") return;
+  if (S.nsWin && !S.nsWin.closed) { NSBG.mode = "window"; return; }
+  if (NSBG.tried && NSBG.mode === "needs-window") return;               // the frame didn't work this session
+  const f = document.createElement("iframe");
+  f.title = "NetSuite background updates"; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+  f.style.cssText = "position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;visibility:hidden";
+  f.src = nsBgUrl(true);
+  document.body.appendChild(f);
+  NSBG.frame = f; NSBG.mode = "trying"; NSBG.tried = Date.now();
+  setTimeout(() => { if (NSBG.mode === "trying") { f.remove(); NSBG.frame = null; NSBG.mode = "needs-window"; updateNsState(); } }, 20000);
+  updateNsState();
+}
+/* the first click after the frame failed (or the window stopped) opens the small NetSuite window */
+document.addEventListener("click", (e) => {
+  if (NSBG.mode !== "needs-window" || !nsCanRun() || e.target.closest("#signOutBtn, #settings, #denied")) return;
+  const w = 380, h = 220;
+  const win = window.open(nsBgUrl(false), "ahtSupportHubNs", `width=${w},height=${h},left=${Math.max(0, (screen.availWidth || 1200) - w - 20)},top=${Math.max(0, (screen.availHeight || 800) - h - 60)}`);
+  if (!win) { NSBG.mode = "blocked"; updateNsState(); return; }
+  S.nsWin = win; S.nsLive = true; NSBG.mode = "window";
+  try { window.focus(); } catch (x) { /* the browser decides */ }
+  if (!NSBG.noted) { NSBG.noted = true; store.set("sh.nsBgNoted", true); banner("info", "NetSuite now updates every 2 minutes through a small NetSuite window. You can minimise it, but please don't close it."); }
+  updateNsState();
+}, true);
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.source !== "aht-support-hub" || !Array.isArray(d.columns)) return;
+  if (NSBG.frame && e.source === NSBG.frame.contentWindow) { NSBG.mode = "frame"; S.nsWin = NSBG.frame.contentWindow; S.nsLive = true; }
+  NSBG.lastAt = Date.now();
+  updateNsState();
+});
+/* watchdog: notice when updates stop */
+setInterval(() => {
+  if (!nsCanRun()) return;
+  const late = S.nsLast && Date.now() - S.nsLast > ((S.nsEvery || 2) * 2 + 1) * 60000;
+  if (NSBG.mode === "window" && (!S.nsWin || S.nsWin.closed || late)) { S.nsLive = false; NSBG.mode = "needs-window"; updateNsState(); }
+  if (NSBG.mode === "frame" && late) { if (NSBG.frame) NSBG.frame.remove(); NSBG.frame = null; NSBG.mode = "needs-window"; updateNsState(); }
+  if (!NSBG.mode) startNsBackground();
+}, 30000);
+
+$("ctAuto").checked = nsAuto();
+$("ctAuto").addEventListener("change", () => {
+  store.set("sh.nsAuto", $("ctAuto").checked);
+  if ($("ctAuto").checked) { NSBG.mode = NSBG.mode === "off" ? "" : NSBG.mode; startNsBackground(); }
+  else { if (NSBG.frame) NSBG.frame.remove(); NSBG.frame = null; NSBG.mode = "off"; }
+  updateNsState();
+});
 
 /* ---------- colour theme: Day, Dusk, Dark ---------- */
 function setTheme(t) {
@@ -873,7 +978,7 @@ async function refreshAll() {
   b.disabled = true; b.querySelector("span").textContent = "Refreshing…";
   try {
     // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
-    if (S.nsUrl && !S.demo && connected()) { try { getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
+    if (S.nsUrl && !S.demo && connected()) { try { if (NSBG.mode === "frame") nsFrameReload(); else getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
     HUB.cfgAt = 0;                                                   // re-read shared settings too
     await refresh();
   } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }

@@ -27,6 +27,7 @@
  *   format  – "csv" to download the rows as a CSV file instead
  *   live    – "1" keeps this window open and sends fresh cases every few minutes (Live mode)
  *   every   – minutes between live updates, 2 to 60 (default 5)
+ *   embed   – "1" when the Hub runs the connector in a hidden frame (background updates)
  *   action  – "caseHistory" with format=json and case=<internal id>
  *
  * @NApiVersion 2.1
@@ -182,8 +183,13 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
         return;
       }
       const live = String(request.parameters.live || '') === '1';
+      const embed = String(request.parameters.embed || '') === '1';
+      if (embed) {
+        // let only the allowed dashboard address show this page in a hidden frame (NetSuite may still refuse)
+        try { response.setHeader({ name: 'Content-Security-Policy', value: `frame-ancestors ${origin}` }); } catch (e) { /* header not allowed: the Hub falls back to a small window */ }
+      }
       const everyMin = Math.min(60, Math.max(2, parseInt(String(request.parameters.every || '5'), 10) || 5));
-      const payload = { source: 'aht-support-hub', version: 2, live, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
+      const payload = { source: 'aht-support-hub', version: 2, live, embed, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
         columns: data.columns, rows: data.rows, total: data.total, truncated: data.truncated };
       const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       response.write(page('AHT Support Hub', `<h1>AHT Support Hub</h1><p id="msg">Sending ${data.rows.length} cases to the dashboard…</p><div id="dl" hidden>${download}</div>
@@ -206,17 +212,18 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
       .then(function (d) { reply({ data: d }); })
       .catch(function () { reply({ error: 'NetSuite request failed' }); });
   });
-  if (window.opener && !window.opener.closed) {
+  var host = data.embed ? (window.parent !== window ? window.parent : null) : window.opener;
+  if (host && !host.closed) {
     try {
-      window.opener.postMessage(data, target);
+      host.postMessage(data, target);
       if (data.live) {
         var next = new Date(Date.now() + data.everyMin * 60000);
         msg.innerHTML = '<b>Live.</b> ' + data.rows.length + ' cases sent to the dashboard at ' + new Date().toLocaleTimeString() +
           '. Next update at ' + next.toLocaleTimeString() + '.<br><br>Keep this window open (you can minimise it). Close it to stop live updates.';
         document.title = 'AHT Support Hub – Live';
         setTimeout(function () {
-          if (window.opener && !window.opener.closed) location.reload();      // reads the saved search again
-          else window.close();                                                  // dashboard closed: stop
+          if (host && !host.closed) location.reload();                          // reads the saved search again
+          else if (!data.embed) window.close();                                 // dashboard closed: stop
         }, data.everyMin * 60000);
       } else {
         msg.textContent = 'Done. ' + data.rows.length + ' cases were sent to the dashboard. This window will close.';

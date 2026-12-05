@@ -48,8 +48,8 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
  E("show('crmall')"); await wait(100);
  check('CRM tab lists every case with all columns', /2 of 2 cases/.test(d.getElementById('ctCount').textContent) && /DEVOPS NUMBER|DevOps Number/i.test(d.getElementById('ctHead').textContent), d.getElementById('ctHead').textContent);
  d.getElementById('ctGoLive').click();
- check('Go live opens the connector in live mode', /live=1/.test(opened) && /every=5/.test(opened), opened);
- check('Live badge shows', /Live · every 5 min/.test(d.getElementById('ctLive').textContent), d.getElementById('ctLive').textContent);
+ check('Go live opens the connector in live mode', /live=1/.test(opened) && /every=2/.test(opened), opened);
+ check('Live badge shows', /Live · every 2 min/.test(d.getElementById('ctLive').textContent), d.getElementById('ctLive').textContent);
  w.dispatchEvent(new w.MessageEvent('message',{data:{...payload,live:true,everyMin:5},origin:'https://8589638.app.netsuite.com'}));
  await wait(400);
  const bannersBefore=d.querySelectorAll('.banner').length;

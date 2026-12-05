@@ -32,6 +32,9 @@ r = (() => { let out = ''; load(P, { load: () => { const e = new Error('no acces
 check('Permission error explained', /couldn't be read with your NetSuite role/.test(r.out) && /INSUFFICIENT_PERMISSION/.test(r.out));
 r = run(P, { origin: 'https://michaelduplessis32-app.github.io', live: '1', every: '1' });
 check('Live mode: window stays open and reloads (minimum 2 minutes)', r.out.includes('"live":true') && r.out.includes('"everyMin":2') && /location.reload\(\)/.test(r.out));
+// hidden-frame mode
+{ let out = '', hdrs = []; load(P, fakeSearch).onRequest({ request: { method: 'GET', url: 'https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://michaelduplessis32-app.github.io', live: '1', every: '2', embed: '1' } }, response: { write: (h) => (out += h), setHeader: (h) => hdrs.push(h) } });
+  check('Hidden-frame mode: posts to the Hub page, allows only the Hub to frame it', out.includes('"embed":true') && /window.parent/.test(out) && hdrs.some((h) => h.name === 'Content-Security-Policy' && h.value === 'frame-ancestors https://michaelduplessis32-app.github.io')); }
 // case history (JSON)
 const histSearch = { ...fakeSearch, Type: { SUPPORT_CASE: 'supportcase' }, Sort: { DESC: 'DESC' }, createColumn: (o) => o,
   create: (o) => ({ run: () => ({ getRange: () => o.columns[0].join === 'messages'
