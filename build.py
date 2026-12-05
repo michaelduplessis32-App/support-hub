@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Puts the AHT Support Hub portal layer (src/) into index.html.
+
+Run from the repository folder:  python3 build.py
+It can be run again after editing anything in src/: each piece sits between
+markers in index.html and is replaced in place.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+INDEX = ROOT / "index.html"
+SRC = ROOT / "src"
+
+
+def read(name):
+    return (SRC / name).read_text(encoding="utf-8")
+
+
+def put(html, start, end, content, anchor_before=None, replace_re=None):
+    """Replace the block between start/end markers, or create it the first time."""
+    block = f"{start}\n{content}\n{end}"
+    if start in html:
+        pat = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
+        return pat.sub(lambda _m: block, html, count=1)
+    if replace_re:
+        new, n = re.subn(replace_re, lambda _m: block, html, count=1, flags=re.S)
+        if n != 1:
+            sys.exit(f"Could not find the place for {start}")
+        return new
+    if anchor_before not in html:
+        sys.exit(f"Could not find the anchor for {start}: {anchor_before[:60]}")
+    return html.replace(anchor_before, block + "\n" + anchor_before, 1)
+
+
+def once(html, old, new):
+    """One-time edit: skipped if already done."""
+    if new in html:
+        return html
+    if html.count(old) != 1:
+        sys.exit(f"Expected exactly one: {old[:70]!r} (found {html.count(old)})")
+    return html.replace(old, new, 1)
+
+
+html = INDEX.read_text(encoding="utf-8")
+
+# 1. styles
+html = put(html, "/*HUB2-CSS*/", "/*/HUB2-CSS*/", read("hub2.css"), anchor_before="</style>")
+# 2. side menu and top line (replaces the old top bar the first time)
+html = put(html, "<!--HUB2-SHELL-->", "<!--/HUB2-SHELL-->", read("shell.html"), replace_re=r'<header class="top">.*?</header>')
+# 3. new screens
+html = put(html, "<!--HUB2-VIEWS-->", "<!--/HUB2-VIEWS-->", read("views.html"), anchor_before="  <!-- ===================== MY WORK")
+# 4. close the layout, add the insights panel and the no-access screen
+html = put(html, "<!--HUB2-OVERLAYS-->", "<!--/HUB2-OVERLAYS-->", "</div><!--/mainarea-->\n</div><!--/app-->\n" + read("overlays.html"), anchor_before="<!-- Settings -->")
+# 5. sign-in screen
+html = once(html, '<form class="dlg" method="dialog">\n    <h1 id="setH">Connect Azure DevOps</h1>',
+            '<div class="loginwrap">\n  <div class="loginbrand"><span style="font-size:13px;font-weight:600;color:#7FD3D7">AHT Support Hub</span><h2>Cases and DevOps in one place</h2>'
+            '<ul style="margin:0;padding-left:18px;line-height:1.5"><li>Your day: what to do first, and why</li><li>Every NetSuite case with its DevOps work</li><li>History and a summary for every case</li><li>Your scorecard, live</li></ul>'
+            '<span style="margin-top:auto;font-size:12.5px;color:#9FB0C0">Access is managed by the AHT Support Hub administrator.</span></div>\n'
+            '  <form class="dlg" method="dialog">\n    <h1 id="setH">Your connection</h1>')
+html = once(html, '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</dialog>',
+            '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</div>\n</dialog>')
+# 6. hook the new navigation and the sign-in gate into the existing code
+html = once(html, "function show(view) {\n  S.view = view;", "function showOld(view) {\n  S.view = view;")
+html = once(html, 'function render() {\n  if (S.view === "team") renderTeam();', 'function renderOld() {\n  if (S.view === "team") renderTeam();')
+html = once(html, "  await detectCrmFields();\n  await loadMe();\n",
+            "  await detectCrmFields();\n  await loadMe();\n  if (!(await hubGate())) { setStatus(\"err\", \"No access\"); return; }\n")
+html = once(html, "  render();\n  fillAssignedDates();", "  runAutomation();\n  render();\n  fillAssignedDates();")
+html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "demoMyReminders(); demoPrio(); hubGate(); runAutomation(); $(\"settings\").close();")
+html = once(html, 'show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");', 'show(VIEW_SECTIONS[S.view] ? S.view : "day");')
+html = once(html, "if (S.org && S.pat) { schedule(); refresh(); }\nelse openSettings();", "if (S.org && S.pat) { schedule(); refresh(); }\nelse openLogin();")
+html = once(html, "<title>Support Hub – Workload</title>", "<title>AHT Support Hub</title>")
+# 7. the portal code itself
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js"), anchor_before="/* ---------- start ---------- */")
+
+INDEX.write_text(html, encoding="utf-8")
+print("index.html built:", len(html.splitlines()), "lines")

@@ -1,0 +1,780 @@
+/* =====================================================================
+   AHT Support Hub – portal layer: sign-in and access, navigation, My day,
+   links, insights, KPIs, auto-allocation, automation, people & access.
+   Uses ENGINE (src/engine.js) for the logic that is tested on its own.
+   ===================================================================== */
+const HUB = {
+  cfg: null, mode: "local", src: null, role: "admin", err: "", cfgAt: 0,
+  links: null, autoTodos: [], suggestions: [], draft: null,
+};
+const CFG_REPO = /^aht-support-hub-config$/i;
+const CFG_PATH = "/hub-config.json";
+const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin"]);
+const VIEW_SECTIONS = { day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
+const VIEW_GROUP = { day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
+const GROUP_TITLE = { day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+
+/* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
+function hubRules() {
+  return [
+    { id: "allocate", name: "Auto-allocate new cases", mode: "suggest", modes: ["off", "suggest", "auto"], needsWrite: true,
+      when: "A case appears in NetSuite with nobody assigned (or assigned to a queue name below).",
+      why: "Spread new work fairly, to the person with the right product skills, client experience and room.",
+      params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } },
+    { id: "todoCloseCase", name: "To-do: close the case when DevOps is done", mode: "auto", modes: ["off", "auto"],
+      when: "Every DevOps item linked to an open case is closed.", why: "Cases shouldn't stay open after the fix is delivered.", params: {} },
+    { id: "todoCloseDevops", name: "To-do: close DevOps when the case is closed", mode: "auto", modes: ["off", "auto"],
+      when: "A case is closed in NetSuite but its DevOps item is still open.", why: "Keeps the dev backlog clean.", params: {} },
+    { id: "todoClientUpdate", name: "To-do: keep the client updated", mode: "auto", modes: ["off", "auto"],
+      when: "An open case waiting on DevOps has had no update for the number of days below.", why: "Clients should hear from us regularly while dev works on their issue.", params: { days: 7 } },
+    { id: "escalate", name: "Tell the administrator about cases that drag on", mode: "auto", modes: ["off", "auto"],
+      when: "A case has been open longer than the days below, or a DevOps item is overdue.", why: "So you can step in before a client complains.", params: { caseDays: 30 } },
+    { id: "remindStale", name: "Remind staff about DevOps items with no update", mode: "auto", modes: ["off", "auto"],
+      when: "On the days and time set in Team › Reminders (automatic reminder schedule).", why: "Nudges people in Teams without you having to chase.", params: {}, link: "follow" },
+    { id: "clientUpdate", name: "Email the client when DevOps changes status", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
+      when: "A linked DevOps item moves to Testing, Resolved or Closed.", why: "Clients are kept up to date without anyone typing the email.", params: {} },
+    { id: "autoReply", name: "Auto-reply to new client emails", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
+      when: "A client emails on a case outside office hours or when the consultant is on leave.", why: "Clients know we've received their message and when to expect an answer.", params: {} },
+  ];
+}
+function defaultCfg() {
+  const me = S.me || {};
+  const fromStaff = (S.staff || []).map((p) => ({ email: lc(p.email), name: p.name, role: lc(p.email) === lc(me.email) ? "admin" : "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
+  if (me.email && !fromStaff.some((p) => p.email === lc(me.email))) fromStaff.unshift({ email: lc(me.email), name: me.name || me.email, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
+  return { version: 1, updatedAt: "", updatedBy: "", people: fromStaff, targets: { ...ENGINE.DEFAULT_TARGETS }, clientTypes: {}, rules: hubRules(), netsuite: { connectorUrl: S.nsUrl || "" }, allocations: [] };
+}
+function demoCfg() {
+  const P = (name, email, max, products, clientTypes, strategic, role = "staff", leave) => ({ name, email, role, active: true, max, products, clientTypes, strategic, leaveFrom: leave ? leave[0] : "", leaveTo: leave ? leave[1] : "" });
+  return { ...defaultCfg(), people: [
+    P("You", "you@example.com", 10, ["Finance Cloud", "Reporting Suite"], ["Corporate"], true, "admin"),
+    P("Lerato M.", "lerato@example.com", 8, ["Finance Cloud"], ["Corporate"], true),
+    P("Johan V.", "johan@example.com", 8, ["Reporting Suite", "Integrations Hub"], ["Corporate", "Standard"], false),
+    P("Ayesha K.", "ayesha@example.com", 5, ["Inventory", "Procure"], ["Standard"], false),
+    P("Petunia T.", "petunia@example.com", 10, ["Payroll"], ["Dealer", "Standard"], false),
+    P("Sipho N.", "sipho@example.com", 10, ["Procure", "Payroll"], ["Corporate"], false),
+  ], clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
+}
+function normaliseCfg(c) {
+  const d = defaultCfg();
+  const out = { ...d, ...(c || {}) };
+  out.targets = { ...ENGINE.DEFAULT_TARGETS, ...((c && c.targets) || {}) };
+  const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
+  out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
+  out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
+  out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
+  out.allocations = ((c && c.allocations) || []).slice(-300);
+  return out;
+}
+async function findCfgRepo() {
+  const r = await ado(`_apis/git/repositories?api-version=${API}`);
+  const repo = (r.value || []).find((x) => CFG_REPO.test(x.name || ""));
+  if (!repo) return null;
+  return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
+}
+const repoBase = (src) => `${encodeURIComponent(src.project)}/_apis/git/repositories/${encodeURIComponent(src.repoId)}`;
+async function readCfgFile(src) {
+  try {
+    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(CFG_PATH)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
+    src.exists = true;
+    return JSON.parse(it.content || "{}");
+  } catch (e) {
+    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) { src.exists = false; return null; }
+    throw e;
+  }
+}
+async function writeCfgFile(src, cfg, comment) {
+  const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
+  const head = (refs.value || []).find((x) => x.name === src.branch);
+  const body = {
+    refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
+    commits: [{ comment, changes: [{ changeType: src.exists ? "edit" : "add", item: { path: CFG_PATH }, newContent: { content: JSON.stringify(cfg, null, 2), contentType: "rawtext" } }] }],
+  };
+  await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  src.exists = true;
+}
+/** Save the settings: to DevOps when shared settings are set up, otherwise on this computer. */
+async function saveCfg(cfg, what) {
+  cfg.updatedAt = new Date().toISOString();
+  cfg.updatedBy = (S.me && (S.me.name || S.me.email)) || "";
+  if (S.demo) { HUB.cfg = cfg; return "demo"; }
+  if (HUB.mode === "shared" && HUB.src) {
+    try {
+      await writeCfgFile(HUB.src, cfg, `AHT Support Hub: ${what} (by ${cfg.updatedBy})`);
+    } catch (e) {
+      throw new Error(/not allowed|403|did not accept/i.test(e.message)
+        ? "DevOps didn't let you save the shared settings. Only the administrator can change them: check the repository permissions, and that your token has Code (Read & write)."
+        : e.message);
+    }
+    HUB.cfg = cfg; store.set("sh.cfgShared", cfg); return "shared";
+  }
+  HUB.cfg = cfg; store.set("sh.cfgLocal", cfg); return "local";
+}
+
+/* ---------- sign-in gate ---------- */
+const people = () => (HUB.cfg ? HUB.cfg.people : []);
+function findPerson(me) {
+  if (!me) return null;
+  return people().find((p) => me.email && lc(p.email) === lc(me.email)) || people().find((p) => me.name && ENGINE.samePerson(me.name, p)) || null;
+}
+const isAdmin = () => HUB.role === "admin";
+async function hubGate(force) {
+  if (S.demo) { HUB.cfg = normaliseCfg(demoCfg()); HUB.mode = "demo"; HUB.role = "admin"; applyCfg(); applyRole(); return true; }
+  if (!force && HUB.cfg && Date.now() - HUB.cfgAt < 5 * 60000) return HUB.role !== null;
+  HUB.err = "";
+  let src;
+  try { src = await findCfgRepo(); } catch (e) { src = undefined; HUB.err = e.message; }
+  if (src === undefined) {
+    const cached = store.get("sh.cfgShared", null);
+    if (cached) { HUB.cfg = normaliseCfg(cached); HUB.mode = "cached"; } else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local"; }
+  } else if (!src) {
+    HUB.src = null; HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local";
+  } else {
+    HUB.src = src;
+    try {
+      const c = await readCfgFile(src);
+      if (c) { HUB.cfg = normaliseCfg(c); HUB.mode = "shared"; store.set("sh.cfgShared", c); }
+      else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "nofile"; }
+    } catch (e) {
+      HUB.err = e.message;
+      const cached = store.get("sh.cfgShared", null);
+      HUB.cfg = normaliseCfg(cached || store.get("sh.cfgLocal", null)); HUB.mode = cached ? "cached" : "local";
+    }
+  }
+  HUB.cfgAt = Date.now();
+  if (HUB.mode === "shared" || HUB.mode === "cached") {
+    const p = findPerson(S.me);
+    if (!p || p.active === false) {
+      HUB.role = null;
+      const admins = people().filter((x) => x.role === "admin" && x.active !== false).map((x) => x.name || x.email);
+      showDenied(!S.me || !S.me.email
+        ? "The Hub couldn't work out who you are from your DevOps token. Check the token and try again."
+        : `You're signed in as <b>${esc(S.me.name || S.me.email)}</b> (${esc(S.me.email)}), but you aren't on the AHT Support Hub access list${p ? " (your access is switched off)" : ""}. Ask the administrator${admins.length ? ` (${esc(admins.join(", "))})` : ""} to add you.`);
+      return false;
+    }
+    HUB.role = p.role === "admin" ? "admin" : "staff";
+  } else HUB.role = "admin";                                        // not set up yet: single-user, as before
+  hideDenied(); applyCfg(); applyRole();
+  return true;
+}
+function showDenied(html) { $("deniedText").innerHTML = html; $("denied").hidden = false; $("app").setAttribute("aria-hidden", "true"); }
+function hideDenied() { $("denied").hidden = true; $("app").removeAttribute("aria-hidden"); }
+function applyCfg() {
+  const c = HUB.cfg; if (!c) return;
+  if (c.netsuite && c.netsuite.connectorUrl && !store.get("sh.nsUrl", "") && typeof nsLinkOk === "function" && nsLinkOk(c.netsuite.connectorUrl)) { S.nsUrl = c.netsuite.connectorUrl; if (typeof renderNsInfo === "function") renderNsInfo(); }
+  const st = document.querySelector('section[aria-labelledby="staffH"]');
+  if (st) st.hidden = (HUB.mode === "shared" || HUB.mode === "cached") && !S.demo;
+  if ((HUB.mode === "shared" || HUB.mode === "cached") && !S.demo) {
+    S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
+  }
+}
+function applyRole() {
+  document.body.classList.toggle("role-staff", HUB.role === "staff");
+  const me = S.me || {};
+  $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
+  $("whoRole").textContent = S.demo ? "Administrator (sample)" : HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "";
+  if (HUB.role === "staff" && ADMIN_VIEWS.has(S.view)) show("day");
+}
+
+/* ---------- navigation ---------- */
+function show(view) {
+  if (!VIEW_SECTIONS[view]) view = "day";
+  if (HUB.role === "staff" && ADMIN_VIEWS.has(view)) view = "day";
+  S.view = view; store.set("sh.view", view);
+  const g = VIEW_GROUP[view];
+  Object.entries(VIEW_SECTIONS).forEach(([v, id]) => { const el = $(id); if (el) el.hidden = v !== view; });
+  document.querySelectorAll("#sideNav .navbtn").forEach((b) => { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  document.querySelectorAll("#subnav .sub").forEach((b) => {
+    const hide = b.dataset.group !== g || (HUB.role === "staff" && ADMIN_VIEWS.has(b.dataset.view));
+    b.hidden = hide; b.setAttribute("aria-selected", String(b.dataset.view === view));
+  });
+  const visibleSubs = [...document.querySelectorAll("#subnav .sub")].filter((b) => !b.hidden).length;
+  $("subnav").style.display = visibleSubs > 1 ? "" : "none";
+  $("pageTitle").textContent = GROUP_TITLE[g] || "AHT Support Hub";
+  render();
+}
+function render() {
+  hubPrepare();
+  if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
+  if (S.view === "day") renderDay();
+  else if (S.view === "assign") renderAssign();
+  else if (S.view === "perf") renderPerf();
+  else if (S.view === "links") renderLinks();
+  else if (S.view === "auto") renderAuto();
+  else if (S.view === "access") renderAccess();
+  else renderOld();
+  updateNsState();
+}
+function updateNsState() {
+  const el = $("nsState"); if (!el) return;
+  const live = S.nsLive && S.nsWin && !S.nsWin.closed;
+  el.innerHTML = `<span class="dot ${live ? "ok" : S.crmData ? "" : "err"}"></span><span>${live ? "NetSuite live" : S.crmData ? `NetSuite · ${esc(ago(new Date(S.crmData.importedAt)))}` : "NetSuite not connected"}</span>`;
+}
+
+/* ---------- data helpers ---------- */
+function devopsAll() {
+  const m = new Map();
+  [...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].forEach((i) => { if (i && i.id) m.set(i.id, { ...(m.get(i.id) || {}), ...i }); });
+  return [...m.values()];
+}
+const isDoClosed = (i) => CLOSED.includes(i.state);
+function crmCols() {
+  const d = tabCrm(); const cols = (d && d.cols) || [];
+  const find = (re) => cols.findIndex((c) => re.test(c));
+  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i) };
+}
+function caseInfo(k) {
+  const d = tabCrm(); if (!d || !d.rows[k]) return null;
+  const r = d.rows[k], ci = crmCols(), at = (i) => (i >= 0 && r.all ? r.all[i] : "");
+  const closed = isCrmClosed(r.status);
+  const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
+  const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
+  const clientType = at(ci.clientType) || clientTypeOf(r.client);
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [] };
+}
+function clientTypeOf(client) {
+  const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
+  const hit = Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2));
+  return hit ? map[hit] : "";
+}
+function isStrategicClient(client) {
+  if (!client) return false;
+  if (/strategic/i.test(clientTypeOf(client))) return true;
+  try { return typeof P !== "undefined" && P.rules && strategicHits([client], P.rules).length > 0; } catch (e) { return false; }
+}
+function caseUrl(info) {
+  if (!S.nsUrl || !info) return "";
+  let origin = ""; try { origin = new URL(S.nsUrl).origin; } catch (e) { return ""; }
+  return info.nsId ? `${origin}/app/crm/support/supportcase.nl?id=${encodeURIComponent(info.nsId)}`
+    : `${origin}/app/common/search/ubersearchresults.nl?quicksearch=T&searchtype=Uber&Uber_NAME=${encodeURIComponent(info.key)}`;
+}
+function hubPrepare() {
+  const d = tabCrm();
+  // what DevOps itself says (not the case number borrowed from the NetSuite side), so mismatches show
+  HUB.links = ENGINE.linkCheck(devopsAll().map((i) => ({ id: i.id, crm: i.crm && !i.crmFromNs ? caseKey(i.crm) : "" })), d ? d.rows : {});
+}
+const devopsOfCase = (k) => [...((HUB.links && HUB.links.byCase.get(String(k))) || new Map()).keys()];
+const casesOfDevops = (id) => [...((HUB.links && HUB.links.byDevops.get(Number(id))) || new Map()).keys()];
+function doById(id) { return devopsAll().find((i) => i.id === Number(id)) || null; }
+const meP = () => findPerson(S.me) || { name: (S.me && S.me.name) || "You", email: (S.me && S.me.email) || "", max: 10 };
+function casesOf(person) {
+  const d = tabCrm(); if (!d) return [];
+  return Object.keys(d.rows).filter((k) => ENGINE.samePerson(d.rows[k].assigned, person)).map(caseInfo);
+}
+function readyToClose(ci) {
+  if (!ci || ci.closed) return false;
+  const ds = devopsOfCase(ci.key).map(doById).filter(Boolean);
+  return ds.length > 0 && ds.every(isDoClosed);
+}
+function personData(p) {
+  const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
+  return {
+    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed })),
+    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c) })),
+    reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
+    closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
+  };
+}
+const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+function openLink(url) { const u = safeUrl(url); if (u) window.open(u, "_blank", "noopener"); }
+
+/* ---------- My day ---------- */
+S.dayKind = ""; S.dayLimit = 25;
+S.autoDone = store.get("sh.autoDone", {});
+function doNextRows() {
+  const me = meP(), T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS, rows = [];
+  const remOn = new Map((S.myRem || []).filter((r) => !S.dismissed[r.key]).map((r) => [r.item.id, r]));
+  S.items.filter((i) => !isDoClosed(i)).forEach((i) => {
+    const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
+    let rank = 6, tone = "", why = i.state || "Open";
+    if (isOver(i)) { rank = 0; tone = "red"; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
+    else if (remOn.has(i.id)) { rank = 1; tone = "blue"; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
+    else if (ci && ci.closed) { rank = 2; tone = "amber"; why = `Case ${ck} is closed – close this DevOps item`; }
+    else if (i.due && dayDiff(i.due) <= 2) { rank = 3; tone = "amber"; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
+    else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "amber"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
+    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, url: i.url, action: "Update", age: i.changed });
+  });
+  casesOf(me).filter((c) => !c.closed).forEach((c) => {
+    const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
+    const open = ds.filter((d) => !isDoClosed(d));
+    let rank = 6, tone = "", why = c.status || "Open", action = "Open case";
+    if (ds.length && !open.length) { rank = 2; tone = "amber"; why = `DevOps ${ds.map((d) => d.id).join(", ")} is done – close the case`; action = "Close case"; }
+    else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "blue"; why = "New case"; }
+    else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "amber"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
+    else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
+    rows.push({ kind: "case", key: c.key, nr: c.key, title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, url: caseUrl(c), action, age: c.modified || c.created });
+  });
+  return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
+}
+function dayTodos() {
+  const manual = (S.todos || []).map((t) => ({ type: "m", key: String(t.id), text: t.text, link: t.link, done: !!t.done, src: t.source && t.source !== "auto" ? t.source : "Own" }));
+  const rem = (typeof reminderTodos === "function" ? reminderTodos() : []).map((t) => ({ type: "r", key: t.key, text: t.text, link: t.link, done: !!S.dismissed[t.key] || t.done, src: `Reminder from ${t.by || "manager"}` }));
+  const auto = HUB.autoTodos.map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: !!S.autoDone[t.key], src: "Automatic: " + t.rule }));
+  return [...auto, ...rem, ...manual];
+}
+function renderDay() {
+  const me = meP();
+  const now = new Date();
+  $("dayDate").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  const h = now.getHours();
+  $("dayHello").textContent = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}`;
+  const rows = doNextRows();
+  const first = rows.filter((r) => r.rank <= 3);
+  $("daySub").innerHTML = rows.length ? `You have <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>. Everything else can wait.` : connected() ? "Nothing open. Enjoy the quiet." : "Sign in to see your work.";
+  const myCases = rows.filter((r) => r.kind === "case").length, myDo = rows.filter((r) => r.kind === "do").length;
+  const over = rows.filter((r) => r.rank === 0).length, ready = rows.filter((r) => r.kind === "case" && r.rank === 2).length;
+  const rem = (S.myRem || []).filter((r) => !S.dismissed[r.key]).length;
+  $("dayTiles").innerHTML = [
+    { k: "", l: "My open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
+    { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : "" },
+    { k: "ready", l: "Ready to close", v: ready, s: "DevOps done, case still open", cls: ready ? "warn" : "" },
+    { k: "rem", l: "Reminders for me", v: rem, s: rem ? "Please update these" : "None waiting" },
+  ].map((t) => `<button type="button" class="tile ${t.cls || ""}" data-dtile="${t.k}" aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
+  document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
+  const q = lc($("dayQ").value);
+  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, r.title, r.client, r.product].join(" ")).includes(q)));
+  if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
+  if (S.dayTile === "ready") list = list.filter((r) => r.kind === "case" && r.rank === 2);
+  if (S.dayTile === "rem") list = list.filter((r) => r.rank === 1);
+  $("dayList").innerHTML = list.length ? list.slice(0, S.dayLimit).map((r) => `<div class="drow">
+      <span class="bar ${r.tone}" aria-hidden="true"></span>
+      <div class="main">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span>
+          <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Show insights">${esc(r.nr)}</button>
+          <span class="t">${esc(r.title)}</span></div>
+        <span class="m">${[r.client, r.product, r.status].filter(Boolean).map(esc).join(" · ")}</span>
+      </div>
+      <span class="why ${r.tone}">${esc(r.why)}</span>
+      <span class="acts"><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
+    </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : "No open work right now."}</div>`;
+  $("dayMore").hidden = list.length <= S.dayLimit;
+  $("dayMore").textContent = `Show all ${list.length} items`;
+  // scorecard
+  const k = ENGINE.computeKpis(personData(me), me, HUB.cfg && HUB.cfg.targets);
+  $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
+  $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
+  // to-dos
+  const td = dayTodos(), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
+  $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
+      <input type="checkbox" class="cb" data-dtodo="${t.type}:${esc(t.key)}" ${t.done ? "checked" : ""} style="margin-top:2px">
+      <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="${t.done ? "text-decoration:line-through" : ""}">${esc(t.text)}${t.link && safeUrl(t.link) ? ` <a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">Open</a>` : ""}</span><span class="muted" style="font-size:12px">${esc(t.src)}</span></span></label>`).join("") || '<span class="muted">Nothing on your list.</span>';
+}
+$("vDay").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-dtile]"); if (t) { S.dayTile = S.dayTile === t.dataset.dtile ? "" : t.dataset.dtile; renderDay(); return; }
+  const k = e.target.closest("[data-dkind]"); if (k) { S.dayKind = k.dataset.dkind; renderDay(); return; }
+  if (e.target.closest("#dayMore")) { S.dayLimit = 1000; renderDay(); }
+});
+$("dayQ").addEventListener("input", () => renderDay());
+$("dayTodos").addEventListener("change", (e) => {
+  const c = e.target.closest("[data-dtodo]"); if (!c) return;
+  const [type, ...rest] = c.dataset.dtodo.split(":"), key = rest.join(":");
+  if (type === "m") { const t = S.todos.find((x) => String(x.id) === key); if (t) { t.done = c.checked; store.set("sh.todos", S.todos); } }
+  else if (type === "r") { if (c.checked) S.dismissed[key] = true; else delete S.dismissed[key]; store.set("sh.dismissed", S.dismissed); }
+  else if (type === "a") { if (c.checked) S.autoDone[key] = new Date().toISOString(); else delete S.autoDone[key]; store.set("sh.autoDone", S.autoDone); }
+  renderDay();
+});
+$("dayTodoForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("dayTodoText").value.trim(); if (!text) return;
+  S.todos.push({ id: Date.now(), text, link: "", due: "", source: "Own", done: false, created: Date.now() });
+  store.set("sh.todos", S.todos); $("dayTodoText").value = ""; renderDay();
+});
+document.addEventListener("click", (e) => {
+  const o = e.target.closest("[data-open]"); if (o) { openLink(o.dataset.open); return; }
+  const c = e.target.closest("[data-insight-case]"); if (c) { openInsight({ caseKey: c.dataset.insightCase }); return; }
+  const d = e.target.closest("[data-insight-do]"); if (d) { openInsight({ devopsId: Number(d.dataset.insightDo) }); }
+});
+
+/* ---------- Performance (admin) ---------- */
+function renderPerf() {
+  const list = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length + personData(p).devops.length > 0));
+  const res = list.map((p) => ({ p, k: ENGINE.computeKpis(personData(p), p, HUB.cfg.targets) }));
+  const n = (s) => res.filter((r) => r.k.overall === s).length;
+  $("pfTiles").innerHTML = [
+    { l: "On track", v: n("On track"), s: "Meeting their targets", cls: "good" },
+    { l: "Needs attention", v: n("Needs attention"), s: "Close to missing targets", cls: n("Needs attention") ? "warn" : "" },
+    { l: "Off track", v: n("Off track"), s: "Missing two or more targets", cls: n("Off track") ? "bad" : "" },
+    { l: "Team open work", v: res.reduce((a, r) => a + r.k.values.open, 0), s: "Cases + DevOps items" },
+  ].map((t) => `<div class="tile ${t.cls}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
+  $("pfLive").textContent = `Live · ${S.nsLive ? "NetSuite live" : S.crmData ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data"} · DevOps ${S.demo ? "sample" : "refreshes automatically"}`;
+  const defs = ENGINE.KPI_DEFS;
+  $("pfHead").innerHTML = `<tr><th>Consultant</th><th>Overall</th>${defs.map((d) => `<th title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th></th></tr>`;
+  const order = { "Off track": 0, "Needs attention": 1, "On track": 2 };
+  $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k }) => `<tr>
+      <td><b>${esc(p.name)}</b>${ENGINE.onLeave(p) ? ' <span class="badge b-amber">On leave</span>' : ""}<span class="muted" style="display:block;font-size:12px">${esc(ENGINE.listOf(p.products).join(", ") || "No products set")}</span></td>
+      <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
+      ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
+      <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
+}
+$("vPerf").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-perf-person]"); if (!b) return;
+  S.personFilter = new Set([lc(b.dataset.perfPerson)]); show("team");
+});
+
+/* ---------- Auto-allocation ---------- */
+function unassignedCases() {
+  const d = tabCrm(); if (!d) return [];
+  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
+  const queues = ENGINE.listOf(rule.params.queueNames).map(lc);
+  return Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
+}
+function allocationCtx() {
+  const ps = people().filter((p) => p.active !== false);
+  const load = {}, hist = {}, today = {};
+  ps.forEach((p) => {
+    const d = personData(p);
+    load[lc(p.email)] = d.devops.filter((x) => !x.closed).length + d.cases.filter((x) => !x.closed).length;
+    hist[lc(p.email)] = casesOf(p).map((c) => c.client).filter(Boolean);
+  });
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  (HUB.cfg.allocations || []).filter((a) => new Date(a.at) >= t0).forEach((a) => { today[lc(a.to)] = (today[lc(a.to)] || 0) + 1; });
+  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
+  const w = {}; ["product", "clientType", "strategic", "continuity", "workload"].forEach((k) => { if (rule.params[k] !== undefined && rule.params[k] !== "") w[k] = Number(rule.params[k]); });
+  return { people: ps, ctx: { load, clientHistory: hist, today, isStrategic: isStrategicClient, weights: w } };
+}
+function suggestFor(c) {
+  const { people: ps, ctx } = allocationCtx();
+  return ENGINE.scoreCandidates({ client: c.client, product: c.product, clientType: c.clientType }, ps, ctx);
+}
+function renderAssign() {
+  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
+  $("asMode").innerHTML = `<span class="pill ${rule.mode === "off" ? "warn" : "ok"}">Rule: ${rule.mode === "off" ? "Off" : rule.mode === "suggest" ? "Suggest" : "Automatic (suggest until NetSuite write is on)"}</span>`;
+  const list = unassignedCases();
+  $("asHelp").innerHTML = !tabCrm() ? "No NetSuite cases yet. Go to <b>Cases</b> and click <b>Go live</b>."
+    : rule.mode === "off" ? "Auto-allocation is switched off. Turn it on under <b>Automation</b>."
+    : `${plural(list.length, "case")} waiting for an owner. The Hub suggests who should take each one and why. Click <b>Assign in NetSuite</b> to open the case and set <b>Assigned To</b>; once the Hub can write to NetSuite, this happens automatically.`;
+  const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
+  $("asList").innerHTML = rule.mode === "off" ? "" : list.map((c) => {
+    const s = suggestFor(c), best = s.find((x) => !x.excluded), done = recent.get(c.key);
+    return `<div class="drow">
+      <span class="bar ${isStrategicClient(c.client) ? "amber" : "blue"}" aria-hidden="true"></span>
+      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="kind case">Case</span><button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-case="${esc(c.key)}">${esc(c.key)}</button><span class="t">${esc(c.subject || "")}</span></div>
+        <span class="m">${[c.client, c.clientType, c.product, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
+      <span class="why" style="flex-basis:280px">${best ? `Suggested: <b style="color:var(--ink)">${esc(best.name)}</b><span style="display:block;font-weight:400">${esc(best.reasons.join(" · "))}</span>` : "Nobody available"}${done ? `<span style="display:block;color:var(--green)">Allocated to ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}</span>
+      <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${s.map((x) => `<option value="${esc(x.email)}" ${best && x.email === best.email ? "selected" : ""} ${x.excluded ? "disabled" : ""}>${esc(x.name)}${x.excluded ? ` (${esc(x.why)})` : ` · ${x.score}`}</option>`).join("")}</select>
+        <button type="button" class="btn small" data-as-go="${esc(c.key)}">Assign in NetSuite</button></span>
+    </div>`;
+  }).join("") || (rule.mode === "off" ? "" : '<div class="empty">No unassigned cases right now.</div>');
+  $("asLog").innerHTML = (HUB.cfg.allocations || []).slice(-15).reverse().map((a) => `${esc(shortDT(a.at))} · Case <b>${esc(a.caseKey)}</b> → ${esc(a.toName)} (${esc(a.reason || "")}) by ${esc(a.by)}`).join("<br>") || "Nothing allocated yet.";
+}
+$("vAssign").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-as-go]"); if (!b) return;
+  const k = b.dataset.asGo, c = caseInfo(k), pick = [...document.querySelectorAll("[data-as-pick]")].find((x) => x.dataset.asPick === k);
+  const s = suggestFor(c), who = s.find((x) => x.email === pick.value) || s[0];
+  if (!who) return;
+  openLink(caseUrl(c));
+  HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, to: who.email, toName: who.name, at: new Date().toISOString(), by: (S.me && S.me.name) || "", reason: who.reasons.slice(0, 2).join(", "), mode: "manual" }].slice(-300);
+  hubLog("allocate", `Case ${k} allocated to ${who.name} (${who.reasons.slice(0, 2).join(", ")})`);
+  try { await saveCfg(HUB.cfg, `case ${k} allocated to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); }
+  renderAssign();
+});
+
+/* ---------- Link check ---------- */
+function renderLinks() {
+  const L = HUB.links, pr = (L && L.problems) || [];
+  const linked = L ? [...L.byCase.keys()].filter((k) => tabCrm() && tabCrm().rows[k]).length : 0;
+  const n = (k) => pr.filter((p) => p.kind === k).length;
+  $("lkTiles").innerHTML = [
+    { l: "Cases with DevOps", v: linked, s: "Linked from either side" },
+    { l: "Conflicts", v: n("conflict"), s: "The two systems name different items", cls: n("conflict") ? "bad" : "" },
+    { l: "Missing on DevOps", v: n("missingOnDevops"), s: "Case lists it, DevOps item has no case nr", cls: n("missingOnDevops") ? "warn" : "" },
+    { l: "Missing on the case", v: n("missingOnCase"), s: "DevOps names the case, case doesn't list it", cls: n("missingOnCase") ? "warn" : "" },
+  ].map((t) => `<div class="tile ${t.cls || ""}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
+  const field = crmFieldList()[0] || "";
+  $("lkRows").innerHTML = pr.map((p) => `<tr>
+      <td><button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-case="${esc(p.caseKey)}">${esc(p.caseKey)}</button></td>
+      <td><button type="button" class="linkbtn" style="font-weight:700;color:var(--do)" data-insight-do="${p.devopsId}">${p.devopsId}</button></td>
+      <td>${esc(p.text)}</td>
+      <td class="nowrap">${p.kind === "missingOnDevops" ? (field && !S.demo ? `<button class="btn small" type="button" data-fixdo="${p.devopsId}" data-case="${esc(p.caseKey)}">Add case nr to DevOps</button>` : '<span class="muted" style="font-size:12px">No Case Number field found in DevOps</span>')
+        : `<button class="btn2 small" type="button" data-open="${esc(caseUrl(caseInfo(p.caseKey)) || "")}" ${caseUrl(caseInfo(p.caseKey)) ? "" : "disabled title=\"Set the NetSuite connector link first\""}>Open case in NetSuite</button>`}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="empty">${tabCrm() ? "Every link matches in both systems." : "No NetSuite cases yet. Click Go live under Cases."}</td></tr>`;
+}
+$("vLinks").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-fixdo]"); if (!b) return;
+  const id = Number(b.dataset.fixdo), k = b.dataset.case, field = crmFieldList()[0];
+  if (!confirm(`Write case number ${k} into DevOps ${id}? This changes the DevOps item (recorded under your name).`)) return;
+  try {
+    await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: k }]) });
+    banner("info", `DevOps ${id} now has case number ${esc(k)}.`); refresh();
+  } catch (x) { banner("err", "Couldn't update DevOps: " + esc(x.message)); }
+});
+
+/* ---------- Insights panel ---------- */
+let inSeq = 0;
+async function openInsight({ caseKey: k, devopsId }) {
+  hubPrepare();
+  const seq = ++inSeq;
+  let ci = k ? caseInfo(String(k)) : null;
+  let ids = k ? devopsOfCase(String(k)) : [Number(devopsId)];
+  if (!k && devopsId) { const ks = casesOfDevops(devopsId); if (ks.length) { ci = caseInfo(ks[0]); ids = [...new Set([Number(devopsId), ...devopsOfCase(ks[0])])]; } }
+  const dos = ids.map(doById).filter(Boolean);
+  const d0 = dos.find((d) => d.id === Number(devopsId));
+  $("inKind").textContent = ci ? `Case ${ci.key}${ci.nsId ? "" : ""}` : `DevOps ${devopsId}`;
+  $("inH").textContent = ci ? (ci.subject || "(no subject)") : (d0 ? d0.title : `DevOps ${devopsId}`);
+  $("inMeta").textContent = ci ? [ci.status, ci.client, ci.product, ci.assigned && "with " + ci.assigned].filter(Boolean).join(" · ") : d0 ? [d0.state, d0.client, d0.product, d0.assignedName && "with " + d0.assignedName].filter(Boolean).join(" · ") : "";
+  const chips = [
+    ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open case ${esc(ci.key)} in NetSuite</button>`] : []),
+    ...ids.map((id) => { const d = doById(id); return `<button class="btn2 small" type="button" data-open="${esc(d ? d.url : `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">DevOps ${id}${d ? ` · ${esc(d.state)}` : ""}</button>`; }),
+  ];
+  $("inLinks").innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${chips.join("")}</div>` + (ci && !ids.length ? '<p class="muted" style="margin:8px 0 0;font-size:13px">No DevOps item is linked to this case.</p>' : "");
+  const caseFacts = ci ? { status: ci.status, closed: ci.closed, created: ci.created, modified: ci.modified, client: ci.client } : null;
+  const devFacts = dos.map((d) => ({ id: d.id, state: d.state, closed: isDoClosed(d), changed: d.changed, assignedName: d.assignedName }));
+  const paint = (events) => {
+    if (seq !== inSeq) return;
+    const s = ENGINE.summarise(caseFacts, devFacts, events, Date.now(), HUB.cfg && HUB.cfg.targets);
+    $("inSummary").innerHTML = s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("");
+    $("inNext").hidden = !s.next; $("inNext").textContent = s.next ? "Next step: " + s.next : "";
+    $("inTimeline").innerHTML = events.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 80).map((e) => `<li><span class="when">${esc(shortDT(e.at))}</span><span><span class="src ${e.source === "NetSuite" ? "ns" : "do"}">${e.source === "NetSuite" ? "NetSuite" : "DevOps " + (e.ref || "")}</span>${esc(e.text)}</span></li>`).join("") || '<li><span></span><span class="muted">No history loaded yet.</span></li>';
+  };
+  paint([]);
+  if (!$("insight").open) $("insight").showModal();
+  $("inTlState").textContent = "Loading…";
+  const events = [];
+  const notes = [];
+  if (S.demo) events.push(...demoTimeline(ci, dos));
+  else {
+    await Promise.all(dos.slice(0, 5).map(async (d) => {
+      try {
+        const u = await ado(`_apis/wit/workItems/${d.id}/updates?api-version=${API}`);
+        (u.value || []).forEach((v) => {
+          const f = v.fields || {}, at = (f["System.ChangedDate"] && f["System.ChangedDate"].newValue) || v.revisedDate, by = v.revisedBy ? v.revisedBy.displayName : "";
+          if (f["System.State"] && f["System.State"].newValue) events.push({ at, source: "DevOps", ref: d.id, kind: "state", text: `${f["System.State"].oldValue ? `${f["System.State"].oldValue} → ` : "Created as "}${f["System.State"].newValue}${by ? ` (${by})` : ""}` });
+          if (f["System.AssignedTo"] && f["System.AssignedTo"].newValue) events.push({ at, source: "DevOps", ref: d.id, kind: "assigned", text: `Assigned to ${f["System.AssignedTo"].newValue.displayName || f["System.AssignedTo"].newValue}${by ? ` by ${by}` : ""}` });
+        });
+      } catch (x) { notes.push(`DevOps ${d.id} history couldn't be read.`); }
+      try {
+        const c = await ado(`${encodeURIComponent(d.project)}/_apis/wit/workItems/${d.id}/comments?api-version=${COMMENTS_API}&$top=20`);
+        (c.comments || []).forEach((m) => events.push({ at: m.createdDate, source: "DevOps", ref: d.id, kind: "comment", text: `${m.createdBy ? m.createdBy.displayName + ": " : ""}${fieldValue(m.text).replace(/\s+/g, " ").slice(0, 220)}` }));
+      } catch (x) { /* comments are optional */ }
+    }));
+    if (ci) {
+      if (ci.nsId && S.nsWin && !S.nsWin.closed) {
+        try {
+          const h = await nsRequest("caseHistory", { caseId: ci.nsId });
+          (h.messages || []).filter((m) => m.date).forEach((m) => events.push({ at: m.date, source: "NetSuite", kind: m.incoming === true ? "message-in" : m.incoming === false ? "message-out" : "message", text: `${m.incoming === true ? "Email from " : m.incoming === false ? "Email sent by " : "Email · "}${m.author || "?"}: ${m.subject || ""}${m.excerpt ? ` – “${m.excerpt}”` : ""}` }));
+          (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
+          if (h.error) notes.push("Some NetSuite history couldn't be read (" + h.error + ").");
+        } catch (x) { notes.push(x.message === "timeout" ? "NetSuite didn't answer in time. Try again." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here."); }
+      } else notes.push(ci.nsId ? "Open the live NetSuite window (Cases › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
+    }
+  }
+  if (seq !== inSeq) return;
+  $("inTlState").textContent = notes.join(" ");
+  paint(events);
+}
+$("inClose").addEventListener("click", () => $("insight").close());
+$("insight").addEventListener("click", (e) => { if (e.target === $("insight")) $("insight").close(); });
+function demoTimeline(ci, dos) {
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const ev = [];
+  if (ci) {
+    ev.push({ at: h(24 * 9), source: "NetSuite", kind: "status", text: "Status: Not Started → In Progress (Lerato M.)" });
+    ev.push({ at: h(24 * 8), source: "NetSuite", kind: "message-out", text: "Email to client by Lerato M.: We are investigating – “Thanks for reporting this, we've logged it with our developers.”" });
+    ev.push({ at: h(30), source: "NetSuite", kind: "message-in", text: "Email from client: Any news? – “Our month-end is on Friday, is there an update?”" });
+  }
+  dos.forEach((d, i) => {
+    ev.push({ at: h(24 * 7 - i), source: "DevOps", ref: d.id, kind: "state", text: "Created as New (Lerato M.)" });
+    if (d.state !== "New") ev.push({ at: h(24 * 4 - i), source: "DevOps", ref: d.id, kind: "state", text: `New → ${d.state} (Dev team)` });
+    ev.push({ at: h(20 - i), source: "DevOps", ref: d.id, kind: "comment", text: "Dev team: Fix is in testing, should be ready this week." });
+  });
+  return ev;
+}
+
+/* ---------- NetSuite requests through the live connector window ---------- */
+const NSQ = new Map(); let nsSeq = 0;
+function nsRequest(action, params, timeout = 20000) {
+  return new Promise((resolve, reject) => {
+    if (!S.nsWin || S.nsWin.closed) { reject(new Error("not live")); return; }
+    const reqId = "q" + (++nsSeq) + Date.now();
+    NSQ.set(reqId, { resolve, reject });
+    try { S.nsWin.postMessage({ source: "aht-support-hub-dashboard", type: "request", action, params, reqId }, "*"); }
+    catch (e) { NSQ.delete(reqId); reject(e); return; }
+    setTimeout(() => { if (NSQ.has(reqId)) { NSQ.delete(reqId); reject(new Error("timeout")); } }, timeout);
+  });
+}
+window.addEventListener("message", (e) => {
+  let host = ""; try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!/(^|\.)netsuite\.com$/i.test(host)) return;
+  const d = e.data;
+  if (!d || d.source !== "aht-support-hub" || d.type !== "response" || !NSQ.has(d.reqId)) return;
+  const q = NSQ.get(d.reqId); NSQ.delete(d.reqId);
+  if (d.error) q.reject(new Error(d.error)); else q.resolve(d.data || {});
+});
+
+/* ---------- Automation ---------- */
+S.autoLog = store.get("sh.autoLog", []);
+function hubLog(rule, text) {
+  S.autoLog.push({ at: new Date().toISOString(), rule, text });
+  S.autoLog = S.autoLog.slice(-200); store.set("sh.autoLog", S.autoLog);
+}
+const ruleOn = (id) => { const r = HUB.cfg && HUB.cfg.rules.find((x) => x.id === id); return r && r.mode !== "off" ? r : null; };
+function runAutomation() {
+  if (!HUB.cfg || !connected()) return;
+  hubPrepare();
+  const me = meP(), todos = [];
+  const mine = casesOf(me);
+  let r;
+  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} is done`, link: caseUrl(c) }));
+  if ((r = ruleOn("todoCloseDevops"))) S.items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
+  if ((r = ruleOn("todoClientUpdate"))) {
+    const n = Number(r.params.days) || 7;
+    mine.filter((c) => !c.closed && devopsOfCase(c.key).map(doById).some((d) => d && !isDoClosed(d)) && c.modified && ageDays(c.modified) >= n)
+      .forEach((c) => todos.push({ key: `upd:${c.key}:${new Date(c.modified).toISOString().slice(0, 10)}`, rule: "client update", text: `Update ${c.client || "the client"} on case ${c.key} – no update in ${plural(ageDays(c.modified), "day")}`, link: caseUrl(c) }));
+  }
+  if ((r = ruleOn("escalate")) && isAdmin()) {
+    const n = Number(r.params.caseDays) || 30, d = tabCrm();
+    if (d) Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && c.created && ageDays(c.created) > n)
+      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
+    devopsAll().filter((i) => !isDoClosed(i) && isOver(i) && i.assignedEmail && lc(i.assignedEmail) !== lc(me.email))
+      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
+  }
+  const before = new Set(HUB.autoTodos.map((t) => t.key));
+  todos.filter((t) => !before.has(t.key) && !S.autoDone[t.key] && !store.get("sh.autoSeen", {})[t.key]).forEach((t) => hubLog("todo", `To-do for ${me.name || "you"}: ${t.text}`));
+  const seen = store.get("sh.autoSeen", {}); todos.forEach((t) => { seen[t.key] = seen[t.key] || new Date().toISOString(); }); store.set("sh.autoSeen", seen);
+  HUB.autoTodos = todos;
+  if ((r = ruleOn("allocate")) && isAdmin()) {
+    const list = unassignedCases(), prev = new Set(HUB.suggestions.map((s) => s.key));
+    HUB.suggestions = list.map((c) => ({ key: c.key, best: suggestFor(c).find((x) => !x.excluded) }));
+    HUB.suggestions.filter((s) => !prev.has(s.key) && s.best).forEach((s) => hubLog("allocate", `Suggested ${s.best.name} for new case ${s.key} (${s.best.reasons.slice(0, 2).join(", ")})`));
+  }
+  HUB.lastRun = new Date().toISOString();
+}
+function renderAuto() {
+  const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));
+  const label = { off: "Off", suggest: "Suggest", auto: "Automatic" };
+  $("auRules").innerHTML = rules.map((r, i) => `<div class="rule ${r.mode === "off" ? "off" : ""}">
+      <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
+        <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}" ${m === "auto" && r.needsWrite ? 'title="Needs NetSuite write – acts as Suggest until then"' : ""}>${label[m]}</button>`).join("")}</div></div>
+      <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
+      ${Object.keys(r.params || {}).length ? `<div style="display:flex;flex-wrap:wrap;gap:10px">${Object.entries(r.params).map(([k, v]) => `<label class="field" style="min-width:140px;flex:1 1 140px;font-size:12.5px">${esc(PARAM_LABEL[k] || k)}<input class="inp small" data-rparam="${i}" data-k="${esc(k)}" value="${esc(v)}"></label>`).join("")}</div>` : ""}
+      ${r.needsWrite ? '<span class="badge b-amber" style="align-self:flex-start">Needs NetSuite write for Automatic – coming next</span>' : ""}
+      ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the reminder schedule</button>` : ""}
+    </div>`).join("");
+  $("auLog").innerHTML = (HUB.lastRun ? `Last run ${esc(shortDT(HUB.lastRun))}.<br>` : "") + (S.autoLog.slice(-40).reverse().map((l) => `${esc(shortDT(l.at))} · ${esc(l.text)}`).join("<br>") || "Nothing yet.");
+}
+const PARAM_LABEL = { queueNames: "Treat these 'Assigned To' names as unassigned", product: "Weight: product skill", clientType: "Weight: client type", strategic: "Weight: strategic client", continuity: "Weight: already helping this client", workload: "Weight: has room", days: "Days without update", caseDays: "Days open before escalating" };
+$("vAuto").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rule]"); if (!b) return;
+  HUB.draftRules[Number(b.dataset.rule)].mode = b.dataset.mode; renderAuto();
+});
+$("vAuto").addEventListener("input", (e) => {
+  const f = e.target.closest("[data-rparam]"); if (!f) return;
+  HUB.draftRules[Number(f.dataset.rparam)].params[f.dataset.k] = f.value;
+});
+$("auSave").addEventListener("click", async () => {
+  const next = { ...HUB.cfg, rules: HUB.draftRules };
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; runAutomation(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  catch (x) { banner("err", esc(x.message)); }
+});
+$("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });
+
+/* ---------- People & access, targets, clients ---------- */
+const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is done"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
+function renderAccess() {
+  const c = HUB.cfg;
+  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
+  const D = HUB.draft;
+  const where = HUB.src ? `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json` : "";
+  $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
+    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings; only people with permission to change that repository can save them.${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div><div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
+    : HUB.mode === "nofile" ? `<h2>Shared settings: one step left</h2><div class="help">The repository <b>${esc(HUB.src.repoName)}</b> exists in ${esc(HUB.src.project)}. Click below to create the settings file with you as administrator. From then on, only people on the access list can sign in.</div><div><button class="btn" type="button" id="cfgCreate">Create the settings file</button></div>`
+    : `<h2>Set up shared settings (one time, about 5 minutes)</h2>
+      <div class="help">Right now these settings are kept on this computer only, and anyone with a DevOps token can use the Hub. To manage who can sign in and share rules and targets with your team:</div>
+      <ol style="margin:0;padding-left:20px;line-height:1.7">
+        <li>In Azure DevOps, open your support project › <b>Repos</b> › repository menu › <b>New repository</b>. Type <b>Git</b>, name it exactly <b>aht-support-hub-config</b>, tick <b>Add a README</b>, then <b>Create</b>.</li>
+        <li>On that repository: <b>Project settings</b> › <b>Repositories</b> › <b>aht-support-hub-config</b> › <b>Security</b>. For your support team's group, set <b>Read</b> = Allow and <b>Contribute</b> = Deny. For yourself, set <b>Contribute</b> = Allow.</li>
+        <li>Make sure every consultant's DevOps token includes <b>Code (Read)</b>. Yours needs <b>Code (Read &amp; write)</b>. Then click <b>Account</b> and connect again with the new token.</li>
+        <li>Come back here and click <b>Check again</b>.</li>
+      </ol>
+      ${HUB.err ? `<div class="banner warn">${esc(HUB.err)}</div>` : ""}
+      <div><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
+  $("acRows").innerHTML = D.people.map((p, i) => `<tr>
+      <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
+      <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
+      <td><select class="inp" data-pi="${i}" data-k="role" aria-label="Role"><option value="staff" ${p.role !== "admin" ? "selected" : ""}>Staff</option><option value="admin" ${p.role === "admin" ? "selected" : ""}>Admin</option></select></td>
+      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="active" ${p.active !== false ? "checked" : ""} aria-label="Active"></td>
+      <td><input class="inp" type="number" min="1" max="99" data-pi="${i}" data-k="max" value="${esc(p.max)}" style="width:70px" aria-label="Max open"></td>
+      <td><input class="inp" data-pi="${i}" data-k="products" value="${esc(ENGINE.listOf(p.products).join(", "))}" placeholder="Payroll, Finance Cloud" aria-label="Products"></td>
+      <td><input class="inp" data-pi="${i}" data-k="clientTypes" value="${esc(ENGINE.listOf(p.clientTypes).join(", "))}" placeholder="Dealer, Corporate" aria-label="Client types"></td>
+      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Handles strategic clients"></td>
+      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom || "")}" aria-label="Leave from"></td>
+      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveTo" value="${esc(p.leaveTo || "")}" aria-label="Leave to"></td>
+      <td><button class="btn2 small" type="button" data-pdel="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`).join("");
+  $("acTargets").innerHTML = Object.keys(TARGET_LABEL).map((k) => `<label class="field" style="font-size:13px">${esc(TARGET_LABEL[k][0])}<input class="inp" type="number" min="0" data-tk="${k}" value="${esc(D.targets[k])}"><span class="muted" style="font-size:12px">${esc(TARGET_LABEL[k][1])}</span></label>`).join("");
+  $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
+  $("acNs").value = D.ns || "";
+}
+$("vAccess").addEventListener("input", (e) => {
+  const D = HUB.draft; if (!D) return;
+  const f = e.target.closest("[data-pi]");
+  if (f) { const p = D.people[Number(f.dataset.pi)], k = f.dataset.k; p[k] = f.type === "checkbox" ? f.checked : k === "max" ? Number(f.value) : (k === "products" || k === "clientTypes") ? ENGINE.listOf(f.value) : f.value; return; }
+  const t = e.target.closest("[data-tk]"); if (t) { D.targets[t.dataset.tk] = Number(t.value); return; }
+  if (e.target.id === "acClients") { const m = {}; e.target.value.split(/\n/).forEach((l) => { const [n, ...r] = l.split("="); if (n && r.length && n.trim() && r.join("=").trim()) m[n.trim()] = r.join("=").trim(); }); D.clientTypes = m; }
+  if (e.target.id === "acNs") D.ns = e.target.value.trim();
+});
+$("vAccess").addEventListener("change", (e) => { if (e.target.matches("[data-pi][type=checkbox], select[data-pi]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+$("vAccess").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-pdel]");
+  if (del) { HUB.draft.people.splice(Number(del.dataset.pdel), 1); renderAccess(); return; }
+  if (e.target.closest("#cfgReload")) { HUB.cfgAt = 0; HUB.draft = null; await hubGate(true); render(); return; }
+  if (e.target.closest("#cfgCreate")) {
+    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
+    const me = S.me || {};
+    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
+    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
+    try { HUB.mode = "shared"; await saveCfg(cfg, "settings created"); HUB.draft = null; banner("info", "Shared settings created. You're the administrator. Add your team below."); await hubGate(true); render(); }
+    catch (x) { HUB.mode = "nofile"; banner("err", esc(x.message)); }
+  }
+});
+$("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }); renderAccess(); });
+$("acImport").addEventListener("click", () => {
+  const have = new Set(HUB.draft.people.map((p) => lc(p.email)));
+  (S.demo ? S.demoStaff : store.get("sh.staff", [])).filter((p) => p.email && !have.has(lc(p.email))).forEach((p) => HUB.draft.people.push({ name: p.name, email: lc(p.email), role: "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
+  renderAccess();
+});
+$("acSave").addEventListener("click", async () => {
+  const D = HUB.draft, me = S.me || {};
+  const emails = D.people.map((p) => lc(p.email));
+  if (D.people.some((p) => !p.email || !/@/.test(p.email))) { banner("err", "Every person needs their DevOps sign-in email."); return; }
+  if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
+  if (!D.people.some((p) => p.role === "admin" && p.active !== false)) { banner("err", "Keep at least one active administrator."); return; }
+  if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.role === "admin" && p.active !== false) && !confirm("You're removing your own administrator access. Continue?")) return;
+  if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
+  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: D.targets, clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
+  try {
+    const where = await saveCfg(next, "people, targets and clients");
+    if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
+    HUB.draft = null; applyCfg();
+    banner("info", where === "shared" ? "Saved. Everyone's Hub uses these settings from now on." : where === "local" ? "Saved on this computer. Set up shared settings (top of this page) to manage sign-in for your team." : "Saved (sample).");
+    render();
+  } catch (x) { banner("err", esc(x.message)); }
+});
+
+/* ---------- sign-in screen ---------- */
+function openLogin() {
+  $("settings").classList.add("login");
+  $("setH").textContent = "Sign in";
+  openSettings();
+}
+$("settings").addEventListener("close", () => { $("settings").classList.remove("login"); $("setH").textContent = "Your connection"; });
+$("signOutBtn").addEventListener("click", () => {
+  if (!confirm("Sign out of the AHT Support Hub on this computer?")) return;
+  store.del("sh.pat"); try { sessionStorage.removeItem("sh.pat"); } catch (e) {}
+  store.del("sh.cfgShared"); store.del("sh.me");
+  S.pat = ""; location.reload();
+});
+$("deniedRetry").addEventListener("click", () => { HUB.cfgAt = 0; refresh(); });
+$("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); });
+
+/* ---------- start-up: use the last known role until DevOps confirms it ---------- */
+(function () {
+  const cached = store.get("sh.cfgShared", null);
+  S.me = S.me || store.get("sh.me", null);
+  if (cached && S.me) {
+    HUB.cfg = normaliseCfg(cached); HUB.mode = "cached";
+    const p = findPerson(S.me); HUB.role = p && p.role === "admin" ? "admin" : "staff";
+  } else HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null));
+  if (!store.get("sh.v2seen", false)) { S.view = "day"; store.set("sh.v2seen", true); }
+  if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
+  applyRole();
+})();

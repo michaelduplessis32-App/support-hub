@@ -10,6 +10,13 @@
  *
  * It never creates, changes or deletes records, and it logs counts only (POPIA).
  *
+ * Version 2 adds:
+ *   - an "Internal ID" column, so the Hub can open each case directly in NetSuite;
+ *   - a case-history reply (format=json&action=caseHistory&case=<internal id>): the case's
+ *     emails (date, author, direction, subject, first 200 characters) and changes to status,
+ *     assignee and priority, for the Hub's Insights panel. Only for a case the user's role can see.
+ *     The live window answers these requests only from the allowed dashboard address.
+ *
  * Deployment parameters:
  *   custscript_aht_shc_search_id – saved search ID, e.g. customsearch_aht_case_alert_ss_4_2_2_2_5
  *   custscript_aht_shc_origins   – dashboard address(es), comma separated,
@@ -20,12 +27,13 @@
  *   format  – "csv" to download the rows as a CSV file instead
  *   live    – "1" keeps this window open and sends fresh cases every few minutes (Live mode)
  *   every   – minutes between live updates, 2 to 60 (default 5)
+ *   action  – "caseHistory" with format=json and case=<internal id>
  *
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  * @NModuleScope SameAccount
  */
-define(['N/search', 'N/runtime', 'N/log', 'N/file'], (search, runtime, log, file) => {
+define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format'], (search, runtime, log, file, format) => {
   const PARAM_SEARCH_ID = 'custscript_aht_shc_search_id';
   const PARAM_ORIGINS = 'custscript_aht_shc_origins';
   const PAGE_SIZE = 1000;
@@ -51,10 +59,65 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file'], (search, runtime, log, file
           const text = r.getText(c);
           const v = text !== null && text !== undefined && text !== '' ? text : r.getValue(c);
           return v === null || v === undefined ? '' : String(v);
-        }));
+        }).concat([String(r.id)]));                                    // Internal ID, last column
       });
     }
-    return { columns: columns.map((c) => c.label || c.name), rows, total: paged.count, truncated: paged.pageRanges.length > MAX_PAGES };
+    return { columns: columns.map((c) => c.label || c.name).concat(['Internal ID']), rows, total: paged.count, truncated: paged.pageRanges.length > MAX_PAGES };
+  };
+
+  /** NetSuite date text (in the user's format) to ISO; '' when it can't be read. */
+  const toIso = (v) => {
+    if (!v) return '';
+    try { const d = format.parse({ value: v, type: format.Type.DATETIME }); if (d instanceof Date && !isNaN(d)) return d.toISOString(); } catch (e) { /* try as a date */ }
+    try { const d = format.parse({ value: v, type: format.Type.DATE }); if (d instanceof Date && !isNaN(d)) return d.toISOString(); } catch (e) { /* give up */ }
+    return '';
+  };
+  const strip = (v) => String(v || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+  /** Emails and key changes on one case, newest first. Read-only. */
+  const caseHistory = (caseId) => {
+    const out = { messages: [], changes: [] };
+    const filters = [['internalid', 'anyof', caseId]];
+    const msgCols = (withIncoming) => [
+      search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }),
+      search.createColumn({ name: 'author', join: 'messages' }),
+      search.createColumn({ name: 'subject', join: 'messages' }),
+      search.createColumn({ name: 'message', join: 'messages' }),
+    ].concat(withIncoming ? [search.createColumn({ name: 'isincoming', join: 'messages' })] : []);
+    let res = null, incomingKnown = true;
+    try { res = search.create({ type: search.Type.SUPPORT_CASE, filters, columns: msgCols(true) }).run().getRange({ start: 0, end: 50 }); }
+    catch (e) {
+      incomingKnown = false;
+      try { res = search.create({ type: search.Type.SUPPORT_CASE, filters, columns: msgCols(false) }).run().getRange({ start: 0, end: 50 }); }
+      catch (e2) { out.error = `emails: ${e2.name}`; }
+    }
+    (res || []).forEach((r) => {
+      const date = r.getValue({ name: 'messagedate', join: 'messages' });
+      if (!date) return;
+      const inc = incomingKnown ? r.getValue({ name: 'isincoming', join: 'messages' }) : null;
+      out.messages.push({
+        date: toIso(date), author: r.getText({ name: 'author', join: 'messages' }) || '',
+        incoming: inc === null ? null : (inc === true || inc === 'T'),
+        subject: r.getValue({ name: 'subject', join: 'messages' }) || '',
+        excerpt: strip(r.getValue({ name: 'message', join: 'messages' })).slice(0, 200),
+      });
+    });
+    try {
+      search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [
+        search.createColumn({ name: 'date', join: 'systemNotes', sort: search.Sort.DESC }),
+        search.createColumn({ name: 'field', join: 'systemNotes' }),
+        search.createColumn({ name: 'oldvalue', join: 'systemNotes' }),
+        search.createColumn({ name: 'newvalue', join: 'systemNotes' }),
+        search.createColumn({ name: 'name', join: 'systemNotes' }),
+      ] }).run().getRange({ start: 0, end: 100 }).forEach((r) => {
+        const field = r.getText({ name: 'field', join: 'systemNotes' }) || r.getValue({ name: 'field', join: 'systemNotes' }) || '';
+        if (!/status|assigned|priority|stage/i.test(field)) return;
+        out.changes.push({ date: toIso(r.getValue({ name: 'date', join: 'systemNotes' })), field,
+          from: r.getValue({ name: 'oldvalue', join: 'systemNotes' }) || '', to: r.getValue({ name: 'newvalue', join: 'systemNotes' }) || '',
+          by: r.getText({ name: 'name', join: 'systemNotes' }) || '' });
+      });
+    } catch (e) { out.error = (out.error ? out.error + '; ' : '') + `changes: ${e.name}`; }
+    return out;
   };
 
   const csvCell = (v) => (/[",\r\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
@@ -76,6 +139,21 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
     const { request, response } = context;
     if (request.method !== 'GET') { response.write(page('Not allowed', '<p class="err">Only GET is supported.</p>')); return; }
     const user = runtime.getCurrentUser();
+    // Case history for the Insights panel (JSON, read-only)
+    if (String(request.parameters.format || '').toLowerCase() === 'json') {
+      response.setHeader({ name: 'Content-Type', value: 'application/json; charset=utf-8' });
+      const caseId = String(request.parameters.case || '');
+      if (String(request.parameters.action || '') !== 'caseHistory' || !/^\d{1,12}$/.test(caseId)) { response.write(JSON.stringify({ error: 'bad request' })); return; }
+      try {
+        const h = caseHistory(caseId);
+        log.audit({ title: 'AHT Support Hub case history', details: `user ${user.id}: case ${caseId}, ${h.messages.length} emails, ${h.changes.length} changes` });
+        response.write(JSON.stringify(h));
+      } catch (e) {
+        log.error({ title: 'AHT Support Hub case history failed', details: `user ${user.id}: ${e.name}` });
+        response.write(JSON.stringify({ error: e.name || 'error' }));
+      }
+      return;
+    }
     try {
       const searchId = runtime.getCurrentScript().getParameter({ name: PARAM_SEARCH_ID });
       if (!searchId) {
@@ -95,7 +173,8 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
       // Hand the rows back to the dashboard window – only to an allowed dashboard address
       const origin = String(request.parameters.origin || '').replace(/\/+$/, '').toLowerCase();
       const allowed = allowedOrigins();
-      const csvUrl = `${request.url.split('?')[0]}?${Object.entries(request.parameters).filter(([k]) => /^(script|deploy|compid)$/i.test(k)).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}&format=csv`;
+      const baseQuery = Object.entries(request.parameters).filter(([k]) => /^(script|deploy|compid)$/i.test(k)).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+      const csvUrl = `${request.url.split('?')[0]}?${baseQuery}&format=csv`;
       const download = `<p>You can also download the cases and use <b>Import CRM cases</b> in the dashboard:</p><p><a class="btn" href="${esc(csvUrl)}">Download cases (CSV)</a></p>`;
       if (!origin || !allowed.includes(origin)) {
         response.write(page('AHT Support Hub', `<h1>AHT Support Hub</h1><p>${data.rows.length} cases are ready.</p>
@@ -104,7 +183,7 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
       }
       const live = String(request.parameters.live || '') === '1';
       const everyMin = Math.min(60, Math.max(2, parseInt(String(request.parameters.every || '5'), 10) || 5));
-      const payload = { source: 'aht-support-hub', version: 1, live, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
+      const payload = { source: 'aht-support-hub', version: 2, live, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
         columns: data.columns, rows: data.rows, total: data.total, truncated: data.truncated };
       const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       response.write(page('AHT Support Hub', `<h1>AHT Support Hub</h1><p id="msg">Sending ${data.rows.length} cases to the dashboard…</p><div id="dl" hidden>${download}</div>
@@ -112,7 +191,21 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
 (function () {
   var data = ${json};
   var target = ${JSON.stringify(origin)};
+  var base = ${JSON.stringify(baseQuery)};
   var msg = document.getElementById('msg');
+  // Case-history requests from the dashboard (only from the allowed address)
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== target) return;
+    var m = ev.data;
+    if (!m || m.source !== 'aht-support-hub-dashboard' || m.type !== 'request' || m.action !== 'caseHistory') return;
+    var id = String((m.params && m.params.caseId) || '');
+    var reply = function (o) { o.source = 'aht-support-hub'; o.type = 'response'; o.reqId = m.reqId; ev.source.postMessage(o, target); };
+    if (!/^[0-9]{1,12}$/.test(id)) { reply({ error: 'bad case id' }); return; }
+    fetch(location.pathname + '?' + base + '&format=json&action=caseHistory&case=' + id, { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { reply({ data: d }); })
+      .catch(function () { reply({ error: 'NetSuite request failed' }); });
+  });
   if (window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(data, target);

@@ -1,0 +1,120 @@
+  <!-- ===================== MY DAY ===================== -->
+  <section id="vDay" aria-label="My day" style="display:flex;flex-direction:column;gap:20px" hidden>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span class="muted" id="dayDate"></span>
+      <span style="font-size:22px;font-weight:700" id="dayHello">Good day</span>
+      <span class="muted" id="daySub"></span>
+    </div>
+    <div class="tiles" id="dayTiles"></div>
+    <div class="cols">
+      <section class="panel maincol" aria-labelledby="dayListH">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <h2 id="dayListH">Do next</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label class="sr" for="dayQ">Search</label><input class="inp" id="dayQ" type="search" placeholder="Search case, DevOps nr or client" style="min-width:220px">
+            <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
+          </div>
+        </div>
+        <div id="dayList"></div>
+        <button class="btn2 small" type="button" id="dayMore" hidden style="align-self:flex-start">Show more</button>
+      </section>
+      <aside class="sidecol">
+        <section class="panel" aria-labelledby="dayKpiH">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
+          <div class="score" id="dayKpis"></div>
+          <span class="muted" style="font-size:12px">Targets are set by the administrator. Updates live with DevOps and NetSuite.</span>
+        </section>
+        <section class="panel" aria-labelledby="dayTodoH">
+          <h2 id="dayTodoH">My to-do list</h2>
+          <div id="dayTodos" style="display:flex;flex-direction:column;gap:10px"></div>
+          <form id="dayTodoForm" style="display:flex;gap:8px">
+            <label class="sr" for="dayTodoText">New to-do</label><input class="inp" id="dayTodoText" placeholder="Add a to-do" style="flex:1" required>
+            <button class="btn" type="submit">Add</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== ASSIGN CASES ===================== -->
+  <section id="vAssign" aria-label="Assign cases" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2>New cases to assign</h2>
+        <span id="asMode"></span>
+      </div>
+      <div class="help" id="asHelp"></div>
+      <div id="asList"></div>
+    </section>
+    <section class="panel">
+      <h2>Recent allocations</h2>
+      <div id="asLog" class="help"></div>
+    </section>
+  </section>
+
+  <!-- ===================== PERFORMANCE ===================== -->
+  <section id="vPerf" aria-label="Performance" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
+    <div class="tiles" id="pfTiles"></div>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2>KPIs per consultant</h2>
+        <span class="muted" style="font-size:13px" id="pfLive"></span>
+      </div>
+      <div class="tablebox"><table style="min-width:980px"><thead id="pfHead"></thead><tbody id="pfRows"></tbody></table></div>
+      <span class="muted" style="font-size:12.5px">Green = on target, amber = close, red = off target, grey = not enough data. Change the targets under Settings › People &amp; access.</span>
+    </section>
+  </section>
+
+  <!-- ===================== LINK CHECK ===================== -->
+  <section id="vLinks" aria-label="Link check" style="display:flex;flex-direction:column;gap:20px" hidden>
+    <section class="panel">
+      <h2>Which DevOps item belongs to which case</h2>
+      <div class="help">The Hub reads the link from both sides: the <b>case number on the DevOps item</b> and the <b>DevOps number on the NetSuite case</b>. Below are the places where the two disagree, so both systems tell the same story.</div>
+      <div class="tiles" id="lkTiles"></div>
+      <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>What's wrong</th><th></th></tr></thead><tbody id="lkRows"></tbody></table></div>
+    </section>
+  </section>
+
+  <!-- ===================== AUTOMATION ===================== -->
+  <section id="vAuto" aria-label="Automation" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2>Automation rules</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" type="button" id="auRun">Run now</button><button class="btn" type="button" id="auSave">Save rules</button></div>
+      </div>
+      <div class="help">Each rule says <b>when</b> it runs and <b>why</b>. <b>Suggest</b> shows the result for a person to approve. <b>Automatic</b> acts by itself. Rules run every time the Hub refreshes, while someone has the Hub open. Rules marked "needs NetSuite write" switch on once the Hub can update NetSuite.</div>
+      <div id="auRules" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+    <section class="panel">
+      <h2>What automation did</h2>
+      <div id="auLog" class="help"></div>
+    </section>
+  </section>
+
+  <!-- ===================== PEOPLE & ACCESS ===================== -->
+  <section id="vAccess" aria-label="People and access" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
+    <section class="panel" id="cfgPanel"></section>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2>People &amp; access</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" type="button" id="acAdd">Add person</button><button class="btn2" type="button" id="acImport">Copy from staff list</button><button class="btn" type="button" id="acSave">Save</button></div>
+      </div>
+      <div class="help">Only people listed here, and set to <b>Active</b>, can sign in. <b>Admin</b> sees everything; <b>Staff</b> see their own work and scorecard. Products and client types drive auto-allocation. Separate several with commas.</div>
+      <div class="tablebox"><table class="ptable" style="min-width:1180px"><thead><tr><th>Name</th><th>DevOps sign-in email</th><th>Role</th><th>Active</th><th>Max open</th><th>Products</th><th>Client types</th><th>Strategic clients</th><th>Leave from</th><th>Leave to</th><th></th></tr></thead><tbody id="acRows"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <h2>KPI targets</h2>
+      <div class="help">Everyone's scorecard is measured against these.</div>
+      <div class="tiles" id="acTargets"></div>
+    </section>
+    <section class="panel">
+      <h2>Clients</h2>
+      <div class="help">Client types used by auto-allocation, one per line, like <b>Clover = Strategic</b> or <b>Hopelands = Dealer</b>. Strategic clients come from the Enhancements rules.</div>
+      <label class="sr" for="acClients">Client types</label><textarea class="inp" id="acClients" rows="6" style="font-family:inherit"></textarea>
+    </section>
+    <section class="panel">
+      <h2>NetSuite and AI</h2>
+      <label class="field">AHT Support Hub Connector link (shared with everyone)<input class="inp" id="acNs" placeholder="https://<account>.app.netsuite.com/app/site/hosting/scriptlet.nl?script=…&deploy=1"></label>
+      <div class="help"><b>AI summaries (Claude):</b> off. The Hub currently writes its own automatic summaries from the facts. Switching on AI needs a company Claude API key kept on a server, and a decision on which client details may be sent (POPIA). Until then, nothing leaves DevOps, NetSuite and your browser.</div>
+    </section>
+  </section>

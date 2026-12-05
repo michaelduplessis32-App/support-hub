@@ -35,3 +35,17 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 | --- | --- |
 | `index.html` | The whole dashboard (one self-contained page) |
 | `README.md` | This guide |
+
+## AHT Support Hub portal (December 2026)
+
+**Sections** (left menu): My day · Team (admin) · Cases · Enhancements · Automation (admin) · Settings (admin).
+
+- **Sign-in and access.** People sign in with their DevOps token. The Hub reads the access list from a shared settings file (`hub-config.json`) in a DevOps Git repository named `aht-support-hub-config`. Only listed, active people get in; **Admin** sees everything, **Staff** see My day, Cases and Enhancements. DevOps repository permissions decide who can change the settings. Until that repository exists, the Hub works as before (single user, settings on this computer).
+- **My day.** Cases and DevOps items in one list, most urgent first, each with a reason and one action. My scorecard and to-dos (own, reminders, automatic).
+- **Insights.** Click any case or DevOps number: linked items, a summary written from the facts, the next step, and a history (DevOps changes and comments; NetSuite emails and status changes through the connector's live window).
+- **Links.** Cases › Link check compares the case number on DevOps items with the DevOps number on NetSuite cases and offers fixes.
+- **KPIs.** Team › Performance (admin): each consultant against the targets set in Settings. Everyone sees their own scorecard on My day.
+- **Auto-allocation.** Team › Assign cases: suggestions by product skills, client type, strategic clients, continuity, workload, leave and a daily spread. Weights are in Automation.
+- **Automation.** Rules with when/why and Off / Suggest / Automatic. They run each time the Hub refreshes while it is open. Rules that need to write to NetSuite act as Suggest until that is available.
+
+**Developer notes.** The portal code lives in `src/` and is built into `index.html` with `python3 build.py`. Core logic (`src/engine.js`) has unit tests. Run every test with `bash tests/run_all.sh`.

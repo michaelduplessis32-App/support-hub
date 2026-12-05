@@ -1,0 +1,15 @@
+const {JSDOM}=require(require('child_process').execSync('npm root -g').toString().trim()+'/jsdom');
+const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.Element.prototype.scrollIntoView=function(){};}});
+const w=dom.window,d=w.document;d.getElementById('demoBtn').click();d.querySelector('.tab[data-view=team]').click();
+const rows=()=>[...d.querySelectorAll('#teamItems tr')].filter(r=>!r.querySelector('.empty')).length;
+const st=(t)=>console.log(t,'rows',rows(),'label',d.getElementById('gpersonLabel').textContent,'ticked',d.querySelectorAll('#gpersonMenu [data-pv]:checked').length,'pSel',d.getElementById('pSel').selectedOptions[0].textContent.split(' —')[0]);
+st('start');
+d.querySelector('[data-pm=none]').click(); st('clear all'); console.log(' msg:',d.querySelector('#teamItems .empty').textContent);
+const tick=v=>{const c=d.querySelector('[data-pv="'+v+'"]');c.checked=!c.checked;c.dispatchEvent(new w.Event('change',{bubbles:true}));};
+tick('johan@example.com'); st('tick johan');
+tick('lerato@example.com'); st('tick lerato');
+d.querySelector('[data-pm=all]').click(); st('select all');
+tick('__none'); st('untick unassigned from all');
+d.querySelector('[data-kpi=over]').click(); st('tile overdue');
+process.exit(0);

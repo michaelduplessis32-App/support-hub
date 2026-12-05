@@ -1,0 +1,30 @@
+<!-- Insights side panel -->
+<dialog id="insight" aria-labelledby="inH">
+  <div class="ib">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="muted" id="inKind" style="font-size:13px"></span><h1 id="inH" style="font-size:20px">Insights</h1><span class="muted" id="inMeta" style="font-size:13px"></span></div>
+      <button class="btn2 small" type="button" id="inClose" aria-label="Close insights">Close</button>
+    </div>
+    <div id="inLinks"></div>
+    <section style="display:flex;flex-direction:column;gap:8px" aria-labelledby="inSumH">
+      <h2 id="inSumH">Summary</h2>
+      <div id="inSummary" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="nextbox" id="inNext" hidden></div>
+      <span class="muted" style="font-size:12px">Written by the Hub from the facts below. AI summaries can be switched on later by the administrator.</span>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:6px" aria-labelledby="inTlH">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="inTlH">History</h2><span class="muted" id="inTlState" style="font-size:12.5px"></span></div>
+      <ul class="tl" id="inTimeline"></ul>
+    </section>
+  </div>
+</dialog>
+
+<!-- No access -->
+<div id="denied" hidden>
+  <div class="box">
+    <span style="font-size:13px;font-weight:600;color:var(--accent)">AHT Support Hub</span>
+    <h1 id="deniedH">You don't have access yet</h1>
+    <p id="deniedText" style="margin:0;line-height:1.5"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="deniedRetry">Try again</button><button class="btn2" type="button" id="deniedSwitch">Sign in as someone else</button></div>
+  </div>
+</div>
