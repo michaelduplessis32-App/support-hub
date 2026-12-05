@@ -10,9 +10,9 @@ const HUB = {
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin"]);
-const VIEW_SECTIONS = { day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
-const VIEW_GROUP = { day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
-const GROUP_TITLE = { day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
+const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
+const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
 function hubRules() {
@@ -196,6 +196,7 @@ function render() {
   hubPrepare();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
+  else if (S.view === "sched") renderSched();
   else if (S.view === "assign") renderAssign();
   else if (S.view === "perf") renderPerf();
   else if (S.view === "links") renderLinks();
@@ -376,7 +377,7 @@ function renderDay() {
         <span class="m">${[r.client, r.product, r.status].filter(Boolean).map(esc).join(" · ")}</span>
       </div>
       <span class="why ${r.tone}">${esc(r.why)}</span>
-      <span class="acts"><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
+      <span class="acts"><button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" ${view.self ? "" : "hidden"}>Schedule</button><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
     </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
@@ -387,6 +388,8 @@ function renderDay() {
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
+  $("daySchedPanel").hidden = !view.self;
+  if (view.self) renderDaySched();
   $("dayTodoH").textContent = view.self ? "My to-do list" : `${(me.name || "Their").split(" ")[0]}'s to-dos`;
   $("dayKpiH").textContent = view.self ? "My scorecard" : `${(me.name || "Their").split(" ")[0]}'s scorecard`;
   $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
@@ -552,6 +555,7 @@ async function openInsight({ caseKey: k, devopsId }) {
     ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open case ${esc(ci.key)} in NetSuite</button>`] : []),
     ...ids.map((id) => { const d = doById(id); return `<button class="btn2 small" type="button" data-open="${esc(d ? d.url : `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">DevOps ${id}${d ? ` · ${esc(d.state)}` : ""}</button>`; }),
   ];
+  chips.push(`<button class="btn small" type="button" data-sched-new data-case="${ci ? esc(ci.key) : ""}" data-do="${!ci && devopsId ? Number(devopsId) : ""}" data-client="${esc((ci && ci.client) || (d0 && d0.client) || "")}">Schedule a follow-up</button>`);
   $("inLinks").innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${chips.join("")}</div>` + (ci && !ids.length ? '<p class="muted" style="margin:8px 0 0;font-size:13px">No DevOps item is linked to this case.</p>' : "");
   const caseFacts = ci ? { status: ci.status, closed: ci.closed, created: ci.created, modified: ci.modified, client: ci.client } : null;
   const devFacts = dos.map((d) => ({ id: d.id, state: d.state, closed: isDoClosed(d), changed: d.changed, assignedName: d.assignedName }));

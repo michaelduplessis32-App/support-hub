@@ -87,6 +87,27 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const tl2 = t.d.getElementById("inTimeline").textContent;
   ok("insights: NetSuite emails and status changes", /Email from Client A: Any news\?/.test(tl2) && /Status: Not Started → In Progress/.test(tl2), tl2.slice(0, 300));
   ok("insights: client waiting for a reply is flagged", /hasn't had a reply/.test(t.d.getElementById("inSummary").textContent));
+  // schedule
+  t.E("show('sched')"); await wait(100);
+  t.E("openArr({ caseKey: '10501' })");
+  ok("schedule: form prefilled from the case", t.d.getElementById("arrClient").value === "Clover" && /Call back Clover \(case 10501\)/.test(t.d.getElementById("arrTitle").value), t.d.getElementById("arrTitle").value);
+  const past = new Date(Date.now() - 5 * 60000);
+  const p2 = (n) => String(n).padStart(2, "0");
+  t.d.getElementById("arrDate").value = `${past.getFullYear()}-${p2(past.getMonth() + 1)}-${p2(past.getDate())}`; t.d.getElementById("arrTime").value = `${p2(past.getHours())}:${p2(past.getMinutes())}`;
+  t.d.getElementById("arrNotes").value = "Ask for the finance manager";
+  t.d.getElementById("arrForm").dispatchEvent(new t.w.Event("submit", { cancelable: true })); await wait(100);
+  ok("schedule: saved in this browser", JSON.parse(t.w.localStorage.getItem("sh.sched")).some((a) => a.caseKey === "10501" && a.client === "Clover"));
+  ok("schedule: listed as overdue", /Overdue · 1/.test(t.d.getElementById("scList").textContent) && t.d.getElementById("schedCount").textContent === "1");
+  t.E("checkReminders()"); await wait(100);
+  ok("schedule: reminder pops up", t.d.querySelectorAll(".toast").length === 1 && /Call back Clover/.test(t.d.querySelector(".toast").textContent));
+  t.E("checkReminders()");
+  ok("schedule: reminder not repeated", t.d.querySelectorAll(".toast").length === 1);
+  t.d.querySelector(".toast [data-sc-snooze]").click(); await wait(50);
+  ok("schedule: snooze 15 min closes the pop-up and keeps the time", t.d.querySelectorAll(".toast").length === 0 && t.E("ENGINE.dueReminders(S.sched).length") === 0);
+  t.E("show('day')"); await wait(100);
+  ok("schedule: shows on My day", /Call back Clover/.test(t.d.getElementById("daySched").textContent));
+  t.d.querySelector("#daySched [data-sc-done]").click(); await wait(50);
+  ok("schedule: done from My day", t.E("S.sched[0].done") === true && t.d.getElementById("schedCount").hidden);
   // staff can't save settings
   t.E("HUB.draft = null; show('access')");
   ok("staff: Settings not reachable", t.E("S.view") === "day");

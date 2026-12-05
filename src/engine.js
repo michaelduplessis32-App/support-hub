@@ -194,6 +194,37 @@ const ENGINE = (() => {
     return { lines, next };
   }
 
-  return { onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* ---------- schedule (callbacks, follow-ups, meetings) ---------- */
+  const SCHED_TYPES = ["Callback", "Follow-up", "Meeting", "Deadline", "Reminder", "Other"];
+  /** When the reminder for an arrangement should fire (ms), or null. remind = minutes before (0 = at the time, -1 = none). */
+  function remindAt(a) {
+    if (!a || !a.when || a.done) return null;
+    const m = Number(a.remind); if (m < 0 || isNaN(m)) return null;
+    const t = new Date(a.snoozeUntil || a.when).getTime() - (a.snoozeUntil ? 0 : m * 60000);
+    return isNaN(t) ? null : t;
+  }
+  /** Reminders due now that haven't been shown yet. */
+  function dueReminders(list, now = Date.now()) {
+    return (list || []).filter((a) => { const t = remindAt(a); return t !== null && t <= now && a.notifiedFor !== (a.snoozeUntil || a.when); });
+  }
+  /** Group arrangements for the agenda: Overdue, Today, Tomorrow, This week (next 7 days), Later, Done. */
+  function schedGroups(list, now = Date.now(), showDone = false) {
+    const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+    const t0 = d0.getTime(), t1 = t0 + DAY, t2 = t1 + DAY, t7 = t0 + 7 * DAY;
+    const g = { Overdue: [], Today: [], Tomorrow: [], "This week": [], Later: [], Done: [] };
+    (list || []).slice().sort((a, b) => new Date(a.when) - new Date(b.when)).forEach((a) => {
+      const t = new Date(a.when).getTime();
+      if (a.done) { if (showDone) g.Done.push(a); return; }
+      if (t < now && t < t1) g.Overdue.push(a);
+      else if (t < t1) g.Today.push(a);
+      else if (t < t2) g.Tomorrow.push(a);
+      else if (t < t7) g["This week"].push(a);
+      else g.Later.push(a);
+    });
+    g.Done.reverse();
+    return g;
+  }
+
+  return { SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

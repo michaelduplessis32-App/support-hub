@@ -23,6 +23,10 @@
         <button class="btn2 small" type="button" id="dayMore" hidden style="align-self:flex-start">Show more</button>
       </section>
       <aside class="sidecol">
+        <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
+          <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
+        </section>
         <section class="panel" aria-labelledby="dayKpiH">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
           <div class="score" id="dayKpis"></div>
@@ -38,6 +42,29 @@
         </section>
       </aside>
     </div>
+  </section>
+
+  <!-- ===================== SCHEDULE ===================== -->
+  <section id="vSched" aria-label="Schedule" style="display:flex;flex-direction:column;gap:20px" hidden>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn2" type="button" id="scAlerts">Turn on desktop alerts</button>
+        <button class="btn" type="button" id="scNew">+ New arrangement</button>
+      </div>
+    </div>
+    <div class="weekstrip" id="scWeek" role="group" aria-label="Next 7 days"></div>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="sr" for="scQ">Search</label><input class="inp" id="scQ" type="search" placeholder="Search client, case, DevOps nr or note" style="min-width:240px">
+          <label class="sr" for="scType">Type</label><select class="inp" id="scType"><option value="">All types</option></select>
+        </div>
+        <label class="check"><input type="checkbox" class="cb" id="scDone"> Show done</label>
+      </div>
+      <div id="scList"></div>
+      <span class="muted" style="font-size:12.5px">Your schedule is kept in this browser on this computer. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.</span>
+    </section>
   </section>
 
   <!-- ===================== ASSIGN CASES ===================== -->

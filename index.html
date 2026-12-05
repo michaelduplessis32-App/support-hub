@@ -264,6 +264,24 @@ dialog#settings.login .loginbrand li{margin:6px 0;color:#C9D4DE}
 dialog#settings.login .dlg{flex:1 1 380px;padding:32px}
 dialog#settings.login #cancelBtn{display:none}
 body.role-staff [data-admin]{display:none!important}
+.navcount{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#E8A23B;color:#1B1200;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.navcount[hidden]{display:none}
+.weekstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wday{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;min-width:0}
+.wday .d{font-size:12.5px;color:var(--muted);font-weight:600}.wday .n{font-size:22px;font-weight:700}.wday .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wday[aria-pressed="true"]{border:2px solid var(--accent);padding:9px 11px}.wday.today .d{color:var(--accent)}
+.sgroup{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:14px 0 4px}
+.sgroup.over{color:var(--red)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.srow .tm{flex:0 0 92px;font-weight:700;font-size:14px}.srow .tm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.srow .main{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.srow.done .main .t{text-decoration:line-through;color:var(--muted)}
+.stype{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.stype.Callback{background:var(--do-soft);color:var(--do)}.stype.Meeting{background:var(--teams-soft);color:var(--teams)}.stype.Deadline{background:var(--red-soft);color:var(--red)}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px;z-index:120;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:12px;box-shadow:0 12px 32px rgba(10,20,30,.22);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.toast .tt{font-weight:700}.toast .acts{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:720px){.weekstrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:720px){.side{max-width:none;flex-basis:100%;position:static;height:auto}.topline,.wrap{padding-left:16px;padding-right:16px}}
 
 /*/HUB2-CSS*/
@@ -277,6 +295,7 @@ body.role-staff [data-admin]{display:none!important}
   <div class="brandbox"><span class="b1">AHT Support Hub</span><span class="b2">Cases and DevOps in one place</span></div>
   <div class="navlist" id="sideNav">
     <button class="tab navbtn" type="button" data-group="day" data-view="day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>My day</button>
+    <button class="tab navbtn" type="button" data-group="sched" data-view="sched"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span class="navcount" id="schedCount" hidden></span></button>
     <button class="tab navbtn" type="button" data-group="team" data-view="team" data-admin><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Team</button>
     <button class="tab navbtn" type="button" data-group="cases" data-view="crmall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/></svg>Cases</button>
     <button class="tab navbtn" type="button" data-group="prio" data-view="prio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Enhancements</button>
@@ -353,6 +372,10 @@ body.role-staff [data-admin]{display:none!important}
         <button class="btn2 small" type="button" id="dayMore" hidden style="align-self:flex-start">Show more</button>
       </section>
       <aside class="sidecol">
+        <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
+          <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
+        </section>
         <section class="panel" aria-labelledby="dayKpiH">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
           <div class="score" id="dayKpis"></div>
@@ -368,6 +391,29 @@ body.role-staff [data-admin]{display:none!important}
         </section>
       </aside>
     </div>
+  </section>
+
+  <!-- ===================== SCHEDULE ===================== -->
+  <section id="vSched" aria-label="Schedule" style="display:flex;flex-direction:column;gap:20px" hidden>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn2" type="button" id="scAlerts">Turn on desktop alerts</button>
+        <button class="btn" type="button" id="scNew">+ New arrangement</button>
+      </div>
+    </div>
+    <div class="weekstrip" id="scWeek" role="group" aria-label="Next 7 days"></div>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="sr" for="scQ">Search</label><input class="inp" id="scQ" type="search" placeholder="Search client, case, DevOps nr or note" style="min-width:240px">
+          <label class="sr" for="scType">Type</label><select class="inp" id="scType"><option value="">All types</option></select>
+        </div>
+        <label class="check"><input type="checkbox" class="cb" id="scDone"> Show done</label>
+      </div>
+      <div id="scList"></div>
+      <span class="muted" style="font-size:12.5px">Your schedule is kept in this browser on this computer. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.</span>
+    </section>
   </section>
 
   <!-- ===================== ASSIGN CASES ===================== -->
@@ -1010,6 +1056,38 @@ body.role-staff [data-admin]{display:none!important}
     </section>
   </div>
 </dialog>
+
+<!-- New / edit arrangement -->
+<dialog id="arrDlg" aria-labelledby="arrH">
+  <form class="dlg" id="arrForm" method="dialog" style="width:min(560px,92vw)">
+    <h1 id="arrH">New arrangement</h1>
+    <div class="field"><span>What is it?</span><div class="seg" role="group" aria-label="Type" id="arrTypes" style="flex-wrap:wrap"></div></div>
+    <label class="field">Short description<input class="inp" id="arrTitle" required placeholder="e.g. Call Kgosi Foods about the export fix"></label>
+    <div class="field"><span>When?</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sr" for="arrDate">Date</label><input class="inp" id="arrDate" type="date" required style="flex:1 1 160px"><label class="sr" for="arrTime">Time</label><input class="inp" id="arrTime" type="time" required style="flex:0 1 130px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="arrQuick">
+        <button class="btn2 small" type="button" data-quick="1h">In 1 hour</button><button class="btn2 small" type="button" data-quick="pm">Today 14:00</button><button class="btn2 small" type="button" data-quick="tom">Tomorrow 09:00</button><button class="btn2 small" type="button" data-quick="mon">Next Monday 09:00</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label class="field" style="flex:1 1 140px">Case nr <span class="muted">(optional)</span><input class="inp" id="arrCase" list="arrCaseList" placeholder="e.g. 10459" autocomplete="off"></label>
+      <label class="field" style="flex:1 1 140px">DevOps nr <span class="muted">(optional)</span><input class="inp" id="arrDo" list="arrDoList" placeholder="e.g. 2245" autocomplete="off"></label>
+    </div>
+    <datalist id="arrCaseList"></datalist><datalist id="arrDoList"></datalist>
+    <label class="field">Client<input class="inp" id="arrClient" placeholder="Filled in from the case"></label>
+    <label class="field">Notes <span class="muted">(what you promised, who to speak to, phone number)</span><textarea class="inp" id="arrNotes" rows="3" style="font-family:inherit"></textarea></label>
+    <label class="field">Remind me
+      <select class="inp" id="arrRemind"><option value="0">At the time</option><option value="15" selected>15 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="-1">No reminder</option></select>
+    </label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between">
+      <button class="btn2" type="button" id="arrDelete" hidden>Delete</button>
+      <span style="display:flex;gap:8px;margin-left:auto"><button class="btn2" type="button" id="arrCancel">Cancel</button><button class="btn" type="submit" id="arrSave">Save</button></span>
+    </div>
+  </form>
+</dialog>
+
+<!-- Reminder pop-ups -->
+<div id="toasts" aria-live="assertive"></div>
 
 <!-- No access -->
 <div id="denied" hidden>
@@ -2200,7 +2278,7 @@ $("connectBtn").addEventListener("click", () => {
   $("settings").close(); banner("", ""); schedule(); P.records = {}; P.lastSync = null; prioLoad().then(() => refresh());
 });
 $("demoBtn").addEventListener("click", () => {
-  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); demoMyReminders(); demoPrio(); hubGate(); runAutomation(); $("settings").close();
+  S.demo = true; S.selected.clear(); demoData(); demoClosed(); demoFollowLog(); demoMyReminders(); demoPrio(); hubGate(); runAutomation(); if (typeof demoSched === "function") demoSched(); $("settings").close();
   setStatus("ok", "Sample data");
   banner("info", "You are looking at sample data. Click <b>Sign out</b>, then sign in with your DevOps token to see your real work.");
   schedule(); render(); tick();
@@ -5595,7 +5673,38 @@ const ENGINE = (() => {
     return { lines, next };
   }
 
-  return { onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* ---------- schedule (callbacks, follow-ups, meetings) ---------- */
+  const SCHED_TYPES = ["Callback", "Follow-up", "Meeting", "Deadline", "Reminder", "Other"];
+  /** When the reminder for an arrangement should fire (ms), or null. remind = minutes before (0 = at the time, -1 = none). */
+  function remindAt(a) {
+    if (!a || !a.when || a.done) return null;
+    const m = Number(a.remind); if (m < 0 || isNaN(m)) return null;
+    const t = new Date(a.snoozeUntil || a.when).getTime() - (a.snoozeUntil ? 0 : m * 60000);
+    return isNaN(t) ? null : t;
+  }
+  /** Reminders due now that haven't been shown yet. */
+  function dueReminders(list, now = Date.now()) {
+    return (list || []).filter((a) => { const t = remindAt(a); return t !== null && t <= now && a.notifiedFor !== (a.snoozeUntil || a.when); });
+  }
+  /** Group arrangements for the agenda: Overdue, Today, Tomorrow, This week (next 7 days), Later, Done. */
+  function schedGroups(list, now = Date.now(), showDone = false) {
+    const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+    const t0 = d0.getTime(), t1 = t0 + DAY, t2 = t1 + DAY, t7 = t0 + 7 * DAY;
+    const g = { Overdue: [], Today: [], Tomorrow: [], "This week": [], Later: [], Done: [] };
+    (list || []).slice().sort((a, b) => new Date(a.when) - new Date(b.when)).forEach((a) => {
+      const t = new Date(a.when).getTime();
+      if (a.done) { if (showDone) g.Done.push(a); return; }
+      if (t < now && t < t1) g.Overdue.push(a);
+      else if (t < t1) g.Today.push(a);
+      else if (t < t2) g.Tomorrow.push(a);
+      else if (t < t7) g["This week"].push(a);
+      else g.Later.push(a);
+    });
+    g.Done.reverse();
+    return g;
+  }
+
+  return { SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
 
@@ -5611,9 +5720,9 @@ const HUB = {
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin"]);
-const VIEW_SECTIONS = { day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
-const VIEW_GROUP = { day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
-const GROUP_TITLE = { day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
+const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
+const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
 function hubRules() {
@@ -5797,6 +5906,7 @@ function render() {
   hubPrepare();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
+  else if (S.view === "sched") renderSched();
   else if (S.view === "assign") renderAssign();
   else if (S.view === "perf") renderPerf();
   else if (S.view === "links") renderLinks();
@@ -5977,7 +6087,7 @@ function renderDay() {
         <span class="m">${[r.client, r.product, r.status].filter(Boolean).map(esc).join(" · ")}</span>
       </div>
       <span class="why ${r.tone}">${esc(r.why)}</span>
-      <span class="acts"><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
+      <span class="acts"><button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" ${view.self ? "" : "hidden"}>Schedule</button><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
     </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
@@ -5988,6 +6098,8 @@ function renderDay() {
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
+  $("daySchedPanel").hidden = !view.self;
+  if (view.self) renderDaySched();
   $("dayTodoH").textContent = view.self ? "My to-do list" : `${(me.name || "Their").split(" ")[0]}'s to-dos`;
   $("dayKpiH").textContent = view.self ? "My scorecard" : `${(me.name || "Their").split(" ")[0]}'s scorecard`;
   $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
@@ -6153,6 +6265,7 @@ async function openInsight({ caseKey: k, devopsId }) {
     ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open case ${esc(ci.key)} in NetSuite</button>`] : []),
     ...ids.map((id) => { const d = doById(id); return `<button class="btn2 small" type="button" data-open="${esc(d ? d.url : `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">DevOps ${id}${d ? ` · ${esc(d.state)}` : ""}</button>`; }),
   ];
+  chips.push(`<button class="btn small" type="button" data-sched-new data-case="${ci ? esc(ci.key) : ""}" data-do="${!ci && devopsId ? Number(devopsId) : ""}" data-client="${esc((ci && ci.client) || (d0 && d0.client) || "")}">Schedule a follow-up</button>`);
   $("inLinks").innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px">${chips.join("")}</div>` + (ci && !ids.length ? '<p class="muted" style="margin:8px 0 0;font-size:13px">No DevOps item is linked to this case.</p>' : "");
   const caseFacts = ci ? { status: ci.status, closed: ci.closed, created: ci.created, modified: ci.modified, client: ci.client } : null;
   const devFacts = dos.map((d) => ({ id: d.id, state: d.state, closed: isDoClosed(d), changed: d.changed, assignedName: d.assignedName }));
@@ -6477,6 +6590,251 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();
 })();
+
+/* =====================================================================
+   AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
+   each consultant arranges with clients, with reminders.
+   Kept in this browser (localStorage "sh.sched").
+   ===================================================================== */
+S.sched = store.get("sh.sched", []).filter((a) => !a.demo);   // sample arrangements never survive a reload
+S.scDay = "";           // yyyy-mm-dd picked in the week strip
+S.scEdit = null;        // id being edited
+S.scType = "Callback";
+const TYPE_TITLE = { Callback: "Call back", "Follow-up": "Follow up with", Meeting: "Meeting with", Deadline: "Deadline:", Reminder: "Remember:", Other: "" };
+function saveSched() { store.set("sh.sched", S.sched); updateSchedCount(); }
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const hm = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+function whenText(iso) {
+  const d = new Date(iso), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 86400000);
+  const day = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  return { day, time: hm(d) };
+}
+function schedLinks(a) {
+  return [a.caseKey ? `<button type="button" class="linkbtn" style="color:var(--accent);font-weight:700" data-insight-case="${esc(a.caseKey)}">Case ${esc(a.caseKey)}</button>` : "",
+    a.devopsId ? `<button type="button" class="linkbtn" style="color:var(--do);font-weight:700" data-insight-do="${Number(a.devopsId)}">DevOps ${Number(a.devopsId)}</button>` : ""].filter(Boolean).join(" · ");
+}
+function schedRow(a) {
+  const w = whenText(a.when), over = !a.done && new Date(a.when) < new Date();
+  return `<div class="srow ${a.done ? "done" : ""}">
+    <span class="tm" style="${over ? "color:var(--red)" : ""}">${esc(w.time)}<small>${esc(w.day)}</small></span>
+    <div class="main">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span></div>
+      <span class="m muted" style="font-size:13px">${[a.client ? esc(a.client) : "", schedLinks(a), a.notes ? esc(a.notes.length > 90 ? a.notes.slice(0, 90) + "…" : a.notes) : ""].filter(Boolean).join(" · ")}</span>
+    </div>
+    <span class="acts" style="display:flex;gap:6px;flex-wrap:wrap">
+      ${a.done ? `<button class="btn2 small" type="button" data-sc-undo="${a.id}">Not done</button>` : `<button class="btn small" type="button" data-sc-done="${a.id}">Done</button>
+      <button class="btn2 small" type="button" data-sc-snooze="${a.id}" data-mins="60" title="Move it one hour later">+1 hour</button>
+      <button class="btn2 small" type="button" data-sc-snooze="${a.id}" data-mins="tom" title="Move it to tomorrow 09:00">Tomorrow</button>`}
+      <button class="btn2 small" type="button" data-sc-edit="${a.id}">Edit</button>
+      <button class="btn2 small" type="button" data-sc-ics="${a.id}" title="Download a calendar invite for Outlook">Add to Outlook</button>
+    </span></div>`;
+}
+function renderSched() {
+  const now = Date.now(), all = S.sched;
+  // week strip
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  $("scWeek").innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(t0.getTime() + i * 86400000), key = ymd(d);
+    const items = all.filter((a) => !a.done && ymd(new Date(a.when)) === key);
+    const over = i === 0 ? all.filter((a) => !a.done && new Date(a.when).getTime() < t0.getTime()).length : 0;
+    return `<button type="button" class="wday ${i === 0 ? "today" : ""}" data-sc-day="${key}" aria-pressed="${S.scDay === key}">
+      <span class="d">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString([], { weekday: "short", day: "numeric" })}</span>
+      <span class="n">${items.length}</span><span class="s">${over ? `<b style="color:var(--red)">${over} overdue</b>` : items[0] ? esc(hm(new Date(items[0].when)) + " " + items[0].title) : "Free"}</span></button>`;
+  }).join("");
+  // filters
+  if ($("scType").options.length <= 1) $("scType").innerHTML += ENGINE.SCHED_TYPES.map((t) => `<option>${t}</option>`).join("");
+  const q = lc($("scQ").value), type = $("scType").value;
+  let list = all.filter((a) => (!type || a.type === type) && (!q || lc([a.title, a.client, a.caseKey, a.devopsId, a.notes].join(" ")).includes(q)));
+  if (S.scDay) list = list.filter((a) => ymd(new Date(a.when)) === S.scDay || (S.scDay === ymd(t0) && !a.done && new Date(a.when) < t0));
+  const g = ENGINE.schedGroups(list, now, $("scDone").checked);
+  const order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "Done"];
+  const html = order.filter((k) => g[k].length).map((k) => `<div class="sgroup ${k === "Overdue" ? "over" : ""}">${k} · ${g[k].length}</div>${g[k].map(schedRow).join("")}`).join("");
+  $("scList").innerHTML = html || `<div class="empty" style="padding:28px 0">${all.length ? "Nothing matches." : "Nothing scheduled yet. Click <b>+ New arrangement</b> when you promise a client a callback or follow-up."}</div>`;
+  const today = g.Today.length + g.Overdue.length;
+  $("scSub").textContent = `${today ? `${today} for today${g.Overdue.length ? ` (${g.Overdue.length} overdue)` : ""}` : "Nothing left for today"} · ${g.Tomorrow.length} tomorrow · ${g["This week"].length} later this week`;
+  $("scAlerts").hidden = !("Notification" in window) || Notification.permission !== "default";
+  updateSchedCount();
+}
+function renderDaySched() {
+  const now = Date.now(), g = ENGINE.schedGroups(S.sched, now);
+  const items = [...g.Overdue, ...g.Today];
+  $("daySched").innerHTML = items.length ? items.slice(0, 6).map((a) => {
+    const over = new Date(a.when) < new Date();
+    return `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px">
+      <span style="flex:0 0 46px;font-weight:700;${over ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span>
+      <span style="flex:1;min-width:0"><span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span>
+      <button class="btn2 small" type="button" data-sc-done="${a.id}" aria-label="Mark ${esc(a.title)} done">Done</button></div>`;
+  }).join("") + (items.length > 6 ? `<button class="linkbtn" type="button" data-go="sched" style="color:var(--accent);font-weight:600">See all ${items.length}</button>` : "")
+    : `<span class="muted">Nothing scheduled for today.${g.Tomorrow.length ? ` ${g.Tomorrow.length} tomorrow.` : ""}</span>`;
+  updateSchedCount();
+}
+function updateSchedCount() {
+  const g = ENGINE.schedGroups(S.sched, Date.now()), n = g.Overdue.length + g.Today.length;
+  const el = $("schedCount"); el.hidden = !n; el.textContent = n;
+  el.title = `${n} for today${g.Overdue.length ? `, ${g.Overdue.length} overdue` : ""}`;
+}
+
+/* ---------- the form ---------- */
+function myCaseOptions() {
+  const d = tabCrm(); if (!d) return [];
+  const me = meP();
+  return Object.keys(d.rows).filter((k) => !isCrmClosed(d.rows[k].status)).sort((a, b) => (ENGINE.samePerson(d.rows[b].assigned, me) - ENGINE.samePerson(d.rows[a].assigned, me)) || b.localeCompare(a)).slice(0, 300);
+}
+function openArr(prefill = {}) {
+  const a = prefill.id ? S.sched.find((x) => x.id === prefill.id) : null;
+  S.scEdit = a ? a.id : null;
+  S.scType = (a && a.type) || prefill.type || "Callback";
+  $("arrH").textContent = a ? "Edit arrangement" : "New arrangement";
+  $("arrTypes").innerHTML = ENGINE.SCHED_TYPES.map((t) => `<button type="button" data-arr-type="${t}" aria-pressed="${t === S.scType}">${t}</button>`).join("");
+  const d = tabCrm();
+  $("arrCaseList").innerHTML = myCaseOptions().map((k) => `<option value="${esc(k)}">${esc((d.rows[k].client || "") + " – " + (d.rows[k].subject || ""))}</option>`).join("");
+  $("arrDoList").innerHTML = (S.items || []).filter((i) => !isDoClosed(i)).map((i) => `<option value="${i.id}">${esc(i.title)}</option>`).join("");
+  const when = a ? new Date(a.when) : (() => { const x = new Date(Date.now() + 3600000); x.setMinutes(x.getMinutes() < 30 ? 30 : 60, 0, 0); return x; })();
+  $("arrDate").value = ymd(when); $("arrTime").value = hm(when);
+  $("arrCase").value = (a ? a.caseKey : prefill.caseKey) || "";
+  $("arrDo").value = (a ? a.devopsId : prefill.devopsId) || "";
+  $("arrClient").value = (a ? a.client : prefill.client) || (prefill.caseKey && caseInfo(prefill.caseKey) ? caseInfo(prefill.caseKey).client : "") || "";
+  $("arrNotes").value = (a && a.notes) || "";
+  $("arrRemind").value = String(a ? a.remind : 15);
+  $("arrTitle").value = (a && a.title) || suggestTitle();
+  $("arrDelete").hidden = !a;
+  $("arrDlg").showModal();
+  $("arrTitle").focus(); $("arrTitle").select();
+}
+function suggestTitle() {
+  const who = $("arrClient").value.trim() || ($("arrCase").value ? "the client" : "");
+  const base = TYPE_TITLE[S.scType] || "";
+  const ref = $("arrCase").value ? ` (case ${$("arrCase").value.trim()})` : $("arrDo").value ? ` (DevOps ${$("arrDo").value.trim()})` : "";
+  return `${base}${who ? " " + who : ""}${ref}`.trim();
+}
+$("arrTypes").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-arr-type]"); if (!b) return;
+  const wasSuggested = $("arrTitle").value === suggestTitle();
+  S.scType = b.dataset.arrType;
+  document.querySelectorAll("[data-arr-type]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.arrType === S.scType)));
+  if (wasSuggested || !$("arrTitle").value.trim()) $("arrTitle").value = suggestTitle();
+});
+$("arrCase").addEventListener("change", () => {
+  const before = suggestTitle();
+  const ci = caseInfo(caseKey($("arrCase").value));
+  if (ci && !$("arrClient").value) $("arrClient").value = ci.client || "";
+  if (ci && !$("arrDo").value) { const ds = devopsOfCase(ci.key); if (ds.length) $("arrDo").value = ds[0]; }
+  if (!$("arrTitle").value.trim() || $("arrTitle").value === before || /^(Call back|Follow up with|Meeting with|Deadline:|Remember:)\s*(the client)?\s*(\(case.*\))?$/.test($("arrTitle").value)) $("arrTitle").value = suggestTitle();
+});
+$("arrQuick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-quick]"); if (!b) return;
+  const d = new Date();
+  if (b.dataset.quick === "1h") { d.setTime(Date.now() + 3600000); d.setSeconds(0, 0); }
+  else if (b.dataset.quick === "pm") d.setHours(14, 0, 0, 0);
+  else if (b.dataset.quick === "tom") { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+  else if (b.dataset.quick === "mon") { d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); }
+  $("arrDate").value = ymd(d); $("arrTime").value = hm(d);
+});
+$("arrCancel").addEventListener("click", () => $("arrDlg").close());
+$("arrDelete").addEventListener("click", () => {
+  if (!S.scEdit || !confirm("Delete this arrangement?")) return;
+  S.sched = S.sched.filter((x) => x.id !== S.scEdit); saveSched(); $("arrDlg").close(); render();
+});
+$("arrForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("arrTitle").value.trim();
+  const when = new Date(`${$("arrDate").value}T${$("arrTime").value || "09:00"}`);
+  if (!title) { $("arrTitle").focus(); return; }
+  if (isNaN(when)) { $("arrDate").focus(); return; }
+  const data = { type: S.scType, title, when: when.toISOString(), caseKey: caseKey($("arrCase").value) || "", devopsId: Number($("arrDo").value) || "", client: $("arrClient").value.trim(), notes: $("arrNotes").value.trim(), remind: Number($("arrRemind").value) };
+  if (S.scEdit) { const a = S.sched.find((x) => x.id === S.scEdit); Object.assign(a, data, { snoozeUntil: null, notifiedFor: null }); }
+  else S.sched.push({ id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...data, done: false, createdAt: new Date().toISOString() });
+  saveSched(); $("arrDlg").close();
+  banner("info", `Scheduled: <b>${esc(title)}</b> · ${esc(whenText(data.when).day)} ${esc(whenText(data.when).time)}${data.remind >= 0 ? " · you'll get a reminder" : ""}.`);
+  render();
+});
+
+/* ---------- actions ---------- */
+function markDone(id, done = true) { const a = S.sched.find((x) => x.id === id); if (!a) return; a.done = done; a.doneAt = done ? new Date().toISOString() : null; saveSched(); }
+function snooze(id, mins) {
+  const a = S.sched.find((x) => x.id === id); if (!a) return;
+  let t;
+  if (mins === "tom") { t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); a.when = t.toISOString(); a.snoozeUntil = null; a.notifiedFor = null; }
+  else if (mins === "remind15") { a.snoozeUntil = new Date(Date.now() + 15 * 60000).toISOString(); }     // reminder again in 15 min, time unchanged
+  else { t = new Date(Math.max(Date.now(), new Date(a.when).getTime()) + Number(mins) * 60000); a.when = t.toISOString(); a.snoozeUntil = null; a.notifiedFor = null; }
+  saveSched();
+}
+function icsFor(a) {
+  const dt = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const escI = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => "\\" + m);
+  const desc = [a.client && `Client: ${a.client}`, a.caseKey && `NetSuite case ${a.caseKey}`, a.devopsId && `DevOps ${a.devopsId}`, a.notes, "Created in the AHT Support Hub"].filter(Boolean).join("\n");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AHT Support Hub//Schedule//EN", "BEGIN:VEVENT",
+    `UID:${a.id}@aht-support-hub`, `DTSTAMP:${dt(new Date())}`, `DTSTART:${dt(a.when)}`, `DTEND:${dt(new Date(new Date(a.when).getTime() + (a.type === "Meeting" ? 60 : 15) * 60000))}`,
+    `SUMMARY:${escI(a.type + ": " + a.title)}`, `DESCRIPTION:${escI(desc)}`];
+  if (Number(a.remind) >= 0) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escI(a.title)}`, `TRIGGER:-PT${Number(a.remind)}M`, "END:VALARM");
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.join("\r\n");
+}
+document.addEventListener("click", (e) => {
+  const n = e.target.closest("[data-sched-new]");
+  if (n) { openArr({ caseKey: n.dataset.case || "", devopsId: n.dataset.do || "", client: n.dataset.client || "" }); if ($("insight").open) $("insight").close(); return; }
+  const d = e.target.closest("[data-sc-done]"); if (d) { markDone(d.dataset.scDone); dismissToast(d.dataset.scDone); render(); return; }
+  const u = e.target.closest("[data-sc-undo]"); if (u) { markDone(u.dataset.scUndo, false); render(); return; }
+  const s = e.target.closest("[data-sc-snooze]"); if (s) { snooze(s.dataset.scSnooze, s.dataset.mins); dismissToast(s.dataset.scSnooze); render(); return; }
+  const ed = e.target.closest("[data-sc-edit]"); if (ed) { openArr({ id: ed.dataset.scEdit }); return; }
+  const ic = e.target.closest("[data-sc-ics]"); if (ic) { const a = S.sched.find((x) => x.id === ic.dataset.scIcs); if (a) download(`${(a.type + " " + (a.client || a.title)).replace(/[^\w -]+/g, "").slice(0, 60)}.ics`, icsFor(a), "text/calendar"); return; }
+  const day = e.target.closest("[data-sc-day]"); if (day) { S.scDay = S.scDay === day.dataset.scDay ? "" : day.dataset.scDay; renderSched(); return; }
+  const tx = e.target.closest("[data-toast-close]"); if (tx) { dismissToast(tx.dataset.toastClose); }
+});
+$("scNew").addEventListener("click", () => openArr());
+$("scQ").addEventListener("input", renderSched);
+$("scType").addEventListener("change", renderSched);
+$("scDone").addEventListener("change", renderSched);
+$("scAlerts").addEventListener("click", () => { if ("Notification" in window) Notification.requestPermission().then(() => renderSched()); });
+
+/* ---------- reminders ---------- */
+function dismissToast(id) { const t = document.querySelector(`.toast[data-id="${CSS && CSS.escape ? CSS.escape(id) : id}"]`); if (t) t.remove(); }
+function showToast(a) {
+  if (document.querySelector(`.toast[data-id="${a.id}"]`)) return;
+  const w = whenText(a.when), url = a.caseKey && caseInfo(a.caseKey) ? caseUrl(caseInfo(a.caseKey)) : "";
+  const el = document.createElement("div");
+  el.className = "toast"; el.dataset.id = a.id; el.setAttribute("role", "alert");
+  el.innerHTML = `<span class="muted" style="font-size:12.5px">${esc(a.type)} · ${esc(w.day)} ${esc(w.time)}</span><span class="tt">${esc(a.title)}</span>
+    ${a.client || a.caseKey || a.devopsId ? `<span class="muted" style="font-size:13px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span>` : ""}
+    ${a.notes ? `<span style="font-size:13px">${esc(a.notes.slice(0, 160))}</span>` : ""}
+    <span class="acts"><button class="btn small" type="button" data-sc-done="${a.id}">Done</button><button class="btn2 small" type="button" data-sc-snooze="${a.id}" data-mins="remind15">Remind me in 15 min</button>${url ? `<button class="btn2 small" type="button" data-open="${esc(url)}">Open case</button>` : ""}<button class="btn2 small" type="button" data-toast-close="${a.id}">Close</button></span>`;
+  $("toasts").appendChild(el);
+}
+function checkReminders() {
+  const due = ENGINE.dueReminders(S.sched, Date.now());
+  if (!due.length) { updateSchedCount(); return; }
+  due.forEach((a) => {
+    a.notifiedFor = a.snoozeUntil || a.when;
+    showToast(a);
+    try {
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        const n = new Notification(`${a.type}: ${a.title}`, { body: [whenText(a.when).time, a.client, a.caseKey && "Case " + a.caseKey].filter(Boolean).join(" · "), tag: a.id });
+        n.onclick = () => { window.focus(); show("sched"); n.close(); };
+      }
+    } catch (e) { /* desktop alerts are optional */ }
+  });
+  saveSched();
+  if (S.view === "sched" || S.view === "day") render();
+}
+setInterval(checkReminders, 30000);
+setTimeout(checkReminders, 1500);
+updateSchedCount();
+
+/* sample arrangements in sample mode */
+function demoSched() {
+  if (S.sched.some((a) => a.demo)) return;
+  const at = (h, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
+  const plus = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+  S.sched.push(
+    { id: "d1", demo: true, type: "Callback", title: "Call back Harbour Pharma about the payment rerun", when: new Date(at(9, 30)).toISOString(), caseKey: "10459", devopsId: 2245, client: "Harbour Pharma (Pty) Ltd", notes: "Ask for Thandi in finance, 011 555 0101. Month-end on Friday.", remind: 15, done: false },
+    { id: "d2", demo: true, type: "Follow-up", title: "Confirm the tax line fix with Acme Retail", when: new Date(Date.now() + 2 * 3600000).toISOString(), caseKey: "10440", devopsId: 2201, client: "Acme Retail Holdings Ltd", notes: "DevOps is done; get sign-off, then close the case.", remind: 15, done: false },
+    { id: "d3", demo: true, type: "Meeting", title: "Teams session with Sunbird on bank import mapping", when: plus(1, 10), caseKey: "10455", devopsId: "", client: "Sunbird Travel cc", notes: "", remind: 60, done: false },
+    { id: "d4", demo: true, type: "Deadline", title: "Payslip fix promised to Lindiwe Textiles", when: plus(3, 16), caseKey: "10492", devopsId: 2260, client: "Lindiwe Textiles", notes: "", remind: 1440, done: false },
+  );
+  updateSchedCount();
+}
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */

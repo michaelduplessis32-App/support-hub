@@ -19,6 +19,38 @@
   </div>
 </dialog>
 
+<!-- New / edit arrangement -->
+<dialog id="arrDlg" aria-labelledby="arrH">
+  <form class="dlg" id="arrForm" method="dialog" style="width:min(560px,92vw)">
+    <h1 id="arrH">New arrangement</h1>
+    <div class="field"><span>What is it?</span><div class="seg" role="group" aria-label="Type" id="arrTypes" style="flex-wrap:wrap"></div></div>
+    <label class="field">Short description<input class="inp" id="arrTitle" required placeholder="e.g. Call Kgosi Foods about the export fix"></label>
+    <div class="field"><span>When?</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sr" for="arrDate">Date</label><input class="inp" id="arrDate" type="date" required style="flex:1 1 160px"><label class="sr" for="arrTime">Time</label><input class="inp" id="arrTime" type="time" required style="flex:0 1 130px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="arrQuick">
+        <button class="btn2 small" type="button" data-quick="1h">In 1 hour</button><button class="btn2 small" type="button" data-quick="pm">Today 14:00</button><button class="btn2 small" type="button" data-quick="tom">Tomorrow 09:00</button><button class="btn2 small" type="button" data-quick="mon">Next Monday 09:00</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label class="field" style="flex:1 1 140px">Case nr <span class="muted">(optional)</span><input class="inp" id="arrCase" list="arrCaseList" placeholder="e.g. 10459" autocomplete="off"></label>
+      <label class="field" style="flex:1 1 140px">DevOps nr <span class="muted">(optional)</span><input class="inp" id="arrDo" list="arrDoList" placeholder="e.g. 2245" autocomplete="off"></label>
+    </div>
+    <datalist id="arrCaseList"></datalist><datalist id="arrDoList"></datalist>
+    <label class="field">Client<input class="inp" id="arrClient" placeholder="Filled in from the case"></label>
+    <label class="field">Notes <span class="muted">(what you promised, who to speak to, phone number)</span><textarea class="inp" id="arrNotes" rows="3" style="font-family:inherit"></textarea></label>
+    <label class="field">Remind me
+      <select class="inp" id="arrRemind"><option value="0">At the time</option><option value="15" selected>15 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="-1">No reminder</option></select>
+    </label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between">
+      <button class="btn2" type="button" id="arrDelete" hidden>Delete</button>
+      <span style="display:flex;gap:8px;margin-left:auto"><button class="btn2" type="button" id="arrCancel">Cancel</button><button class="btn" type="submit" id="arrSave">Save</button></span>
+    </div>
+  </form>
+</dialog>
+
+<!-- Reminder pop-ups -->
+<div id="toasts" aria-live="assertive"></div>
+
 <!-- No access -->
 <div id="denied" hidden>
   <div class="box">

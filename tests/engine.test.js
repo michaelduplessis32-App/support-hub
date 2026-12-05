@@ -77,5 +77,24 @@ ok("progress update advice", /progress update/.test(s3.next));
 const s4 = E.summarise({ closed: true, created: day(20) }, [{ id: 2273, state: "Active", closed: false }], [], NOW);
 ok("closed case with open DevOps", /still open/.test(s4.next));
 
+// --- schedule
+const at = (h) => new Date(NOW + h * 3600000).toISOString();
+const A = [
+  { id: 1, when: at(-3), remind: 15 }, { id: 2, when: at(1), remind: 60 }, { id: 3, when: at(26), remind: 0 },
+  { id: 4, when: at(24 * 4), remind: 1440 }, { id: 5, when: at(24 * 20), remind: -1 }, { id: 6, when: at(-30), done: true, remind: 0 },
+];
+const G = E.schedGroups(A, NOW, true);
+ok("schedule: overdue", G.Overdue.map((a) => a.id).join() === "1");
+ok("schedule: today", G.Today.map((a) => a.id).join() === "2" || G.Tomorrow.some((a) => a.id === 2));
+ok("schedule: later", G.Later.map((a) => a.id).join() === "5");
+ok("schedule: done listed only when asked", G.Done.length === 1 && E.schedGroups(A, NOW).Done.length === 0);
+ok("reminder 60 min before", E.remindAt(A[1]) === new Date(A[1].when).getTime() - 3600000);
+ok("no reminder when switched off", E.remindAt(A[4]) === null && E.remindAt(A[5]) === null);
+const due = E.dueReminders(A, NOW).map((a) => a.id);
+ok("due now: overdue one and the one an hour away (60 min before)", due.join() === "1,2", due.join());
+ok("not shown twice", E.dueReminders([{ ...A[0], notifiedFor: A[0].when }], NOW).length === 0);
+const snoozed = { ...A[0], snoozeUntil: at(0.25), notifiedFor: A[0].when };
+ok("snooze delays the reminder", E.dueReminders([snoozed], NOW).length === 0 && E.dueReminders([snoozed], NOW + 20 * 60000).length === 1);
+
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

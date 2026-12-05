@@ -67,7 +67,7 @@ html = once(html, 'function render() {\n  if (S.view === "team") renderTeam();',
 html = once(html, "  await detectCrmFields();\n  await loadMe();\n",
             "  await detectCrmFields();\n  await loadMe();\n  if (!(await hubGate())) { setStatus(\"err\", \"No access\"); return; }\n")
 html = once(html, "  render();\n  fillAssignedDates();", "  runAutomation();\n  render();\n  fillAssignedDates();")
-html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "demoMyReminders(); demoPrio(); hubGate(); runAutomation(); $(\"settings\").close();")
+html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "demoMyReminders(); demoPrio(); hubGate(); runAutomation(); if (typeof demoSched === \"function\") demoSched(); $(\"settings\").close();")
 html = once(html, 'show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");', 'show(VIEW_SECTIONS[S.view] ? S.view : "day");')
 html = once(html, "if (S.org && S.pat) { schedule(); refresh(); }\nelse openSettings();", "if (S.org && S.pat) { schedule(); refresh(); }\nelse openLogin();")
 html = once(html, "<title>Support Hub – Workload</title>", "<title>AHT Support Hub</title>")
@@ -83,7 +83,7 @@ html = once(html, "<style>\n:root{", '<script>(function(){var t="";try{t=JSON.pa
 html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));',
             'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { if (S.view === t.dataset.view) return; busyThen(() => show(t.dataset.view)); }));')
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")
