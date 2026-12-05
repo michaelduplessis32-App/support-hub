@@ -48,12 +48,14 @@
   <!-- ===================== SCHEDULE ===================== -->
   <section id="vSched" aria-label="Schedule" style="display:flex;flex-direction:column;gap:20px" hidden>
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-      <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700" id="scHead">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <label class="field" data-admin style="min-width:240px;font-size:13px">Show schedule for <span class="muted">(administrators only)</span><select class="inp" id="scAs"></select></label>
         <button class="btn2" type="button" id="scAlerts">Turn on desktop alerts</button>
         <button class="btn" type="button" id="scNew">+ New arrangement</button>
       </div>
     </div>
+    <div class="nextbox" id="scViewing" hidden></div>
     <div class="weekstrip" id="scWeek" role="group" aria-label="Next 7 days"></div>
     <section class="panel">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
@@ -64,7 +66,7 @@
         <label class="check"><input type="checkbox" class="cb" id="scDone"> Show done</label>
       </div>
       <div id="scList"></div>
-      <span class="muted" style="font-size:12.5px">Your schedule is kept in this browser on this computer. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.</span>
+      <span class="muted" style="font-size:12.5px" id="scStore"></span>
     </section>
   </section>
 

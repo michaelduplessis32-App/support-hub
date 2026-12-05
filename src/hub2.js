@@ -65,8 +65,11 @@ function normaliseCfg(c) {
   out.allocations = ((c && c.allocations) || []).slice(-300);
   return out;
 }
+const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
 async function findCfgRepo() {
   const r = await ado(`_apis/git/repositories?api-version=${API}`);
+  const dr = (r.value || []).find((x) => DATA_REPO.test(x.name || ""));
+  HUB.dataSrc = dr ? { repoId: dr.id, repoName: dr.name, project: dr.project && dr.project.name, branch: dr.defaultBranch || "refs/heads/main" } : null;
   const repo = (r.value || []).find((x) => CFG_REPO.test(x.name || ""));
   if (!repo) return null;
   return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
@@ -92,6 +95,32 @@ async function writeCfgFile(src, cfg, comment) {
   await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   src.exists = true;
 }
+/* generic JSON files in a DevOps repository (used for shared schedules) */
+async function readRepoJson(src, path) {
+  try {
+    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(path)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
+    return JSON.parse(it.content || "null");
+  } catch (e) {
+    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) return null;
+    throw e;
+  }
+}
+async function writeRepoJson(src, path, obj, comment, exists) {
+  const push = async () => {
+    const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
+    const head = (refs.value || []).find((x) => x.name === src.branch);
+    await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
+      commits: [{ comment, changes: [{ changeType: exists ? "edit" : "add", item: { path }, newContent: { content: JSON.stringify(obj, null, 2), contentType: "rawtext" } }] }] }) });
+  };
+  try { await push(); }
+  catch (e) {                                                         // someone else saved at the same moment: try once more
+    if (/already exists|TF401028|TF401027|stale|conflict|not the current/i.test(e.message)) { exists = true; await push(); }
+    else if (!exists && /already exists/i.test(e.message)) { exists = true; await push(); }
+    else throw e;
+  }
+}
+
 /** Save the settings: to DevOps when shared settings are set up, otherwise on this computer. */
 async function saveCfg(cfg, what) {
   cfg.updatedAt = new Date().toISOString();
@@ -424,8 +453,9 @@ function renderDay() {
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
-  $("daySchedPanel").hidden = !view.self;
-  if (view.self) renderDaySched();
+  $("daySchedPanel").hidden = false;
+  $("daySchedH").textContent = view.self ? "Today's schedule" : `${(me.name || "Their").split(" ")[0]}'s schedule today`;
+  renderDaySched(view);
   $("dayTodoH").textContent = view.self ? "My to-do list" : `${(me.name || "Their").split(" ")[0]}'s to-dos`;
   $("dayKpiH").textContent = view.self ? "My scorecard" : `${(me.name || "Their").split(" ")[0]}'s scorecard`;
   $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
@@ -772,7 +802,11 @@ function renderAccess() {
       </ol>
       ${HUB.err ? `<div class="banner warn">${esc(HUB.err)}</div>` : ""}
       <div><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
+  if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
+    ? `<div class="help" style="margin-top:6px"><b>Shared schedules: on.</b> Each consultant's schedule is saved to ${esc(HUB.dataSrc.project)} › Repos › ${esc(HUB.dataSrc.repoName)}, so you can see it under Schedule › Show schedule for.</div>`
+    : `<div class="help" style="margin-top:6px"><b>Shared schedules: off.</b> Schedules are kept on each person's computer, so you can't see them. To switch on: in the same project create another Git repository named exactly <b>aht-support-hub-data</b> (tick Add a README). In its Security, set your support team's group <b>Contribute</b> = Allow. Each consultant's token then needs <b>Code: Read &amp; write</b>. Schedules may contain client contact details, so keep this repository limited to the support team (POPIA).</div>`;
   $("acRows").innerHTML = D.people.map((p, i) => `<tr>
+
       <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
       <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
       <td><select class="inp" data-pi="${i}" data-k="role" aria-label="Role"><option value="staff" ${p.role !== "admin" ? "selected" : ""}>Staff</option><option value="admin" ${p.role === "admin" ? "selected" : ""}>Admin</option></select></td>
@@ -872,7 +906,7 @@ function busyThen(fn) {
 /* remember when the first full load has finished, so empty screens say "Loading…" until then */
 if (typeof refresh === "function") {
   const _refreshCore = refresh;
-  refresh = async function (...args) { try { return await _refreshCore.apply(this, args); } finally { HUB.dataLoaded = true; if (S.view === "day") bgRender(); startNsBackground(); } };
+  refresh = async function (...args) { try { return await _refreshCore.apply(this, args); } finally { HUB.dataLoaded = true; if (S.view === "day") bgRender(); startNsBackground(); if (typeof initSchedSync === "function") initSchedSync(); } };
 }
 
 /* ---------- background updates that never interrupt ---------- */

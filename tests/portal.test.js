@@ -9,7 +9,7 @@ const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const nsDate = (n) => { const d = new Date(Date.now() - n * 86400000); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
 
 function world(opts) {
-  const calls = { pushes: [], patches: [], urls: [] };
+  const calls = { pushes: [], patches: [], urls: [], files: opts.files || {} };
   const people = opts.people || [
     { email: "boss@x.com", name: "Michael du Plessis", role: "admin", active: true, max: 10 },
     { email: "petunia@x.com", name: "Petunia Thipe", role: "staff", active: true, max: 10, products: ["Payroll"] },
@@ -25,10 +25,11 @@ function world(opts) {
     w.fetch = async (url, o = {}) => {
       const j = (d, status = 200) => ({ ok: status < 400, status, headers: { get: () => "application/json" }, json: async () => d });
       if (url.includes("connectionData")) return j({ authenticatedUser: { providerDisplayName: opts.meName, properties: { Account: { $value: opts.meEmail } } } });
-      if (/_apis\/git\/repositories\?/.test(url)) return j({ value: opts.repo ? [{ id: "r1", name: "aht-support-hub-config", project: { name: "Support" }, defaultBranch: "refs/heads/main" }] : [] });
+      if (/_apis\/git\/repositories\?/.test(url)) return j({ value: [...(opts.repo ? [{ id: "r1", name: "aht-support-hub-config", project: { name: "Support" }, defaultBranch: "refs/heads/main" }] : []), ...(opts.dataRepo ? [{ id: "r2", name: "aht-support-hub-data", project: { name: "Support" }, defaultBranch: "refs/heads/main" }] : [])] });
+      if (url.includes("/items?path=") && url.includes("schedules")) { const f = decodeURIComponent(url.match(/path=([^&]+)/)[1]); calls.reads = (calls.reads || []).concat(f); return calls.files && calls.files[f] ? j({ content: calls.files[f] }) : j({ message: "not found" }, 404); }
       if (url.includes("/items?path=")) return opts.file === false ? j({ message: "not found" }, 404) : j({ content: JSON.stringify({ version: 1, people, targets: { closePerWeek: 1 } }) });
       if (url.includes("/refs?")) return j({ value: [{ name: "refs/heads/main", objectId: "abc123" }] });
-      if (url.includes("/pushes?")) { calls.pushes.push(JSON.parse(o.body)); return opts.pushDenied ? j({ message: "no" }, 403) : j({ pushId: 1 }); }
+      if (url.includes("/pushes?")) { const b = JSON.parse(o.body); calls.pushes.push(b); if (url.includes("/r2/")) { calls.files = calls.files || {}; b.commits[0].changes.forEach((c) => { calls.files[c.item.path] = c.newContent.content; }); } return opts.pushDenied ? j({ message: "no" }, 403) : j({ pushId: 1 }); }
       if (url.includes("/_apis/wit/fields")) return j({ value: [{ name: "Case Number", referenceName: "Custom.CaseNumber", type: "string" }] });
       if (url.includes("/updates?")) return j({ value: [{ fields: { "System.State": { newValue: "New" }, "System.ChangedDate": { newValue: day(5) } }, revisedBy: { displayName: "Dev A" } }, { fields: { "System.State": { oldValue: "New", newValue: "Closed" }, "System.ChangedDate": { newValue: day(1) } }, revisedBy: { displayName: "Dev A" } }] });
       if (url.includes("/comments?")) return j({ comments: [{ createdDate: day(2), createdBy: { displayName: "Dev A" }, text: "<p>Fixed in build 42</p>" }] });
@@ -160,6 +161,32 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const saved2 = JSON.parse(t.calls.pushes[t.calls.pushes.length - 1].commits[0].changes[0].newContent.content);
   ok("admin: automation rule switched off and saved", saved2.rules.find((r) => r.id === "todoCloseCase").mode === "off");
   ok("admin: automation log records suggestions", /Suggested Petunia Thipe for new case 10502/.test(t.E("JSON.stringify(S.autoLog)")));
+
+  // 3b. Shared schedules
+  t = world({ repo: true, dataRepo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
+  await wait(900);
+  t.E("show('sched'); openArr({})");
+  t.d.getElementById("arrTitle").value = "Call Hopelands about payslips";
+  t.d.getElementById("arrForm").dispatchEvent(new t.w.Event("submit", { cancelable: true }));
+  await wait(3200);
+  const sp = t.calls.pushes.find((p) => p.commits[0].changes[0].item.path === "/schedules/petunia@x.com.json");
+  ok("shared schedule: consultant's schedule saved to DevOps", !!sp && JSON.parse(sp.commits[0].changes[0].newContent.content).items.some((a) => a.title === "Call Hopelands about payslips"));
+  ok("shared schedule: says the administrator can see it", /Your administrator can see it/.test(t.d.getElementById("scStore").textContent));
+  ok("shared schedule: staff have no 'Show schedule for' picker", t.E("getComputedStyle(document.getElementById('scAs').closest('label')).display") === "none");
+  const savedFiles = t.calls.files;
+  t = world({ repo: true, dataRepo: true, meName: "Michael du Plessis", meEmail: "boss@x.com", files: savedFiles });
+  await wait(900); t.E("show('sched')"); await wait(100);
+  ok("admin: 'Show schedule for' lists staff", [...t.d.querySelectorAll("#scAs option")].some((o) => o.value === "petunia@x.com"));
+  t.d.getElementById("scAs").value = "petunia@x.com"; t.d.getElementById("scAs").dispatchEvent(new t.w.Event("change")); await wait(400);
+  ok("admin: sees Petunia's schedule, read-only", /Call Hopelands about payslips/.test(t.d.getElementById("scList").textContent) && !t.d.querySelector("#scList [data-sc-done]") && t.d.getElementById("scNew").hidden && /Petunia Thipe's arrangements/.test(t.d.getElementById("scHead").textContent));
+  t.d.getElementById("scBack").click(); await wait(100);
+  ok("admin: back to own schedule", /Your arrangements/.test(t.d.getElementById("scHead").textContent) && !t.d.getElementById("scNew").hidden);
+  t.E("show('day')"); await wait(100);
+  t.d.getElementById("dayAs").value = "petunia@x.com"; t.d.getElementById("dayAs").dispatchEvent(new t.w.Event("change")); await wait(400);
+  ok("admin: Show My day for also shows their schedule today", /Petunia's schedule today/.test(t.d.getElementById("daySchedH").textContent));
+  t = world({ repo: true, dataRepo: false, meName: "Michael du Plessis", meEmail: "boss@x.com" });
+  await wait(900); t.E("S.schedAs = 'petunia@x.com'; show('sched')"); await wait(200);
+  ok("admin: explains when shared schedules aren't set up", /Shared schedules aren't switched on yet/.test(t.d.getElementById("scViewing").textContent));
 
   // 4. Settings save refused by DevOps permissions
   t = world({ repo: true, meName: "Michael du Plessis", meEmail: "boss@x.com", pushDenied: true });
