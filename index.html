@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\"\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>
 <style>
 :root{
   --bg:#F6F7F9;--surface:#fff;--border:#E3E6EB;--line:#EDEFF2;--ink:#16191F;--muted:#5A6170;
@@ -13,13 +14,11 @@
   --teams:#4B3FA8;--teams-soft:#EFEDFB;--do:#1A4DB8;--do-soft:#E8F0FF;--own:#3B4250;--own-soft:#EEF0F3;
   --fill-ok:#1F5BD8;--fill-warn:#C4620A;--fill-full:#B42318;
 }
-@media (prefers-color-scheme: dark){
-  :root{--bg:#111318;--surface:#1A1D24;--border:#2B303A;--line:#252A33;--ink:#ECEEF2;--muted:#A3AAB8;
+:root[data-theme="dark"]{--bg:#111318;--surface:#1A1D24;--border:#2B303A;--line:#252A33;--ink:#ECEEF2;--muted:#A3AAB8;
   --accent:#6E9BFF;--accent-ink:#0B1020;--accent-soft:#1E2A45;--bar:#0B0D11;--bar-ink:#C9CED8;
   --red:#FF8A80;--red-soft:#3A1F1D;--amber:#FFB86B;--amber-soft:#3A2A17;--green:#6FD6A8;--green-soft:#173327;
   --teams:#B7AEFF;--teams-soft:#272444;--do:#8DB2FF;--do-soft:#1E2A45;--own:#C9CED8;--own-soft:#262B34;
   --fill-ok:#6E9BFF;--fill-warn:#FFB86B;--fill-full:#FF8A80;}
-}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
 a{color:var(--accent)}
@@ -154,7 +153,18 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 /*HUB2-CSS*/
 /* ===== AHT Support Hub – new interface ===== */
 :root{--accent:#0B6B70;--accent-ink:#fff;--accent-soft:#E6F2F2;--bar:#13202D;--bar-ink:#C9D4DE;--bg:#F4F6F8;--fill-ok:#0B6B70;--do:#1E40AF;--do-soft:#E8EEFB}
-@media (prefers-color-scheme: dark){:root{--accent:#5CC3C8;--accent-ink:#06282A;--accent-soft:#163A3C;--bar:#0B131B;--bg:#0F1318;--fill-ok:#5CC3C8}}
+:root[data-theme="dark"]{--accent:#5CC3C8;--accent-ink:#06282A;--accent-soft:#163A3C;--bar:#0B131B;--bg:#0F1318;--fill-ok:#5CC3C8}
+:root[data-theme="dusk"]{--bg:#2B323D;--surface:#353D4A;--border:#4B5566;--line:#424B5A;--ink:#F1F4F8;--muted:#C5CCD7;
+  --accent:#7FD1D5;--accent-ink:#0B2A2C;--accent-soft:#2E4F55;--bar:#1F2630;--bar-ink:#C9D4DE;
+  --red:#FFA59C;--red-soft:#563A3C;--amber:#FFC782;--amber-soft:#544632;--green:#8EE3BB;--green-soft:#2E4C42;
+  --teams:#C3BBFF;--teams-soft:#3E3A5E;--do:#AFC6FF;--do-soft:#35446A;--own:#D3D9E2;--own-soft:#3F4756;
+  --fill-ok:#7FD1D5;--fill-warn:#FFC782;--fill-full:#FFA59C}
+:root[data-theme="dark"],:root[data-theme="dusk"]{color-scheme:dark}
+:root[data-theme="day"]{color-scheme:light}
+.topright{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.refreshbtn svg{flex:none}
+.refreshbtn[disabled] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 body{background:var(--bg)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
 .side{flex:1 1 232px;max-width:232px;min-width:200px;background:var(--bar);color:#E6EBF0;padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}
@@ -290,8 +300,15 @@ body.role-staff [data-admin]{display:none!important}
       </div>
     </div>
     <span class="spacer"></span>
-    <button type="button" class="crmline" id="crmLine" title="CRM cases">No CRM data</button>
-    <button class="btn2" id="refreshBtn" type="button">Refresh</button>
+    <button type="button" class="crmline" id="crmLine" title="CRM cases" hidden>No CRM data</button>
+    <div class="topright">
+      <div class="seg" role="group" aria-label="Colour theme" id="themeSeg">
+        <button type="button" data-theme-pick="day" aria-pressed="false">Day</button>
+        <button type="button" data-theme-pick="dusk" aria-pressed="false">Dusk</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+      </div>
+      <button class="btn refreshbtn" id="refreshBtn" type="button" title="Update DevOps and NetSuite now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span>Refresh</span></button>
+    </div>
   </div>
 
 <!--/HUB2-SHELL-->
@@ -2158,7 +2175,7 @@ function openSettings() {
 window.openSettings = openSettings;
 $("settingsBtn").addEventListener("click", openSettings);
 $("cancelBtn").addEventListener("click", () => $("settings").close());
-$("refreshBtn").addEventListener("click", refresh);
+$("refreshBtn").addEventListener("click", () => refreshAll());
 $("connectBtn").addEventListener("click", () => {
   const org = $("sOrg").value.trim().replace(/^https?:\/\/dev\.azure\.com\//i, "").replace(/\/.*$/, "");
   const pat = $("sPat").value.trim();
@@ -6320,6 +6337,29 @@ $("acSave").addEventListener("click", async () => {
     render();
   } catch (x) { banner("err", esc(x.message)); }
 });
+
+/* ---------- colour theme: Day, Dusk, Dark ---------- */
+function setTheme(t) {
+  if (!["day", "dusk", "dark"].includes(t)) t = "day";
+  document.documentElement.dataset.theme = t;
+  store.set("sh.theme", t);
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t)));
+}
+document.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themePick)));
+setTheme(document.documentElement.dataset.theme || store.get("sh.theme", "") || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "day"));
+
+/* ---------- one Refresh for DevOps and NetSuite ---------- */
+async function refreshAll() {
+  const b = $("refreshBtn");
+  if (b.disabled) return;
+  b.disabled = true; b.querySelector("span").textContent = "Refreshing…";
+  try {
+    // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
+    if (S.nsUrl && !S.demo && connected()) { try { getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
+    HUB.cfgAt = 0;                                                   // re-read shared settings too
+    await refresh();
+  } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }
+}
 
 /* ---------- sign-in screen ---------- */
 function openLogin() {

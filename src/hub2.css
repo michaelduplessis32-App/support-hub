@@ -1,6 +1,17 @@
 /* ===== AHT Support Hub – new interface ===== */
 :root{--accent:#0B6B70;--accent-ink:#fff;--accent-soft:#E6F2F2;--bar:#13202D;--bar-ink:#C9D4DE;--bg:#F4F6F8;--fill-ok:#0B6B70;--do:#1E40AF;--do-soft:#E8EEFB}
-@media (prefers-color-scheme: dark){:root{--accent:#5CC3C8;--accent-ink:#06282A;--accent-soft:#163A3C;--bar:#0B131B;--bg:#0F1318;--fill-ok:#5CC3C8}}
+:root[data-theme="dark"]{--accent:#5CC3C8;--accent-ink:#06282A;--accent-soft:#163A3C;--bar:#0B131B;--bg:#0F1318;--fill-ok:#5CC3C8}
+:root[data-theme="dusk"]{--bg:#2B323D;--surface:#353D4A;--border:#4B5566;--line:#424B5A;--ink:#F1F4F8;--muted:#C5CCD7;
+  --accent:#7FD1D5;--accent-ink:#0B2A2C;--accent-soft:#2E4F55;--bar:#1F2630;--bar-ink:#C9D4DE;
+  --red:#FFA59C;--red-soft:#563A3C;--amber:#FFC782;--amber-soft:#544632;--green:#8EE3BB;--green-soft:#2E4C42;
+  --teams:#C3BBFF;--teams-soft:#3E3A5E;--do:#AFC6FF;--do-soft:#35446A;--own:#D3D9E2;--own-soft:#3F4756;
+  --fill-ok:#7FD1D5;--fill-warn:#FFC782;--fill-full:#FFA59C}
+:root[data-theme="dark"],:root[data-theme="dusk"]{color-scheme:dark}
+:root[data-theme="day"]{color-scheme:light}
+.topright{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.refreshbtn svg{flex:none}
+.refreshbtn[disabled] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 body{background:var(--bg)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
 .side{flex:1 1 232px;max-width:232px;min-width:200px;background:var(--bar);color:#E6EBF0;padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}

@@ -750,6 +750,29 @@ $("acSave").addEventListener("click", async () => {
   } catch (x) { banner("err", esc(x.message)); }
 });
 
+/* ---------- colour theme: Day, Dusk, Dark ---------- */
+function setTheme(t) {
+  if (!["day", "dusk", "dark"].includes(t)) t = "day";
+  document.documentElement.dataset.theme = t;
+  store.set("sh.theme", t);
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t)));
+}
+document.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themePick)));
+setTheme(document.documentElement.dataset.theme || store.get("sh.theme", "") || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "day"));
+
+/* ---------- one Refresh for DevOps and NetSuite ---------- */
+async function refreshAll() {
+  const b = $("refreshBtn");
+  if (b.disabled) return;
+  b.disabled = true; b.querySelector("span").textContent = "Refreshing…";
+  try {
+    // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
+    if (S.nsUrl && !S.demo && connected()) { try { getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
+    HUB.cfgAt = 0;                                                   // re-read shared settings too
+    await refresh();
+  } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }
+}
+
 /* ---------- sign-in screen ---------- */
 function openLogin() {
   $("settings").classList.add("login");

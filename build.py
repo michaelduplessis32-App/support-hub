@@ -71,6 +71,15 @@ html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "de
 html = once(html, 'show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");', 'show(VIEW_SECTIONS[S.view] ? S.view : "day");')
 html = once(html, "if (S.org && S.pat) { schedule(); refresh(); }\nelse openSettings();", "if (S.org && S.pat) { schedule(); refresh(); }\nelse openLogin();")
 html = once(html, "<title>Support Hub – Workload</title>", "<title>AHT Support Hub</title>")
+html = once(html, """@media (prefers-color-scheme: dark){
+  :root{--bg:#111318;""", """:root[data-theme="dark"]{--bg:#111318;""")
+html = once(html, """--fill-full:#FF8A80;}
+}
+*{box-sizing:border-box}""", """--fill-full:#FF8A80;}
+*{box-sizing:border-box}""")
+html = once(html, '$("refreshBtn").addEventListener("click", refresh);', '$("refreshBtn").addEventListener("click", () => refreshAll());')
+# set the theme before the page draws, so it doesn't flash
+html = once(html, "<style>\n:root{", '<script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\\"\\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>\n<style>\n:root{')
 # 7. the portal code itself
 html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js"), anchor_before="/* ---------- start ---------- */")
 
