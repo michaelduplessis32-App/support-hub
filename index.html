@@ -157,7 +157,8 @@ dialog::backdrop{background:rgba(10,12,16,.5)}
 @media (prefers-color-scheme: dark){:root{--accent:#5CC3C8;--accent-ink:#06282A;--accent-soft:#163A3C;--bar:#0B131B;--bg:#0F1318;--fill-ok:#5CC3C8}}
 body{background:var(--bg)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
-.side{flex:1 1 232px;max-width:232px;min-width:200px;background:var(--bar);color:#E6EBF0;padding:22px 14px;display:flex;flex-direction:column;gap:22px}
+.side{flex:1 1 232px;max-width:232px;min-width:200px;background:var(--bar);color:#E6EBF0;padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}
+
 .brandbox{display:flex;flex-direction:column;gap:2px;padding:0 8px}
 .brandbox .b1{font-size:18px;font-weight:700;color:#fff}.brandbox .b2{font-size:12px;color:#9FB0C0}
 .navlist{display:flex;flex-direction:column;gap:4px}
@@ -244,7 +245,7 @@ dialog#settings.login .loginbrand li{margin:6px 0;color:#C9D4DE}
 dialog#settings.login .dlg{flex:1 1 380px;padding:32px}
 dialog#settings.login #cancelBtn{display:none}
 body.role-staff [data-admin]{display:none!important}
-@media (max-width:720px){.side{max-width:none;flex-basis:100%}.topline,.wrap{padding-left:16px;padding-right:16px}}
+@media (max-width:720px){.side{max-width:none;flex-basis:100%;position:static;height:auto}.topline,.wrap{padding-left:16px;padding-right:16px}}
 
 /*/HUB2-CSS*/
 </style>
