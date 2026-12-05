@@ -69,7 +69,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   await wait(500); t.E("show('day')"); await wait(100);
   const dayText = t.d.getElementById("dayList").textContent;
   ok("staff: My day lists my cases and DevOps", /10500/.test(dayText) && /10501/.test(dayText) && /2002/.test(dayText), dayText.slice(0, 200));
-  ok("staff: ready-to-close reason", /DevOps 2001 is done – close the case/.test(dayText));
+  ok("staff: ready-to-close reason", /DevOps 2001 is closed – close the case/.test(dayText));
   ok("staff: case opens straight in NetSuite (Internal ID)", t.E("caseUrl(caseInfo('10500'))") === "" || /supportcase\.nl\?id=9001/.test(t.E("S.nsUrl='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1'; caseUrl(caseInfo('10500'))")));
   ok("staff: automatic to-do to close the case", /Close case 10500/.test(t.d.getElementById("dayTodos").textContent), t.d.getElementById("dayTodos").textContent.slice(0, 200));
   ok("staff: automatic to-do to update the client", /Update Clover on case 10501/.test(t.d.getElementById("dayTodos").textContent));
@@ -85,7 +85,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   await wait(300);
   const tl = t.d.getElementById("inTimeline").textContent, sum = t.d.getElementById("inSummary").textContent;
   ok("insights: DevOps history and comments", /New → Closed/.test(tl) && /Fixed in build 42/.test(tl), tl.slice(0, 200));
-  ok("insights: summary and next step", /DevOps 2001 is done/.test(sum) && /close the case/.test(t.d.getElementById("inNext").textContent));
+  ok("insights: summary and next step", /DevOps 2001 is closed/.test(sum) && /close the case/.test(t.d.getElementById("inNext").textContent));
   ok("insights: explains how to add NetSuite history", /live NetSuite window|Update the AHT Support Hub Connector/.test(t.d.getElementById("inTlState").textContent));
   // NetSuite case history through the live window
   t.E(`S.nsWin = { closed: false, postMessage: (m) => setTimeout(() => window.dispatchEvent(new MessageEvent("message", { origin: "https://8589638.app.netsuite.com", data: { source: "aht-support-hub", type: "response", reqId: m.reqId, data: { messages: [{ date: "${day(3)}", author: "Client A", incoming: true, subject: "Any news?", excerpt: "Month-end Friday" }], changes: [{ date: "${day(9)}", field: "Status", from: "Not Started", to: "In Progress", by: "Petunia Thipe" }] } } })), 10) }`);

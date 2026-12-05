@@ -117,7 +117,7 @@ const ENGINE = (() => {
     { k: "open", l: "Open work", s: "Cases + DevOps items", better: "info" },
     { k: "overdue", l: "Overdue", s: "Past their due date", better: "low", t: "maxOverdue" },
     { k: "stale", l: "No recent update", s: "Not updated within the target days", better: "low", t: "maxStale" },
-    { k: "readyToClose", l: "Ready to close", s: "DevOps done, case still open", better: "low", t: "maxReadyToClose" },
+    { k: "readyToClose", l: "Ready to close", s: "DevOps closed, case still open", better: "low", t: "maxReadyToClose" },
     { k: "closedWeek", l: "Closed this week", s: "Cases closed in the last 7 days", better: "high", t: "closePerWeek" },
     { k: "avgAge", l: "Average case age", s: "Days open (open cases)", better: "low", t: "maxAvgAge", unit: "d" },
     { k: "reminderPct", l: "Reminders actioned", s: "Last 30 days", better: "high", t: "reminderPct", unit: "%" },
@@ -182,10 +182,10 @@ const ENGINE = (() => {
     if (lastIn && (!lastOut || new Date(lastIn.at) > new Date(lastOut.at))) lines.push({ tone: "warn", text: `The client wrote ${days(lastIn.at) === 0 ? "today" : plural(days(lastIn.at), "day") + " ago"} and hasn't had a reply yet.` });
     const open = (devops || []).filter((d) => !d.closed), done = (devops || []).filter((d) => d.closed);
     if (open.length) open.forEach((d) => lines.push({ tone: d.changed && days(d.changed) > t.updateDays * 2 ? "warn" : "info", text: `DevOps ${d.id} is ${d.state}${d.assignedName ? ` with ${d.assignedName}` : ""}${d.changed ? `, last changed ${days(d.changed) === 0 ? "today" : plural(days(d.changed), "day") + " ago"}` : ""}.` }));
-    if (done.length) lines.push({ tone: "ok", text: `${done.map((d) => "DevOps " + d.id).join(", ")} ${done.length === 1 ? "is" : "are"} done.` });
+    if (done.length) lines.push({ tone: "ok", text: `${done.map((d) => "DevOps " + d.id).join(", ")} ${done.length === 1 ? "is" : "are"} closed.` });
     if (!(devops || []).length) lines.push({ tone: "info", text: "No DevOps item is linked to this case." });
     let next = "";
-    if (c && !c.closed && devops && devops.length && !open.length) next = "Dev work is done: confirm with the client and close the case.";
+    if (c && !c.closed && devops && devops.length && !open.length) next = "DevOps is closed: confirm with the client and close the case.";
     else if (c && c.closed && open.length) next = `The case is closed but DevOps ${open.map((d) => d.id).join(", ")} is still open: close it or check with dev.`;
     else if (lastIn && (!lastOut || new Date(lastIn.at) > new Date(lastOut.at))) next = "Reply to the client.";
     else if (c && !c.closed && open.length && (!lastOut || days(lastOut.at) > 7)) next = "Send the client a progress update: dev is still working on it.";

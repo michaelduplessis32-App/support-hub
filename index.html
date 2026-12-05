@@ -5620,7 +5620,7 @@ const ENGINE = (() => {
     { k: "open", l: "Open work", s: "Cases + DevOps items", better: "info" },
     { k: "overdue", l: "Overdue", s: "Past their due date", better: "low", t: "maxOverdue" },
     { k: "stale", l: "No recent update", s: "Not updated within the target days", better: "low", t: "maxStale" },
-    { k: "readyToClose", l: "Ready to close", s: "DevOps done, case still open", better: "low", t: "maxReadyToClose" },
+    { k: "readyToClose", l: "Ready to close", s: "DevOps closed, case still open", better: "low", t: "maxReadyToClose" },
     { k: "closedWeek", l: "Closed this week", s: "Cases closed in the last 7 days", better: "high", t: "closePerWeek" },
     { k: "avgAge", l: "Average case age", s: "Days open (open cases)", better: "low", t: "maxAvgAge", unit: "d" },
     { k: "reminderPct", l: "Reminders actioned", s: "Last 30 days", better: "high", t: "reminderPct", unit: "%" },
@@ -5685,10 +5685,10 @@ const ENGINE = (() => {
     if (lastIn && (!lastOut || new Date(lastIn.at) > new Date(lastOut.at))) lines.push({ tone: "warn", text: `The client wrote ${days(lastIn.at) === 0 ? "today" : plural(days(lastIn.at), "day") + " ago"} and hasn't had a reply yet.` });
     const open = (devops || []).filter((d) => !d.closed), done = (devops || []).filter((d) => d.closed);
     if (open.length) open.forEach((d) => lines.push({ tone: d.changed && days(d.changed) > t.updateDays * 2 ? "warn" : "info", text: `DevOps ${d.id} is ${d.state}${d.assignedName ? ` with ${d.assignedName}` : ""}${d.changed ? `, last changed ${days(d.changed) === 0 ? "today" : plural(days(d.changed), "day") + " ago"}` : ""}.` }));
-    if (done.length) lines.push({ tone: "ok", text: `${done.map((d) => "DevOps " + d.id).join(", ")} ${done.length === 1 ? "is" : "are"} done.` });
+    if (done.length) lines.push({ tone: "ok", text: `${done.map((d) => "DevOps " + d.id).join(", ")} ${done.length === 1 ? "is" : "are"} closed.` });
     if (!(devops || []).length) lines.push({ tone: "info", text: "No DevOps item is linked to this case." });
     let next = "";
-    if (c && !c.closed && devops && devops.length && !open.length) next = "Dev work is done: confirm with the client and close the case.";
+    if (c && !c.closed && devops && devops.length && !open.length) next = "DevOps is closed: confirm with the client and close the case.";
     else if (c && c.closed && open.length) next = `The case is closed but DevOps ${open.map((d) => d.id).join(", ")} is still open: close it or check with dev.`;
     else if (lastIn && (!lastOut || new Date(lastIn.at) > new Date(lastOut.at))) next = "Reply to the client.";
     else if (c && !c.closed && open.length && (!lastOut || days(lastOut.at) > 7)) next = "Send the client a progress update: dev is still working on it.";
@@ -5755,7 +5755,7 @@ function hubRules() {
       when: "A case appears in NetSuite with nobody assigned (or assigned to a queue name below).",
       why: "Spread new work fairly, to the person with the right product skills, client experience and room.",
       params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } },
-    { id: "todoCloseCase", name: "To-do: close the case when DevOps is done", mode: "auto", modes: ["off", "auto"],
+    { id: "todoCloseCase", name: "To-do: close the case when DevOps is closed", mode: "auto", modes: ["off", "auto"],
       when: "Every DevOps item linked to an open case is closed.", why: "Cases shouldn't stay open after the fix is delivered.", params: {} },
     { id: "todoCloseDevops", name: "To-do: close DevOps when the case is closed", mode: "auto", modes: ["off", "auto"],
       when: "A case is closed in NetSuite but its DevOps item is still open.", why: "Keeps the dev backlog clean.", params: {} },
@@ -6063,7 +6063,7 @@ function doNextRows(view = dayPerson()) {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
     const open = ds.filter((d) => !isDoClosed(d));
     let rank = 6, tone = "green", why = "In progress", action = "Open case";
-    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} is done – close the case`; action = "Close case"; }
+    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
     else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "orange"; why = "New case – first response"; }
     else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
@@ -6425,7 +6425,7 @@ const ruleOn = (id) => { const r = HUB.cfg && HUB.cfg.rules.find((x) => x.id ===
 function autoTodosFor(p, self) {
   const todos = [], mine = casesOf(p), items = itemsOf(p, self);
   let r;
-  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} is done`, link: caseUrl(c) }));
+  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} ${devopsOfCase(c.key).length === 1 ? "is" : "are"} closed`, link: caseUrl(c) }));
   if ((r = ruleOn("todoCloseDevops"))) items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
   if ((r = ruleOn("todoClientUpdate"))) {
     const n = Number(r.params.days) || 7;
@@ -6487,7 +6487,7 @@ $("auSave").addEventListener("click", async () => {
 $("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });
 
 /* ---------- People & access, targets, clients ---------- */
-const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is done"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
+const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
 function renderAccess() {
   const c = HUB.cfg;
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
@@ -6985,7 +6985,7 @@ function demoSched() {
   const plus = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.toISOString(); };
   S.sched.push(
     { id: "d1", demo: true, type: "Callback", title: "Call back Harbour Pharma about the payment rerun", when: new Date(at(9, 30)).toISOString(), caseKey: "10459", devopsId: 2245, client: "Harbour Pharma (Pty) Ltd", notes: "Ask for Thandi in finance, 011 555 0101. Month-end on Friday.", remind: 15, done: false },
-    { id: "d2", demo: true, type: "Follow-up", title: "Confirm the tax line fix with Acme Retail", when: new Date(Date.now() + 2 * 3600000).toISOString(), caseKey: "10440", devopsId: 2201, client: "Acme Retail Holdings Ltd", notes: "DevOps is done; get sign-off, then close the case.", remind: 15, done: false },
+    { id: "d2", demo: true, type: "Follow-up", title: "Confirm the tax line fix with Acme Retail", when: new Date(Date.now() + 2 * 3600000).toISOString(), caseKey: "10440", devopsId: 2201, client: "Acme Retail Holdings Ltd", notes: "DevOps is closed; get sign-off, then close the case.", remind: 15, done: false },
     { id: "d3", demo: true, type: "Meeting", title: "Teams session with Sunbird on bank import mapping", when: plus(1, 10), caseKey: "10455", devopsId: "", client: "Sunbird Travel cc", notes: "", remind: 60, done: false },
     { id: "d4", demo: true, type: "Deadline", title: "Payslip fix promised to Lindiwe Textiles", when: plus(3, 16), caseKey: "10492", devopsId: 2260, client: "Lindiwe Textiles", notes: "", remind: 1440, done: false },
   );

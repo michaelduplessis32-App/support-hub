@@ -236,7 +236,7 @@ function demoSched() {
   const plus = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.toISOString(); };
   S.sched.push(
     { id: "d1", demo: true, type: "Callback", title: "Call back Harbour Pharma about the payment rerun", when: new Date(at(9, 30)).toISOString(), caseKey: "10459", devopsId: 2245, client: "Harbour Pharma (Pty) Ltd", notes: "Ask for Thandi in finance, 011 555 0101. Month-end on Friday.", remind: 15, done: false },
-    { id: "d2", demo: true, type: "Follow-up", title: "Confirm the tax line fix with Acme Retail", when: new Date(Date.now() + 2 * 3600000).toISOString(), caseKey: "10440", devopsId: 2201, client: "Acme Retail Holdings Ltd", notes: "DevOps is done; get sign-off, then close the case.", remind: 15, done: false },
+    { id: "d2", demo: true, type: "Follow-up", title: "Confirm the tax line fix with Acme Retail", when: new Date(Date.now() + 2 * 3600000).toISOString(), caseKey: "10440", devopsId: 2201, client: "Acme Retail Holdings Ltd", notes: "DevOps is closed; get sign-off, then close the case.", remind: 15, done: false },
     { id: "d3", demo: true, type: "Meeting", title: "Teams session with Sunbird on bank import mapping", when: plus(1, 10), caseKey: "10455", devopsId: "", client: "Sunbird Travel cc", notes: "", remind: 60, done: false },
     { id: "d4", demo: true, type: "Deadline", title: "Payslip fix promised to Lindiwe Textiles", when: plus(3, 16), caseKey: "10492", devopsId: 2260, client: "Lindiwe Textiles", notes: "", remind: 1440, done: false },
   );

@@ -21,7 +21,7 @@ function hubRules() {
       when: "A case appears in NetSuite with nobody assigned (or assigned to a queue name below).",
       why: "Spread new work fairly, to the person with the right product skills, client experience and room.",
       params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } },
-    { id: "todoCloseCase", name: "To-do: close the case when DevOps is done", mode: "auto", modes: ["off", "auto"],
+    { id: "todoCloseCase", name: "To-do: close the case when DevOps is closed", mode: "auto", modes: ["off", "auto"],
       when: "Every DevOps item linked to an open case is closed.", why: "Cases shouldn't stay open after the fix is delivered.", params: {} },
     { id: "todoCloseDevops", name: "To-do: close DevOps when the case is closed", mode: "auto", modes: ["off", "auto"],
       when: "A case is closed in NetSuite but its DevOps item is still open.", why: "Keeps the dev backlog clean.", params: {} },
@@ -329,7 +329,7 @@ function doNextRows(view = dayPerson()) {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
     const open = ds.filter((d) => !isDoClosed(d));
     let rank = 6, tone = "green", why = "In progress", action = "Open case";
-    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} is done – close the case`; action = "Close case"; }
+    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
     else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "orange"; why = "New case – first response"; }
     else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
@@ -691,7 +691,7 @@ const ruleOn = (id) => { const r = HUB.cfg && HUB.cfg.rules.find((x) => x.id ===
 function autoTodosFor(p, self) {
   const todos = [], mine = casesOf(p), items = itemsOf(p, self);
   let r;
-  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} is done`, link: caseUrl(c) }));
+  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} ${devopsOfCase(c.key).length === 1 ? "is" : "are"} closed`, link: caseUrl(c) }));
   if ((r = ruleOn("todoCloseDevops"))) items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
   if ((r = ruleOn("todoClientUpdate"))) {
     const n = Number(r.params.days) || 7;
@@ -753,7 +753,7 @@ $("auSave").addEventListener("click", async () => {
 $("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });
 
 /* ---------- People & access, targets, clients ---------- */
-const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is done"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
+const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
 function renderAccess() {
   const c = HUB.cfg;
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
