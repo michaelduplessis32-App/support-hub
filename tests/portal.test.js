@@ -62,6 +62,9 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("staff: admin menu items hidden", t.d.body.classList.contains("role-staff") && t.E("getComputedStyle(document.querySelector('[data-group=team]')).display") === "none");
   t.E("show('perf')");
   ok("staff: can't open Performance", t.E("S.view") === "day");
+  ok("staff: no 'Show My day for' picker", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
+  t.E("S.dayAs = 'boss@x.com'; renderDay()");
+  ok("staff: picker value ignored", /Good (morning|afternoon|evening)/.test(t.d.getElementById("dayHello").textContent));
   t.w.dispatchEvent(new t.w.MessageEvent("message", { data: nsPayload("Petunia Thipe"), origin: "https://8589638.app.netsuite.com" }));
   await wait(500); t.E("show('day')"); await wait(100);
   const dayText = t.d.getElementById("dayList").textContent;
@@ -94,6 +97,16 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: role", t.E("HUB.role") === "admin" && t.E("HUB.mode") === "shared");
   t.w.dispatchEvent(new t.w.MessageEvent("message", { data: nsPayload("Petunia Thipe"), origin: "https://8589638.app.netsuite.com" }));
   await wait(500);
+  // "Show My day for" (administrators only)
+  t.E("show('day')"); await wait(100);
+  ok("admin: picker lists staff", [...t.d.querySelectorAll("#dayAs option")].some((o) => o.value === "petunia@x.com"));
+  t.d.getElementById("dayAs").value = "petunia@x.com"; t.d.getElementById("dayAs").dispatchEvent(new t.w.Event("change")); await wait(200);
+  const asDay = t.d.getElementById("dayList").textContent;
+  ok("admin: sees Petunia's day", /Petunia Thipe's day/.test(t.d.getElementById("dayHello").textContent) && /10500/.test(asDay) && /10501/.test(asDay) && !t.d.getElementById("dayViewing").hidden, asDay.slice(0, 200));
+  ok("admin: Petunia's automatic to-dos, read-only", /Close case 10500/.test(t.d.getElementById("dayTodos").textContent) && [...t.d.querySelectorAll("#dayTodos input")].every((c) => c.disabled) && t.d.getElementById("dayTodoForm").hidden);
+  ok("admin: Petunia's scorecard", /Petunia's scorecard/.test(t.d.getElementById("dayKpiH").textContent));
+  t.d.getElementById("dayBack").click(); await wait(100);
+  ok("admin: back to own day", /Good (morning|afternoon|evening)/.test(t.d.getElementById("dayHello").textContent) && t.d.getElementById("dayViewing").hidden);
   t.E("show('perf')"); await wait(100);
   ok("admin: performance board lists Petunia", /Petunia Thipe/.test(t.d.getElementById("pfRows").textContent));
   t.E("S.nsUrl = 'https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1'; show('assign')"); await wait(100);

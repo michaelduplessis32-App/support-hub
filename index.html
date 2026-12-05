@@ -330,11 +330,15 @@ body.role-staff [data-admin]{display:none!important}
 <!--HUB2-VIEWS-->
   <!-- ===================== MY DAY ===================== -->
   <section id="vDay" aria-label="My day" style="display:flex;flex-direction:column;gap:20px" hidden>
-    <div style="display:flex;flex-direction:column;gap:2px">
-      <span class="muted" id="dayDate"></span>
-      <span style="font-size:22px;font-weight:700" id="dayHello">Good day</span>
-      <span class="muted" id="daySub"></span>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span class="muted" id="dayDate"></span>
+        <span style="font-size:22px;font-weight:700" id="dayHello">Good day</span>
+        <span class="muted" id="daySub"></span>
+      </div>
+      <label class="field" data-admin style="min-width:260px;font-size:13px">Show My day for <span class="muted">(administrators only)</span><select class="inp" id="dayAs"></select></label>
     </div>
+    <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
     <div class="cols">
       <section class="panel maincol" aria-labelledby="dayListH">
@@ -5878,10 +5882,25 @@ function openLink(url) { const u = safeUrl(url); if (u) window.open(u, "_blank",
 /* ---------- My day ---------- */
 S.dayKind = ""; S.dayLimit = 25;
 S.autoDone = store.get("sh.autoDone", {});
-function doNextRows() {
-  const me = meP(), T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS, rows = [];
-  const remOn = new Map((S.myRem || []).filter((r) => !S.dismissed[r.key]).map((r) => [r.item.id, r]));
-  S.items.filter((i) => !isDoClosed(i)).forEach((i) => {
+/* Whose day is shown: the signed-in person, or (administrators only) the staff member picked in "Show My day for". */
+S.dayAs = store.get("sh.dayAs", "");
+function dayPerson() {
+  if (isAdmin() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
+  return { person: meP(), self: true };
+}
+function itemsOf(p, self) {
+  if (self) return S.items;
+  return devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
+}
+/* reminders waiting on this person: my own come from DevOps notes; for someone else, from the reminders sent to them */
+function remindersOf(p, self) {
+  if (self) return new Map((S.myRem || []).filter((r) => !S.dismissed[r.key]).map((r) => [r.item.id, r]));
+  return new Map((S.remlog || []).filter((e) => lc(e.email) === lc(p.email) && (e.status === "waiting" || e.status === "ignored")).map((e) => [e.itemId, { by: "you", entry: e }]));
+}
+function doNextRows(view = dayPerson()) {
+  const me = view.person, T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS, rows = [];
+  const remOn = remindersOf(me, view.self);
+  itemsOf(me, view.self).filter((i) => !isDoClosed(i)).forEach((i) => {
     const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
     let rank = 6, tone = "", why = i.state || "Open";
     if (isOver(i)) { rank = 0; tone = "red"; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
@@ -5903,30 +5922,45 @@ function doNextRows() {
   });
   return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
 }
-function dayTodos() {
+function dayTodos(view = dayPerson()) {
+  if (!view.self) {                                                  // someone else's day: what the Hub knows, read-only
+    const auto = autoTodosFor(view.person, false).map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: false, src: "Automatic: " + t.rule }));
+    const rem = (S.remlog || []).filter((e) => lc(e.email) === lc(view.person.email) && e.status !== "gone" && Date.now() - new Date(e.at) < 14 * 86400000)
+      .map((e) => ({ type: "r", key: e.id, text: `Update DevOps ${e.itemId}: ${e.title}`, link: e.url, done: e.status === "acted" || e.status === "late", src: `Reminder sent ${shortDT(e.at)} · ${e.status === "ignored" ? "ignored so far" : e.status === "waiting" ? "waiting" : "actioned"}` }));
+    return [...auto, ...rem];
+  }
   const manual = (S.todos || []).map((t) => ({ type: "m", key: String(t.id), text: t.text, link: t.link, done: !!t.done, src: t.source && t.source !== "auto" ? t.source : "Own" }));
   const rem = (typeof reminderTodos === "function" ? reminderTodos() : []).map((t) => ({ type: "r", key: t.key, text: t.text, link: t.link, done: !!S.dismissed[t.key] || t.done, src: `Reminder from ${t.by || "manager"}` }));
   const auto = HUB.autoTodos.map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: !!S.autoDone[t.key], src: "Automatic: " + t.rule }));
   return [...auto, ...rem, ...manual];
 }
 function renderDay() {
-  const me = meP();
+  const view = dayPerson(), me = view.person;
+  // the administrator's "Show My day for" picker
+  if (isAdmin()) {
+    const opts = people().filter((p) => p.active !== false && lc(p.email) !== lc((S.me && S.me.email) || "")).sort((a, b) => String(a.name).localeCompare(b.name));
+    $("dayAs").innerHTML = `<option value="">Me</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.dayAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
+    if (S.dayAs && !opts.some((p) => lc(p.email) === lc(S.dayAs))) { S.dayAs = ""; store.set("sh.dayAs", ""); }
+  }
+  $("dayViewing").hidden = view.self;
+  if (!view.self) $("dayViewing").innerHTML = `You're looking at <b>${esc(me.name || me.email)}</b>'s day, as they see it. Read-only: their personal to-dos stay private on their own computer. <button type="button" class="btn2 small" id="dayBack" style="margin-left:8px">Back to my day</button>`;
   const now = new Date();
   $("dayDate").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   const h = now.getHours();
-  $("dayHello").textContent = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}`;
-  const rows = doNextRows();
+  $("dayHello").textContent = view.self ? `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}` : `${me.name || me.email}'s day`;
+  const rows = doNextRows(view);
   const first = rows.filter((r) => r.rank <= 3);
   const loading = connected() && !S.demo && !HUB.dataLoaded;
-  $("daySub").innerHTML = loading && !rows.length ? "Loading your work from DevOps and NetSuite…" : rows.length ? `You have <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>. Everything else can wait.` : connected() ? "Nothing open. Enjoy the quiet." : "Sign in to see your work.";
+  const who = view.self ? "You have" : `${esc((me.name || "They").split(" ")[0])} has`;
+  $("daySub").innerHTML = loading && !rows.length ? "Loading work from DevOps and NetSuite…" : rows.length ? `${who} <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>.${view.self ? " Everything else can wait." : ""}` : connected() ? (view.self ? "Nothing open. Enjoy the quiet." : "Nothing open.") : "Sign in to see your work.";
   const myCases = rows.filter((r) => r.kind === "case").length, myDo = rows.filter((r) => r.kind === "do").length;
   const over = rows.filter((r) => r.rank === 0).length, ready = rows.filter((r) => r.kind === "case" && r.rank === 2).length;
-  const rem = (S.myRem || []).filter((r) => !S.dismissed[r.key]).length;
+  const rem = remindersOf(me, view.self).size;
   $("dayTiles").innerHTML = [
-    { k: "", l: "My open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
+    { k: "", l: view.self ? "My open work" : "Open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
     { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : "" },
     { k: "ready", l: "Ready to close", v: ready, s: "DevOps done, case still open", cls: ready ? "warn" : "" },
-    { k: "rem", l: "Reminders for me", v: rem, s: rem ? "Please update these" : "None waiting" },
+    { k: "rem", l: view.self ? "Reminders for me" : "Reminders waiting", v: rem, s: rem ? (view.self ? "Please update these" : "Not actioned yet") : "None waiting" },
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" data-dtile="${t.k}" aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
@@ -5952,9 +5986,12 @@ function renderDay() {
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
   // to-dos
-  const td = dayTodos(), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
+  const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
+  $("dayTodoForm").hidden = !view.self;
+  $("dayTodoH").textContent = view.self ? "My to-do list" : `${(me.name || "Their").split(" ")[0]}'s to-dos`;
+  $("dayKpiH").textContent = view.self ? "My scorecard" : `${(me.name || "Their").split(" ")[0]}'s scorecard`;
   $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
-      <input type="checkbox" class="cb" data-dtodo="${t.type}:${esc(t.key)}" ${t.done ? "checked" : ""} style="margin-top:2px">
+      <input type="checkbox" class="cb" data-dtodo="${t.type}:${esc(t.key)}" ${t.done ? "checked" : ""} ${view.self ? "" : "disabled"} style="margin-top:2px">
       <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="${t.done ? "text-decoration:line-through" : ""}">${esc(t.text)}${t.link && safeUrl(t.link) ? ` <a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">Open</a>` : ""}</span><span class="muted" style="font-size:12px">${esc(t.src)}</span></span></label>`).join("") || '<span class="muted">Nothing on your list.</span>';
 }
 $("vDay").addEventListener("click", (e) => {
@@ -5963,6 +6000,8 @@ $("vDay").addEventListener("click", (e) => {
   if (e.target.closest("#dayMore")) { S.dayLimit = 1000; renderDay(); }
 });
 $("dayQ").addEventListener("input", () => renderDay());
+$("dayAs").addEventListener("change", () => { S.dayAs = $("dayAs").value; store.set("sh.dayAs", S.dayAs); S.dayTile = ""; busyThen(renderDay); });
+$("dayViewing").addEventListener("click", (e) => { if (e.target.closest("#dayBack")) { S.dayAs = ""; store.set("sh.dayAs", ""); renderDay(); } });
 $("dayTodos").addEventListener("change", (e) => {
   const c = e.target.closest("[data-dtodo]"); if (!c) return;
   const [type, ...rest] = c.dataset.dtodo.split(":"), key = rest.join(":");
@@ -6206,19 +6245,24 @@ function hubLog(rule, text) {
   S.autoLog = S.autoLog.slice(-200); store.set("sh.autoLog", S.autoLog);
 }
 const ruleOn = (id) => { const r = HUB.cfg && HUB.cfg.rules.find((x) => x.id === id); return r && r.mode !== "off" ? r : null; };
-function runAutomation() {
-  if (!HUB.cfg || !connected()) return;
-  hubPrepare();
-  const me = meP(), todos = [];
-  const mine = casesOf(me);
+/* The automatic to-dos the rules create for one person (their own cases and DevOps items). */
+function autoTodosFor(p, self) {
+  const todos = [], mine = casesOf(p), items = itemsOf(p, self);
   let r;
   if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} is done`, link: caseUrl(c) }));
-  if ((r = ruleOn("todoCloseDevops"))) S.items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
+  if ((r = ruleOn("todoCloseDevops"))) items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
   if ((r = ruleOn("todoClientUpdate"))) {
     const n = Number(r.params.days) || 7;
     mine.filter((c) => !c.closed && devopsOfCase(c.key).map(doById).some((d) => d && !isDoClosed(d)) && c.modified && ageDays(c.modified) >= n)
       .forEach((c) => todos.push({ key: `upd:${c.key}:${new Date(c.modified).toISOString().slice(0, 10)}`, rule: "client update", text: `Update ${c.client || "the client"} on case ${c.key} – no update in ${plural(ageDays(c.modified), "day")}`, link: caseUrl(c) }));
   }
+  return todos;
+}
+function runAutomation() {
+  if (!HUB.cfg || !connected()) return;
+  hubPrepare();
+  const me = meP(), todos = autoTodosFor(me, true);
+  let r;
   if ((r = ruleOn("escalate")) && isAdmin()) {
     const n = Number(r.params.caseDays) || 30, d = tabCrm();
     if (d) Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && c.created && ageDays(c.created) > n)
