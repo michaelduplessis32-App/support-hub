@@ -311,7 +311,7 @@ function doNextRows(view = dayPerson()) {
     else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
-    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update", age: i.changed });
+    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
