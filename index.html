@@ -555,7 +555,6 @@ body.role-staff [data-admin]{display:none!important}
         <button class="btn2" type="button" id="clearSelected" disabled>Clear selection</button>
         <span class="spacer"></span>
         <button class="btn2" type="button" data-ns-get>Get cases from NetSuite</button>
-        <button class="btn2" type="button" data-crm-import>Import CRM cases</button>
         <button class="btn2" type="button" id="exportCsv">Export CSV</button>
       </div>
       <div class="tablebox"><table style="min-width:1100px">
@@ -581,13 +580,12 @@ body.role-staff [data-admin]{display:none!important}
           <span id="ctLive"></span>
           <button class="btn" type="button" id="ctGoLive">Go live</button>
           <button class="btn2" type="button" data-ns-get>Refresh now</button>
-          <button class="btn2" type="button" data-crm-import>Import file</button>
           <button class="btn2" type="button" id="ctExport">Export CSV</button>
         </div></div>
       <div class="help" id="ctSource"></div>
     </section>
     <div id="ctEmpty" class="card sec" hidden>
-      <div class="muted">No CRM cases yet. Click <b>Go live</b> to get the cases from NetSuite and keep them up to date, or <b>Import file</b> to use a CSV or Excel export.</div>
+      <div class="muted">No CRM cases yet. Click <b>Go live</b> to get the cases from NetSuite and keep them up to date.</div>
     </div>
     <div id="ctBody" style="display:flex;flex-direction:column;gap:18px">
       <div class="kpis" id="ctKpis"></div>
@@ -614,8 +612,8 @@ body.role-staff [data-admin]{display:none!important}
   <section id="vCrm" aria-label="CRM check" style="display:flex;flex-direction:column;gap:18px" hidden>
     <section class="card sec" id="ccNoImport">
       <h2>CRM check</h2>
-      <div class="muted">Import your NetSuite support cases first. The dashboard then shows which DevOps items should be closed because the CRM case is closed, and which CRM cases should be closed because the DevOps work is closed.</div>
-      <div class="filters"><button class="btn" type="button" data-ns-get>Get cases from NetSuite</button><button class="btn2" type="button" data-crm-import>Import CRM cases (file)</button></div>
+      <div class="muted">Get your NetSuite cases first (click below, or <b>Go live</b> under All cases). The Hub then shows which DevOps items should be closed because the CRM case is closed, and which CRM cases should be closed because the DevOps work is closed.</div>
+      <div class="filters"><button class="btn" type="button" data-ns-get>Get cases from NetSuite</button></div>
     </section>
     <div id="ccBody" style="display:flex;flex-direction:column;gap:18px">
       <div class="kpis">
@@ -623,7 +621,7 @@ body.role-staff [data-admin]{display:none!important}
         <button type="button" class="card kpi kbtn" data-ccv="B" aria-pressed="false"><span class="l" style="display:block">CRM open – DevOps closed</span><span class="v" style="display:block" id="ccB">–</span><span class="s" style="display:block">CRM cases that may need closing</span></button>
       </div>
       <section class="card sec" aria-labelledby="ccTitle">
-        <div class="sechead"><h2 id="ccTitle"></h2><span class="filters"><button class="btn small" type="button" data-ns-get>Refresh from NetSuite</button><button class="btn2 small" type="button" data-crm-import>Import file</button></span></div>
+        <div class="sechead"><h2 id="ccTitle"></h2><span class="filters"><button class="btn small" type="button" data-ns-get>Refresh from NetSuite</button></span></div>
         <div class="help" id="ccHelp"></div>
         <div class="filters">
           <label class="sr" for="ccq">Search</label><input class="inp" id="ccq" type="search" placeholder="Search title, client, product, DevOps nr or CRM nr">
@@ -929,11 +927,11 @@ body.role-staff [data-admin]{display:none!important}
 
     <section class="card sec" aria-labelledby="ciH">
       <h2 id="ciH">CRM case import</h2>
-      <div class="help">Import an Excel or CSV export of your NetSuite support cases. Cases are matched to DevOps items by CRM nr, which fills the <b>CRM status</b> and <b>Client</b> columns. In NetSuite, open your support cases saved search (include the <b>Number</b>, <b>Status</b> and <b>Company</b> columns) and click the <b>Export – Microsoft Excel</b> or <b>CSV</b> icon above the results. Import a fresh export whenever you want the statuses updated.</div>
+      <div class="help">NetSuite cases come in live through the AHT Support Hub Connector (<b>Get cases from NetSuite</b>, or <b>Go live</b> under Cases). <b>Backup only:</b> if NetSuite or the connector is unavailable, you can import an Excel or CSV export of the saved search here instead.</div>
       <div class="help" id="ciInfo"></div>
       <div class="filters">
         <button class="btn" type="button" data-ns-get>Get cases from NetSuite</button>
-        <button class="btn2" type="button" data-crm-import>Import CRM cases (file)</button>
+        <button class="btn2" type="button" data-crm-import>Backup: import a file</button>
         <button class="btn2" type="button" id="ciRemove" hidden>Remove imported data</button>
       </div>
     </section>
