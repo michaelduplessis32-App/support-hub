@@ -320,7 +320,8 @@ function renderDay() {
   $("dayHello").textContent = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}`;
   const rows = doNextRows();
   const first = rows.filter((r) => r.rank <= 3);
-  $("daySub").innerHTML = rows.length ? `You have <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>. Everything else can wait.` : connected() ? "Nothing open. Enjoy the quiet." : "Sign in to see your work.";
+  const loading = connected() && !S.demo && !HUB.dataLoaded;
+  $("daySub").innerHTML = loading && !rows.length ? "Loading your work from DevOps and NetSuite…" : rows.length ? `You have <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>. Everything else can wait.` : connected() ? "Nothing open. Enjoy the quiet." : "Sign in to see your work.";
   const myCases = rows.filter((r) => r.kind === "case").length, myDo = rows.filter((r) => r.kind === "do").length;
   const over = rows.filter((r) => r.rank === 0).length, ready = rows.filter((r) => r.kind === "case" && r.rank === 2).length;
   const rem = (S.myRem || []).filter((r) => !S.dismissed[r.key]).length;
@@ -346,7 +347,7 @@ function renderDay() {
       </div>
       <span class="why ${r.tone}">${esc(r.why)}</span>
       <span class="acts"><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button>${r.url ? `<button type="button" class="${r.rank <= 2 ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}</span>
-    </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : "No open work right now."}</div>`;
+    </div>`).join("") : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
@@ -749,6 +750,40 @@ $("acSave").addEventListener("click", async () => {
     render();
   } catch (x) { banner("err", esc(x.message)); }
 });
+
+/* ---------- "busy" indicator: bar at the top + "Loading…" next to Refresh ---------- */
+const BUSY = { n: 0, ns: 0, t: null };
+function busyPaint() {
+  const on = BUSY.n + BUSY.ns > 0;
+  if (!on) { clearTimeout(BUSY.t); BUSY.t = null; document.body.classList.remove("busy"); return; }
+  $("busyText").textContent = BUSY.ns ? "Waiting for NetSuite…" : "Loading…";
+  if (!document.body.classList.contains("busy") && !BUSY.t) BUSY.t = setTimeout(() => { BUSY.t = null; if (BUSY.n + BUSY.ns) document.body.classList.add("busy"); }, 150);   // quick jobs don't flash
+}
+function busyStart() { BUSY.n++; busyPaint(); }
+function busyEnd() { BUSY.n = Math.max(0, BUSY.n - 1); busyPaint(); }
+/* every request to DevOps (and the settings file) counts as busy */
+const _hubFetch = window.fetch ? window.fetch.bind(window) : null;
+if (_hubFetch) window.fetch = function (...args) { busyStart(); return _hubFetch(...args).finally(busyEnd); };
+/* waiting for the NetSuite window to send cases (ends when they arrive, or after 45 s) */
+function nsBusyStart() { if (BUSY.nsT) clearTimeout(BUSY.nsT); BUSY.ns = 1; busyPaint(); BUSY.nsT = setTimeout(nsBusyEnd, 45000); }
+function nsBusyEnd() { if (BUSY.nsT) clearTimeout(BUSY.nsT); BUSY.nsT = null; BUSY.ns = 0; busyPaint(); }
+if (typeof getFromNetSuite === "function") {
+  const _getNs = getFromNetSuite;
+  getFromNetSuite = function (...args) { const r = _getNs.apply(this, args); if (S.nsWaiting) nsBusyStart(); return r; };
+}
+window.addEventListener("message", (e) => { const d = e.data; if (d && d.source === "aht-support-hub" && Array.isArray(d.columns)) nsBusyEnd(); });
+/* screen changes: show "Loading…" first, then build the screen, so a click always gets a visible answer */
+function busyThen(fn) {
+  BUSY.n++; clearTimeout(BUSY.t); BUSY.t = null; $("busyText").textContent = "Loading…"; document.body.classList.add("busy");
+  const run = () => { try { fn(); } finally { busyEnd(); } };
+  if (window.requestAnimationFrame) requestAnimationFrame(() => setTimeout(run, 0)); else setTimeout(run, 16);
+}
+
+/* remember when the first full load has finished, so empty screens say "Loading…" until then */
+if (typeof refresh === "function") {
+  const _refreshCore = refresh;
+  refresh = async function (...args) { try { return await _refreshCore.apply(this, args); } finally { HUB.dataLoaded = true; if (S.view === "day") renderDay(); } };
+}
 
 /* ---------- colour theme: Day, Dusk, Dark ---------- */
 function setTheme(t) {

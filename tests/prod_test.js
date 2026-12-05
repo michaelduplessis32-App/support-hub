@@ -19,11 +19,11 @@ const col=(tb,head,name)=>{const hs=[...d.querySelectorAll(head+' th')].map(t=>t
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();
  await new Promise(r=>setTimeout(r,400));
  console.log('asked ProductAffected:',asked&&asked.includes('Custom.ProductAffected'));
- d.querySelector('.tab[data-view=mine]').click();
+ d.defaultView.eval("show('mine')");
  console.log('mine product col:',col('#items','#items',''), 'headers:',[...d.querySelector('#items').closest('table').querySelectorAll('th')].map(t=>t.textContent.trim()).join('|'));
- d.querySelector('.tab[data-view=team]').click();
+ d.defaultView.eval("show('team')");
  console.log('team headers:',[...d.querySelector('#teamItems').closest('table').querySelectorAll('th')].map(t=>t.textContent.trim()).join('|'));
  const tr=[...d.querySelectorAll('#teamItems tr')].map(r=>[...r.children].map(c=>c.textContent.trim().split('\n')[0]).join(' / '));console.log(tr);
- d.querySelector('.tab[data-view=admin]').click(); console.log(d.getElementById('crmFound').textContent);
+ d.defaultView.eval("show('admin')"); console.log(d.getElementById('crmFound').textContent);
  process.exit(0);
 })();

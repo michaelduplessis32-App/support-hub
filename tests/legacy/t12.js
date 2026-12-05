@@ -18,9 +18,9 @@ const w=dom.window,d=w.document;
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();
  await new Promise(r=>setTimeout(r,300));
- d.querySelector('.tab[data-view=mine]').click();
+ d.defaultView.eval("show('mine')");
  console.log([...d.querySelectorAll('#items tr')].map(r=>r.children[0].innerText||r.children[0].textContent).map((x,i)=>x.trim().split('\n')[0]+' client='+d.querySelectorAll('#items tr')[i].children[4].textContent.trim()+' status='+d.querySelectorAll('#items tr')[i].children[2].textContent.trim()).join(' | '));
  console.log('fields asked include ClientName:',asked.includes('Custom.ClientName'));
- d.querySelector('.tab[data-view=admin]').click(); console.log(d.getElementById('crmFound').textContent);
+ d.defaultView.eval("show('admin')"); console.log(d.getElementById('crmFound').textContent);
  process.exit(0);
 })();

@@ -1,7 +1,7 @@
 const {JSDOM}=require(require('child_process').execSync('npm root -g').toString().trim()+'/jsdom');
 const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.Element.prototype.scrollIntoView=function(){};}});
-const w=dom.window,d=w.document;d.getElementById('demoBtn').click();d.querySelector('.tab[data-view=team]').click();
+const w=dom.window,d=w.document;d.getElementById('demoBtn').click();d.defaultView.eval("show('team')");
 const rows=()=>[...d.querySelectorAll('#teamItems tr')].filter(r=>!r.querySelector('.empty')).length;
 const st=(t)=>console.log(t,'rows',rows(),'label',d.getElementById('gpersonLabel').textContent,'ticked',d.querySelectorAll('#gpersonMenu [data-pv]:checked').length,'pSel',d.getElementById('pSel').selectedOptions[0].textContent.split(' —')[0]);
 st('start');

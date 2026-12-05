@@ -21,7 +21,7 @@ const w=dom.window,d=w.document;
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();
  await new Promise(r=>setTimeout(r,600));
- d.querySelector('.tab[data-view=mine]').click();
+ d.defaultView.eval("show('mine')");
  console.log('me:', w.eval('JSON.stringify(S.me)'));
  console.log('todos:', [...d.querySelectorAll('#todos li')].map(l=>l.textContent.replace(/\s+/g,' ').trim()));
  console.log('closing A:', d.getElementById('closeA').textContent.replace(/\s+/g,' ').trim().slice(0,120));

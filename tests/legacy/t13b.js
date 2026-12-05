@@ -15,7 +15,7 @@ const w=dom.window,d=w.document;const wait=(n=300)=>new Promise(r=>setTimeout(r,
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();await wait();
  console.log('closed query:', queries.find(q=>q.includes("] IN ('Closed'")).slice(0,200));
- d.querySelector('.tab[data-view=crm]').click();
+ d.defaultView.eval("show('crm')");
  console.log('A',d.getElementById('ccA').textContent,'B',d.getElementById('ccB').textContent);
  d.querySelector('[data-ccv=B]').click();
  d.querySelector('[data-ccremind="B:600"]').click(); try{d.querySelector('[data-copy="0"]').click();}catch(e){} d.getElementById('remClose').click();

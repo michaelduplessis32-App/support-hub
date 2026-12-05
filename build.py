@@ -80,6 +80,8 @@ html = once(html, """--fill-full:#FF8A80;}
 html = once(html, '$("refreshBtn").addEventListener("click", refresh);', '$("refreshBtn").addEventListener("click", () => refreshAll());')
 # set the theme before the page draws, so it doesn't flash
 html = once(html, "<style>\n:root{", '<script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\\"\\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>\n<style>\n:root{')
+html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));',
+            'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { if (S.view === t.dataset.view) return; busyThen(() => show(t.dataset.view)); }));')
 # 7. the portal code itself
 html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js"), anchor_before="/* ---------- start ---------- */")
 

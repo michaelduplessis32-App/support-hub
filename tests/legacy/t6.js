@@ -17,7 +17,7 @@ const w=dom.window,d=w.document;const tick=(n=200)=>new Promise(r=>setTimeout(r,
 (async()=>{
  w.localStorage.setItem('sh.staff',JSON.stringify([{id:1,name:'Lerato M.',email:'lerato@x.com',max:8}]));
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('sRemember').checked=true;d.getElementById('connectBtn').click();await tick(300);
- d.querySelector('.tab[data-view=team]').click();
+ d.defaultView.eval("show('team')");
  console.log('dbg',d.getElementById('teamItems').textContent.trim().slice(0,200),'|',d.getElementById('banner').textContent.trim());d.querySelector('[data-remind="7"]').click();
  d.querySelector('[data-sched="0"]').click();
  console.log('sched open',d.getElementById('sched').open,'who',d.getElementById('schedWho').textContent.trim().replace(/\s+/g,' '));

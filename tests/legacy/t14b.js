@@ -20,7 +20,7 @@ const w=dom.window,d=w.document;const wait=(n=400)=>new Promise(r=>setTimeout(r,
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();await wait();
  console.log('lookup query:', queries.find(q=>q.includes('CaseNumber')).slice(0,140));
- d.querySelector('.tab[data-view=crm]').click(); d.querySelector('[data-ccv=B]').click();
+ d.defaultView.eval("show('crm')"); d.querySelector('[data-ccv=B]').click();
  const rows=()=>[...d.querySelectorAll('#ccItems tr')].map(r=>r.textContent.replace(/\s+/g,' ').trim().slice(0,150));
  console.log('B count',d.getElementById('ccB').textContent, rows());
  d.getElementById('ccPartial').checked=true;d.getElementById('ccPartial').dispatchEvent(new w.Event('change',{bubbles:true}));

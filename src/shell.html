@@ -1,3 +1,4 @@
+<div id="busyBar" aria-hidden="true"></div>
 <div class="app" id="app">
 <nav class="side" aria-label="Main">
   <div class="brandbox"><span class="b1">AHT Support Hub</span><span class="b2">Cases and DevOps in one place</span></div>
@@ -38,6 +39,7 @@
     <span class="spacer"></span>
     <button type="button" class="crmline" id="crmLine" title="CRM cases" hidden>No CRM data</button>
     <div class="topright">
+      <span id="busyPill" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="busyText">Loading…</span></span>
       <div class="seg" role="group" aria-label="Colour theme" id="themeSeg">
         <button type="button" data-theme-pick="day" aria-pressed="false">Day</button>
         <button type="button" data-theme-pick="dusk" aria-pressed="false">Dusk</button>

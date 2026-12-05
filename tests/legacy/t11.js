@@ -19,7 +19,7 @@ const w=dom.window,d=w.document;const wait=(n=300)=>new Promise(r=>setTimeout(r,
 (async()=>{
 w.addEventListener('error',e=>console.log('ERR',e.message)); w.addEventListener('unhandledrejection',e=>console.log('REJ',e.reason&&e.reason.message));
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();await wait();
- d.querySelector('.tab[data-view=team]').click();
+ d.defaultView.eval("show('team')");
  console.log('rows',d.querySelectorAll('#teamItems tr').length, !!d.querySelector('[data-remind="7"]'), d.getElementById('statusText').textContent, d.getElementById('banner').textContent.trim().slice(0,100));
  for(const id of ['7','8']){d.querySelector('[data-remind="'+id+'"]').click(); console.log('dlg',d.getElementById('remind').open, d.querySelectorAll('[data-copy]').length); try{ d.querySelector('[data-copy="0"]').click(); }catch(x){console.log('X',x.message)} await wait(50); console.log('after',w.eval('JSON.stringify(S.reminded)')); d.getElementById('remClose').click();}
 console.log('log len',w.eval('S.remlog.length'),'reminded',w.eval('JSON.stringify(S.reminded)'));
@@ -27,14 +27,14 @@ console.log('log len',w.eval('S.remlog.length'),'reminded',w.eval('JSON.stringif
  w.eval('S.remlog.forEach(e=>e.at=new Date(Date.now()-3*86400000).toISOString())');
  consultantUpdatedAt=new Date(Date.now()-2.9*86400000).toISOString(); // Lerato acted ~2h after
  await w.eval('evaluateFollowUps()'); 
- d.querySelector('.tab[data-view=follow]').click();
+ d.defaultView.eval("show('follow')");
  const t=id=>d.getElementById(id).textContent;
  console.log('sent',t('fuSent'),'acted',t('fuActed'),'late',t('fuLate'),'ignored',t('fuIgnored'),'waiting',t('fuWaiting'),'rate',t('fuRate'),'avg',t('fuAvg'));
  console.log([...d.querySelectorAll('#fuPeople tr')].map(r=>r.textContent.replace(/\s+/g,' ').trim()));
  console.log([...d.querySelectorAll('#fuList tr')].map(r=>r.textContent.replace(/\s+/g,' ').trim()));
- d.querySelector('.tab[data-view=team]').click();
+ d.defaultView.eval("show('team')");
  console.log('team flag 8:',d.querySelector('[data-remind="8"]').closest('td').textContent.replace(/\s+/g,' ').trim());
- d.querySelector('.tab[data-view=follow]').click(); d.querySelector('[data-fus=ignored]').click();
+ d.defaultView.eval("show('follow')"); d.querySelector('[data-fus=ignored]').click();
  console.log('filtered ignored rows',d.querySelectorAll('#fuList tr').length, t('fuFilter').trim());
  process.exit(0);
 })();

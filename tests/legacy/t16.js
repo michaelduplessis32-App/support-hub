@@ -3,7 +3,7 @@ const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.confirm=()=>true;w.alert=()=>{};w.open=()=>({});w.Element.prototype.scrollIntoView=function(){};}});
 const w=dom.window,d=w.document;const wait=(n=200)=>new Promise(r=>setTimeout(r,n));
 (async()=>{
- d.getElementById('demoBtn').click();d.querySelector('.tab[data-view=team]').click();
+ d.getElementById('demoBtn').click();d.defaultView.eval("show('team')");
  const sel=d.getElementById('pSel');sel.value='lerato@example.com';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
  d.querySelector('[data-remind-person="lerato@example.com"]').click(); await wait();
  d.querySelector('[data-sched="0"]').click(); d.getElementById('schedTeamsNow').checked=false;

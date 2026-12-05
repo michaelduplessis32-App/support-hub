@@ -17,7 +17,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',befor
 const w=dom.window,d=w.document;const wait=(n=300)=>new Promise(r=>setTimeout(r,n));
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();await wait();
- d.querySelector('.tab[data-view=team]').click();
+ d.defaultView.eval("show('team')");
  const sel=d.getElementById('pSel');sel.value='lerato@x.com';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
  d.querySelector('[data-remind-person="lerato@x.com"]').click();
  const openBtn=d.querySelector('[data-open="0"]'); console.log('validating flag at open:', w.eval('REM[0].validating'));
