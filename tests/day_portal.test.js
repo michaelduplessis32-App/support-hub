@@ -26,7 +26,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E('show("day")'); await wait(200);
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
   ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
-  ok("no timer runs until the consultant starts one", !t.d.getElementById("timerPill") && t.E("S.timer") === null);
+  ok("no timer runs until the consultant starts one", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
+  t.E("schedule && schedule()"); await wait(50);
+  ok("the Hub's automatic refresh never shows up as a work timer", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
   ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
   // quick time
   const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
@@ -39,8 +41,8 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("quick time: typed time works", /1h 15m logged on case/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
   // timer
   const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
-  ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.timer"));
-  t.E("S.timer.start -= 25 * 60000; store.set('sh.timer', S.timer)");
+  ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.workTimer"));
+  t.E("S.workTimer.start -= 25 * 60000; store.set('sh.timer', S.workTimer)");
   t.d.getElementById("timerPill").click(); await wait(300);
   ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "25m" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
   // AI in the case
@@ -100,9 +102,10 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
       w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) }); } });
     await wait(600);
     const W2 = dom2.window, D2 = W2.document;
-    ok("left-over timer: paused, not running", W2.eval("S.timer") === null && !D2.getElementById("timerPill") && /still running from before/.test((D2.getElementById("timerLeft") || {}).textContent || ""));
+    W2.eval("S.org = 'contoso'; S.pat = 'x'; schedule && schedule()"); await wait(1200);
+    ok("left-over timer: paused, not running", W2.eval("S.workTimer") === null && !D2.getElementById("timerPill") && /still running from before/.test((D2.getElementById("timerLeft") || {}).textContent || ""));
     D2.querySelector('[data-tl="resume"]').click(); await wait(50);
-    ok("carry on only when asked", !!W2.eval("S.timer") && !!D2.getElementById("timerPill") && !D2.getElementById("timerLeft"));
+    ok("carry on only when asked", !!W2.eval("S.workTimer") && !!D2.getElementById("timerPill") && !D2.getElementById("timerLeft"));
     W2.close(); }
 
   // ---------- the administrator ----------

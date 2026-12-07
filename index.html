@@ -10759,8 +10759,9 @@ S.qtime = "";            // the row whose "Log time" box is open
 S.qtimeMsg = {};
 /* The timer only ever starts when the consultant clicks Start timer. A timer left from an earlier visit
    is NOT picked up again by itself: the Hub asks whether to carry on, log the time, or discard it. */
-S.timer = null;                                   // { caseKey, devopsId, title, start }
-S.timerLeft = (() => { const t = store.get("sh.timer", null); store.del("sh.timer"); return t && !t.demo && t.start ? t : null; })();
+S.workTimer = null;                                   // { caseKey, devopsId, title, start }
+const workTimerOk = (t) => !!(t && typeof t === "object" && Number(t.start) > 0 && (t.caseKey || t.devopsId));
+S.timerLeft = (() => { const t = store.get("sh.timer", null); store.del("sh.timer"); return workTimerOk(t) && !t.demo ? t : null; })();
 
 const dayCaseOf = (r) => (r.kind === "case" ? r.key : (r.refs.cases || [])[0] || "");
 const DAY_GROUPS = [
@@ -10772,7 +10773,7 @@ const DAY_GROUPS = [
 function dayCard(r) {
   const ck = dayCaseOf(r), key = r.kind + ":" + r.nr, open = S.qtime === key;
   const ci = ck ? caseInfo(ck) : null, canNs = !!ci;
-  const timing = S.timer && ((ck && S.timer.caseKey === ck) || (r.kind === "do" && S.timer.devopsId === r.id));
+  const timing = S.workTimer && ((ck && S.workTimer.caseKey === ck) || (r.kind === "do" && S.workTimer.devopsId === r.id));
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   return `<article class="wkcard pri-${r.tone}" aria-label="${esc(r.title)}">
     <div class="wkmain">
@@ -10853,30 +10854,31 @@ $("vDay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target
 
 /* ---------- the work timer ---------- */
 function dayTimerToggle(t) {
-  if (S.timer && ((t.caseKey && S.timer.caseKey === t.caseKey) || (t.devopsId && S.timer.devopsId === t.devopsId))) return dayTimerStop();
-  if (S.timer && !confirm(`Stop the timer on "${S.timer.title}" and start one on "${t.title}"?`)) return;
-  if (S.timer) dayTimerStop(true);
-  S.timer = { ...t, start: Date.now(), demo: !!S.demo }; S.timerLeft = null; store.set("sh.timer", S.timer); dayTimerPaint(); renderDay();
+  if (S.workTimer && ((t.caseKey && S.workTimer.caseKey === t.caseKey) || (t.devopsId && S.workTimer.devopsId === t.devopsId))) return dayTimerStop();
+  if (S.workTimer && !confirm(`Stop the timer on "${S.workTimer.title}" and start one on "${t.title}"?`)) return;
+  if (S.workTimer) dayTimerStop(true);
+  S.workTimer = { ...t, start: Date.now(), demo: !!S.demo }; S.timerLeft = null; store.set("sh.timer", S.workTimer); dayTimerPaint(); renderDay();
 }
 function dayTimerStop(quiet) {
-  const t = S.timer; if (!t) return;
+  const t = S.workTimer; if (!t) return;
   const mins = Math.max(1, Math.round((Date.now() - t.start) / 60000));
-  S.timer = null; store.del("sh.timer"); dayTimerPaint();
+  S.workTimer = null; store.del("sh.timer"); dayTimerPaint();
   if (quiet) return;
   if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = ENGINE.fmtMinutes(mins).replace(/\s/g, ""); wRender(); const m = $("wBody").querySelector('[data-wf="tmMemo"]'); if (m) m.focus(); banner("info", `Timer stopped: ${ENGINE.fmtMinutes(mins)}. Add a note and click <b>Log time</b>.`); }
   else banner("info", `Timer stopped: ${ENGINE.fmtMinutes(mins)} on DevOps ${t.devopsId}. This item has no CRM case to log time on.`);
   if (S.view === "day") renderDay();
 }
 function dayTimerPaint() {
-  if (S.timer && S.timer.demo && !S.demo) { S.timer = null; store.del("sh.timer"); }
+  if (S.workTimer && !workTimerOk(S.workTimer)) { S.workTimer = null; store.del("sh.timer"); }
+  if (S.workTimer && S.workTimer.demo && !S.demo) { S.workTimer = null; store.del("sh.timer"); }
   let el = $("timerPill");
-  if (!S.timer) { if (el) el.remove(); return; }
+  if (!S.workTimer) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement("button"); el.type = "button"; el.id = "timerPill"; el.className = "timerpill"; const tr = document.querySelector(".topright"); if (tr) tr.prepend(el); else return; el.addEventListener("click", () => dayTimerStop()); }
-  const s = Math.floor((Date.now() - S.timer.start) / 1000), hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
-  el.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(S.timer.caseKey ? "CRM " + S.timer.caseKey : "DevOps " + S.timer.devopsId)} · ${hh ? hh + ":" : ""}${String(mm).padStart(hh ? 2 : 1, "0")}:${String(ss).padStart(2, "0")} <b>Stop</b>`;
-  el.title = `Working on: ${S.timer.title}. Click to stop and log the time.`;
+  const s = Math.floor((Date.now() - S.workTimer.start) / 1000), hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  el.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(S.workTimer.caseKey ? "CRM " + S.workTimer.caseKey : "DevOps " + S.workTimer.devopsId)} · ${hh ? hh + ":" : ""}${String(mm).padStart(hh ? 2 : 1, "0")}:${String(ss).padStart(2, "0")} <b>Stop</b>`;
+  el.title = `Working on: ${S.workTimer.title}. Click to stop and log the time.`;
 }
-setInterval(() => { if (S.timer) dayTimerPaint(); }, 1000);
+setInterval(() => { if (S.workTimer) dayTimerPaint(); }, 1000);
 function dayTimerLeftPaint() {
   let el = $("timerLeft"); const t = S.timerLeft;
   if (!t || S.demo) { if (el) el.remove(); return; }
@@ -10888,8 +10890,8 @@ function dayTimerLeftPaint() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-tl]"); if (!b || !S.timerLeft) return;
   const t = S.timerLeft; S.timerLeft = null; dayTimerLeftPaint();
-  if (b.dataset.tl === "resume") { S.timer = t; store.set("sh.timer", t); dayTimerPaint(); if (S.view === "day") renderDay(); }
-  if (b.dataset.tl === "log") { S.timer = t; dayTimerStop(); }
+  if (b.dataset.tl === "resume") { S.workTimer = t; store.set("sh.timer", t); dayTimerPaint(); if (S.view === "day") renderDay(); }
+  if (b.dataset.tl === "log") { S.workTimer = t; dayTimerStop(); }
 });
 setTimeout(dayTimerLeftPaint, 0);
 dayTimerPaint();
