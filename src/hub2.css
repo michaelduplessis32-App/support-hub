@@ -328,3 +328,11 @@ dialog#auDlg{max-width:860px}
 .timerpill b{color:var(--red)}
 @keyframes tpulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.timerpill .dot{animation:none}}
+/* Remind a consultant (Team › Teams reminders) */
+.rmbox{display:flex;flex-direction:column;gap:12px;padding:16px;margin:4px 0 12px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.rmhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px}
+.rmsel{font-size:13px}.rmsel .linkbtn{color:var(--accent);font-weight:600}
+.rmtable{width:100%;border-collapse:collapse;font-size:13px}
+.rmtable th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rmtable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rmtable tr.muted td{color:var(--muted)}

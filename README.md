@@ -144,6 +144,15 @@ Consultants then get:
 
 The AI only sees the case you're working on, and only when you click. It never sends anything itself. Sample mode shows example drafts without an AI service.
 
+### Remind a consultant (Team › Teams reminders)
+
+1. In the **Reminders** list, pick someone under **Consultant**. The list then shows only their reminders.
+2. A **Remind** box appears with all their outstanding work. Each item shows what's needed and when they were last reminded (with *Acted on time*, *Ignored* and so on).
+3. Tick the items to remind them about. You can also use **Select all**, **Select none** or **Only "Do first"**, and add a note if you like.
+4. Click **Remind about the selected items**, or **Remind about all outstanding**.
+
+They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
+
 ### Teams messages from automations
 
 A Teams message sent by an automation is listed under **Team › Teams reminders** (marked *Automation: name*). It's tracked like the other reminders:

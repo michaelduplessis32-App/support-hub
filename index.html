@@ -497,6 +497,14 @@ dialog#auDlg{max-width:860px}
 .timerpill b{color:var(--red)}
 @keyframes tpulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.timerpill .dot{animation:none}}
+/* Remind a consultant (Team › Teams reminders) */
+.rmbox{display:flex;flex-direction:column;gap:12px;padding:16px;margin:4px 0 12px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.rmhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px}
+.rmsel{font-size:13px}.rmsel .linkbtn{color:var(--accent);font-weight:600}
+.rmtable{width:100%;border-collapse:collapse;font-size:13px}
+.rmtable th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rmtable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rmtable tr.muted td{color:var(--muted)}
 
 /*/HUB2-CSS*/
 </style>
@@ -10824,6 +10832,98 @@ function dayTimerPaint() {
 }
 setInterval(() => { if (S.timer) dayTimerPaint(); }, 1000);
 dayTimerPaint();
+
+/* =====================================================================
+   AHT Support Hub – Team › Teams reminders › Reminders: filter by consultant, and remind that
+   consultant in Teams about all their outstanding work or only the cases the administrator ticks.
+   Sent from the administrator's Teams account and tracked like every other reminder.
+   ===================================================================== */
+const RM = { pick: {}, note: "", sending: false, msg: "" };   // pick: { [email]: Set of keys } (missing = everything ticked)
+const rmKey = (r) => (r.kind === "case" ? "case:" + r.nr : "do:" + r.id);
+function rmRows(p) { return doNextRows({ person: p, self: false }); }
+function rmPicked(email, rows) { const s = RM.pick[email]; return s ? rows.filter((r) => s.has(rmKey(r))) : rows; }
+function rmLastReminded(email, r) {
+  const k = rmKey(r);
+  const hits = (S.remlog || []).filter((e) => lc(e.email) === email && (e.key === k || (r.kind === "do" ? e.itemId === r.id : e.crm && String(e.crm) === String(r.nr)))).sort((a, b) => (a.at < b.at ? 1 : -1));
+  return hits[0] || null;
+}
+function renderRemindPanel() {
+  const sec = $("fuLH") && $("fuLH").closest("section"); if (!sec) return;
+  // the consultant filter, next to the list's heading
+  const head = sec.querySelector(".sechead");
+  if (!$("fuWho")) head.insertAdjacentHTML("beforeend", `<label class="field" style="margin-left:auto;min-width:220px;font-size:13px">Consultant<select class="inp" id="fuWho"></select></label>`);
+  const staff = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  $("fuWho").innerHTML = `<option value="">All consultants</option>` + staff.map((p) => `<option value="${esc(lc(p.email))}" ${lc(p.email) === S.followPerson ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
+  let box = $("fuRemind");
+  if (!box) { box = document.createElement("div"); box.id = "fuRemind"; $("fuFilter").before(box); }
+  const p = S.followPerson ? staff.find((x) => lc(x.email) === S.followPerson) || people().find((x) => lc(x.email) === S.followPerson) : null;
+  if (!p) { box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  const email = lc(p.email), rows = rmRows(p), picked = rmPicked(email, rows), first = String(p.name || "").split(" ")[0] || "them";
+  const signed = typeof msSignedIn === "function" && msSignedIn();
+  const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
+  box.innerHTML = `<div class="rmbox">
+    <div class="rmhead"><div><h3 style="margin:0">Remind ${esc(p.name || p.email)}</h3><span class="muted" style="font-size:13px">${rows.length ? `${plural(rows.length, "item")} outstanding. Tick what to remind ${esc(first)} about, or remind about everything.` : `${esc(first)} has no outstanding work.`}</span></div>
+      ${rows.length ? `<span class="rmsel"><button type="button" class="linkbtn" data-rm-all="1">Select all</button> · <button type="button" class="linkbtn" data-rm-all="0">Select none</button> · <button type="button" class="linkbtn" data-rm-all="first">Only "Do first"</button></span>` : ""}</div>
+    ${rows.length ? `<div class="tablebox"><table class="rmtable"><thead><tr><th><span class="sr">Remind</span></th><th>Item</th><th>Title</th><th>Client</th><th>What's needed</th><th>Last reminded</th></tr></thead><tbody>
+      ${rows.map((r) => { const k = rmKey(r), on = picked.includes(r), last = rmLastReminded(email, r); const st = last && typeof STATUS !== "undefined" ? STATUS[last.status] : null;
+        return `<tr class="${on ? "" : "muted"}"><td><input type="checkbox" class="cb" data-rm-pick="${esc(k)}" ${on ? "checked" : ""} aria-label="Remind about ${esc(r.title)}"></td>
+        <td class="nowrap">${r.kind === "case" ? '<span class="kind case">Case</span>' : '<span class="kind do">DevOps</span>'} ${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}</td><td style="min-width:200px;font-weight:600">${esc(r.title)}</td><td>${esc(r.client || "—")}</td>
+        <td class="why-${r.tone}" style="min-width:200px"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> ${esc(r.why)}</td>
+        <td class="nowrap">${last ? `${esc(ago(new Date(last.at)))}${st ? ` <span class="badge ${st.cls}">${esc(st.label)}</span>` : ""}` : '<span class="muted">Never</span>'}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <label class="field">Add a note <span class="muted" style="font-weight:400">(optional, goes at the top of the message)</span><textarea class="inp" id="rmNote" rows="2" style="font-family:inherit" placeholder="e.g. Please update these before Friday's client meeting.">${esc(RM.note)}</textarea></label>
+    <div class="wrow" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn" data-rm-send="picked" ${RM.sending || !picked.length ? "disabled" : ""}>${RM.sending ? "Sending…" : `Remind about ${picked.length === rows.length ? "all" : "the"} ${plural(picked.length, "selected item")}`}</button>
+      ${picked.length !== rows.length ? `<button type="button" class="btn2" data-rm-send="all" ${RM.sending ? "disabled" : ""}>Remind about all ${rows.length} outstanding</button>` : ""}
+      ${signed ? `<span class="muted" style="font-size:12.5px">Sent in Teams from your account. ${esc(first)} sees one message with the list.</span>` : `<span class="muted" style="font-size:12.5px">Needs your Microsoft sign-in.</span> <button class="btn2 small" type="button" data-ms-signin="">Sign in to Teams</button>`}
+    </div>` : ""}
+    ${RM.msg ? `<div class="banner ${/^Not sent/.test(RM.msg) ? "err" : "info"}" role="status" style="margin-top:8px">${RM.msg}</div>` : ""}
+  </div>`;
+}
+/** Send one Teams message with the chosen items, and track each item like any other reminder. */
+async function rmSend(p, items) {
+  const first = String(p.name || "").split(" ")[0] || "there";
+  const line = (r) => { const ref = r.kind === "case" ? `Case ${esc(r.nr)}${r.refs.dos.length ? ` · DevOps ${esc(r.refs.dos.join(", "))}` : ""}` : `DevOps ${esc(r.id)}${r.refs.cases.length ? ` · Case ${esc(r.refs.cases.join(", "))}` : ""}`;
+    const u = r.url && safeUrl(r.url); return `<li><b>${u ? `<a href="${esc(u)}">${ref}</a>` : ref}</b> · ${esc(r.title)}${r.client ? ` (${esc(r.client)})` : ""}<br><i>${esc(r.why)}</i></li>`; };
+  const note = String(RM.note || "").trim();
+  const html = `<p>Hi ${esc(first)},</p>${note ? `<p>${esc(note).replace(/\r?\n/g, "<br>")}</p>` : `<p>Please give these an update when you can:</p>`}<ul>${items.map(line).join("")}</ul><p>Thank you.</p><p><i>Sent from the AHT Support Hub by ${esc((S.me && S.me.name) || "the administrator")}.</i></p>`;
+  const entry = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), demo: !!S.demo, at: new Date().toISOString(), trigger: "manual", to: lc(p.email), name: p.name || p.email, from: (S.me && S.me.name) || "", html,
+    items: items.map((r) => ({ key: rmKey(r), kind: r.kind === "case" ? "case" : "do", nr: r.kind === "case" ? r.nr : String(r.id), title: r.title, reason: r.why,
+      reasonKind: r.flags.closeCase ? "closeCase" : r.flags.closeDo ? "closeDo" : r.kind === "case" ? "staleCase" : "", url: r.url || "", crm: r.kind === "case" ? r.nr : (r.refs.cases[0] || ""),
+      id: r.kind === "do" ? r.id : null, devopsIds: r.refs.dos || [], project: "", product: r.product || "", crmStatus: "" })), held: 0, status: "sending" };
+  try {
+    const res = await teamsSendTo(p.email, html);
+    Object.assign(entry, { status: "sent", chatId: res.chatId, chatUrl: res.chatUrl, messageId: res.messageId, at: res.at || entry.at });
+    tmLogItems(entry, p);
+    return entry;
+  } catch (e) { Object.assign(entry, { status: "failed", error: e.message }); throw e; }
+  finally { S.teamsLog.push(entry); saveTeamsLog(); }
+}
+$("vFollow").addEventListener("change", (e) => {
+  if (e.target.id === "fuWho") { S.followPerson = e.target.value; RM.msg = ""; RM.note = ""; renderFollow(); return; }
+  const c = e.target.closest("[data-rm-pick]");
+  if (c) { const p = people().find((x) => lc(x.email) === S.followPerson); if (!p) return; const rows = rmRows(p); const s = RM.pick[S.followPerson] || new Set(rows.map(rmKey)); if (c.checked) s.add(c.dataset.rmPick); else s.delete(c.dataset.rmPick); RM.pick[S.followPerson] = s; RM.msg = ""; renderRemindPanel(); }
+});
+$("vFollow").addEventListener("input", (e) => { if (e.target.id === "rmNote") RM.note = e.target.value; });
+$("vFollow").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-rm-all]");
+  if (a) { const p = people().find((x) => lc(x.email) === S.followPerson); if (!p) return; const rows = rmRows(p);
+    RM.pick[S.followPerson] = new Set((a.dataset.rmAll === "1" ? rows : a.dataset.rmAll === "first" ? rows.filter((r) => r.rank <= 3) : []).map(rmKey)); RM.msg = ""; renderRemindPanel(); return; }
+  const b = e.target.closest("[data-rm-send]"); if (!b || RM.sending) return;
+  const p = people().find((x) => lc(x.email) === S.followPerson); if (!p) return;
+  const rows = rmRows(p), items = b.dataset.rmSend === "all" ? rows : rmPicked(S.followPerson, rows);
+  if (!items.length) return;
+  if (!msSignedIn()) { RM.msg = "Not sent: sign in to Teams first (the button next to Remind)."; renderRemindPanel(); return; }
+  if (!S.demo && !confirm(`Send ${p.name} a Teams message about ${plural(items.length, "item")}?`)) return;
+  RM.sending = true; renderRemindPanel();
+  try { await rmSend(p, items); RM.msg = `<b>Sent.</b> ${esc(p.name)} has a Teams message about ${plural(items.length, "item")}. Each one is tracked in the list below: acted on, or ignored.`; RM.note = ""; delete RM.pick[S.followPerson]; }
+  catch (x) { RM.msg = `Not sent: ${esc(x.message)}`; }
+  finally { RM.sending = false; renderFollow(); }
+});
+/* draw the panel every time the Teams reminders screen is drawn */
+const _renderFollowBase = renderFollow;
+renderFollow = function () { const r = _renderFollowBase.apply(this, arguments); try { renderRemindPanel(); } catch (e) { console.error(e); } return r; };
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */
