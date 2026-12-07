@@ -301,6 +301,31 @@ function hubPrepare() {
 const devopsOfCase = (k) => [...((HUB.links && HUB.links.byCase.get(String(k))) || new Map()).keys()];
 const casesOfDevops = (id) => [...((HUB.links && HUB.links.byDevops.get(Number(id))) || new Map()).keys()];
 function doById(id) { return devopsAll().find((i) => i.id === Number(id)) || null; }
+/* Every ticket listed in the Hub shows BOTH numbers: the CRM case number and the DevOps number(s).
+   The link comes from either side (the DevOps item's Case Number or the case's DevOps Number); "—" when there is none. */
+function refsOf({ caseKey: ck, devopsId, devopsIds } = {}) {
+  if (!HUB.links) { try { hubPrepare(); } catch (e) { /* data not loaded yet */ } }
+  const ids = [...(devopsIds || []), ...(devopsId ? [devopsId] : [])].map(Number).filter(Boolean);
+  const cases = new Set(ck ? [String(ck)] : []), dos = new Set(ids);
+  if (ck) { try { devopsOfCase(ck).forEach((id) => dos.add(Number(id))); } catch (e) { /* no links yet */ } }
+  ids.forEach((id) => {
+    const it = doById(id); if (it && it.crm) cases.add(caseKey(it.crm));
+    try { casesOfDevops(id).forEach((k) => cases.add(String(k))); } catch (e) { /* no links yet */ }
+  });
+  [...cases].forEach((k) => { if (!k) cases.delete(k); });
+  return { cases: [...cases], dos: [...dos].sort((a, b) => a - b) };
+}
+const refNum = (kind, v) => kind === "crm"
+  ? `<button type="button" class="linkbtn refn crm" data-insight-case="${esc(v)}" title="Open case ${esc(v)}">${esc(v)}</button>`
+  : `<button type="button" class="linkbtn refn do" data-insight-do="${Number(v)}" title="Open DevOps ${Number(v)}">${Number(v)}</button>`;
+function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => refNum("crm", k)).join(", ") : '<span class="muted">—</span>'; }
+function refDoCell(r) { return r.dos.length ? r.dos.map((id) => refNum("do", id)).join(", ") : '<span class="muted">—</span>'; }
+/* both numbers on one line, labelled: "CRM 10440 · DevOps 2201" */
+function refsHtml(o) { const r = refsOf(o); return `<span class="refs"><span class="refl">CRM</span> ${refCrmCell(r)} <span class="refsep">·</span> <span class="refl">DevOps</span> ${refDoCell(r)}</span>`; }
+/* the same as plain text, for messages and file exports */
+/* " · CRM 10440" after a DevOps number in a short list */
+function crmTag(id) { const r = refsOf({ devopsId: id }); return ` <span class="muted">· CRM ${r.cases.length ? r.cases.map(esc).join(", ") : "—"}</span>`; }
+function refsText(o) { const r = refsOf(o); return `CRM ${r.cases.join(", ") || "—"} · DevOps ${r.dos.join(", ") || "—"}`; }
 const meP = () => findPerson(S.me) || { name: (S.me && S.me.name) || "You", email: (S.me && S.me.email) || "", max: 10 };
 function casesOf(person) {
   const d = tabCrm(); if (!d) return [];
@@ -356,7 +381,7 @@ function doNextRows(view = dayPerson()) {
     else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
-    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
+    rows.push({ kind: "do", refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
@@ -367,7 +392,7 @@ function doNextRows(view = dayPerson()) {
     else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
     const flags = { closeCase: ds.length > 0 && !open.length };
-    rows.push({ kind: "case", key: c.key, nr: c.key, title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
+    rows.push({ kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
   return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
 }
@@ -375,7 +400,7 @@ function dayTodos(view = dayPerson()) {
   if (!view.self) {                                                  // someone else's day: what the Hub knows, read-only
     const auto = autoTodosFor(view.person, false).map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: false, src: "Automatic: " + t.rule }));
     const rem = (S.remlog || []).filter((e) => lc(e.email) === lc(view.person.email) && e.status !== "gone" && Date.now() - new Date(e.at) < 14 * 86400000)
-      .map((e) => ({ type: "r", key: e.id, text: `Update DevOps ${e.itemId}: ${e.title}`, link: e.url, done: e.status === "acted" || e.status === "late", src: `Reminder sent ${shortDT(e.at)} · ${e.status === "ignored" ? "ignored so far" : e.status === "waiting" ? "waiting" : "actioned"}` }));
+      .map((e) => ({ type: "r", key: e.id, text: `Update ${e.itemId ? `DevOps ${e.itemId}` : "the case"}${e.crm ? ` / CRM ${e.crm}` : ""}: ${e.title}`, link: e.url, done: e.status === "acted" || e.status === "late", src: `Reminder sent ${shortDT(e.at)} · ${e.status === "ignored" ? "ignored so far" : e.status === "waiting" ? "waiting" : "actioned"}` }));
     return [...auto, ...rem];
   }
   const manual = (S.todos || []).map((t) => ({ type: "m", key: String(t.id), text: t.text, link: t.link, done: !!t.done, src: t.source && t.source !== "auto" ? t.source : "Own" }));
@@ -417,14 +442,14 @@ function renderDay() {
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
-  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, r.title, r.client, r.product].join(" ")).includes(q)));
+  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
   if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
   if (S.dayTile === "closeCase") list = list.filter((r) => r.flags.closeCase);
   if (S.dayTile === "closeDo") list = list.filter((r) => r.flags.closeDo);
   if (S.dayTile === "rem") list = list.filter((r) => r.flags.reminder);
   // sort by the chosen column
   const sk = S.daySort.key, dir = S.daySort.dir;
-  const sv = (r) => sk === "rank" ? r.rank : sk === "age" ? (r.age ? new Date(r.age).getTime() : null) : sk === "nr" ? (r.kind === "case" ? 0 : 1e7) + Number(r.nr) : r[sk];
+  const sv = (r) => sk === "rank" ? r.rank : sk === "age" ? (r.age ? new Date(r.age).getTime() : null) : sk === "crm" ? (r.refs.cases.length ? Number(r.refs.cases[0]) || r.refs.cases[0] : null) : sk === "do" ? (r.refs.dos.length ? r.refs.dos[0] : null) : sk === "nr" ? (r.kind === "case" ? 0 : 1e7) + Number(r.nr) : r[sk];
   list = [...list].sort((a, b) => {
     const x = sv(a), y = sv(b);
     if ((x === null || x === undefined || x === "") && (y === null || y === undefined || y === "")) return a.rank - b.rank;
@@ -433,13 +458,14 @@ function renderDay() {
     const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
     return c * dir || a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0));
   });
-  const COLS = [["rank", "Priority"], ["nr", "Case / DevOps"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
+  const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
     ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
       <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
-      <td class="nowrap"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span> <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Open the case workspace">${esc(r.nr)}</button></td>
+      <td class="nowrap">${refCrmCell(r.refs)}${r.kind === "case" ? ' <span class="kind case">Case</span>' : ""}</td>
+      <td class="nowrap">${refDoCell(r.refs)}${r.kind === "do" ? ' <span class="kind do">DevOps</span>' : ""}</td>
       <td class="title" style="min-width:200px;font-weight:600">${esc(r.title)}</td>
       <td>${esc(r.client || "—")}</td>
       <td class="proj">${esc(r.product || "—")}</td>
@@ -560,7 +586,7 @@ function renderAssign() {
     const s = suggestFor(c), best = s.find((x) => !x.excluded), done = recent.get(c.key);
     return `<div class="drow">
       <span class="bar ${isStrategicClient(c.client) ? "amber" : "blue"}" aria-hidden="true"></span>
-      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="kind case">Case</span><button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-case="${esc(c.key)}">${esc(c.key)}</button><span class="t">${esc(c.subject || "")}</span></div>
+      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
         <span class="m">${[c.client, c.clientType, c.product, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
       <span class="why" style="flex-basis:280px">${best ? `Suggested: <b style="color:var(--ink)">${esc(best.name)}</b><span style="display:block;font-weight:400">${esc(best.reasons.join(" · "))}</span>` : "Nobody available"}${done ? `<span style="display:block;color:var(--green)">Allocated to ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}</span>
       <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${s.map((x) => `<option value="${esc(x.email)}" ${best && x.email === best.email ? "selected" : ""} ${x.excluded ? "disabled" : ""}>${esc(x.name)}${x.excluded ? ` (${esc(x.why)})` : ` · ${x.score}`}</option>`).join("")}</select>
@@ -745,9 +771,9 @@ function runAutomation() {
   if ((r = ruleOn("escalate")) && isAdmin()) {
     const n = Number(r.params.caseDays) || 30, d = tabCrm();
     if (d) Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && c.created && ageDays(c.created) > n)
-      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
+      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key}${devopsOfCase(c.key).length ? ` / DevOps ${devopsOfCase(c.key).join(", ")}` : " / no DevOps"} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
     devopsAll().filter((i) => !isDoClosed(i) && isOver(i) && i.assignedEmail && lc(i.assignedEmail) !== lc(me.email))
-      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
+      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} / ${i.crm ? "CRM " + caseKey(i.crm) : "no CRM case"} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
   }
   const before = new Set(HUB.autoTodos.map((t) => t.key));
   todos.filter((t) => !before.has(t.key) && !S.autoDone[t.key] && !store.get("sh.autoSeen", {})[t.key]).forEach((t) => hubLog("todo", `To-do for ${me.name || "you"}: ${t.text}`));

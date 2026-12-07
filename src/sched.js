@@ -72,8 +72,8 @@ function whenText(iso) {
   return { day, time: hm(d) };
 }
 function schedLinks(a) {
-  return [a.caseKey ? `<button type="button" class="linkbtn" style="color:var(--accent);font-weight:700" data-insight-case="${esc(a.caseKey)}">Case ${esc(a.caseKey)}</button>` : "",
-    a.devopsId ? `<button type="button" class="linkbtn" style="color:var(--do);font-weight:700" data-insight-do="${Number(a.devopsId)}">DevOps ${Number(a.devopsId)}</button>` : ""].filter(Boolean).join(" · ");
+  if (!a.caseKey && !a.devopsId) return "";
+  return refsHtml({ caseKey: a.caseKey || "", devopsId: a.devopsId ? Number(a.devopsId) : 0 });
 }
 function schedRow(a, ro) {
   const w = whenText(a.when), over = !a.done && new Date(a.when) < new Date();

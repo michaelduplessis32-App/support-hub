@@ -373,6 +373,13 @@ dialog#tmDlg .dlg{width:100%!important}
 #work textarea.inp[data-wf="eBody"]{min-height:200px}
 #work textarea.inp[data-wf="cDesc"]{min-height:170px}
 
+/* CRM and DevOps numbers on every listed ticket */
+.refs{display:inline-flex;flex-wrap:wrap;gap:2px 4px;align-items:baseline;white-space:nowrap}
+.refs .refl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.refs .refsep{color:var(--muted)}
+.refn{font-weight:700;padding:0;min-height:0}
+.refn.crm{color:var(--accent)}.refn.do{color:var(--do)}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -965,14 +972,14 @@ dialog#tmDlg .dlg{width:100%!important}
         <div class="help" id="prPlGuide"></div>
       </section>
       <section class="card sec"><div class="sechead"><h2>Recommended next</h2><span class="muted" style="font-size:13px">Not yet in a sprint, not blocked or deferred. Tick to propose.</span></div>
-        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">Propose</th><th style="padding:8px 10px">Rank</th><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Theme</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Notes</th></tr></thead><tbody id="prPlRec"></tbody></table></div></section>
+        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">Propose</th><th style="padding:8px 10px">Rank</th><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Theme</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Notes</th></tr></thead><tbody id="prPlRec"></tbody></table></div></section>
       <section class="card sec"><div class="sechead"><h2>Proposed for development</h2><span id="prPlCapNote" class="muted" style="font-size:13px"></span></div>
-        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Related</th><th style="padding:8px 10px"></th></tr></thead><tbody id="prPlProp"></tbody></table></div></section>
+        <div class="tablebox"><table style="min-width:900px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Effort</th><th style="padding:8px 10px">Related</th><th style="padding:8px 10px"></th></tr></thead><tbody id="prPlProp"></tbody></table></div></section>
       <section class="card sec"><div class="sechead"><h2>Prioritised but awaiting sprint allocation</h2><span class="muted" style="font-size:13px">Critical or High with no sprint yet</span></div>
-        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Waiting since</th></tr></thead><tbody id="prPlWait"></tbody></table></div></section>
+        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Product</th><th style="padding:8px 10px">Effective</th><th style="padding:8px 10px">Waiting since</th></tr></thead><tbody id="prPlWait"></tbody></table></div></section>
       <section class="card sec"><h2>In sprints</h2><div id="prPlSprints" style="display:flex;flex-direction:column;gap:12px"></div></section>
       <section class="card sec"><h2>Blocked or with dependencies</h2>
-        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Status</th><th style="padding:8px 10px">Depends on</th></tr></thead><tbody id="prPlBlock"></tbody></table></div></section>
+        <div class="tablebox"><table style="min-width:800px"><thead><tr><th style="padding:8px 10px">DevOps ID</th><th style="padding:8px 10px">CRM nr</th><th style="padding:8px 10px">Title</th><th style="padding:8px 10px">Status</th><th style="padding:8px 10px">Depends on</th></tr></thead><tbody id="prPlBlock"></tbody></table></div></section>
     </div>
 
     <!-- Rules -->
@@ -2087,7 +2094,7 @@ function openRemind(items, preselectAttention) {
     REM.map((g, gi) => `<section class="group" aria-label="Reminder for ${esc(g.person.name)}">
       <div class="sechead"><h2>${esc(g.person.name)}</h2><span class="muted" style="font-size:12px">${esc(g.person.email)}</span></div>
       <ul>${g.items.map((i) => `<li><label><input class="cb" type="checkbox" data-gi="${gi}" data-iid="${i.id}" ${g.checked.has(i.id) ? "checked" : ""}>
-        <span>${i.kind === "B" ? `CRM ${esc(i.crm)}` : `DevOps ${i.id}${i.crm ? ` · CRM ${esc(i.crm)}` : ""}`} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(i.kind === "A" ? "CRM closed" : i.kind === "B" ? "DevOps closed" : reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>
+        <span>${i.kind === "B" ? esc(refsText({ caseKey: i.crm, devopsIds: (i.devops || []).map((d) => d.id || d) })) : esc(refsText({ devopsId: i.id }))} · ${esc(i.title)} ${needsAttention(i) ? `<span class="badge b-amber">${esc(i.kind === "A" ? "CRM closed" : i.kind === "B" ? "DevOps closed" : reasonOf(i) || "needs attention")}</span>` : ""} <span data-upd="${i.id}"></span></span></label></li>`).join("")}</ul>
       <label class="field">Message<textarea data-msg="${gi}"></textarea></label>
       <details><summary class="help" style="cursor:pointer">Preview: how it will look in Teams</summary>
         <div data-prev="${gi}" style="border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;line-height:1.5;margin-top:6px"></div></details>
@@ -3703,6 +3710,9 @@ function renderCrmTab() {
   const all = ctRows();
   const cols = (d.cols || ["Number", "Status", "Client", "Subject", "Assigned to"]).map((l, i) => ({ k: String(i), l })).concat([{ k: "_links", l: "Linked DevOps" }, { k: "_dev", l: "DevOps status" }]);
   const hide = new Set(S.ct.hide);
+  const numIdx = (() => { const ls = d.cols || []; for (const re of GUESS.case) { const i = ls.findIndex((l) => re.test(l)); if (i >= 0) return i; } return 0; })();
+  const keep = new Set([String((d.cols || [])[numIdx] || ""), "Linked DevOps"]);
+  keep.forEach((l) => hide.delete(l));
   const shownCols = cols.filter((c) => !hide.has(c.l));
   $("ctKpis").innerHTML = CT_KPIS.map((k) => `<button type="button" class="card kpi kbtn" data-ctk="${k.id}" aria-pressed="${S.ct.kpi === k.id}"><span class="l" style="display:block">${esc(k.l)}</span><span class="v" style="display:block;${k.warn && all.filter(k.f).length ? "color:var(--amber)" : ""}">${all.filter(k.f).length.toLocaleString()}</span><span class="s" style="display:block">${esc(k.s)}</span></button>`).join("");
   $("ctMsels").innerHTML = CT_MS.map((m) => {
@@ -3715,7 +3725,7 @@ function renderCrmTab() {
   }).join("");
   $("ctQ").value = S.ct.q; $("ctLink").value = S.ct.link; $("ctAge").value = S.ct.age;
   $("ctAge").disabled = !all.some((r) => r.created);
-  $("ctCols").innerHTML = cols.map((c) => `<label><input class="cb" type="checkbox" data-ctcol="${esc(c.l)}" ${hide.has(c.l) ? "" : "checked"}><span>${esc(c.l)}</span></label>`).join("");
+  $("ctCols").innerHTML = cols.map((c) => `<label${keep.has(c.l) ? ' title="Always shown: every case shows its CRM and DevOps number"' : ""}><input class="cb" type="checkbox" data-ctcol="${esc(c.l)}" ${hide.has(c.l) ? "" : "checked"} ${keep.has(c.l) ? "disabled" : ""}><span>${esc(c.l)}${keep.has(c.l) ? " (always shown)" : ""}</span></label>`).join("");
   let list = ctFiltered(all);
   if (S.ct.sort.key) {
     const k = S.ct.sort.key, dir = S.ct.sort.dir;
@@ -4913,7 +4923,7 @@ S.psel = new Set();
 S.plimit = 200;
 S.draft = null;
 const PCOLS = [
-  { k: "rank", l: "Rank", def: true }, { k: "id", l: "DevOps ID", def: true }, { k: "title", l: "Title", def: true },
+  { k: "rank", l: "Rank", def: true }, { k: "id", l: "DevOps ID", def: true, always: true }, { k: "crm", l: "CRM nr", def: true, always: true }, { k: "title", l: "Title", def: true },
   { k: "product", l: "Product", def: true }, { k: "module", l: "Module" }, { k: "client", l: "Client", def: true },
   { k: "clientType", l: "Client type" }, { k: "theme", l: "Theme", def: true }, { k: "created", l: "Logged" },
   { k: "ageDays", l: "Age", def: true }, { k: "related", l: "Related", def: true }, { k: "nClients", l: "Clients affected" },
@@ -5034,6 +5044,7 @@ function cellOf(t, k) {
     case "rank": return `<td class="nowrap"><b>${t.rank}</b>${t.manualKey !== null && t.manualKey !== undefined ? '<span class="sub">Moved manually</span>' : ""}</td>`;
     case "id": return t.kind === "g" ? `<td class="nowrap">${t.refs.map((id) => `<a href="${esc(safeUrl(prioCalc().T.get(id).url))}" target="_blank" rel="noopener">${id}</a>`).join(", ")}<span class="sub">${esc(t.src)} group</span></td>`
       : `<td class="nowrap"><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a><span class="sub">${esc(t.matchedBy.join(" + ") || t.type)}</span></td>`;
+    case "crm": { const r = refsOf({ devopsIds: t.kind === "g" ? t.refs : [t.id] }); return `<td class="nowrap">${refCrmCell(r)}</td>`; }
     case "title": return `<td class="title"><button type="button" class="linkbtn" data-pexp="${esc(t.key)}" aria-expanded="${S.pexp.has(t.key)}">${S.pexp.has(t.key) ? "▾" : "▸"} ${esc(t.title)}</button>${t.needs.length ? `<span class="sub" style="color:var(--amber)">${esc(t.needs.join(" · "))}</span>` : ""}</td>`;
     case "product": return `<td class="proj">${t.products.length ? esc(t.products.join(", ")) : '<span class="muted">—</span>'}</td>`;
     case "module": return `<td class="proj">${esc(t.module || "") || '<span class="muted">—</span>'}</td>`;
@@ -5064,14 +5075,14 @@ function renderPBacklog() {
     ${[...new Set(all.flatMap(m.get))].sort((a, b) => (m.id === "effective" ? CLASSES.indexOf(a) - CLASSES.indexOf(b) : m.id === "status" ? STATUSES.indexOf(a) - STATUSES.indexOf(b) : a.localeCompare(b)))
       .map((v) => `<label><input class="cb" type="checkbox" data-pmsv="${m.id}" value="${esc(v)}" ${!S.pf.msel[m.id] || S.pf.msel[m.id].has(v) ? "checked" : ""}><span>${esc(v)}</span></label>`).join("")}</div></details>`).join("");
   $("prQ").value = S.pf.q; $("prSprint").value = S.pf.sprint; $("prAge").value = S.pf.age; $("prFlag").value = S.pf.flag;
-  $("prCols").innerHTML = PCOLS.map((c) => `<label><input class="cb" type="checkbox" data-pcol="${c.k}" ${S.pcols.has(c.k) ? "checked" : ""}><span>${esc(c.l)}</span></label>`).join("");
+  $("prCols").innerHTML = PCOLS.map((c) => `<label><input class="cb" type="checkbox" data-pcol="${c.k}" ${S.pcols.has(c.k) || c.always ? "checked" : ""} ${c.always ? "disabled" : ""}><span>${esc(c.l)}${c.always ? " (always shown)" : ""}</span></label>`).join("");
   $("prView").innerHTML = `<option value="">Saved views…</option>` + P.views.map((v, i) => `<option value="${i}">${esc(v.name)}</option>`).join("");
   let list = filteredUnits();
   const sk = S.psort.key;
   if (sk !== "rank") list = [...list].sort(compareByP(sk, S.psort.dir)); else if (S.psort.dir === -1) list.reverse();
   const extra = [S.pf.clientName && `client ${S.pf.clientName}`, S.pf.group && "one requirement group"].filter(Boolean);
   $("prCount").innerHTML = `${list.length} of ${all.length}${extra.length ? ` · filtered to ${esc(extra.join(", "))}` : ""}`;
-  const cols = PCOLS.filter((c) => S.pcols.has(c.k));
+  const cols = PCOLS.filter((c) => S.pcols.has(c.k) || c.always);
   const drag = sk === "rank" && S.psort.dir === 1 && canPlan();
   $("prDragHelp").innerHTML = drag ? "Drag rows (or use ↑ ↓) to change the ranking. Manual moves are kept when scores are recalculated." : sk !== "rank" ? "Sort by <b>Rank</b> to reorder by dragging." : "";
   $("prHead").innerHTML = "<tr>" + `<th style="width:34px"><label class="sr" for="prSelAll">Select all shown</label><input class="cb" type="checkbox" id="prSelAll"></th>` + (drag ? '<th style="width:54px"></th>' : "") +
@@ -5098,7 +5109,7 @@ function compareByP(key, dir) {
   const val = (t) => key === "product" ? t.products.join(", ") : key === "client" ? t.clients.join(", ") : key === "clientType" ? t.types.join(", ")
     : key === "effective" ? CLASSES.indexOf(t.effective) : key === "manual" ? (t.manual ? CLASSES.indexOf(t.manual) : null)
     : key === "status" ? STATUSES.indexOf(t.status) : key === "sprintName" ? (t.sprint ? t.sprint.name : "") : key === "sprintDates" ? (t.sprint ? t.sprint.start : "")
-    : key === "id" ? (t.kind === "g" ? t.refs[0] : t.id) : t[key];
+    : key === "id" ? (t.kind === "g" ? t.refs[0] : t.id) : key === "crm" ? (refsOf({ devopsIds: t.kind === "g" ? t.refs : [t.id] }).cases[0] || null) : t[key];
   return (a, b) => {
     const x = val(a), y = val(b);
     const ex = x === null || x === undefined || x === "", ey = y === null || y === undefined || y === "";
@@ -5130,7 +5141,7 @@ function detailHtml(t) {
         ${t.adjs.map((a) => `<tr><td colspan="3">${esc(a.l)}</td><td><b>${a.v > 0 ? "+" : ""}${a.v}</b></td><td></td></tr>`).join("")}</tbody></table></div></details>
       ${grp ? `<div><b>${grp.members.length} related tickets</b> <span class="badge b-own">${esc(grp.src)}</span> · ${grp.clients.length} independent client${grp.clients.length === 1 ? "" : "s"}${members.length > grp.clients.length ? ` from ${members.length} requests` : ""}
         <span class="sub" style="white-space:normal">${[...clientCounts.entries()].map(([c, n]) => `${esc(c)}${n > 1 ? ` (asked ${n} times)` : ""}`).join(", ") || "No clients recorded"}</span>
-        <span class="sub" style="white-space:normal">${members.map((m) => `<a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a> ${esc(m.title)}`).join("<br>")}</span>
+        <span class="sub" style="white-space:normal">${members.map((m) => `<a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a>${crmTag(m.id)} ${esc(m.title)}`).join("<br>")}</span>
         <span class="sub">Combined score ${grp.score} ${grp.cls} · first requested ${dOnly(grp.earliest)} · latest ${dOnly(grp.latest)}</span></div>` : ""}
     </div>
     <div class="pdet-col">
@@ -5189,7 +5200,7 @@ function renderPProducts() {
     const list = m.get(k), all = S.pshowAll.has(k), hi = list.filter((t) => t.effective === "Critical" || t.effective === "High").length;
     return `<section class="group"><div class="sechead"><h2>${esc(k)}</h2><span class="muted" style="font-size:12px">${list.length} enhancement${list.length === 1 ? "" : "s"} · ${hi} Critical/High${S.pby === "product" && R.products[k] ? ` · rule ${R.products[k] > 0 ? "+" : ""}${R.products[k]}` : ""}</span></div>
       <ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px">${list.slice(0, all ? list.length : 8).map((t) => `<li style="font-size:13px">
-        <a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a> ${esc(t.title)} ${pBadge(t.effective)} <span class="muted">score ${t.score} · overall #${t.rank}${t.related ? ` · +${t.related} related` : ""}</span></li>`).join("")}</ol>
+        <a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a>${crmTag(t.id)} ${esc(t.title)} ${pBadge(t.effective)} <span class="muted">score ${t.score} · overall #${t.rank}${t.related ? ` · +${t.related} related` : ""}</span></li>`).join("")}</ol>
       ${list.length > 8 ? `<button class="btn2 small" type="button" data-pall="${esc(k)}">${all ? "Show top 8" : `Show all ${list.length}`}</button>` : ""}</section>`;
   }).join("");
 }
@@ -5215,7 +5226,7 @@ function renderPThemes() {
       <div class="help" style="font-size:13px"><b>${mem.length} tickets</b> · <b>${g.clients.length} independent client${g.clients.length === 1 ? "" : "s"}</b>${same ? " (some clients asked more than once)" : ""} ·
         Products: ${esc(g.products.join(", ")) || "—"} · Client types: ${esc(g.types.join(", ")) || "—"} · First requested ${dOnly(g.earliest)} · Latest ${dOnly(g.latest)}</div>
       <div class="help">${esc(g.why)}</div>
-      <ul>${mem.map((m) => `<li style="font-size:13px"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a> ${esc(m.title)} <span class="muted">· ${esc(m.clients.map(shortClient).join(", ") || "no client")} · ${dOnly(m.created)}</span>
+      <ul>${mem.map((m) => `<li style="font-size:13px"><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener">${m.id}</a>${crmTag(m.id)} ${esc(m.title)} <span class="muted">· ${esc(m.clients.map(shortClient).join(", ") || "no client")} · ${dOnly(m.created)}</span>
         ${g.src !== "DevOps link" ? `<button class="iconbtn" type="button" data-punlink="${m.id}" aria-label="Remove ${m.id} from this group" ${canPlan() ? "" : "disabled"}>✕</button>` : ""}</li>`).join("")}</ul>
       ${g.src === "Confirmed" ? `<form class="filters" data-pgadd="${esc(g.id)}"><input class="inp" name="id" placeholder="Add DevOps ID" style="width:140px"><button class="btn2 small" type="submit" ${canPlan() ? "" : "disabled"}>Link ticket</button></form>` : ""}
     </div>`;
@@ -5243,18 +5254,18 @@ function renderPPlanning() {
   const quick = (t) => (t.effective === "Critical" || t.effective === "High") && t.effort !== null && t.effort !== undefined && (t.effortUnit === "h" ? t.effort <= 16 : t.effort <= 3);
   const rec = ranked.filter((t) => inP(t) && ["Not yet prioritised", "Prioritised", "Awaiting sprint allocation"].includes(t.status)).slice(0, 25);
   $("prPlRec").innerHTML = rec.length ? rec.map((t) => `<tr><td><input class="cb" type="checkbox" data-pprop="${t.id}" ${canPlan() ? "" : "disabled"} aria-label="Propose ${t.id}"></td><td>${t.rank}</td>
-    <td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td class="proj">${esc(t.theme)}</td>
+    <td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="nowrap">${refCrmCell(refsOf({ devopsId: t.id }))}</td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td class="proj">${esc(t.theme)}</td>
     <td>${pBadge(t.effective)}</td><td>${eff(t)}</td><td style="font-size:12.5px">${[quick(t) && '<span class="badge b-green">Quick win</span>', t.related && `${t.related} related – consider building together`, t.dependsOn.length && `Depends on ${t.dependsOn.join(", ")}`, t.completeness < 60 && "Limited data"].filter(Boolean).join(" · ")}</td></tr>`).join("")
-    : '<tr><td colspan="9" class="empty">Nothing waiting for a decision.</td></tr>';
+    : '<tr><td colspan="10" class="empty">Nothing waiting for a decision.</td></tr>';
   const prop = ranked.filter((t) => inP(t) && t.status === "Proposed for development");
   const total = prop.reduce((s, t) => s + (t.effort || 0), 0), unknown = prop.filter((t) => t.effort === null || t.effort === undefined).length;
   $("prPlCapNote").innerHTML = prop.length ? `Estimated effort ${total}${unknown ? ` (+${unknown} not estimated)` : ""}${P.capacity ? ` of ${P.capacity} capacity${total > P.capacity ? ' <span class="badge b-red">Over capacity</span>' : ""}` : ""}` : "";
-  $("prPlProp").innerHTML = prop.length ? prop.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td>
+  $("prPlProp").innerHTML = prop.length ? prop.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="nowrap">${refCrmCell(refsOf({ devopsId: t.id }))}</td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td>
     <td>${pBadge(t.effective)}</td><td>${eff(t)}</td><td>${t.related ? `+${t.related}` : "—"}</td><td><button class="btn2 small" type="button" data-pdec="proposed" data-id="${t.id}" ${canPlan() ? "" : "disabled"}>Remove</button></td></tr>`).join("")
-    : '<tr><td colspan="7" class="empty">Nothing proposed yet. Tick tickets in Recommended next.</td></tr>';
+    : '<tr><td colspan="8" class="empty">Nothing proposed yet. Tick tickets in Recommended next.</td></tr>';
   const wait = ranked.filter((t) => inP(t) && t.status === "Awaiting sprint allocation");
-  $("prPlWait").innerHTML = wait.length ? wait.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td>${pBadge(t.effective)}</td><td>${dOnly(t.created)} (${t.ageDays}d)</td></tr>`).join("")
-    : '<tr><td colspan="5" class="empty">Nothing waiting.</td></tr>';
+  $("prPlWait").innerHTML = wait.length ? wait.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="nowrap">${refCrmCell(refsOf({ devopsId: t.id }))}</td><td class="title">${esc(t.title)}</td><td class="proj">${esc(t.products.join(", ")) || "—"}</td><td>${pBadge(t.effective)}</td><td>${dOnly(t.created)} (${t.ageDays}d)</td></tr>`).join("")
+    : '<tr><td colspan="6" class="empty">Nothing waiting.</td></tr>';
   const sp = new Map();
   ranked.filter((t) => inP(t) && (t.sprint || (P.decisions[t.id] || {}).accepted)).forEach((t) => {
     const k = t.sprint ? t.sprint.path : "Recorded: " + P.decisions[t.id].accepted.sprint;
@@ -5263,11 +5274,11 @@ function renderPPlanning() {
   });
   $("prPlSprints").innerHTML = sp.size ? [...sp.values()].sort((a, b) => String(a.sp ? a.sp.start : "~").localeCompare(String(b.sp ? b.sp.start : "~"))).map((s) => `<div class="group">
     <div class="sechead"><h2>${esc(s.name)}</h2><span class="muted" style="font-size:12px">${s.rec ? "Accepted by a recorded decision (not yet in a DevOps sprint)" : `${sprintDates(s.sp)} · end date is planned, not a commitment`}</span></div>
-    <ul>${s.list.map((t) => `<li style="font-size:13px"><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a> ${esc(t.title)} · ${esc(t.status)} · ${esc(t.assigned || "Unassigned")}${(P.decisions[t.id] || {}).commitment ? ` · <span class="badge b-green">Delivery confirmed ${dOnly(P.decisions[t.id].commitment.date)}</span>` : ""}</li>`).join("")}</ul></div>`).join("")
+    <ul>${s.list.map((t) => `<li style="font-size:13px">${refsHtml({ devopsId: t.id })} ${esc(t.title)} · ${esc(t.status)} · ${esc(t.assigned || "Unassigned")}${(P.decisions[t.id] || {}).commitment ? ` · <span class="badge b-green">Delivery confirmed ${dOnly(P.decisions[t.id].commitment.date)}</span>` : ""}</li>`).join("")}</ul></div>`).join("")
     : '<div class="muted">No enhancements are in a sprint yet.</div>';
   const blk = ranked.filter((t) => inP(t) && (t.blocked || t.dependsOn.length));
-  $("prPlBlock").innerHTML = blk.length ? blk.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="title">${esc(t.title)}</td><td>${esc(t.status)}</td>
-    <td>${t.dependsOn.map((x) => `DevOps ${x}${T.has(x) ? ` (${esc(T.get(x).state)})` : ""}`).join(", ") || "—"}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">None.</td></tr>';
+  $("prPlBlock").innerHTML = blk.length ? blk.map((t) => `<tr><td><a href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">${t.id}</a></td><td class="nowrap">${refCrmCell(refsOf({ devopsId: t.id }))}</td><td class="title">${esc(t.title)}</td><td>${esc(t.status)}</td>
+    <td>${t.dependsOn.map((x) => `DevOps ${x}${T.has(x) ? ` (${esc(T.get(x).state)})` : ""}`).join(", ") || "—"}</td></tr>`).join("") : '<tr><td colspan="5" class="empty">None.</td></tr>';
 }
 
 /* ----- Rules ----- */
@@ -6288,6 +6299,31 @@ function hubPrepare() {
 const devopsOfCase = (k) => [...((HUB.links && HUB.links.byCase.get(String(k))) || new Map()).keys()];
 const casesOfDevops = (id) => [...((HUB.links && HUB.links.byDevops.get(Number(id))) || new Map()).keys()];
 function doById(id) { return devopsAll().find((i) => i.id === Number(id)) || null; }
+/* Every ticket listed in the Hub shows BOTH numbers: the CRM case number and the DevOps number(s).
+   The link comes from either side (the DevOps item's Case Number or the case's DevOps Number); "—" when there is none. */
+function refsOf({ caseKey: ck, devopsId, devopsIds } = {}) {
+  if (!HUB.links) { try { hubPrepare(); } catch (e) { /* data not loaded yet */ } }
+  const ids = [...(devopsIds || []), ...(devopsId ? [devopsId] : [])].map(Number).filter(Boolean);
+  const cases = new Set(ck ? [String(ck)] : []), dos = new Set(ids);
+  if (ck) { try { devopsOfCase(ck).forEach((id) => dos.add(Number(id))); } catch (e) { /* no links yet */ } }
+  ids.forEach((id) => {
+    const it = doById(id); if (it && it.crm) cases.add(caseKey(it.crm));
+    try { casesOfDevops(id).forEach((k) => cases.add(String(k))); } catch (e) { /* no links yet */ }
+  });
+  [...cases].forEach((k) => { if (!k) cases.delete(k); });
+  return { cases: [...cases], dos: [...dos].sort((a, b) => a - b) };
+}
+const refNum = (kind, v) => kind === "crm"
+  ? `<button type="button" class="linkbtn refn crm" data-insight-case="${esc(v)}" title="Open case ${esc(v)}">${esc(v)}</button>`
+  : `<button type="button" class="linkbtn refn do" data-insight-do="${Number(v)}" title="Open DevOps ${Number(v)}">${Number(v)}</button>`;
+function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => refNum("crm", k)).join(", ") : '<span class="muted">—</span>'; }
+function refDoCell(r) { return r.dos.length ? r.dos.map((id) => refNum("do", id)).join(", ") : '<span class="muted">—</span>'; }
+/* both numbers on one line, labelled: "CRM 10440 · DevOps 2201" */
+function refsHtml(o) { const r = refsOf(o); return `<span class="refs"><span class="refl">CRM</span> ${refCrmCell(r)} <span class="refsep">·</span> <span class="refl">DevOps</span> ${refDoCell(r)}</span>`; }
+/* the same as plain text, for messages and file exports */
+/* " · CRM 10440" after a DevOps number in a short list */
+function crmTag(id) { const r = refsOf({ devopsId: id }); return ` <span class="muted">· CRM ${r.cases.length ? r.cases.map(esc).join(", ") : "—"}</span>`; }
+function refsText(o) { const r = refsOf(o); return `CRM ${r.cases.join(", ") || "—"} · DevOps ${r.dos.join(", ") || "—"}`; }
 const meP = () => findPerson(S.me) || { name: (S.me && S.me.name) || "You", email: (S.me && S.me.email) || "", max: 10 };
 function casesOf(person) {
   const d = tabCrm(); if (!d) return [];
@@ -6343,7 +6379,7 @@ function doNextRows(view = dayPerson()) {
     else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
-    rows.push({ kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
+    rows.push({ kind: "do", refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
@@ -6354,7 +6390,7 @@ function doNextRows(view = dayPerson()) {
     else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
     const flags = { closeCase: ds.length > 0 && !open.length };
-    rows.push({ kind: "case", key: c.key, nr: c.key, title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
+    rows.push({ kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
   return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
 }
@@ -6362,7 +6398,7 @@ function dayTodos(view = dayPerson()) {
   if (!view.self) {                                                  // someone else's day: what the Hub knows, read-only
     const auto = autoTodosFor(view.person, false).map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: false, src: "Automatic: " + t.rule }));
     const rem = (S.remlog || []).filter((e) => lc(e.email) === lc(view.person.email) && e.status !== "gone" && Date.now() - new Date(e.at) < 14 * 86400000)
-      .map((e) => ({ type: "r", key: e.id, text: `Update DevOps ${e.itemId}: ${e.title}`, link: e.url, done: e.status === "acted" || e.status === "late", src: `Reminder sent ${shortDT(e.at)} · ${e.status === "ignored" ? "ignored so far" : e.status === "waiting" ? "waiting" : "actioned"}` }));
+      .map((e) => ({ type: "r", key: e.id, text: `Update ${e.itemId ? `DevOps ${e.itemId}` : "the case"}${e.crm ? ` / CRM ${e.crm}` : ""}: ${e.title}`, link: e.url, done: e.status === "acted" || e.status === "late", src: `Reminder sent ${shortDT(e.at)} · ${e.status === "ignored" ? "ignored so far" : e.status === "waiting" ? "waiting" : "actioned"}` }));
     return [...auto, ...rem];
   }
   const manual = (S.todos || []).map((t) => ({ type: "m", key: String(t.id), text: t.text, link: t.link, done: !!t.done, src: t.source && t.source !== "auto" ? t.source : "Own" }));
@@ -6404,14 +6440,14 @@ function renderDay() {
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
-  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, r.title, r.client, r.product].join(" ")).includes(q)));
+  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
   if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
   if (S.dayTile === "closeCase") list = list.filter((r) => r.flags.closeCase);
   if (S.dayTile === "closeDo") list = list.filter((r) => r.flags.closeDo);
   if (S.dayTile === "rem") list = list.filter((r) => r.flags.reminder);
   // sort by the chosen column
   const sk = S.daySort.key, dir = S.daySort.dir;
-  const sv = (r) => sk === "rank" ? r.rank : sk === "age" ? (r.age ? new Date(r.age).getTime() : null) : sk === "nr" ? (r.kind === "case" ? 0 : 1e7) + Number(r.nr) : r[sk];
+  const sv = (r) => sk === "rank" ? r.rank : sk === "age" ? (r.age ? new Date(r.age).getTime() : null) : sk === "crm" ? (r.refs.cases.length ? Number(r.refs.cases[0]) || r.refs.cases[0] : null) : sk === "do" ? (r.refs.dos.length ? r.refs.dos[0] : null) : sk === "nr" ? (r.kind === "case" ? 0 : 1e7) + Number(r.nr) : r[sk];
   list = [...list].sort((a, b) => {
     const x = sv(a), y = sv(b);
     if ((x === null || x === undefined || x === "") && (y === null || y === undefined || y === "")) return a.rank - b.rank;
@@ -6420,13 +6456,14 @@ function renderDay() {
     const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
     return c * dir || a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0));
   });
-  const COLS = [["rank", "Priority"], ["nr", "Case / DevOps"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
+  const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
     ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
       <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
-      <td class="nowrap"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span> <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Open the case workspace">${esc(r.nr)}</button></td>
+      <td class="nowrap">${refCrmCell(r.refs)}${r.kind === "case" ? ' <span class="kind case">Case</span>' : ""}</td>
+      <td class="nowrap">${refDoCell(r.refs)}${r.kind === "do" ? ' <span class="kind do">DevOps</span>' : ""}</td>
       <td class="title" style="min-width:200px;font-weight:600">${esc(r.title)}</td>
       <td>${esc(r.client || "—")}</td>
       <td class="proj">${esc(r.product || "—")}</td>
@@ -6547,7 +6584,7 @@ function renderAssign() {
     const s = suggestFor(c), best = s.find((x) => !x.excluded), done = recent.get(c.key);
     return `<div class="drow">
       <span class="bar ${isStrategicClient(c.client) ? "amber" : "blue"}" aria-hidden="true"></span>
-      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="kind case">Case</span><button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-case="${esc(c.key)}">${esc(c.key)}</button><span class="t">${esc(c.subject || "")}</span></div>
+      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
         <span class="m">${[c.client, c.clientType, c.product, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
       <span class="why" style="flex-basis:280px">${best ? `Suggested: <b style="color:var(--ink)">${esc(best.name)}</b><span style="display:block;font-weight:400">${esc(best.reasons.join(" · "))}</span>` : "Nobody available"}${done ? `<span style="display:block;color:var(--green)">Allocated to ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}</span>
       <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${s.map((x) => `<option value="${esc(x.email)}" ${best && x.email === best.email ? "selected" : ""} ${x.excluded ? "disabled" : ""}>${esc(x.name)}${x.excluded ? ` (${esc(x.why)})` : ` · ${x.score}`}</option>`).join("")}</select>
@@ -6732,9 +6769,9 @@ function runAutomation() {
   if ((r = ruleOn("escalate")) && isAdmin()) {
     const n = Number(r.params.caseDays) || 30, d = tabCrm();
     if (d) Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && c.created && ageDays(c.created) > n)
-      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
+      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key}${devopsOfCase(c.key).length ? ` / DevOps ${devopsOfCase(c.key).join(", ")}` : " / no DevOps"} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
     devopsAll().filter((i) => !isDoClosed(i) && isOver(i) && i.assignedEmail && lc(i.assignedEmail) !== lc(me.email))
-      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
+      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} / ${i.crm ? "CRM " + caseKey(i.crm) : "no CRM case"} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
   }
   const before = new Set(HUB.autoTodos.map((t) => t.key));
   todos.filter((t) => !before.has(t.key) && !S.autoDone[t.key] && !store.get("sh.autoSeen", {})[t.key]).forEach((t) => hubLog("todo", `To-do for ${me.name || "you"}: ${t.text}`));
@@ -7115,8 +7152,8 @@ function whenText(iso) {
   return { day, time: hm(d) };
 }
 function schedLinks(a) {
-  return [a.caseKey ? `<button type="button" class="linkbtn" style="color:var(--accent);font-weight:700" data-insight-case="${esc(a.caseKey)}">Case ${esc(a.caseKey)}</button>` : "",
-    a.devopsId ? `<button type="button" class="linkbtn" style="color:var(--do);font-weight:700" data-insight-do="${Number(a.devopsId)}">DevOps ${Number(a.devopsId)}</button>` : ""].filter(Boolean).join(" · ");
+  if (!a.caseKey && !a.devopsId) return "";
+  return refsHtml({ caseKey: a.caseKey || "", devopsId: a.devopsId ? Number(a.devopsId) : 0 });
 }
 function schedRow(a, ro) {
   const w = whenText(a.when), over = !a.done && new Date(a.when) < new Date();
@@ -7937,7 +7974,7 @@ async function tmOpenPreview(settings, forSend) {
     ${plan.map((g, gi) => `<section class="group" style="display:flex;flex-direction:column;gap:6px">
       <div class="sechead"><h2 style="font-size:15px">${esc(g.person.name || g.person.email)}</h2><span class="muted" style="font-size:12.5px">${g.skip ? esc(g.skip) : g.send.length ? plural(g.send.length, "item") + (g.held.length ? ` · ${g.held.length} held back` : "") : g.held.length ? `Nothing new · ${g.held.length} held back` : "Nothing to remind about"}</span></div>
       ${g.send && g.send.length ? `<details ${gi < 2 ? "open" : ""}><summary class="help" style="cursor:pointer">The message</summary><div class="tmmsg">${g.html}</div></details>` : ""}
-      ${g.held && g.held.length ? `<details><summary class="help" style="cursor:pointer">Held back (${g.held.length})</summary><ul style="margin:4px 0;padding-left:18px">${g.held.map((x) => `<li style="font-size:13px">${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)} · ${esc(x.title)} – <span class="muted">${esc(x.why)}</span></li>`).join("")}</ul></details>` : ""}
+      ${g.held && g.held.length ? `<details><summary class="help" style="cursor:pointer">Held back (${g.held.length})</summary><ul style="margin:4px 0;padding-left:18px">${g.held.map((x) => `<li style="font-size:13px">${esc(refsText(x.kind === "do" ? { devopsId: x.id } : { caseKey: x.nr, devopsIds: x.devopsIds || [] }))} · ${esc(x.title)} – <span class="muted">${esc(x.why)}</span></li>`).join("")}</ul></details>` : ""}
     </section>`).join("")}`;
   $("tmDlgSend").disabled = !sending.length;
   $("tmDlgSend").textContent = sending.length ? `Send ${plural(sending.length, "message")} now` : "Nothing to send";
@@ -7985,7 +8022,7 @@ function renderTeamsLog() {
       <td style="font-weight:600">${esc(e.name)}</td>
       <td style="min-width:260px"><details><summary style="cursor:pointer">${plural((e.items || []).length, "item")}${e.held ? ` <span class="muted">· ${e.held} held back</span>` : ""}</summary>
         <ul style="margin:6px 0;padding-left:18px">${(e.items || []).map((x) => { const st = itemSt(e, x); const paused = s.skip[x.key] && new Date(s.skip[x.key]) > Date.now();
-          return `<li style="font-size:13px;margin:3px 0">${x.url && safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)}</a>` : `${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)}`} · ${esc(x.title)}<span class="muted" style="display:block">${esc(x.reason)}</span>
+          return `<li style="font-size:13px;margin:3px 0">${refsHtml(x.kind === "do" ? { devopsId: x.id || Number(x.nr) } : { caseKey: x.nr, devopsIds: x.devopsIds || [] })} · ${esc(x.title)}<span class="muted" style="display:block">${esc(x.reason)}</span>
             ${st ? `<span class="badge ${st.cls}">${st.label}</span>` : ""} ${isAdmin() ? (paused ? `<span class="badge b-own">Paused until ${esc(new Date(s.skip[x.key]).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span> <button class="linkbtn" type="button" data-tm-unpause="${esc(x.key)}" style="font-size:12.5px;color:var(--accent)">Resume</button>` : `<button class="linkbtn" type="button" data-tm-pause="${esc(x.key)}" style="font-size:12.5px;color:var(--accent)" title="Stop automatic Teams reminders about this item for 7 days">Pause 1 week</button>`) : ""}</li>`; }).join("")}</ul></details></td>
       <td>${e.status === "sent" ? '<span class="badge b-green">Delivered</span>' : e.status === "failed" ? `<span class="badge b-red">Not delivered</span><span class="sub" style="max-width:260px;white-space:normal">${esc(e.error || "")}</span>` : '<span class="badge b-own">Sending…</span>'}</td>
       <td>${e.repliedAt ? `<span class="badge b-do">Replied ${esc(ago(new Date(e.repliedAt)))}</span>${e.replyText ? `<span class="sub" style="max-width:240px;white-space:normal">“${esc(e.replyText)}”</span>` : ""}` : e.status === "sent" ? '<span class="muted">No reply yet</span>' : '<span class="muted">—</span>'}</td>
