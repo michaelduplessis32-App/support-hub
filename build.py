@@ -61,6 +61,11 @@ html = once(html, '<form class="dlg" method="dialog">\n    <h1 id="setH">Connect
             '  <form class="dlg" method="dialog">\n    <h1 id="setH">Your connection</h1>')
 html = once(html, '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</dialog>',
             '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</div>\n</dialog>')
+# logo: sign-in page mark and browser-tab icon
+html = once(html, '<div class="loginbrand"><span style="font-size:13px;font-weight:600;color:#7FD3D7">AHT Support Hub</span>',
+            '<div class="loginbrand"><span style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#7FD3D7">' + read("login_mark.html").strip() + 'AHT Support Hub</span>')
+_fav = (ROOT / "assets" / "logo-mark.svg").read_text(encoding="utf-8").strip().replace("#", "%23").replace('"', "'")
+html = put(html, "<!--HUB2-ICON-->", "<!--/HUB2-ICON-->", '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' + _fav + '">', anchor_before="<title>AHT Support Hub</title>")
 # 6. hook the new navigation and the sign-in gate into the existing code
 html = once(html, "function show(view) {\n  S.view = view;", "function showOld(view) {\n  S.view = view;")
 html = once(html, 'function render() {\n  if (S.view === "team") renderTeam();', 'function renderOld() {\n  if (S.view === "team") renderTeam();')

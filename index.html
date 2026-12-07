@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HUB2-ICON-->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
+<!--/HUB2-ICON-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\"\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>
@@ -191,7 +194,7 @@ body{background:var(--bg)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
 .side{flex:1 1 232px;max-width:232px;min-width:200px;background:var(--bar);color:#E6EBF0;padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto;align-self:flex-start}
 
-.brandbox{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.brandbox{display:flex;align-items:center;gap:10px;padding:0 8px}.brandbox .bmark{flex:none}.brandbox .btext{display:flex;flex-direction:column;gap:1px;min-width:0}.brandbox .b0{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#5CC3C8}
 .brandbox .b1{font-size:18px;font-weight:700;color:#fff}.brandbox .b2{font-size:12px;color:#9FB0C0}
 .navlist{display:flex;flex-direction:column;gap:4px}
 .navbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:var(--bar-ink);font-size:15px;font-weight:500;cursor:pointer;text-align:left}
@@ -452,7 +455,7 @@ dialog#auDlg{max-width:860px}
 <div id="busyBar" aria-hidden="true"></div>
 <div class="app" id="app">
 <nav class="side" aria-label="Main">
-  <div class="brandbox"><span class="b1">AHT Support Hub</span><span class="b2">Cases and DevOps in one place</span></div>
+  <div class="brandbox"><svg class="bmark" width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="24" r="11" fill="none" stroke="#5CC3C8" stroke-width="5"/><circle cx="30" cy="24" r="11" fill="none" stroke="#FFFFFF" stroke-width="5"/><circle cx="24" cy="24" r="3.2" fill="#FFFFFF"/></svg><span class="btext"><span class="b0">AHT</span><span class="b1">Support Hub</span><span class="b2">Cases and DevOps in one place</span></span></div>
   <div class="navlist" id="sideNav">
     <button class="tab navbtn" type="button" data-group="day" data-view="day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>My day</button>
     <button class="tab navbtn" type="button" data-group="sched" data-view="sched"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span class="navcount" id="schedCount" hidden></span></button>
@@ -1329,7 +1332,7 @@ dialog#auDlg{max-width:860px}
 <!-- Settings -->
 <dialog id="settings" aria-labelledby="setH">
   <div class="loginwrap">
-  <div class="loginbrand"><span style="font-size:13px;font-weight:600;color:#7FD3D7">AHT Support Hub</span><h2>Cases and DevOps in one place</h2><ul style="margin:0;padding-left:18px;line-height:1.5"><li>Your day: what to do first, and why</li><li>Every NetSuite case with its DevOps work</li><li>History and a summary for every case</li><li>Your scorecard, live</li></ul><span style="margin-top:auto;font-size:12.5px;color:#9FB0C0">Access is managed by the AHT Support Hub administrator.</span></div>
+  <div class="loginbrand"><span style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#7FD3D7"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="24" r="11" fill="none" stroke="#5CC3C8" stroke-width="5"/><circle cx="30" cy="24" r="11" fill="none" stroke="#FFFFFF" stroke-width="5"/><circle cx="24" cy="24" r="3.2" fill="#FFFFFF"/></svg>AHT Support Hub</span><h2>Cases and DevOps in one place</h2><ul style="margin:0;padding-left:18px;line-height:1.5"><li>Your day: what to do first, and why</li><li>Every NetSuite case with its DevOps work</li><li>History and a summary for every case</li><li>Your scorecard, live</li></ul><span style="margin-top:auto;font-size:12.5px;color:#9FB0C0">Access is managed by the AHT Support Hub administrator.</span></div>
   <form class="dlg" method="dialog">
     <h1 id="setH">Your connection</h1>
     <div class="help">The dashboard uses your own DevOps access, so it shows what you're allowed to see and every change is recorded under your name.</div>
