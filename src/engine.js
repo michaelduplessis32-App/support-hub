@@ -225,6 +225,115 @@ const ENGINE = (() => {
     return g;
   }
 
-  return { SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* ---------- automatic Teams reminders ---------- */
+  const TEAMS_DEFAULTS = {
+    days: [1, 2, 3, 4, 5], time: "09:00",
+    on: { closeDo: true, closeCase: true, overdue: true, dueSoon: true, staleDo: true, staleCase: true },
+    dueSoonDays: 2, staleDays: 5, caseStaleDays: 5, repeatDays: 2, maxPerItem: 5, maxItems: 15,
+    exclude: [], skip: {},
+    intro: "Here's your Support Hub reminder. These need your attention today:",
+    closing: "Please update them in DevOps or NetSuite today. If something is blocking you, just reply to this message.",
+  };
+  const REASON_GROUP = { closeDo: "Please close", closeCase: "Please close", overdue: "Overdue", dueSoon: "Due soon", staleDo: "No recent update", staleCase: "No recent update" };
+  const GROUP_ORDER = ["Please close", "Overdue", "Due soon", "No recent update"];
+  const atTime = (d, time) => { const [h, m] = String(time || "09:00").split(":").map(Number); const x = new Date(d); x.setHours(h || 0, m || 0, 0, 0); return x; };
+  /** Working days (Mon–Fri) from the day of `from` to the day of `to`: Fri→Mon = 1. */
+  function workDaysBetween(from, to) {
+    const a = new Date(from); a.setHours(0, 0, 0, 0);
+    const b = new Date(to); b.setHours(0, 0, 0, 0);
+    let n = 0;
+    while (a < b) { a.setDate(a.getDate() + 1); if (a.getDay() !== 0 && a.getDay() !== 6) n++; }
+    return n;
+  }
+  function addWorkDays(from, n) {
+    const d = new Date(from); d.setHours(0, 0, 0, 0);
+    let left = Math.max(0, Number(n) || 0);
+    while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+    return d;
+  }
+  /**
+   * Today's send time if it has passed and hasn't run yet; otherwise null.
+   * Only today's time counts: a time missed on an earlier day is skipped, so nobody gets a reminder at an odd hour.
+   */
+  function teamsSlotDue(s, lastRun, now = Date.now()) {
+    const n = new Date(now);
+    if (!(s.days || []).includes(n.getDay())) return null;
+    const slot = atTime(n, s.time);
+    if (slot.getTime() > now) return null;
+    if (lastRun && new Date(lastRun) >= slot) return null;
+    return slot;
+  }
+  function teamsNextSlot(s, lastRun, now = Date.now()) {
+    if (!(s.days || []).length) return null;
+    for (let k = 0; k <= 7; k++) {
+      const d = new Date(now); d.setDate(d.getDate() + k);
+      if (!s.days.includes(d.getDay())) continue;
+      const slot = atTime(d, s.time);
+      if (k === 0 && slot.getTime() <= now && lastRun && new Date(lastRun) >= slot) continue;   // today's already sent
+      if (k === 0 && slot.getTime() <= now && !(lastRun && new Date(lastRun) >= slot)) return slot;   // due now
+      if (slot.getTime() > now) return slot;
+    }
+    return null;
+  }
+  const plural2 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  /**
+   * What to remind one person about.
+   * @param {Array} items  [{key, kind:"do"|"case", nr, title, overdueDays, dueInDays, idleDays, closeDo, closeCase, caseNr, devopsNrs}]
+   * @param {Object} s     settings (TEAMS_DEFAULTS shape)
+   * @param {Array} hist   earlier Teams reminders to this person: [{key, at}]
+   * @returns {{send:Array, held:Array}} send: items with reason/reasonKind/group; held: items with why
+   */
+  function pickReminders(items, settings, hist = [], now = Date.now()) {
+    const s = { ...TEAMS_DEFAULTS, ...(settings || {}), on: { ...TEAMS_DEFAULTS.on, ...((settings && settings.on) || {}) } };
+    const send = [], held = [];
+    (items || []).forEach((it) => {
+      let kind = "", reason = "";
+      if (s.on.closeDo && it.kind === "do" && it.closeDo) { kind = "closeDo"; reason = `Case ${it.caseNr} is closed. Close this DevOps item, or reopen the case if work is still needed`; }
+      else if (s.on.closeCase && it.kind === "case" && it.closeCase) { kind = "closeCase"; reason = `DevOps ${(it.devopsNrs || []).join(", ")} ${(it.devopsNrs || []).length === 1 ? "is" : "are"} closed. Update the client and close the case`; }
+      else if (s.on.overdue && it.kind === "do" && it.overdueDays > 0) { kind = "overdue"; reason = `Overdue by ${plural2(it.overdueDays, "day")}`; }
+      else if (s.on.dueSoon && it.kind === "do" && it.dueInDays !== null && it.dueInDays !== undefined && it.dueInDays >= 0 && it.dueInDays <= Number(s.dueSoonDays)) { kind = "dueSoon"; reason = it.dueInDays === 0 ? "Due today" : it.dueInDays === 1 ? "Due tomorrow" : `Due in ${it.dueInDays} days`; }
+      else if (s.on.staleDo && it.kind === "do" && it.idleDays >= Number(s.staleDays)) { kind = "staleDo"; reason = `No update in ${plural2(it.idleDays, "day")}`; }
+      else if (s.on.staleCase && it.kind === "case" && it.idleDays >= Number(s.caseStaleDays)) { kind = "staleCase"; reason = `No update on the case in ${plural2(it.idleDays, "day")}`; }
+      if (!kind) return;
+      const x = { ...it, reasonKind: kind, reason, group: REASON_GROUP[kind] };
+      const pausedTo = s.skip && s.skip[it.key];
+      if (pausedTo && new Date(pausedTo) > now) { held.push({ ...x, why: `Paused until ${new Date(pausedTo).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` }); return; }
+      const mine = (hist || []).filter((h) => h.key === it.key && now - new Date(h.at) <= 30 * DAY).sort((a, b) => new Date(b.at) - new Date(a.at));
+      if (Number(s.maxPerItem) > 0 && mine.length >= Number(s.maxPerItem)) { held.push({ ...x, why: `Already reminded ${plural2(mine.length, "time")} in 30 days. Follow up in person` }); return; }
+      if (mine.length && workDaysBetween(mine[0].at, now) < Math.max(1, Number(s.repeatDays) || 1)) {
+        held.push({ ...x, why: `Reminded ${new Date(mine[0].at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}. Next reminder from ${addWorkDays(mine[0].at, Math.max(1, Number(s.repeatDays) || 1)).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}` });
+        return;
+      }
+      send.push(x);
+    });
+    send.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || (b.overdueDays || 0) - (a.overdueDays || 0) || (b.idleDays || 0) - (a.idleDays || 0));
+    const max = Number(s.maxItems) || 0;
+    if (max > 0 && send.length > max) send.splice(max).forEach((x) => held.push({ ...x, why: `Message limit of ${max} items reached. Included next time` }));
+    return { send, held };
+  }
+  const escH = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : "";
+  /** The Teams message (HTML that Teams shows: paragraphs, bold, lists and links). */
+  function teamsMessage(person, picks, opts = {}) {
+    const s = { ...TEAMS_DEFAULTS, ...opts };
+    const first = String((person && person.name) || "").trim().split(/\s+/)[0] || "there";
+    const link = (u, t) => okUrl(u) ? `<a href="${escH(okUrl(u))}">${escH(t)}</a>` : escH(t);
+    const line = (x) => {
+      const ref = x.kind === "do"
+        ? `${link(x.url, "DevOps " + x.nr)}${x.caseNr ? ` · ${link(x.caseUrl, "Case " + x.caseNr)}` : ""}`
+        : `${link(x.url, "Case " + x.nr)}${(x.devopsNrs || []).length ? ` · DevOps ${escH(x.devopsNrs.join(", "))}` : ""}`;
+      return `<li><b>${ref}</b> · ${escH(x.title || "")}${x.client ? ` (${escH(x.client)})` : ""}<br><i>${escH(x.reason)}</i></li>`;
+    };
+    const parts = [`<p>Hi ${escH(first)},</p>`, `<p>${escH(s.intro)}</p>`];
+    GROUP_ORDER.forEach((g) => {
+      const list = (picks || []).filter((x) => x.group === g);
+      if (list.length) parts.push(`<p><b>${escH(g)}</b></p><ul>${list.map(line).join("")}</ul>`);
+    });
+    parts.push(`<p>${escH(s.closing)}</p>`);
+    parts.push(`<p><i>Sent automatically by the AHT Support Hub${opts.senderName ? ` for ${escH(opts.senderName)}` : ""}.</i></p>`);
+    return parts.join("");
+  }
+
+  return { TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

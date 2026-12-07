@@ -6,6 +6,19 @@
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\"\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>
+<!--HUB2-MSAUTH-->
+<script>/* Microsoft sign-in window: when Microsoft sends the browser back here, pass the result to the Hub window and close. */
+(function(){try{var q=new URLSearchParams(location.search),st=q.get("state")||"";if(st.indexOf("ahtms.")!==0)return;
+var m={source:"aht-ms-auth",state:st,code:q.get("code")||"",error:q.get("error")||"",desc:q.get("error_description")||""};
+try{localStorage.setItem("sh.msAuthRelay",JSON.stringify(m));}catch(e){}
+try{var bc=new BroadcastChannel("aht-ms-auth");bc.postMessage(m);bc.close();}catch(e){}
+try{if(window.opener&&window.opener!==window)window.opener.postMessage(m,location.origin);}catch(e){}
+try{history.replaceState(null,"",location.pathname);}catch(e){}
+window.__ahtMsRelay=true;document.write('<p style="font:16px system-ui,sans-serif;padding:28px">'+(m.error?"Sign-in didn’t finish. You can close this window.":"Signed in. You can close this window.")+'</p>');
+setTimeout(function(){try{window.close();}catch(e){}},400);if(window.stop)window.stop();}catch(e){}})();</script>
+
+<!--/HUB2-MSAUTH-->
+<script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\"\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>
 <style>
 :root{
   --bg:#F6F7F9;--surface:#fff;--border:#E3E6EB;--line:#EDEFF2;--ink:#16191F;--muted:#5A6170;
@@ -306,6 +319,16 @@ body.role-staff [data-admin]{display:none!important}
 .tile.bad .l,.tile.bad .v,.tile.bad .s{color:var(--tl-red-ink)}
 .tile.good .v{color:var(--tl-green-ink)}
 
+/* Teams reminders */
+.tmcard .tmstep{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+.tmcard h4{margin:0;font-size:14px}
+.tmcard code{font-size:12.5px;word-break:break-all}
+dialog#tmDlg{max-width:820px}
+dialog#tmDlg .dlg{width:100%!important}
+.tmmsg{border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;background:var(--bg)}
+.tmmsg p{margin:0 0 8px}.tmmsg ul{margin:0 0 8px;padding-left:20px}.tmmsg li{margin:4px 0}
+#tmState .linkbtn{padding:0;min-height:0}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -329,6 +352,7 @@ body.role-staff [data-admin]{display:none!important}
     <span id="whoRole"></span>
     <span class="row"><span class="dot" id="statusDot"></span><span id="statusText">Not connected</span></span>
     <span class="row" id="nsState"><span class="dot"></span><span>NetSuite not live</span></span>
+    <span class="row" id="tmState" hidden></span>
     <span class="row" style="flex-wrap:wrap"><button class="btn2 small" id="settingsBtn" type="button">Account</button><button class="btn2 small" id="signOutBtn" type="button">Sign out</button></span>
   </div>
 </nav>
@@ -342,7 +366,7 @@ body.role-staff [data-admin]{display:none!important}
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="team">Workload</button>
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="assign">Assign cases</button>
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="perf">Performance</button>
-        <button class="tab sub" role="tab" type="button" data-group="team" data-view="follow">Reminders</button>
+        <button class="tab sub" role="tab" type="button" data-group="team" data-view="follow">Teams reminders</button>
         <button class="tab sub" role="tab" type="button" data-group="cases" data-view="crmall">All cases</button>
         <button class="tab sub" role="tab" type="button" data-group="cases" data-view="crm">Out of step</button>
         <button class="tab sub" role="tab" type="button" data-group="cases" data-view="links">Link check</button>
@@ -726,7 +750,7 @@ body.role-staff [data-admin]{display:none!important}
   <!-- ===================== FOLLOW-UP ===================== -->
   <section id="vFollow" aria-label="Reminder follow-up" style="display:flex;flex-direction:column;gap:18px" hidden>
     <section class="card sec" aria-labelledby="fuH">
-      <div class="sechead"><h2 id="fuH">Reminder follow-up</h2>
+      <div class="sechead"><h2 id="fuH">Teams reminders and follow-up</h2>
         <div class="filters">
           <label class="check">Expect action within
             <select class="inp" id="fuDays"><option value="1">1 working day</option><option value="2">2 working days</option><option value="3">3 working days</option><option value="5">5 working days</option></select></label>
@@ -734,7 +758,16 @@ body.role-staff [data-admin]{display:none!important}
             <select class="inp" id="fuPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
           <button class="btn2" type="button" id="fuRecheck">Check now</button>
         </div></div>
-      <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. For a reminder to close a CRM case, it counts as acted on when a newer CRM import shows the case closed. If the expected time passes with no change, it shows as <b>Ignored</b>. A reply in Teams alone doesn't count, because the dashboard can't see Teams.</div>
+      <div class="help">Every reminder you send (Teams or automatic) is tracked. It counts as <b>acted on</b> when the consultant changes the DevOps item afterwards: a comment, a state change or any edit. For a reminder to close a CRM case, it counts as acted on when a newer CRM import shows the case closed. If the expected time passes with no change, it shows as <b>Ignored</b>. For reminders the Hub sends through Teams itself, it also shows whether the person replied in the chat. A reply alone doesn't count as acted on.</div>
+    </section>
+    <section class="card sec" id="tmLogPanel" aria-labelledby="tmLogH">
+      <div class="sechead"><h2 id="tmLogH">Messages sent in Teams</h2>
+        <div class="filters"><span id="tmLogStatus"></span><button class="btn2 small" type="button" id="tmLogPreview">Preview next</button><button class="btn2 small" type="button" id="tmLogCheck">Check replies and actions</button><button class="btn2 small" type="button" data-go="auto">Settings</button></div></div>
+      <div class="help" id="tmLogSummary"></div>
+      <div class="tablebox"><table style="min-width:1000px">
+        <thead><tr><th style="padding:8px 10px">Sent</th><th style="padding:8px 10px">To</th><th style="padding:8px 10px">What it was about</th><th style="padding:8px 10px">Delivered</th><th style="padding:8px 10px">Reply in Teams</th><th style="padding:8px 10px">Acted on</th><th class="stick" style="padding:8px 10px"></th></tr></thead>
+        <tbody id="tmLogRows"></tbody>
+      </table></div>
     </section>
     <div class="kpis">
       <button type="button" class="card kpi kbtn" data-fus="all" aria-pressed="false"><span class="l" style="display:block">Reminders sent</span><span class="v" style="display:block" id="fuSent">–</span><span class="s" style="display:block">Click a tile to see the reminders</span></button>
@@ -1124,6 +1157,15 @@ body.role-staff [data-admin]{display:none!important}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="deniedRetry">Try again</button><button class="btn2" type="button" id="deniedSwitch">Sign in as someone else</button></div>
   </div>
 </div>
+
+<!-- Teams reminders: preview / send now / view a message -->
+<dialog id="tmDlg" aria-labelledby="tmDlgH">
+  <div class="dlg" style="width:min(760px,94vw);display:flex;flex-direction:column;gap:12px">
+    <h1 id="tmDlgH">Teams reminders</h1>
+    <div id="tmDlgBody" style="display:flex;flex-direction:column;gap:12px;max-height:62vh;overflow:auto"></div>
+    <div class="filters" style="justify-content:flex-end"><button class="btn2" type="button" id="tmDlgClose">Close</button><button class="btn" type="button" id="tmDlgSend" hidden>Send now</button></div>
+  </div>
+</dialog>
 
 <!--/HUB2-OVERLAYS-->
 <!-- Settings -->
@@ -1995,7 +2037,8 @@ function openRemind(items, preselectAttention) {
         <div data-prev="${gi}" style="border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;line-height:1.5;margin-top:6px"></div></details>
       <div class="help" data-warn="${gi}"></div>
       <div class="filters">
-        <a class="btn" href="#" target="_blank" rel="noopener" data-open="${gi}">Open in Teams</a>
+        ${typeof msSignedIn === "function" && msSignedIn() ? `<button class="btn" type="button" data-tsend="${gi}">Send in Teams now</button>` : ""}
+        <a class="${typeof msSignedIn === "function" && msSignedIn() ? "btn2" : "btn"}" href="#" target="_blank" rel="noopener" data-open="${gi}">Open in Teams</a>
         <button class="btn2" type="button" data-copy="${gi}">Copy message</button>
         <button class="btn2" type="button" data-sched="${gi}">Set up automatic reminder…</button>
       </div>
@@ -2972,7 +3015,13 @@ async function evaluateFollowUps() {
       if (rec && isCrmClosed(rec.status || "") && impAt && new Date(impAt) > new Date(e.at)) settle(e, impAt);
       else if (new Date() > deadlineOf(e.at)) e.status = "ignored";
     });
-    const devOpen = open.filter((e) => e.kind !== "B");
+    open.filter((e) => e.kind === "C").forEach((e) => {
+      const ci = typeof caseInfo === "function" ? caseInfo(caseKey(e.crm)) : null;
+      const changed = ci && (ci.closed ? (ci.closedAt || ci.modified || (S.crmData && S.crmData.importedAt)) : ci.modified);
+      if (changed && new Date(changed) > new Date(e.at)) settle(e, ci.modified && new Date(ci.modified) > new Date(e.at) ? ci.modified : changed);
+      else if (new Date() > deadlineOf(e.at)) e.status = "ignored";
+    });
+    const devOpen = open.filter((e) => e.kind !== "B" && e.kind !== "C" && e.itemId);
     if (S.demo) {
       devOpen.forEach((e) => { if (new Date() > deadlineOf(e.at)) e.status = "ignored"; });
     } else {
@@ -3086,10 +3135,10 @@ function renderFollow() {
   const alist = actioned.filter((e) => on(e.email) && (!aw || e.status === aw))
     .sort((a, b) => (a.actedAt < b.actedAt ? 1 : -1));
   $("fuACount").textContent = actioned.length ? `${alist.length} of ${actioned.length}` : "";
-  const about = (e) => /close devops/i.test(e.channel) || e.kind === "A" ? "Close the DevOps item (CRM closed)" : /close crm/i.test(e.channel) || e.kind === "B" ? "Close the CRM case (DevOps closed)" : "Update the DevOps item";
+  const about = (e) => e.kind === "C" ? "Update the CRM case" : /close devops/i.test(e.channel) || e.kind === "A" ? "Close the DevOps item (CRM closed)" : /close crm/i.test(e.channel) || e.kind === "B" ? "Close the CRM case (DevOps closed)" : "Update the DevOps item";
   $("fuActioned").innerHTML = alist.length ? alist.map((e) => `<tr>
       <td style="font-weight:600">${esc(e.name)}</td>
-      <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
+      <td class="nowrap">${!e.itemId ? '<span class="muted">—</span>' : e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
       <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
       <td class="title">${esc(e.title)}</td>${logProductCell(e)}
       <td style="font-size:13px">${esc(about(e))}<span class="sub">${esc(e.channel)}</span></td>
@@ -3120,18 +3169,19 @@ function renderFollow() {
       <td>${fmtDT(e.at)}</td>
       <td>${esc(e.channel)}</td>
       <td>${esc(e.name)}</td>
-      <td class="nowrap">${e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
+      <td class="nowrap">${!e.itemId ? '<span class="muted">—</span>' : e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${e.itemId}</a>` : e.itemId}</td>
       <td class="nowrap">${e.crm ? esc(e.crm) : '<span class="muted">—</span>'}</td>
       <td class="title">${esc(e.title)}</td>${logProductCell(e)}
       <td>${devopsStatusOf(e)}</td>
       <td>${e.crm ? crmBadge({ crmStatus: (crmRec(e.crm) || {}).status || (S.crmData ? "Not in import" : "") }, true) : '<span class="muted">—</span>'}</td>
-      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td><span class="badge ${st.cls}">${st.label}</span>${e.repliedAt ? `<span class="sub">Replied in Teams ${esc(ago(new Date(e.repliedAt)))}</span>` : ""}</td>
       <td class="dt">${e.actedAt ? `${esc(shortDT(e.actedAt))}<small>after ${duration(new Date(e.actedAt) - new Date(e.at))}</small>`
         : e.status === "waiting" ? `<span class="muted">Expected by</span><small>${esc(shortDT(due))}</small>`
         : e.status === "ignored" ? `<span style="color:var(--red)">No update</span><small>expected by ${esc(shortDT(due))}</small>` : '<span class="muted">—</span>'}</td>
       <td class="nowrap stick">${(e.status === "ignored" || e.status === "waiting") && inTeam
         ? `<button class="btn2 small" type="button" data-fu-again="${e.itemId}">Remind again</button>` : ""}</td></tr>`;
   }).join("") : `<tr><td colspan="12" class="empty">${all.length ? "Nothing matches this filter." : "No reminders sent in this period yet."}</td></tr>`;
+  if (typeof renderTeamsLog === "function") renderTeamsLog();
 }
 
 $("fuDays").addEventListener("change", () => {
@@ -5730,7 +5780,116 @@ const ENGINE = (() => {
     return g;
   }
 
-  return { SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* ---------- automatic Teams reminders ---------- */
+  const TEAMS_DEFAULTS = {
+    days: [1, 2, 3, 4, 5], time: "09:00",
+    on: { closeDo: true, closeCase: true, overdue: true, dueSoon: true, staleDo: true, staleCase: true },
+    dueSoonDays: 2, staleDays: 5, caseStaleDays: 5, repeatDays: 2, maxPerItem: 5, maxItems: 15,
+    exclude: [], skip: {},
+    intro: "Here's your Support Hub reminder. These need your attention today:",
+    closing: "Please update them in DevOps or NetSuite today. If something is blocking you, just reply to this message.",
+  };
+  const REASON_GROUP = { closeDo: "Please close", closeCase: "Please close", overdue: "Overdue", dueSoon: "Due soon", staleDo: "No recent update", staleCase: "No recent update" };
+  const GROUP_ORDER = ["Please close", "Overdue", "Due soon", "No recent update"];
+  const atTime = (d, time) => { const [h, m] = String(time || "09:00").split(":").map(Number); const x = new Date(d); x.setHours(h || 0, m || 0, 0, 0); return x; };
+  /** Working days (Mon–Fri) from the day of `from` to the day of `to`: Fri→Mon = 1. */
+  function workDaysBetween(from, to) {
+    const a = new Date(from); a.setHours(0, 0, 0, 0);
+    const b = new Date(to); b.setHours(0, 0, 0, 0);
+    let n = 0;
+    while (a < b) { a.setDate(a.getDate() + 1); if (a.getDay() !== 0 && a.getDay() !== 6) n++; }
+    return n;
+  }
+  function addWorkDays(from, n) {
+    const d = new Date(from); d.setHours(0, 0, 0, 0);
+    let left = Math.max(0, Number(n) || 0);
+    while (left > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) left--; }
+    return d;
+  }
+  /**
+   * Today's send time if it has passed and hasn't run yet; otherwise null.
+   * Only today's time counts: a time missed on an earlier day is skipped, so nobody gets a reminder at an odd hour.
+   */
+  function teamsSlotDue(s, lastRun, now = Date.now()) {
+    const n = new Date(now);
+    if (!(s.days || []).includes(n.getDay())) return null;
+    const slot = atTime(n, s.time);
+    if (slot.getTime() > now) return null;
+    if (lastRun && new Date(lastRun) >= slot) return null;
+    return slot;
+  }
+  function teamsNextSlot(s, lastRun, now = Date.now()) {
+    if (!(s.days || []).length) return null;
+    for (let k = 0; k <= 7; k++) {
+      const d = new Date(now); d.setDate(d.getDate() + k);
+      if (!s.days.includes(d.getDay())) continue;
+      const slot = atTime(d, s.time);
+      if (k === 0 && slot.getTime() <= now && lastRun && new Date(lastRun) >= slot) continue;   // today's already sent
+      if (k === 0 && slot.getTime() <= now && !(lastRun && new Date(lastRun) >= slot)) return slot;   // due now
+      if (slot.getTime() > now) return slot;
+    }
+    return null;
+  }
+  const plural2 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  /**
+   * What to remind one person about.
+   * @param {Array} items  [{key, kind:"do"|"case", nr, title, overdueDays, dueInDays, idleDays, closeDo, closeCase, caseNr, devopsNrs}]
+   * @param {Object} s     settings (TEAMS_DEFAULTS shape)
+   * @param {Array} hist   earlier Teams reminders to this person: [{key, at}]
+   * @returns {{send:Array, held:Array}} send: items with reason/reasonKind/group; held: items with why
+   */
+  function pickReminders(items, settings, hist = [], now = Date.now()) {
+    const s = { ...TEAMS_DEFAULTS, ...(settings || {}), on: { ...TEAMS_DEFAULTS.on, ...((settings && settings.on) || {}) } };
+    const send = [], held = [];
+    (items || []).forEach((it) => {
+      let kind = "", reason = "";
+      if (s.on.closeDo && it.kind === "do" && it.closeDo) { kind = "closeDo"; reason = `Case ${it.caseNr} is closed. Close this DevOps item, or reopen the case if work is still needed`; }
+      else if (s.on.closeCase && it.kind === "case" && it.closeCase) { kind = "closeCase"; reason = `DevOps ${(it.devopsNrs || []).join(", ")} ${(it.devopsNrs || []).length === 1 ? "is" : "are"} closed. Update the client and close the case`; }
+      else if (s.on.overdue && it.kind === "do" && it.overdueDays > 0) { kind = "overdue"; reason = `Overdue by ${plural2(it.overdueDays, "day")}`; }
+      else if (s.on.dueSoon && it.kind === "do" && it.dueInDays !== null && it.dueInDays !== undefined && it.dueInDays >= 0 && it.dueInDays <= Number(s.dueSoonDays)) { kind = "dueSoon"; reason = it.dueInDays === 0 ? "Due today" : it.dueInDays === 1 ? "Due tomorrow" : `Due in ${it.dueInDays} days`; }
+      else if (s.on.staleDo && it.kind === "do" && it.idleDays >= Number(s.staleDays)) { kind = "staleDo"; reason = `No update in ${plural2(it.idleDays, "day")}`; }
+      else if (s.on.staleCase && it.kind === "case" && it.idleDays >= Number(s.caseStaleDays)) { kind = "staleCase"; reason = `No update on the case in ${plural2(it.idleDays, "day")}`; }
+      if (!kind) return;
+      const x = { ...it, reasonKind: kind, reason, group: REASON_GROUP[kind] };
+      const pausedTo = s.skip && s.skip[it.key];
+      if (pausedTo && new Date(pausedTo) > now) { held.push({ ...x, why: `Paused until ${new Date(pausedTo).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` }); return; }
+      const mine = (hist || []).filter((h) => h.key === it.key && now - new Date(h.at) <= 30 * DAY).sort((a, b) => new Date(b.at) - new Date(a.at));
+      if (Number(s.maxPerItem) > 0 && mine.length >= Number(s.maxPerItem)) { held.push({ ...x, why: `Already reminded ${plural2(mine.length, "time")} in 30 days. Follow up in person` }); return; }
+      if (mine.length && workDaysBetween(mine[0].at, now) < Math.max(1, Number(s.repeatDays) || 1)) {
+        held.push({ ...x, why: `Reminded ${new Date(mine[0].at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}. Next reminder from ${addWorkDays(mine[0].at, Math.max(1, Number(s.repeatDays) || 1)).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}` });
+        return;
+      }
+      send.push(x);
+    });
+    send.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || (b.overdueDays || 0) - (a.overdueDays || 0) || (b.idleDays || 0) - (a.idleDays || 0));
+    const max = Number(s.maxItems) || 0;
+    if (max > 0 && send.length > max) send.splice(max).forEach((x) => held.push({ ...x, why: `Message limit of ${max} items reached. Included next time` }));
+    return { send, held };
+  }
+  const escH = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : "";
+  /** The Teams message (HTML that Teams shows: paragraphs, bold, lists and links). */
+  function teamsMessage(person, picks, opts = {}) {
+    const s = { ...TEAMS_DEFAULTS, ...opts };
+    const first = String((person && person.name) || "").trim().split(/\s+/)[0] || "there";
+    const link = (u, t) => okUrl(u) ? `<a href="${escH(okUrl(u))}">${escH(t)}</a>` : escH(t);
+    const line = (x) => {
+      const ref = x.kind === "do"
+        ? `${link(x.url, "DevOps " + x.nr)}${x.caseNr ? ` · ${link(x.caseUrl, "Case " + x.caseNr)}` : ""}`
+        : `${link(x.url, "Case " + x.nr)}${(x.devopsNrs || []).length ? ` · DevOps ${escH(x.devopsNrs.join(", "))}` : ""}`;
+      return `<li><b>${ref}</b> · ${escH(x.title || "")}${x.client ? ` (${escH(x.client)})` : ""}<br><i>${escH(x.reason)}</i></li>`;
+    };
+    const parts = [`<p>Hi ${escH(first)},</p>`, `<p>${escH(s.intro)}</p>`];
+    GROUP_ORDER.forEach((g) => {
+      const list = (picks || []).filter((x) => x.group === g);
+      if (list.length) parts.push(`<p><b>${escH(g)}</b></p><ul>${list.map(line).join("")}</ul>`);
+    });
+    parts.push(`<p>${escH(s.closing)}</p>`);
+    parts.push(`<p><i>Sent automatically by the AHT Support Hub${opts.senderName ? ` for ${escH(opts.senderName)}` : ""}.</i></p>`);
+    return parts.join("");
+  }
+
+  return { TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
 
@@ -5765,8 +5924,12 @@ function hubRules() {
       when: "An open case waiting on DevOps has had no update for the number of days below.", why: "Clients should hear from us regularly while dev works on their issue.", params: { days: 7 } },
     { id: "escalate", name: "Tell the administrator about cases that drag on", mode: "auto", modes: ["off", "auto"],
       when: "A case has been open longer than the days below, or a DevOps item is overdue.", why: "So you can step in before a client complains.", params: { caseDays: 30 } },
-    { id: "remindStale", name: "Remind staff about DevOps items with no update", mode: "auto", modes: ["off", "auto"],
-      when: "On the days and time set in Team › Reminders (automatic reminder schedule).", why: "Nudges people in Teams without you having to chase.", params: {}, link: "follow" },
+    { id: "teamsRemind", name: "Remind staff in Teams", mode: "off", modes: ["off", "auto"],
+      when: "On the days and at the time you choose below, while your Hub is open.",
+      why: "Each person gets one Teams message from you listing exactly what needs their attention. Nobody has to press Send, and Team › Teams reminders shows who acted.",
+      params: { clientId: "", tenantId: "", senderHub: "", senderEmail: "", senderName: "", ...JSON.parse(JSON.stringify(ENGINE.TEAMS_DEFAULTS)) } },
+    { id: "remindStale", name: "DevOps comment reminders for chosen items", mode: "auto", modes: ["off", "auto"],
+      when: "On the days and time set per person under Team › Workload › Automatic reminders.", why: "Posts a reminder comment on the DevOps item itself, which DevOps also emails to the person.", params: {}, link: "team" },
     { id: "clientUpdate", name: "Email the client when DevOps changes status", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
       when: "A linked DevOps item moves to Testing, Resolved or Closed.", why: "Clients are kept up to date without anyone typing the email.", params: {} },
     { id: "autoReply", name: "Auto-reply to new client emails", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
@@ -6492,28 +6655,28 @@ function runAutomation() {
 function renderAuto() {
   const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));
   const label = { off: "Off", suggest: "Suggest", auto: "Automatic" };
-  $("auRules").innerHTML = rules.map((r, i) => `<div class="rule ${r.mode === "off" ? "off" : ""}">
+  $("auRules").innerHTML = rules.map((r, i) => r.id === "teamsRemind" && typeof tmCard === "function" ? tmCard(r, i) : `<div class="rule ${r.mode === "off" ? "off" : ""}">
       <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
         <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}" ${m === "auto" && r.needsWrite ? 'title="Needs NetSuite write – acts as Suggest until then"' : ""}>${label[m]}</button>`).join("")}</div></div>
       <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
       ${Object.keys(r.params || {}).length ? `<div style="display:flex;flex-wrap:wrap;gap:10px">${Object.entries(r.params).map(([k, v]) => `<label class="field" style="min-width:140px;flex:1 1 140px;font-size:12.5px">${esc(PARAM_LABEL[k] || k)}<input class="inp small" data-rparam="${i}" data-k="${esc(k)}" value="${esc(v)}"></label>`).join("")}</div>` : ""}
       ${r.needsWrite ? '<span class="badge b-amber" style="align-self:flex-start">Needs NetSuite write for Automatic – coming next</span>' : ""}
-      ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the reminder schedule</button>` : ""}
+      ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the per-person reminders</button>` : ""}
     </div>`).join("");
   $("auLog").innerHTML = (HUB.lastRun ? `Last run ${esc(shortDT(HUB.lastRun))}.<br>` : "") + (S.autoLog.slice(-40).reverse().map((l) => `${esc(shortDT(l.at))} · ${esc(l.text)}`).join("<br>") || "Nothing yet.");
 }
 const PARAM_LABEL = { queueNames: "Treat these 'Assigned To' names as unassigned", product: "Weight: product skill", clientType: "Weight: client type", strategic: "Weight: strategic client", continuity: "Weight: already helping this client", workload: "Weight: has room", days: "Days without update", caseDays: "Days open before escalating" };
 $("vAuto").addEventListener("click", (e) => {
   const b = e.target.closest("[data-rule]"); if (!b) return;
-  HUB.draftRules[Number(b.dataset.rule)].mode = b.dataset.mode; renderAuto();
+  HUB.draftRules[Number(b.dataset.rule)].mode = b.dataset.mode; HUB.draftDirty = true; renderAuto();
 });
 $("vAuto").addEventListener("input", (e) => {
   const f = e.target.closest("[data-rparam]"); if (!f) return;
-  HUB.draftRules[Number(f.dataset.rparam)].params[f.dataset.k] = f.value;
+  HUB.draftRules[Number(f.dataset.rparam)].params[f.dataset.k] = f.value; HUB.draftDirty = true;
 });
 $("auSave").addEventListener("click", async () => {
   const next = { ...HUB.cfg, rules: HUB.draftRules };
-  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; runAutomation(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
   catch (x) { banner("err", esc(x.message)); }
 });
 $("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });
@@ -7125,6 +7288,683 @@ function demoSched() {
   );
   updateSchedCount();
 }
+
+/* =====================================================================
+   AHT Support Hub – automatic Teams reminders.
+   The administrator connects their own Microsoft 365 account once (Microsoft Entra app, sign-in
+   with PKCE, no secret). On the days and time set in Automation, the Hub works out what each
+   staff member needs to attend to, checks it against DevOps, and sends each person ONE Teams
+   chat message from the administrator's account through Microsoft Graph – nobody presses Send.
+   Every message is kept in Team › Teams reminders: delivered or not, replies, and whether the
+   person acted on each item.
+   Tokens stay in this browser only. Microsoft limits browser sign-ins to 24 hours, so the
+   administrator signs in again about once a day (one click).
+   ===================================================================== */
+const MS_SCOPES = "openid profile offline_access User.Read Chat.Create ChatMessage.Send Chat.Read";
+const MS = { tok: store.get("sh.msTok", null), chats: store.get("sh.msChats", {}), due: null, running: false, waiting: null, replyAt: 0, replyErr: "", startedAt: Date.now(), askedAt: 0 };
+const NS_WAIT_MIN = 5;                               // after opening the Hub, wait up to 5 min for NetSuite cases before sending
+S.teamsLog = store.get("sh.teamsLog", []);          // one entry per Teams message
+S.tmRuns = store.get("sh.tmRuns", []);              // one entry per run (scheduled or Send now)
+const TM_KEEP = 400;
+const tmRuleOf = (rules) => (rules || []).find((r) => r.id === "teamsRemind") || null;
+const tmRule = () => tmRuleOf(HUB.cfg && HUB.cfg.rules);
+function tmSettings(r = tmRule()) {
+  const p = (r && r.params) || {};
+  return { ...ENGINE.TEAMS_DEFAULTS, ...p, on: { ...ENGINE.TEAMS_DEFAULTS.on, ...(p.on || {}) }, skip: { ...(p.skip || {}) }, exclude: (p.exclude || []).map(lc), days: (p.days || ENGINE.TEAMS_DEFAULTS.days).map(Number) };
+}
+const msRedirect = () => location.origin + location.pathname;
+const myTeamsLog = () => S.teamsLog.filter((e) => !!e.demo === !!S.demo);
+function saveTeamsLog() { S.teamsLog = S.teamsLog.slice(-TM_KEEP); store.set("sh.teamsLog", S.teamsLog); }
+
+/* ---------- Microsoft sign-in (authorization code + PKCE, in a small window) ---------- */
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const randStr = (n = 32) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a); };
+const needSignIn = (why) => Object.assign(new Error(why || "Your Microsoft sign-in has expired. Sign in again to send Teams reminders."), { needSignIn: true });
+const msAccount = () => (S.demo ? { id: "demo", name: (S.me && S.me.name) || "You", email: "you@example.com" } : (MS.tok && MS.tok.account) || null);
+const msSignedIn = () => S.demo || !!(MS.tok && MS.tok.account && MS.tok.refreshExp > Date.now());
+function msSaveTok() { store.set("sh.msTok", MS.tok); }
+function msSignOut() { MS.tok = null; MS.chats = {}; store.del("sh.msTok"); store.del("sh.msChats"); }
+function msFriendly(code, desc) {
+  const d = String(desc || ""), c = String(code || "");
+  if (/AADSTS65001|consent_required/i.test(d + c)) return "Your organisation needs an administrator to approve the AHT Support Hub app first. Ask IT to open the app in Microsoft Entra › API permissions and click Grant admin consent.";
+  if (/AADSTS50011/i.test(d)) return `The sign-in address doesn't match the app registration. In Microsoft Entra › the app › Authentication, add this exact address under Single-page application: ${msRedirect()}`;
+  if (/AADSTS9002326|AADSTS9002327/i.test(d)) return `The address ${msRedirect()} is registered under the wrong platform. In Microsoft Entra › the app › Authentication, remove it under Web and add it under Single-page application.`;
+  if (/AADSTS700016/i.test(d)) return "Microsoft can't find an app with that Application (client) ID in that directory. Check both IDs.";
+  if (/AADSTS90002|AADSTS900023/i.test(d)) return "Microsoft doesn't recognise that Directory (tenant) ID. Copy it again from the app's Overview page.";
+  if (/AADSTS50105|AADSTS50020/i.test(d)) return "Your account isn't allowed to use this app. Ask IT to assign you to it in Microsoft Entra › Enterprise applications.";
+  if (/access_denied/i.test(c)) return "Sign-in was cancelled.";
+  if (/invalid_grant/i.test(c)) return "Your Microsoft sign-in has expired. Sign in again.";
+  return (d.split(/\r?\n/)[0] || c || "Microsoft sign-in failed.").replace(/^AADSTS\d+:\s*/, "");
+}
+/* The sign-in window comes back to this page; a tiny script at the top of the page (msauth.html)
+   hands the result back here through BroadcastChannel / localStorage / postMessage, then closes. */
+function msWaitRelay(state) {
+  return new Promise((resolve, reject) => {
+    let done = false, bc = null, iv = null, to = null;
+    const finish = (fn, v) => {
+      if (done) return; done = true;
+      clearInterval(iv); clearTimeout(to); try { bc && bc.close(); } catch (e) { /* ignore */ }
+      window.removeEventListener("message", onMsg); window.removeEventListener("storage", onStore);
+      MS.waiting = null; fn(v);
+    };
+    const take = (m) => { if (m && m.source === "aht-ms-auth" && m.state === state) { store.del("sh.msAuthRelay"); finish(resolve, m); } };
+    const onMsg = (e) => { if (e.origin === location.origin) take(e.data); };
+    const onStore = (e) => { if (e.key === "sh.msAuthRelay" && e.newValue) { try { take(JSON.parse(e.newValue)); } catch (x) { /* ignore */ } } };
+    try { bc = new BroadcastChannel("aht-ms-auth"); bc.onmessage = (e) => take(e.data); } catch (e) { bc = null; }
+    window.addEventListener("message", onMsg); window.addEventListener("storage", onStore);
+    iv = setInterval(() => take(store.get("sh.msAuthRelay", null)), 700);
+    to = setTimeout(() => finish(reject, new Error("Microsoft sign-in took too long. Try again.")), 5 * 60000);
+    MS.waiting = { cancel: () => finish(reject, new Error("Sign-in was cancelled.")) };
+  });
+}
+async function msTokenCall(tenant, form) {
+  let res, d;
+  try {
+    res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form).toString() });
+    d = await res.json();
+  } catch (e) { throw new Error("The browser couldn't reach Microsoft. Check your internet connection."); }
+  if (!res.ok || d.error) throw Object.assign(new Error(msFriendly(d.error, d.error_description)), { code: d.error });
+  return d;
+}
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Must be called straight from a click (browsers only allow a new window on a click). */
+async function msSignIn(conf) {
+  if (S.demo) return msAccount();
+  const clientId = String(conf.clientId || "").trim(), tenant = String(conf.tenantId || "").trim();
+  if (location.origin === "null" || !/^https?:/.test(location.protocol)) throw new Error("Teams can only be connected when the Hub is opened from its web link (GitHub Pages), not as a file.");
+  if (!GUID.test(clientId)) throw new Error("Paste the Application (client) ID from Microsoft Entra first. It looks like 1a2b3c4d-….");
+  if (!GUID.test(tenant) && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(tenant)) throw new Error("Paste the Directory (tenant) ID from Microsoft Entra first.");
+  if (MS.waiting) MS.waiting.cancel();
+  const w = window.open("about:blank", "ahtMsSignIn", "width=520,height=700");
+  if (!w) throw new Error("The browser blocked the Microsoft sign-in window. Allow pop-ups for the Hub and try again.");
+  const verifier = randStr(48), state = "ahtms." + randStr(16);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const q = new URLSearchParams({ client_id: clientId, response_type: "code", redirect_uri: msRedirect(), response_mode: "query", scope: MS_SCOPES, state, code_challenge: challenge, code_challenge_method: "S256", prompt: "select_account" });
+  if (S.me && S.me.email) q.set("login_hint", S.me.email);
+  store.del("sh.msAuthRelay");
+  w.location.href = `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize?${q}`;
+  const m = await msWaitRelay(state);
+  if (m.error) throw new Error(msFriendly(m.error, m.desc));
+  const d = await msTokenCall(tenant, { client_id: clientId, grant_type: "authorization_code", code: m.code, redirect_uri: msRedirect(), code_verifier: verifier, scope: MS_SCOPES });
+  const now = Date.now();
+  MS.tok = { clientId, tenant, access: d.access_token, accessExp: now + (Number(d.expires_in) || 3600) * 1000, refresh: d.refresh_token || "", refreshExp: now + 24 * 3600000 - 10 * 60000, signedInAt: new Date(now).toISOString(), account: null };
+  const me = await graph("/me?$select=id,displayName,userPrincipalName,mail");
+  MS.tok.account = { id: me.id, name: me.displayName || "", email: lc(me.mail || me.userPrincipalName || "") };
+  if (MS.tok.account.id !== (store.get("sh.msChatsOwner", ""))) { MS.chats = {}; store.set("sh.msChats", {}); store.set("sh.msChatsOwner", MS.tok.account.id); }
+  msSaveTok();
+  return MS.tok.account;
+}
+async function msAccessToken(force) {
+  if (S.demo) return "demo";
+  const t = MS.tok;
+  if (!t || (!t.account && !t.access)) throw needSignIn("Teams isn't connected yet. Connect it under Automation › Remind staff in Teams.");
+  if (!force && t.access && t.accessExp - 120000 > Date.now()) return t.access;
+  if (!t.refresh || t.refreshExp <= Date.now()) throw needSignIn();
+  try {
+    const d = await msTokenCall(t.tenant, { client_id: t.clientId, grant_type: "refresh_token", refresh_token: t.refresh, scope: MS_SCOPES });
+    t.access = d.access_token; t.accessExp = Date.now() + (Number(d.expires_in) || 3600) * 1000; if (d.refresh_token) t.refresh = d.refresh_token;
+    msSaveTok(); return t.access;
+  } catch (e) {
+    if (/invalid_grant|interaction_required/i.test(e.code || "")) { t.refreshExp = 0; msSaveTok(); throw needSignIn(); }
+    throw e;
+  }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function graph(path, opts = {}, retry = 0) {
+  const token = await msAccessToken(retry === 1 && opts._forced);
+  let res;
+  try {
+    res = await fetch(path.startsWith("https://") ? path : "https://graph.microsoft.com/v1.0" + path, {
+      method: opts.method || "GET",
+      headers: { Authorization: "Bearer " + token, Accept: "application/json", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch (e) { throw new Error("The browser couldn't reach Microsoft Teams. Check your internet connection."); }
+  if (res.status === 401 && retry === 0) { opts._forced = true; return graph(path, opts, 1); }
+  if ((res.status === 429 || res.status === 503 || res.status === 504) && retry < 2) {
+    const ra = res.headers.get("Retry-After"), wait = Math.min(15, ra !== null && ra !== "" && isFinite(Number(ra)) ? Number(ra) : 3);
+    await sleep(wait * 1000); return graph(path, opts, retry + 1);
+  }
+  let d = null; try { d = await res.json(); } catch (e) { d = null; }
+  if (!res.ok) {
+    const msg = (d && d.error && d.error.message) || `Microsoft Teams returned an error (${res.status}).`;
+    throw Object.assign(new Error(msg), { status: res.status, code: d && d.error && d.error.code });
+  }
+  return d || {};
+}
+
+/* ---------- sending one Teams message ---------- */
+const memberOf = (who) => ({ "@odata.type": "#microsoft.graph.aadUserConversationMember", roles: ["owner"], "user@odata.bind": `https://graph.microsoft.com/v1.0/users('${String(who).replace(/'/g, "''")}')` });
+async function teamsChatWith(email) {
+  const k = lc(email), me = msAccount();
+  if (MS.chats[k]) return MS.chats[k];
+  let c;
+  try { c = await graph("/chats", { method: "POST", body: { chatType: "oneOnOne", members: [memberOf(me.id), memberOf(k)] } }); }
+  catch (e) {
+    if (e.status === 404 || e.status === 400 && /not found|does not exist|ResourceNotFound|Invalid user/i.test(e.message + " " + (e.code || ""))) throw new Error(`Microsoft 365 has no Teams user with the email ${k}. Check their email under Settings › People & access.`);
+    if (e.status === 403) throw new Error("Microsoft didn't allow the Hub to start a chat (Chat.Create). Ask IT to grant admin consent for the app.");
+    throw e;
+  }
+  MS.chats[k] = { id: c.id, url: c.webUrl || "" }; store.set("sh.msChats", MS.chats);
+  return MS.chats[k];
+}
+async function teamsSendTo(email, html) {
+  if (S.demo) { await sleep(60); return { chatId: "demo-" + lc(email), chatUrl: "", messageId: "m" + Date.now(), at: new Date().toISOString() }; }
+  const me = msAccount();
+  if (me && lc(email) === lc(me.email)) throw new Error("That's your own account, so there's no one to send it to.");
+  let chat = await teamsChatWith(email), m;
+  try { m = await graph(`/chats/${encodeURIComponent(chat.id)}/messages`, { method: "POST", body: { body: { contentType: "html", content: html } } }); }
+  catch (e) {
+    if (e.status === 404) { delete MS.chats[lc(email)]; chat = await teamsChatWith(email); m = await graph(`/chats/${encodeURIComponent(chat.id)}/messages`, { method: "POST", body: { body: { contentType: "html", content: html } } }); }
+    else if (e.status === 403) throw new Error("Microsoft didn't allow the Hub to send the message (ChatMessage.Send). Ask IT to grant admin consent for the app.");
+    else throw e;
+  }
+  return { chatId: chat.id, chatUrl: chat.url, messageId: m.id || "", at: m.createdDateTime || new Date().toISOString() };
+}
+
+/* ---------- what each person should be reminded about ---------- */
+function tmItemsFor(p) {
+  const out = [];
+  devopsAll().filter((i) => !isDoClosed(i) && (lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)))).forEach((i) => {
+    const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
+    out.push({ key: "do:" + i.id, kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", url: i.url, project: i.project, product: i.product || "",
+      overdueDays: isOver(i) ? -dayDiff(i.due) : 0, dueInDays: i.due ? dayDiff(i.due) : null, idleDays: i.changed ? ageDays(i.changed) : 0,
+      closeDo: !!(ci && ci.closed), caseNr: ck, caseUrl: ci ? caseUrl(ci) : "", crmStatus: ci ? ci.status : "" });
+  });
+  casesOf(p).filter((c) => c && !c.closed).forEach((c) => {
+    const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
+    out.push({ key: "case:" + c.key, kind: "case", nr: c.key, title: c.subject || "(no subject)", client: c.client || "", url: caseUrl(c), product: c.product || "",
+      overdueDays: 0, dueInDays: null, idleDays: c.modified ? ageDays(c.modified) : 0,
+      closeCase: ds.length > 0 && ds.every(isDoClosed), devopsNrs: ds.map((d) => String(d.id)), devopsIds: ds.map((d) => d.id), caseNr: c.key, project: ds[0] ? ds[0].project : "" });
+  });
+  return out;
+}
+const tmHist = (email) => myTeamsLog().filter((e) => e.status === "sent" && lc(e.to) === lc(email)).flatMap((e) => (e.items || []).map((x) => ({ key: x.key, at: e.at })));
+const nsAgeMin = () => (S.crmData && S.crmData.importedAt ? (Date.now() - new Date(S.crmData.importedAt)) / 60000 : Infinity);
+/** Re-read every DevOps item from DevOps just before sending, so nobody is reminded about something already closed, reassigned or updated. */
+async function tmVerify(plan) {
+  if (S.demo) return;
+  const ids = [...new Set(plan.flatMap((g) => (g.items || []).filter((x) => x.kind === "do").map((x) => x.id)))];
+  const live = new Map();
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ids.slice(i, i + 200), fields: ["System.State", "System.AssignedTo", "System.ChangedDate", "Microsoft.VSTS.Scheduling.DueDate", "Microsoft.VSTS.Scheduling.TargetDate"] }) });
+    (r.value || []).forEach((w) => live.set(w.id, w.fields || {}));
+  }
+  plan.forEach((g) => {
+    if (!g.items) return;
+    g.dropped = g.dropped || [];
+    g.items = g.items.filter((x) => {
+      if (x.kind !== "do") return true;
+      const f = live.get(x.id);
+      if (!f) { g.dropped.push({ ...x, why: "No longer exists in DevOps" }); return false; }
+      if (CLOSED.includes(f["System.State"])) { g.dropped.push({ ...x, why: `Now ${f["System.State"]}` }); return false; }
+      const a = f["System.AssignedTo"];
+      if (!a || (lc(a.uniqueName) !== lc(g.person.email) && !ENGINE.samePerson(a.displayName, g.person))) { g.dropped.push({ ...x, why: `Now assigned to ${a ? a.displayName : "nobody"}` }); return false; }
+      if (f["System.ChangedDate"]) x.idleDays = ageDays(f["System.ChangedDate"]);
+      const due = f["Microsoft.VSTS.Scheduling.DueDate"] || f["Microsoft.VSTS.Scheduling.TargetDate"];
+      x.dueInDays = due ? dayDiff(due) : null; x.overdueDays = due && dayDiff(due) < 0 ? -dayDiff(due) : 0;
+      return true;
+    });
+  });
+}
+/** Work out who gets what. With send=true, verify against DevOps and send. */
+async function teamsRun({ trigger = "now", settings, send = true } = {}) {
+  const s = settings || tmSettings();
+  hubPrepare();
+  const acct = msAccount(), senderEmail = lc((acct && acct.email) || (S.me && S.me.email) || ""), senderHub = lc((S.me && S.me.email) || "");
+  const nsOk = S.demo || nsAgeMin() <= 60;
+  const notes = [];
+  if (!nsOk) notes.push(S.crmData ? `NetSuite cases are ${Math.round(nsAgeMin())} minutes old, so reminders about cases were left out (they need data from the last hour).` : "No NetSuite cases are loaded, so reminders about cases were left out.");
+  const plan = people().filter((p) => p.active !== false && p.email && lc(p.email) !== senderEmail && lc(p.email) !== senderHub)
+    .sort((a, b) => String(a.name).localeCompare(b.name)).map((p) => {
+      if (s.exclude.includes(lc(p.email))) return { person: p, skip: "Not on the reminder list" };
+      if (ENGINE.onLeave(p)) return { person: p, skip: "On leave" };
+      let items = tmItemsFor(p);
+      if (!nsOk) items = items.filter((x) => x.kind === "do").map((x) => ({ ...x, closeDo: false }));
+      return { person: p, items };
+    });
+  if (send) await tmVerify(plan);
+  else { try { await tmVerify(plan); } catch (e) { notes.push("Couldn't check the items against DevOps just now (" + e.message + "). They're checked again before sending."); } }
+  const senderName = (acct && acct.name) || (S.me && S.me.name) || "";
+  plan.forEach((g) => {
+    if (g.skip) return;
+    const r = ENGINE.pickReminders(g.items, s, tmHist(g.person.email));
+    g.send = r.send; g.held = r.held;
+    g.html = g.send.length ? ENGINE.teamsMessage(g.person, g.send, { ...s, senderName }) : "";
+  });
+  if (!send) return { plan, notes };
+  const run = { id: "r" + Date.now().toString(36), demo: !!S.demo, at: new Date().toISOString(), trigger, sent: 0, failed: 0, items: 0, held: 0, notes, people: [] };
+  for (const g of plan) {
+    const name = g.person.name || g.person.email;
+    if (g.skip) { run.people.push({ email: g.person.email, name, result: g.skip }); continue; }
+    run.held += g.held.length;
+    if (!g.send.length) { run.people.push({ email: g.person.email, name, result: g.held.length ? `Nothing new (${plural(g.held.length, "item")} held back)` : "Nothing to remind about", held: g.held.map((x) => ({ nr: x.nr, kind: x.kind, why: x.why })) }); continue; }
+    const entry = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), demo: !!S.demo, at: new Date().toISOString(), runId: run.id, trigger,
+      to: lc(g.person.email), name, from: senderName, html: g.html,
+      items: g.send.map((x) => ({ key: x.key, kind: x.kind, nr: x.nr, title: x.title, reason: x.reason, reasonKind: x.reasonKind, url: x.url, crm: x.caseNr || "", id: x.id || null, devopsIds: x.devopsIds || [], project: x.project || "", product: x.product || "", crmStatus: x.crmStatus || "" })),
+      held: g.held.length, status: "sending" };
+    try {
+      const res = await teamsSendTo(g.person.email, g.html);
+      Object.assign(entry, { status: "sent", chatId: res.chatId, chatUrl: res.chatUrl, messageId: res.messageId, at: res.at || entry.at });
+      run.sent++; run.items += entry.items.length;
+      tmLogItems(entry, g.person);
+      run.people.push({ email: g.person.email, name, result: `Sent ${plural(entry.items.length, "item")}`, held: g.held.map((x) => ({ nr: x.nr, kind: x.kind, why: x.why })) });
+    } catch (e) {
+      Object.assign(entry, { status: "failed", error: e.message });
+      run.failed++;
+      run.people.push({ email: g.person.email, name, result: "Not sent: " + e.message });
+      if (e.needSignIn) { S.teamsLog.push(entry); saveTeamsLog(); run.stopped = e.message; break; }
+    }
+    S.teamsLog.push(entry); saveTeamsLog();
+    if (!S.demo) await sleep(400);                     // be gentle with Microsoft's limits
+  }
+  S.tmRuns = [...S.tmRuns, run].slice(-60); store.set("sh.tmRuns", S.tmRuns);
+  hubLog("teams", `Teams reminders (${trigger === "schedule" ? "scheduled" : "sent now"}): ${plural(run.sent, "message")} sent${run.failed ? `, ${run.failed} not sent` : ""}${run.held ? `, ${plural(run.held, "item")} held back` : ""}.`);
+  if (run.stopped) throw Object.assign(needSignIn(run.stopped), { run });
+  return run;
+}
+/* each delivered item also goes on the reminder list, so the Hub tracks whether the person acted on it */
+function tmLogItems(entry, person) {
+  const KIND = { closeDo: "A", closeCase: "B", staleCase: "C" };
+  entry.items.forEach((x) => {
+    const devopsId = x.kind === "do" ? x.id : (x.devopsIds && x.devopsIds[0]) || null;
+    const doUrl = x.kind === "do" ? x.url : (devopsId && doById(devopsId) ? doById(devopsId).url : "");
+    S.remlog.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo, itemId: devopsId, title: x.title, crm: x.crm || "", url: doUrl || "", caseUrl: x.kind === "case" ? x.url : "", project: x.project || "", product: x.product || "",
+      email: lc(person.email), name: person.name || person.email, at: entry.at, channel: entry.trigger === "manual" ? "Teams (sent by Hub)" : "Teams (automatic)",
+      status: "waiting", actedAt: null, kind: KIND[x.reasonKind] || "", tmId: entry.id, key: x.key, reason: x.reason });
+    if (x.kind === "do") S.reminded[x.id] = entry.at; else S.reminded["crm:" + x.crm] = entry.at;
+  });
+  saveLog(); store.set("sh.reminded", S.reminded);
+  const notes = entry.items.filter((x) => x.kind === "do").map((x) => ({ id: x.id, project: x.project, crm: x.crm, crmStatus: x.crmStatus, kind: x.reasonKind === "closeDo" ? "A" : "" }));
+  if (notes.length) postReminderNotes(person, notes);
+}
+
+/* ---------- replies in Teams ---------- */
+const stripHtml = (h) => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+async function teamsCheckReplies(force) {
+  if (S.demo || !msSignedIn() || (!force && Date.now() - MS.replyAt < 10 * 60000)) return;
+  MS.replyAt = Date.now();
+  const me = msAccount(), since = Date.now() - 14 * 86400000;
+  const open = myTeamsLog().filter((e) => e.status === "sent" && e.chatId && new Date(e.at) > since);
+  const byChat = new Map();
+  open.forEach((e) => { if (!byChat.has(e.chatId)) byChat.set(e.chatId, []); byChat.get(e.chatId).push(e); });
+  let changed = false;
+  for (const [chatId, entries] of byChat) {
+    if (entries.every((e) => e.repliedAt)) continue;
+    let msgs;
+    try { msgs = (await graph(`/chats/${encodeURIComponent(chatId)}/messages?$top=50`)).value || []; MS.replyErr = ""; }
+    catch (e) { MS.replyErr = e.status === 403 ? "Reply tracking needs the Chat.Read permission on the app (ask IT to grant admin consent)." : e.message; if (e.needSignIn) break; continue; }
+    const theirs = msgs.filter((m) => m.messageType === "message" && m.from && m.from.user && m.from.user.id !== me.id && m.createdDateTime).sort((a, b) => new Date(a.createdDateTime) - new Date(b.createdDateTime));
+    const sorted = entries.slice().sort((a, b) => new Date(a.at) - new Date(b.at));
+    sorted.forEach((e, i) => {
+      if (e.repliedAt) return;
+      const until = sorted[i + 1] ? new Date(sorted[i + 1].at) : Infinity;
+      const r = theirs.find((m) => new Date(m.createdDateTime) > new Date(e.at) && new Date(m.createdDateTime) <= until);
+      if (r) {
+        e.repliedAt = r.createdDateTime; e.replyText = stripHtml(r.body && r.body.content).slice(0, 240); changed = true;
+        S.remlog.filter((x) => x.tmId === e.id).forEach((x) => { x.repliedAt = e.repliedAt; });
+      }
+    });
+  }
+  if (changed) { saveTeamsLog(); saveLog(); }
+  if (S.view === "follow") renderFollow();
+}
+
+/* ---------- the schedule ---------- */
+async function teamsTick() {
+  const r = tmRule();
+  if (!r || r.mode !== "auto" || S.demo || !connected() || !isAdmin() || !HUB.dataLoaded) { MS.due = null; tmPaint(); return; }
+  const s = tmSettings(r);
+  if (!s.senderHub || !S.me || lc(s.senderHub) !== lc(S.me.email)) { MS.due = null; tmPaint(); return; }      // only the sender's Hub sends
+  const last = store.get("sh.tmLast", null);
+  const slot = ENGINE.teamsSlotDue(s, last);
+  if (!slot) { MS.due = null; tmPaint(); teamsCheckReplies(); return; }
+  if (MS.running) return;
+  if (!msSignedIn()) { MS.due = slot; tmAskSignIn(); tmPaint(); return; }
+  // reminders about cases need fresh NetSuite cases: give the NetSuite connection a few minutes after the Hub opens
+  const needsNs = ["closeDo", "closeCase", "staleCase"].some((k) => s.on[k]);
+  if (needsNs && S.nsUrl && nsAgeMin() > 60 && Date.now() - MS.startedAt < NS_WAIT_MIN * 60000) { MS.waitNs = true; tmPaint(); return; }
+  MS.waitNs = false;
+  if (Date.now() - store.get("sh.tmLock", 0) < 180000) return;       // another tab is sending
+  store.set("sh.tmLock", Date.now()); store.set("sh.tmLast", new Date().toISOString());
+  MS.running = true; tmPaint();
+  try {
+    if (!HUB.lastRefreshAt || Date.now() - HUB.lastRefreshAt > 10 * 60000) { MS.skipTick = true; try { await refresh(); } finally { MS.skipTick = false; } }
+    const run = await teamsRun({ trigger: "schedule" });
+    MS.due = null;
+    if (run.failed) banner("warn", `Teams reminders: ${plural(run.sent, "message")} sent, <b>${run.failed} not sent</b>. See <button class="linkbtn" type="button" data-go="follow" style="color:var(--accent);font-weight:600">Team › Teams reminders</button>.`);
+  } catch (e) {
+    if (e.needSignIn) { store.set("sh.tmLast", last); MS.due = slot; tmAskSignIn(); }
+    else {
+      store.set("sh.tmLast", last);                                   // nothing went out: try again next minute
+      S.tmRuns = [...S.tmRuns, { id: "r" + Date.now().toString(36), at: new Date().toISOString(), trigger: "schedule", sent: 0, failed: 0, items: 0, held: 0, error: e.message, people: [] }].slice(-60); store.set("sh.tmRuns", S.tmRuns);
+      MS.lastErr = e.message;
+    }
+  } finally { MS.running = false; store.set("sh.tmLock", 0); tmPaint(); if (S.view === "follow") renderFollow(); }
+}
+function tmAskSignIn() {
+  if ($("banner").querySelector('[data-ms-signin="send"]')) return;           // already showing (an auto-refresh may clear it, then it comes back)
+  banner("warn", `Teams reminders are due, but your Microsoft sign-in has expired (Microsoft asks for it once a day). <button class="btn small" type="button" data-ms-signin="send">Sign in and send</button>`);
+  if (Date.now() - MS.askedAt < 3600000) return; MS.askedAt = Date.now();
+  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification("AHT Support Hub", { body: "Sign in to Microsoft to send today's Teams reminders.", tag: "aht-teams-signin" }); } catch (e) { /* optional */ }
+}
+setInterval(teamsTick, 60000);
+if (typeof refresh === "function") {
+  const _refreshTm = refresh;
+  refresh = async function (...args) { try { return await _refreshTm.apply(this, args); } finally { HUB.lastRefreshAt = Date.now(); if (!MS.skipTick) setTimeout(teamsTick, 0); } };
+}
+
+/* NetSuite cases arrived while a send was waiting for them: go now */
+window.addEventListener("message", (e) => { const d = e.data; if (MS.waitNs && d && d.source === "aht-support-hub" && Array.isArray(d.columns)) setTimeout(teamsTick, 800); });
+
+/* sidebar line */
+function tmPaint() {
+  const el = $("tmState"); if (!el) return;
+  const r = tmRule(), s = tmSettings(r);
+  const on = r && r.mode === "auto" && isAdmin();
+  el.hidden = !on;
+  if (!on) return;
+  const mine = S.demo || (s.senderHub && S.me && lc(s.senderHub) === lc(S.me.email));
+  const next = ENGINE.teamsNextSlot(s, store.get("sh.tmLast", null));
+  const text = MS.running ? "Teams: sending reminders…"
+    : !mine ? `Teams reminders: sent from ${s.senderName || "another Hub"}`
+    : MS.due ? "Teams: sign in to send reminders"
+    : MS.waitNs ? "Teams: waiting for NetSuite cases before sending"
+    : !msSignedIn() ? "Teams: sign in before " + (next ? hm(next) : "the next run")
+    : next ? `Teams reminders · next ${dayWord(next)} ${hm(next)}` : "Teams reminders: no days chosen";
+  const bad = mine && (MS.due || !msSignedIn());
+  el.innerHTML = `<span class="dot ${bad ? "err" : "ok"}"></span>${bad ? `<button type="button" class="linkbtn" data-ms-signin="${MS.due ? "send" : ""}" style="color:var(--red);font-weight:600;text-align:left">${esc(text)}</button>` : `<span>${esc(text)}</span>`}`;
+}
+function dayWord(d) {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t0) / 86400000);
+  return diff === 0 ? "today" : diff === 1 ? "tomorrow" : new Date(d).toLocaleDateString([], { weekday: "short" });
+}
+
+/* ---------- sign-in buttons anywhere ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ms-signin]"); if (!b) return;
+  const then = b.dataset.msSignin;
+  const conf = tmConnConf();
+  try {
+    b.disabled = true;
+    const acct = await msSignIn(conf);
+    banner("info", `Teams is connected as <b>${esc(acct.name || acct.email)}</b> until ${esc(shortDT(MS.tok ? MS.tok.refreshExp : Date.now() + 86400000))}.`);
+    await tmRememberSender(acct);
+    if (then === "send" && MS.due) { await teamsTick(); }
+  } catch (x) { banner("err", esc(x.message)); }
+  finally { b.disabled = false; tmPaint(); if (S.view === "auto") renderAuto(); if (S.view === "follow") renderFollow(); }
+});
+function tmConnConf() {
+  const d = tmRuleOf(HUB.draftRules), s = tmRule();
+  const p = (d && d.params && d.params.clientId ? d.params : (s && s.params)) || {};
+  return { clientId: p.clientId || "", tenantId: p.tenantId || "" };
+}
+/* After connecting: this Hub becomes the one that sends, and the IDs are saved for everyone. */
+async function tmRememberSender(acct) {
+  const conf = tmConnConf();
+  const rules = JSON.parse(JSON.stringify(HUB.draftRules || HUB.cfg.rules));
+  const r = tmRuleOf(rules);
+  Object.assign(r.params, { clientId: conf.clientId, tenantId: conf.tenantId, senderHub: lc((S.me && S.me.email) || ""), senderEmail: lc(acct.email || ""), senderName: acct.name || (S.me && S.me.name) || "" });
+  if (HUB.draftRules) { const dr = tmRuleOf(HUB.draftRules); Object.assign(dr.params, r.params); }
+  const saved = tmRule();
+  const same = saved && ["clientId", "tenantId", "senderHub", "senderEmail", "senderName"].every((k) => saved.params[k] === r.params[k]);
+  if (same) return;
+  try {
+    const next = { ...HUB.cfg, rules: HUB.cfg.rules.map((x) => (x.id === "teamsRemind" ? { ...x, params: { ...x.params, ...pick(r.params, ["clientId", "tenantId", "senderHub", "senderEmail", "senderName"]) } } : x)) };
+    await saveCfg(next, "Teams connection");
+  } catch (x) { banner("warn", "Teams is connected, but the settings couldn't be saved: " + esc(x.message)); }
+}
+const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]]));
+
+/* ---------- Automation › "Remind staff in Teams" ---------- */
+const TM_ON = [
+  ["closeDo", "The case is closed but the DevOps item is still open", "Asks them to close the DevOps item (or reopen the case)"],
+  ["closeCase", "The DevOps work is closed but the case is still open", "Asks them to update the client and close the case"],
+  ["overdue", "DevOps items past their due date", ""],
+  ["dueSoon", "DevOps items due within {dueSoonDays} days", ""],
+  ["staleDo", "DevOps items with no update for {staleDays} days", ""],
+  ["staleCase", "Cases with no update for {caseStaleDays} days", ""],
+];
+const numIn = (k, v, min, max) => `<input class="inp small" type="number" min="${min}" max="${max}" data-tm="${k}" value="${esc(v)}" style="width:64px;display:inline-block;min-height:30px;padding:2px 6px" aria-label="${esc(k)}">`;
+function tmCard(r, i) {
+  const p = r.params || {}, s = tmSettings(r), acct = msAccount(), signed = msSignedIn();
+  const label = { off: "Off", auto: "Automatic" };
+  const me = lc((S.me && S.me.email) || "");
+  const otherSender = !S.demo && p.senderHub && p.senderHub !== me;
+  const ready = S.demo || (p.clientId && p.tenantId && p.senderHub);
+  const next = ENGINE.teamsNextSlot(s, store.get("sh.tmLast", null));
+  const lastRun = myRuns().slice(-1)[0];
+  const sender = lc((acct && acct.email) || "");
+  const ppl = people().filter((x) => x.active !== false && x.email && lc(x.email) !== me && lc(x.email) !== sender).sort((a, b) => String(a.name).localeCompare(b.name));
+  const conn = S.demo ? `<div class="banner info">Sample mode: messages aren't really sent. Preview and Send now show exactly what would go out.</div>`
+    : signed && !otherSender ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="pill ok">Connected</span><span>Sending as <b>${esc(acct.name)}</b> (${esc(acct.email)}). Signed in until <b>${esc(shortDT(MS.tok.refreshExp))}</b>.</span>
+        <button class="btn2 small" type="button" data-ms-signin="">Renew sign-in</button><button class="btn2 small" type="button" id="tmDisconnect">Disconnect</button></div>
+        <div class="help">Microsoft asks for a fresh sign-in every 24 hours. If it runs out before a send time, the Hub shows <b>Sign in and send</b> and sends as soon as you click it.</div>`
+    : `${otherSender ? `<div class="banner warn">Reminders are currently sent from <b>${esc(p.senderName || p.senderHub)}</b>'s Hub. Connect here to send them from your account instead.</div>` : ""}
+      ${p.clientId && p.tenantId && p.senderHub === me ? `<div class="banner warn">Your Microsoft sign-in has expired. Teams reminders can't go out until you sign in again.</div>` : ""}
+      <details ${p.clientId ? "" : "open"} class="tmsetup"><summary style="cursor:pointer;font-weight:600">One-time setup in Microsoft Entra (about 5 minutes, or send these steps to IT)</summary>
+        <ol style="margin:8px 0;padding-left:20px;line-height:1.7;font-size:13.5px">
+          <li>Open <b>entra.microsoft.com</b> › <b>App registrations</b> › <b>New registration</b>. Name it <b>AHT Support Hub</b>, choose <b>Accounts in this organizational directory only</b>.</li>
+          <li>Under <b>Redirect URI</b> pick <b>Single-page application (SPA)</b> and paste this exact address: <code id="tmRedir" style="user-select:all;background:var(--bg);padding:2px 6px;border-radius:6px">${esc(msRedirect())}</code> <button class="btn2 small" type="button" id="tmCopyRedir">Copy</button>. Click <b>Register</b>.</li>
+          <li>On the app's <b>Overview</b>, copy the <b>Application (client) ID</b> and <b>Directory (tenant) ID</b> into the boxes below.</li>
+          <li><b>API permissions</b> › <b>Add a permission</b> › <b>Microsoft Graph</b> › <b>Delegated</b>: tick <b>Chat.Create</b>, <b>ChatMessage.Send</b>, <b>Chat.Read</b> (User.Read is already there). Then click <b>Grant admin consent</b>. Only an IT administrator can do this in most organisations.</li>
+          <li>Click <b>Connect Teams</b> below and sign in with your work account.</li>
+        </ol>
+        <div class="help">No password or secret is stored. Messages are sent from your own Teams account, only to the people below, and only while your Hub is open.</div>
+      </details>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+        <label class="field" style="flex:1 1 260px;font-size:12.5px">Application (client) ID<input class="inp small" data-tm="clientId" value="${esc(p.clientId || "")}" placeholder="1a2b3c4d-…" autocomplete="off" spellcheck="false"></label>
+        <label class="field" style="flex:1 1 260px;font-size:12.5px">Directory (tenant) ID<input class="inp small" data-tm="tenantId" value="${esc(p.tenantId || "")}" placeholder="9z8y7x6w-…" autocomplete="off" spellcheck="false"></label>
+        <button class="btn" type="button" data-ms-signin="">Connect Teams</button>
+      </div>`;
+  const dayBtns = WEEK_ORDER.map((d) => `<button type="button" data-tmday="${d}" aria-pressed="${s.days.includes(d)}">${DAY_NAMES[d]}</button>`).join("");
+  const onRows = TM_ON.map(([k, l, sub]) => `<label class="check" style="align-items:flex-start;gap:8px"><input type="checkbox" class="cb" data-tmon="${k}" ${s.on[k] ? "checked" : ""}><span>${l.replace(/\{(\w+)\}/, (m, f) => numIn(f, s[f], 0, 60))}${sub ? `<span class="muted" style="display:block;font-size:12px">${sub}</span>` : ""}</span></label>`).join("");
+  const pplRows = ppl.length ? ppl.map((x) => `<label class="check" style="min-width:210px"><input type="checkbox" class="cb" data-tmwho="${esc(lc(x.email))}" ${s.exclude.includes(lc(x.email)) ? "" : "checked"}><span>${esc(x.name || x.email)}${ENGINE.onLeave(x) ? ' <span class="badge b-amber">On leave: skipped</span>' : ""}</span></label>`).join("")
+    : '<span class="muted">Add your team under Settings › People &amp; access.</span>';
+  return `<div class="rule tmcard ${r.mode === "off" ? "off" : ""}" id="tmCard">
+    <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
+      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div></div>
+    <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
+    <div class="tmstep"><h4>1 · Connect your Teams</h4>${conn}</div>
+    <div class="tmstep"><h4>2 · When to send</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div class="seg" role="group" aria-label="Days">${dayBtns}</div>
+        <label class="check">at <input class="inp small" type="time" data-tm="time" value="${esc(s.time)}" style="width:120px;min-height:34px" aria-label="Send time"></label></div>
+      <div class="help">Sent while your Hub is open. If the Hub is closed at that time, the reminders go out as soon as you open it the same day. Days that are missed completely are skipped, so nobody gets a reminder at an odd hour.</div></div>
+    <div class="tmstep"><h4>3 · What to remind people about</h4><div style="display:flex;flex-direction:column;gap:6px">${onRows}</div>
+      <div class="help">Only work that is assigned to the person counts. The Hub checks each DevOps item again just before sending. Anything closed, reassigned or updated in the meantime is left out. Reminders about cases need NetSuite cases from the last hour.</div></div>
+    <div class="tmstep"><h4>4 · How often</h4>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+        <span>Remind about the same item again after ${numIn("repeatDays", s.repeatDays, 1, 20)} working days if it still needs attention.</span>
+        <span>Stop after ${numIn("maxPerItem", s.maxPerItem, 0, 50)} reminders about the same item in 30 days, so you can follow up in person (0 = never stop).</span>
+        <span>Put at most ${numIn("maxItems", s.maxItems, 1, 50)} items in one message. The rest go in the next one.</span></div></div>
+    <div class="tmstep"><h4>5 · Who gets reminders</h4><div style="display:flex;flex-wrap:wrap;gap:6px 14px">${pplRows}</div>
+      <div class="help">People on leave are skipped automatically. You never get a reminder from yourself.</div></div>
+    <div class="tmstep"><h4>6 · The message</h4>
+      <label class="field" style="font-size:12.5px">Opening line<textarea class="inp" data-tm="intro" rows="2" style="font-family:inherit">${esc(s.intro)}</textarea></label>
+      <label class="field" style="font-size:12.5px">Closing line<textarea class="inp" data-tm="closing" rows="2" style="font-family:inherit">${esc(s.closing)}</textarea></label>
+      <div class="help">Each message starts with "Hi" and the person's first name, lists their items with links to DevOps and NetSuite under <b>Please close</b>, <b>Overdue</b>, <b>Due soon</b> and <b>No recent update</b>, and ends with a line saying it was sent automatically.</div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--border);padding-top:12px">
+      <button class="btn2" type="button" id="tmPreview">Preview who gets what</button>
+      <button class="btn2" type="button" id="tmSendNow" ${ready ? "" : "disabled title=\"Connect Teams first\""}>Send now</button>
+      <button class="linkbtn" type="button" data-go="follow" style="color:var(--accent);font-weight:600">See sent reminders</button>
+      <span class="spacer"></span>
+      <span class="muted" style="font-size:13px">${r.mode !== "auto" ? "Off: nothing is sent automatically." : next ? `Next: <b>${esc(shortDT(next))}</b>` : "Choose at least one day."}${lastRun ? ` · Last run ${esc(shortDT(lastRun.at))}: ${esc(runText(lastRun))}` : ""}</span>
+    </div>
+    ${HUB.draftDirty ? '<div class="banner warn" style="margin:0">You have unsaved changes. Click <b>Save rules</b> at the top to use them.</div>' : ""}
+  </div>`;
+}
+const myRuns = () => S.tmRuns.filter((x) => !!x.demo === !!S.demo);
+const runText = (x) => x.error ? "failed: " + x.error : `${plural(x.sent, "message")} sent${x.failed ? `, ${x.failed} not sent` : ""}${x.held ? `, ${plural(x.held, "item")} held back` : ""}`;
+function tmDraft() { const r = tmRuleOf(HUB.draftRules); if (r) { r.params.on = r.params.on || { ...ENGINE.TEAMS_DEFAULTS.on }; } return r; }
+$("vAuto").addEventListener("input", (e) => {
+  const f = e.target.closest("[data-tm]"); if (!f) return;
+  const r = tmDraft(); if (!r) return;
+  const k = f.dataset.tm;
+  r.params[k] = f.type === "number" ? Math.max(Number(f.min) || 0, Math.min(Number(f.max) || 999, Number(f.value) || 0)) : f.value.trim ? (k === "intro" || k === "closing" ? f.value : f.value.trim()) : f.value;
+  HUB.draftDirty = true;
+});
+$("vAuto").addEventListener("change", (e) => {
+  const r = tmDraft(); if (!r) return;
+  const on = e.target.closest("[data-tmon]");
+  if (on) { r.params.on = { ...tmSettings(r).on, [on.dataset.tmon]: on.checked }; HUB.draftDirty = true; return; }
+  const who = e.target.closest("[data-tmwho]");
+  if (who) { const ex = new Set(tmSettings(r).exclude); if (who.checked) ex.delete(who.dataset.tmwho); else ex.add(who.dataset.tmwho); r.params.exclude = [...ex]; HUB.draftDirty = true; return; }
+  if (e.target.closest("[data-tm]")) HUB.draftDirty = true;
+});
+$("vAuto").addEventListener("click", async (e) => {
+  const d = e.target.closest("[data-tmday]");
+  if (d) { const r = tmDraft(); const days = new Set(tmSettings(r).days); const n = Number(d.dataset.tmday); if (days.has(n)) days.delete(n); else days.add(n); r.params.days = [...days].sort(); HUB.draftDirty = true; d.setAttribute("aria-pressed", String(days.has(n))); return; }
+  if (e.target.closest("#tmCopyRedir")) { try { await navigator.clipboard.writeText(msRedirect()); e.target.textContent = "Copied ✓"; } catch (x) { const c = $("tmRedir"); const rg = document.createRange(); rg.selectNodeContents(c); getSelection().removeAllRanges(); getSelection().addRange(rg); } return; }
+  if (e.target.closest("#tmDisconnect")) { if (confirm("Disconnect Teams on this computer? Automatic Teams reminders stop until you connect again.")) { msSignOut(); renderAuto(); tmPaint(); } return; }
+  if (e.target.closest("#tmPreview")) { await tmOpenPreview(tmSettings(tmDraft() || tmRule())); return; }
+  if (e.target.closest("#tmSendNow")) {
+    if (HUB.draftDirty && !confirm("Save your changes to the rules first, then send?")) return;
+    if (HUB.draftDirty) { try { await saveCfg({ ...HUB.cfg, rules: HUB.draftRules }, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; } catch (x) { banner("err", esc(x.message)); return; } }
+    await tmOpenPreview(tmSettings(), true);
+  }
+});
+
+/* ---------- preview / send-now dialog ---------- */
+async function tmOpenPreview(settings, forSend) {
+  const dlg = $("tmDlg");
+  $("tmDlgH").textContent = forSend ? "Send Teams reminders now" : "Who would get what";
+  $("tmDlgBody").innerHTML = '<div class="muted">Working it out…</div>';
+  $("tmDlgSend").hidden = !forSend; $("tmDlgSend").disabled = true;
+  if (!dlg.open) dlg.showModal();
+  let res;
+  try { res = await teamsRun({ settings, send: false }); } catch (x) { $("tmDlgBody").innerHTML = `<div class="banner err">${esc(x.message)}</div>`; return; }
+  const plan = res.plan, sending = plan.filter((g) => g.send && g.send.length);
+  const total = sending.reduce((a, g) => a + g.send.length, 0);
+  $("tmDlgBody").innerHTML = `<div class="help">${sending.length ? `<b>${sending.length} ${sending.length === 1 ? "person" : "people"}</b> would get a message now, with <b>${plural(total, "item")}</b> in total.` : "Nobody needs a reminder right now."} Just before sending, the Hub checks every DevOps item again and leaves out anything closed, reassigned or updated.</div>
+    ${res.notes.map((n) => `<div class="banner warn">${esc(n)}</div>`).join("")}
+    ${plan.map((g, gi) => `<section class="group" style="display:flex;flex-direction:column;gap:6px">
+      <div class="sechead"><h2 style="font-size:15px">${esc(g.person.name || g.person.email)}</h2><span class="muted" style="font-size:12.5px">${g.skip ? esc(g.skip) : g.send.length ? plural(g.send.length, "item") + (g.held.length ? ` · ${g.held.length} held back` : "") : g.held.length ? `Nothing new · ${g.held.length} held back` : "Nothing to remind about"}</span></div>
+      ${g.send && g.send.length ? `<details ${gi < 2 ? "open" : ""}><summary class="help" style="cursor:pointer">The message</summary><div class="tmmsg">${g.html}</div></details>` : ""}
+      ${g.held && g.held.length ? `<details><summary class="help" style="cursor:pointer">Held back (${g.held.length})</summary><ul style="margin:4px 0;padding-left:18px">${g.held.map((x) => `<li style="font-size:13px">${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)} · ${esc(x.title)} – <span class="muted">${esc(x.why)}</span></li>`).join("")}</ul></details>` : ""}
+    </section>`).join("")}`;
+  $("tmDlgSend").disabled = !sending.length;
+  $("tmDlgSend").textContent = sending.length ? `Send ${plural(sending.length, "message")} now` : "Nothing to send";
+  HUB.tmPreviewSettings = settings;
+}
+$("tmDlgClose").addEventListener("click", () => $("tmDlg").close());
+$("tmDlgSend").addEventListener("click", async () => {
+  const b = $("tmDlgSend");
+  if (!msSignedIn()) { banner("warn", "Sign in to Microsoft first: click <b>Renew sign-in</b> or <b>Connect Teams</b>."); $("tmDlg").close(); return; }
+  b.disabled = true; b.textContent = "Sending…";
+  try {
+    const run = await teamsRun({ trigger: "now", settings: tmSettings() });
+    $("tmDlg").close();
+    banner(run.failed ? "warn" : "info", `Teams reminders sent: ${esc(runText(run))}. <button class="linkbtn" type="button" data-go="follow" style="color:var(--accent);font-weight:600">See them</button>`);
+  } catch (x) { $("tmDlg").close(); banner(x.needSignIn ? "warn" : "err", esc(x.message) + (x.needSignIn ? ' <button class="btn small" type="button" data-ms-signin="">Sign in</button>' : "")); }
+  finally { b.disabled = false; render(); }
+});
+
+/* ---------- Team › Teams reminders: the messages ---------- */
+function renderTeamsLog() {
+  const box = $("tmLogRows"); if (!box) return;
+  const r = tmRule(), s = tmSettings(r), signed = msSignedIn();
+  const since = Date.now() - S.followPeriod * 86400000;
+  let list = myTeamsLog().filter((e) => new Date(e.at) >= since);
+  if (S.followPerson) list = list.filter((e) => lc(e.to) === S.followPerson);
+  list = list.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+  const on = r && r.mode === "auto";
+  const mine = S.demo || (s.senderHub && S.me && lc(s.senderHub) === lc(S.me.email));
+  const next = on ? ENGINE.teamsNextSlot(s, store.get("sh.tmLast", null)) : null;
+  $("tmLogStatus").innerHTML = !on ? '<span class="pill warn">Automatic: off</span>'
+    : !mine ? `<span class="pill ok">On</span> <span class="muted" style="font-size:13px">sent from ${esc(s.senderName || "another administrator")}'s Hub</span>`
+    : MS.due ? `<span class="pill bad">Due: sign in to send</span> <button class="btn small" type="button" data-ms-signin="send">Sign in and send</button>`
+    : !signed ? `<span class="pill warn">Microsoft sign-in needed</span> <button class="btn2 small" type="button" data-ms-signin="">Sign in</button>`
+    : `<span class="pill ok">On</span> <span class="muted" style="font-size:13px">${esc(daysText(s.days))} at ${esc(s.time)}${next ? ` · next ${esc(shortDT(next))}` : ""}</span>`;
+  const sent = list.filter((e) => e.status === "sent"), failed = list.filter((e) => e.status === "failed");
+  const replied = sent.filter((e) => e.repliedAt).length;
+  const lastRun = myRuns().slice(-1)[0];
+  $("tmLogSummary").innerHTML = `${plural(sent.length, "message")} delivered in this period${failed.length ? `, <b style="color:var(--red)">${failed.length} not delivered</b>` : ""} · ${replied} replied in Teams.${lastRun ? ` Last run ${esc(shortDT(lastRun.at))}: ${esc(runText(lastRun))}.` : ""}${MS.replyErr ? ` <b>${esc(MS.replyErr)}</b>` : ""}`;
+  const itemSt = (e, x) => { const m = S.remlog.find((y) => y.tmId === e.id && y.key === x.key); return m ? STATUS[m.status] || STATUS.waiting : null; };
+  const acted = (e) => { const ms = S.remlog.filter((y) => y.tmId === e.id); const a = ms.filter((y) => y.status === "acted" || y.status === "late").length; const ig = ms.filter((y) => y.status === "ignored").length; return { a, ig, n: ms.length }; };
+  box.innerHTML = list.length ? list.map((e) => {
+    const ac = acted(e);
+    return `<tr>
+      <td class="nowrap">${fmtDT(e.at)}<span class="sub">${e.trigger === "schedule" ? "Scheduled" : e.trigger === "manual" ? "From Remind" : "Send now"}</span></td>
+      <td style="font-weight:600">${esc(e.name)}</td>
+      <td style="min-width:260px"><details><summary style="cursor:pointer">${plural((e.items || []).length, "item")}${e.held ? ` <span class="muted">· ${e.held} held back</span>` : ""}</summary>
+        <ul style="margin:6px 0;padding-left:18px">${(e.items || []).map((x) => { const st = itemSt(e, x); const paused = s.skip[x.key] && new Date(s.skip[x.key]) > Date.now();
+          return `<li style="font-size:13px;margin:3px 0">${x.url && safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)}</a>` : `${x.kind === "do" ? "DevOps" : "Case"} ${esc(x.nr)}`} · ${esc(x.title)}<span class="muted" style="display:block">${esc(x.reason)}</span>
+            ${st ? `<span class="badge ${st.cls}">${st.label}</span>` : ""} ${isAdmin() ? (paused ? `<span class="badge b-own">Paused until ${esc(new Date(s.skip[x.key]).toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</span> <button class="linkbtn" type="button" data-tm-unpause="${esc(x.key)}" style="font-size:12.5px;color:var(--accent)">Resume</button>` : `<button class="linkbtn" type="button" data-tm-pause="${esc(x.key)}" style="font-size:12.5px;color:var(--accent)" title="Stop automatic Teams reminders about this item for 7 days">Pause 1 week</button>`) : ""}</li>`; }).join("")}</ul></details></td>
+      <td>${e.status === "sent" ? '<span class="badge b-green">Delivered</span>' : e.status === "failed" ? `<span class="badge b-red">Not delivered</span><span class="sub" style="max-width:260px;white-space:normal">${esc(e.error || "")}</span>` : '<span class="badge b-own">Sending…</span>'}</td>
+      <td>${e.repliedAt ? `<span class="badge b-do">Replied ${esc(ago(new Date(e.repliedAt)))}</span>${e.replyText ? `<span class="sub" style="max-width:240px;white-space:normal">“${esc(e.replyText)}”</span>` : ""}` : e.status === "sent" ? '<span class="muted">No reply yet</span>' : '<span class="muted">—</span>'}</td>
+      <td>${ac.n ? `${ac.a} of ${ac.n} acted on${ac.ig ? `<span class="sub" style="color:var(--red)">${ac.ig} ignored</span>` : ""}` : '<span class="muted">—</span>'}</td>
+      <td class="nowrap stick"><span style="display:flex;gap:6px;flex-wrap:wrap">${e.chatUrl && safeUrl(e.chatUrl) ? `<a class="btn2 small" href="${esc(safeUrl(e.chatUrl))}" target="_blank" rel="noopener">Open chat</a>` : ""}<button class="btn2 small" type="button" data-tm-view="${esc(e.id)}">View message</button>${e.status === "failed" && isAdmin() ? `<button class="btn small" type="button" data-tm-retry="${esc(e.id)}">Send again</button>` : ""}</span></td></tr>`;
+  }).join("") : `<tr><td colspan="7" class="empty">${on ? "No Teams reminders sent in this period yet." : 'Automatic Teams reminders are off. <button class="linkbtn" type="button" data-go="auto" style="color:var(--accent);font-weight:600">Set them up in Automation</button>'}</td></tr>`;
+}
+async function tmSetPause(key, until) {
+  const rules = HUB.cfg.rules.map((x) => { if (x.id !== "teamsRemind") return x; const skip = { ...(x.params.skip || {}) }; if (until) skip[key] = until; else delete skip[key];
+    Object.keys(skip).forEach((k) => { if (new Date(skip[k]) < Date.now()) delete skip[k]; }); return { ...x, params: { ...x.params, skip } }; });
+  try { await saveCfg({ ...HUB.cfg, rules }, until ? `paused Teams reminders for ${key}` : `resumed Teams reminders for ${key}`); HUB.draftRules = null; }
+  catch (x) { banner("err", esc(x.message)); }
+  renderFollow();
+}
+document.addEventListener("click", async (e) => {
+  const pz = e.target.closest("[data-tm-pause]");
+  if (pz) { const d = new Date(); d.setDate(d.getDate() + 7); await tmSetPause(pz.dataset.tmPause, d.toISOString()); return; }
+  const up = e.target.closest("[data-tm-unpause]");
+  if (up) { await tmSetPause(up.dataset.tmUnpause, null); return; }
+  const v = e.target.closest("[data-tm-view]");
+  if (v) {
+    const m = S.teamsLog.find((x) => x.id === v.dataset.tmView); if (!m) return;
+    $("tmDlgH").textContent = `Message to ${m.name} · ${shortDT(m.at)}`;
+    $("tmDlgBody").innerHTML = `<div class="tmmsg">${m.html || ""}</div>${m.repliedAt ? `<div class="help"><b>Reply</b> (${esc(shortDT(m.repliedAt))}): “${esc(m.replyText || "")}”</div>` : ""}`;
+    $("tmDlgSend").hidden = true; $("tmDlg").showModal(); return;
+  }
+  const rt = e.target.closest("[data-tm-retry]");
+  if (rt) {
+    const m = S.teamsLog.find((x) => x.id === rt.dataset.tmRetry); if (!m) return;
+    if (!msSignedIn()) { banner("warn", 'Sign in to Microsoft first. <button class="btn small" type="button" data-ms-signin="">Sign in</button>'); return; }
+    rt.disabled = true; rt.textContent = "Sending…";
+    const p = people().find((x) => lc(x.email) === lc(m.to)) || { email: m.to, name: m.name };
+    try {
+      const res = await teamsSendTo(m.to, m.html);
+      Object.assign(m, { status: "sent", error: "", chatId: res.chatId, chatUrl: res.chatUrl, messageId: res.messageId, at: res.at, retried: true });
+      tmLogItems(m, p); saveTeamsLog(); banner("info", `Sent to ${esc(m.name)}.`);
+    } catch (x) { m.error = x.message; saveTeamsLog(); banner("err", `Still couldn't send to ${esc(m.name)}: ${esc(x.message)}`); }
+    renderFollow();
+  }
+  if (e.target.closest("#tmLogCheck")) { e.target.closest("#tmLogCheck").disabled = true; await teamsCheckReplies(true); await evaluateFollowUps(); renderFollow(); }
+  if (e.target.closest("#tmLogPreview")) { await tmOpenPreview(tmSettings()); }
+});
+
+/* ---------- Remind dialog: "Send in Teams now" (no Teams window, no Send button) ---------- */
+$("remGroups").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-tsend]"); if (!b) return;
+  const gi = Number(b.dataset.tsend), g = REM[gi];
+  const text = document.querySelector(`[data-msg="${gi}"]`).value.trim();
+  const items = g.items.filter((i) => g.checked.has(i.id));
+  if (!text || !items.length) { alert("Tick at least one item."); return; }
+  if (g.validating) { document.querySelector(`[data-warn="${gi}"]`).textContent = "Still checking the reminder is valid. Try again in a moment."; return; }
+  if (!msSignedIn()) { document.querySelector(`[data-warn="${gi}"]`).innerHTML = 'Your Microsoft sign-in has expired. <button class="btn small" type="button" data-ms-signin="">Sign in</button>, then click Send in Teams again.'; return; }
+  b.disabled = true; b.textContent = "Sending…";
+  const html = richMessage(text, items).html.replace(/<span style="padding-left:18px;display:inline-block">/g, "&nbsp;&nbsp;&nbsp;&nbsp;<span>");
+  const entry = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), demo: !!S.demo, at: new Date().toISOString(), trigger: "manual", to: lc(g.person.email), name: g.person.name || g.person.email, from: (msAccount() || {}).name || "", html,
+    items: items.map((i) => ({ key: i.kind === "B" ? "case:" + i.crm : "do:" + i.id, kind: i.kind === "B" ? "case" : "do", nr: i.kind === "B" ? i.crm : String(i.id), title: i.title, reason: i.kind === "A" ? "Case closed: close the DevOps item" : i.kind === "B" ? "DevOps closed: close the case" : reasonOf(i) || "Please update", reasonKind: i.kind === "A" ? "closeDo" : i.kind === "B" ? "closeCase" : "manual", url: i.url, crm: i.crm || "", id: i.kind === "B" ? null : i.id, devopsIds: i.kind === "B" ? (i.devops || []).map((d) => d.id) : [], project: i.project || "", product: i.product || "", crmStatus: i.crmStatus || "" })),
+    held: 0, status: "sending" };
+  try {
+    const res = await teamsSendTo(g.person.email, html);
+    Object.assign(entry, { status: "sent", chatId: res.chatId, chatUrl: res.chatUrl, messageId: res.messageId, at: res.at || entry.at });
+    tmLogItems(entry, g.person);
+    b.textContent = "Sent in Teams ✓";
+    document.querySelector(`[data-warn="${gi}"]`).innerHTML = `<b>Sent.</b> ${esc(g.person.name)} has the message in Teams from you. It's tracked under Team › Teams reminders.`;
+  } catch (x) {
+    Object.assign(entry, { status: "failed", error: x.message });
+    b.disabled = false; b.textContent = "Send in Teams now";
+    document.querySelector(`[data-warn="${gi}"]`).innerHTML = `<span style="color:var(--red)">Not sent: ${esc(x.message)}</span>`;
+  }
+  S.teamsLog.push(entry); saveTeamsLog();
+  setTimeout(renderTeam, 100);
+});
+
+/* start-up */
+setTimeout(tmPaint, 0);
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */

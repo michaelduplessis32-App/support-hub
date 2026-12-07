@@ -46,6 +46,18 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 - **Links.** Cases › Link check compares the case number on DevOps items with the DevOps number on NetSuite cases and offers fixes.
 - **KPIs.** Team › Performance (admin): each consultant against the targets set in Settings. Everyone sees their own scorecard on My day.
 - **Auto-allocation.** Team › Assign cases: suggestions by product skills, client type, strategic clients, continuity, workload, leave and a daily spread. Weights are in Automation.
+- **Automatic Teams reminders.** Automation › *Remind staff in Teams*. The administrator connects their own Teams account once. On the chosen days and time, the Hub sends each staff member **one Teams chat message from the administrator**, listing what needs their attention: items to close, overdue, due soon, or with no recent update. Nobody presses Send. Each DevOps item is checked again just before sending. People on leave are skipped, and the same item isn't repeated more often than the chosen number of working days. **Preview** shows exactly who gets what, and **Send now** sends straight away. Every message is kept under **Team › Teams reminders**, showing whether it was delivered, any reply in Teams, and which items the person acted on. You can **Send again** a message that failed, or **Pause 1 week** an item. The Remind box also gets **Send in Teams now**.
 - **Automation.** Rules with when/why and Off / Suggest / Automatic. They run each time the Hub refreshes while it is open. Rules that need to write to NetSuite act as Suggest until that is available.
+
+### Connecting Teams (one time)
+
+The Hub posts Teams messages through Microsoft Graph, as the signed-in administrator. It needs an app registration in Microsoft Entra. The Automation screen shows these steps, with the exact address to paste:
+
+1. entra.microsoft.com › **App registrations** › **New registration**: name *AHT Support Hub*, *Accounts in this organizational directory only*. Under Redirect URI choose **Single-page application (SPA)** and paste the Hub's address (for example `https://michaelduplessis32-app.github.io/support-hub/`).
+2. Copy the **Application (client) ID** and **Directory (tenant) ID** into the Hub.
+3. **API permissions** › Microsoft Graph › **Delegated**: `Chat.Create`, `ChatMessage.Send`, `Chat.Read` (and `User.Read`). Then **Grant admin consent**. In most organisations only IT can do this.
+4. Click **Connect Teams** and sign in.
+
+There's no client secret. Tokens are kept only in the administrator's browser. Microsoft limits browser sign-ins to 24 hours, so the Hub asks for a quick sign-in once a day. If a send time arrives while the sign-in has expired, the Hub shows **Sign in and send**. Reminders go out only while the administrator's Hub is open. If it's closed at the send time, they go out when it's opened later that day, and a day that is missed completely is skipped. Only the Hub that connected Teams sends, so two administrators never send twice.
 
 **Developer notes.** The portal code lives in `src/` and is built into `index.html` with `python3 build.py`. Core logic (`src/engine.js`) has unit tests. Run every test with `bash tests/run_all.sh`.

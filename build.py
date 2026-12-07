@@ -82,8 +82,10 @@ html = once(html, '$("refreshBtn").addEventListener("click", refresh);', '$("ref
 html = once(html, "<style>\n:root{", '<script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\\"\\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>\n<style>\n:root{')
 html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));',
             'document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { if (S.view === t.dataset.view) return; busyThen(() => show(t.dataset.view)); }));')
+# Microsoft sign-in window: hand the result back to the Hub and stop (must run before anything else)
+html = put(html, "<!--HUB2-MSAUTH-->", "<!--/HUB2-MSAUTH-->", read("msauth.html"), anchor_before="<style>\n:root{")
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")

@@ -1,0 +1,9 @@
+<script>/* Microsoft sign-in window: when Microsoft sends the browser back here, pass the result to the Hub window and close. */
+(function(){try{var q=new URLSearchParams(location.search),st=q.get("state")||"";if(st.indexOf("ahtms.")!==0)return;
+var m={source:"aht-ms-auth",state:st,code:q.get("code")||"",error:q.get("error")||"",desc:q.get("error_description")||""};
+try{localStorage.setItem("sh.msAuthRelay",JSON.stringify(m));}catch(e){}
+try{var bc=new BroadcastChannel("aht-ms-auth");bc.postMessage(m);bc.close();}catch(e){}
+try{if(window.opener&&window.opener!==window)window.opener.postMessage(m,location.origin);}catch(e){}
+try{history.replaceState(null,"",location.pathname);}catch(e){}
+window.__ahtMsRelay=true;document.write('<p style="font:16px system-ui,sans-serif;padding:28px">'+(m.error?"Sign-in didn’t finish. You can close this window.":"Signed in. You can close this window.")+'</p>');
+setTimeout(function(){try{window.close();}catch(e){}},400);if(window.stop)window.stop();}catch(e){}})();</script>

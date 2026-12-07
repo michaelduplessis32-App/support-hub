@@ -29,8 +29,12 @@ function hubRules() {
       when: "An open case waiting on DevOps has had no update for the number of days below.", why: "Clients should hear from us regularly while dev works on their issue.", params: { days: 7 } },
     { id: "escalate", name: "Tell the administrator about cases that drag on", mode: "auto", modes: ["off", "auto"],
       when: "A case has been open longer than the days below, or a DevOps item is overdue.", why: "So you can step in before a client complains.", params: { caseDays: 30 } },
-    { id: "remindStale", name: "Remind staff about DevOps items with no update", mode: "auto", modes: ["off", "auto"],
-      when: "On the days and time set in Team › Reminders (automatic reminder schedule).", why: "Nudges people in Teams without you having to chase.", params: {}, link: "follow" },
+    { id: "teamsRemind", name: "Remind staff in Teams", mode: "off", modes: ["off", "auto"],
+      when: "On the days and at the time you choose below, while your Hub is open.",
+      why: "Each person gets one Teams message from you listing exactly what needs their attention. Nobody has to press Send, and Team › Teams reminders shows who acted.",
+      params: { clientId: "", tenantId: "", senderHub: "", senderEmail: "", senderName: "", ...JSON.parse(JSON.stringify(ENGINE.TEAMS_DEFAULTS)) } },
+    { id: "remindStale", name: "DevOps comment reminders for chosen items", mode: "auto", modes: ["off", "auto"],
+      when: "On the days and time set per person under Team › Workload › Automatic reminders.", why: "Posts a reminder comment on the DevOps item itself, which DevOps also emails to the person.", params: {}, link: "team" },
     { id: "clientUpdate", name: "Email the client when DevOps changes status", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
       when: "A linked DevOps item moves to Testing, Resolved or Closed.", why: "Clients are kept up to date without anyone typing the email.", params: {} },
     { id: "autoReply", name: "Auto-reply to new client emails", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
@@ -756,28 +760,28 @@ function runAutomation() {
 function renderAuto() {
   const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));
   const label = { off: "Off", suggest: "Suggest", auto: "Automatic" };
-  $("auRules").innerHTML = rules.map((r, i) => `<div class="rule ${r.mode === "off" ? "off" : ""}">
+  $("auRules").innerHTML = rules.map((r, i) => r.id === "teamsRemind" && typeof tmCard === "function" ? tmCard(r, i) : `<div class="rule ${r.mode === "off" ? "off" : ""}">
       <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
         <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}" ${m === "auto" && r.needsWrite ? 'title="Needs NetSuite write – acts as Suggest until then"' : ""}>${label[m]}</button>`).join("")}</div></div>
       <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
       ${Object.keys(r.params || {}).length ? `<div style="display:flex;flex-wrap:wrap;gap:10px">${Object.entries(r.params).map(([k, v]) => `<label class="field" style="min-width:140px;flex:1 1 140px;font-size:12.5px">${esc(PARAM_LABEL[k] || k)}<input class="inp small" data-rparam="${i}" data-k="${esc(k)}" value="${esc(v)}"></label>`).join("")}</div>` : ""}
       ${r.needsWrite ? '<span class="badge b-amber" style="align-self:flex-start">Needs NetSuite write for Automatic – coming next</span>' : ""}
-      ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the reminder schedule</button>` : ""}
+      ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the per-person reminders</button>` : ""}
     </div>`).join("");
   $("auLog").innerHTML = (HUB.lastRun ? `Last run ${esc(shortDT(HUB.lastRun))}.<br>` : "") + (S.autoLog.slice(-40).reverse().map((l) => `${esc(shortDT(l.at))} · ${esc(l.text)}`).join("<br>") || "Nothing yet.");
 }
 const PARAM_LABEL = { queueNames: "Treat these 'Assigned To' names as unassigned", product: "Weight: product skill", clientType: "Weight: client type", strategic: "Weight: strategic client", continuity: "Weight: already helping this client", workload: "Weight: has room", days: "Days without update", caseDays: "Days open before escalating" };
 $("vAuto").addEventListener("click", (e) => {
   const b = e.target.closest("[data-rule]"); if (!b) return;
-  HUB.draftRules[Number(b.dataset.rule)].mode = b.dataset.mode; renderAuto();
+  HUB.draftRules[Number(b.dataset.rule)].mode = b.dataset.mode; HUB.draftDirty = true; renderAuto();
 });
 $("vAuto").addEventListener("input", (e) => {
   const f = e.target.closest("[data-rparam]"); if (!f) return;
-  HUB.draftRules[Number(f.dataset.rparam)].params[f.dataset.k] = f.value;
+  HUB.draftRules[Number(f.dataset.rparam)].params[f.dataset.k] = f.value; HUB.draftDirty = true;
 });
 $("auSave").addEventListener("click", async () => {
   const next = { ...HUB.cfg, rules: HUB.draftRules };
-  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; runAutomation(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
   catch (x) { banner("err", esc(x.message)); }
 });
 $("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });

@@ -60,3 +60,12 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="deniedRetry">Try again</button><button class="btn2" type="button" id="deniedSwitch">Sign in as someone else</button></div>
   </div>
 </div>
+
+<!-- Teams reminders: preview / send now / view a message -->
+<dialog id="tmDlg" aria-labelledby="tmDlgH">
+  <div class="dlg" style="width:min(760px,94vw);display:flex;flex-direction:column;gap:12px">
+    <h1 id="tmDlgH">Teams reminders</h1>
+    <div id="tmDlgBody" style="display:flex;flex-direction:column;gap:12px;max-height:62vh;overflow:auto"></div>
+    <div class="filters" style="justify-content:flex-end"><button class="btn2" type="button" id="tmDlgClose">Close</button><button class="btn" type="button" id="tmDlgSend" hidden>Send now</button></div>
+  </div>
+</dialog>
