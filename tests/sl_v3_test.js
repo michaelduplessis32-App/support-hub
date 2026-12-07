@@ -97,6 +97,8 @@ ok('task created on the case, for me', r.data.id === '901' && t.type === 'task' 
 ok('task due date', t.vals.duedate instanceof Date && t.vals.duedate.getDate() === 9);
 ok('task needs a title', /title/.test(w.post('addTask', { caseId: '123', title: ' ' }).error));
 ok('task bad date refused', /valid date/.test(w.post('addTask', { caseId: '123', title: 'x', due: '9 Dec' }).error));
+w.post('addTask', { caseId: '123', title: 'For the case owner', assigned: '42' });
+ok('task can be assigned to the case owner', w.calls.created.slice(-1)[0].vals.assigned === '42');
 w.post('completeTask', { taskId: '55' });
 ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.submit.slice(-1)[0].values.status === 'COMPLETE');
 // time

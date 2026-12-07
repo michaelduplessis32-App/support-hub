@@ -111,17 +111,32 @@
 
   <!-- ===================== AUTOMATION ===================== -->
   <section id="vAuto" aria-label="Automation" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
-    <section class="panel">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
-        <h2>Automation rules</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" type="button" id="auRun">Run now</button><button class="btn" type="button" id="auSave">Save rules</button></div>
-      </div>
-      <div class="help">Each rule says <b>when</b> it runs and <b>why</b>. <b>Suggest</b> shows the result for a person to approve. <b>Automatic</b> acts by itself. Rules run every time the Hub refreshes, while someone has the Hub open. Rules marked "needs NetSuite write" switch on once the Hub can update NetSuite.</div>
-      <div id="auRules" style="display:flex;flex-direction:column;gap:12px"></div>
+    <section class="panel" id="auMaster"></section>
+    <section class="panel" id="auQueueWrap" hidden>
+      <div class="sechead"><h2>Waiting for your OK</h2><span class="muted" id="auQueueCount"></span></div>
+      <div class="help">These automations ask you first. Check the text, change it if you like, then approve. Nothing is sent until you do.</div>
+      <div id="auQueue" style="display:flex;flex-direction:column;gap:12px"></div>
     </section>
     <section class="panel">
-      <h2>What automation did</h2>
-      <div id="auLog" class="help"></div>
+      <h2>Your automations</h2>
+      <div class="help">Each automation says <b>when</b> it runs, <b>which tickets</b> it's for and <b>what it does</b>. Switch each one on or off with its own switch. Nothing runs while <b>All automations</b> is off.</div>
+      <div id="auList" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+    <section class="panel">
+      <h2>Tickets excluded from automation</h2>
+      <div class="help">A consultant can exclude a case or DevOps item from its workspace, for example for a special arrangement with the client. Automations skip it and the tickets linked to it.</div>
+      <div id="auExcl"></div>
+    </section>
+    <section class="panel" id="auHistWrap">
+      <div class="sechead"><h2>What automations did</h2><div class="filters"><label class="sr" for="auHistFilter">Automation</label><select class="inp small" id="auHistFilter"></select></div></div>
+      <div class="tablebox"><table style="min-width:980px"><thead><tr><th>When</th><th>Automation</th><th>Ticket</th><th>What happened</th><th>Result</th><th>Done as</th><th></th></tr></thead><tbody id="auHist"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2>Teams reminders</h2>
+        <button class="btn" type="button" id="auSave">Save Teams settings</button>
+      </div>
+      <div id="auRules" style="display:flex;flex-direction:column;gap:12px"></div>
     </section>
   </section>
 

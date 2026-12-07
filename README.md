@@ -89,6 +89,33 @@ How it stays safe:
 - The NetSuite log records who changed which case, never the content.
 - Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
 
+### Automations: built by the administrator
+
+**Automation** is where the administrator builds their own automations, each with its own on/off switch, plus a master switch for all of them. Every automation reads **When → Only if → Then**:
+
+- **When:** on a schedule (days and a time), or as soon as something changes. A change can be: DevOps state (optionally from/to), DevOps assignee, sprint or target date, a new DevOps comment, CRM status (from/to), CRM assignee, a new CRM case or a new DevOps item.
+- **Works on:** CRM cases (with their linked DevOps items) or DevOps items (with their linked case).
+- **Only if:** any number of conditions on CRM or DevOps fields, where all or any must match. Examples: status, client, client type, product, owner, days open, days since the last update, linked or not, all DevOps closed, DevOps state, type, project, sprint, tags, overdue, days to the target date.
+- **Then:** one or more actions:
+  - Email the client (through NetSuite, saved on the case, optionally changing the status)
+  - Add to the DevOps discussion
+  - Change the CRM status or the DevOps state
+  - Add a CRM task for the case owner
+  - Send a Teams message to the case or DevOps owner
+
+  Texts use fill-ins such as {client}, {contact}, {case}, {devops}, {devopsState}, {planned}, {sprint}, {targetDate}, {latestComment} and {me}.
+- **How often:** once per ticket, each time it happens or at every scheduled run, or at most every N days.
+- **Approval:** do it automatically, or **ask me first**. Then each action waits under **Waiting for your OK**, where its text can be edited before it's approved.
+- **When it's switched on:** only tickets that start matching from then on, or also the ones that already match. The Hub shows how many match first.
+
+The editor starts from ready-made ideas that can be changed freely: keep the client updated while we work on it, tell the client the fix is ready, tell the client when the plan changes, remind the owner to close the case, thank the client for a new case, and ask the developers for a plan. It shows the automation as a plain sentence, which tickets match right now, and exactly what it would send for one of them.
+
+**Done as the administrator.** Automations run from the Hub of the administrator who switched them on, while that Hub is open. They use that person's NetSuite login, DevOps token and Teams account, so every automated email, NetSuite change and DevOps comment is recorded under their name (Michael du Plessis). Another administrator can take over with **Run them from my Hub instead**.
+
+**Excluding tickets.** In the case workspace, anyone can click **Exclude it from automation** and give a reason. Automations then skip that ticket and the tickets linked to it. Excluded tickets show **No automation** next to their number everywhere, and the administrator sees the list (with who excluded each one and why) on the Automation screen. Exclusions, and the record of what automations did, are kept in the `aht-support-hub-data` repository.
+
+The earlier built-in rules (automatic to-dos, escalations, the allocation rule and the two placeholders) and the older per-person "automatic reminders" that posted DevOps comments were retired. **Teams reminders** stay as before, at the bottom of the Automation screen.
+
 ### Connecting Teams (one time)
 
 The Hub posts Teams messages through Microsoft Graph, as the signed-in administrator. It needs an app registration in Microsoft Entra. The Automation screen shows these steps, with the exact address to paste:

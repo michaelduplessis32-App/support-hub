@@ -72,8 +72,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("staff: My day lists my cases and DevOps", /10500/.test(dayText) && /10501/.test(dayText) && /2002/.test(dayText), dayText.slice(0, 200));
   ok("staff: ready-to-close reason", /DevOps 2001 is closed – close the case/.test(dayText));
   ok("staff: case opens straight in NetSuite (Internal ID)", t.E("caseUrl(caseInfo('10500'))") === "" || /supportcase\.nl\?id=9001/.test(t.E("S.nsUrl='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1'; caseUrl(caseInfo('10500'))")));
-  ok("staff: automatic to-do to close the case", /Close case 10500/.test(t.d.getElementById("dayTodos").textContent), t.d.getElementById("dayTodos").textContent.slice(0, 200));
-  ok("staff: automatic to-do to update the client", /Update Clover on case 10501/.test(t.d.getElementById("dayTodos").textContent));
+  ok("staff: the old automatic to-dos are gone (replaced by the administrator's automations)", !/Close case 10500/.test(t.d.getElementById("dayTodos").textContent) && !/Update Clover on case 10501/.test(t.d.getElementById("dayTodos").textContent));
   ok("staff: traffic-light colours (orange for ready to close, no blue/grey)", /Soon/.test(t.d.getElementById("dayList").textContent) && !t.d.querySelector("#dayList .pri.blue, #dayList .pri.grey"));
   ok("staff: 'Close the case' tile counts DevOps done / case open", t.d.querySelector('[data-dtile="closeCase"] .v').textContent === "1");
   t.d.querySelector('[data-dsort="client"]').click(); await wait(50);
@@ -131,7 +130,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   t.d.getElementById("dayAs").value = "petunia@x.com"; t.d.getElementById("dayAs").dispatchEvent(new t.w.Event("change")); await wait(200);
   const asDay = t.d.getElementById("dayList").textContent;
   ok("admin: sees Petunia's day", /Petunia Thipe's day/.test(t.d.getElementById("dayHello").textContent) && /10500/.test(asDay) && /10501/.test(asDay) && !t.d.getElementById("dayViewing").hidden, asDay.slice(0, 200));
-  ok("admin: Petunia's automatic to-dos, read-only", /Close case 10500/.test(t.d.getElementById("dayTodos").textContent) && [...t.d.querySelectorAll("#dayTodos input")].every((c) => c.disabled) && t.d.getElementById("dayTodoForm").hidden);
+  ok("admin: Petunia's to-dos are read-only", [...t.d.querySelectorAll("#dayTodos input")].every((c) => c.disabled) && t.d.getElementById("dayTodoForm").hidden);
   ok("admin: Petunia's scorecard", /Petunia's scorecard/.test(t.d.getElementById("dayKpiH").textContent));
   t.d.getElementById("dayBack").click(); await wait(100);
   ok("admin: back to own day", /Good (morning|afternoon|evening)/.test(t.d.getElementById("dayHello").textContent) && t.d.getElementById("dayViewing").hidden);
@@ -157,9 +156,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const saved = JSON.parse(t.calls.pushes[t.calls.pushes.length - 1].commits[0].changes[0].newContent.content);
   ok("admin: saving pushes the settings file", t.calls.pushes[t.calls.pushes.length - 1].refUpdates[0].oldObjectId === "abc123" && saved.people.some((p) => p.email === "sipho@x.com" && p.products.join() === "Procure,Payroll"));
   t.E("show('auto')"); await wait(100);
-  t.d.querySelector('[data-rule="1"][data-mode="off"]').click(); t.d.getElementById("auSave").click(); await wait(300);
-  const saved2 = JSON.parse(t.calls.pushes[t.calls.pushes.length - 1].commits[0].changes[0].newContent.content);
-  ok("admin: automation rule switched off and saved", saved2.rules.find((r) => r.id === "todoCloseCase").mode === "off");
+  ok("admin: new Automation screen with the master switch and Teams reminders", !!t.d.getElementById("auMasterOn") && !!t.d.getElementById("tmCard") && !t.d.querySelector('[data-rule][data-mode="suggest"]'));
   ok("admin: automation log records suggestions", /Suggested Petunia Thipe for new case 10502/.test(t.E("JSON.stringify(S.autoLog)")));
 
   // 3b. Shared schedules

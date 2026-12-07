@@ -247,7 +247,7 @@ function wRender() {
   const body = { overview: wOverview, emails: wEmails, work: wWork, devops: wDevops, files: wFilesTab, history: wHistory }[W.tab] || wOverview;
   const active = document.activeElement && $("wBody").contains(document.activeElement) ? document.activeElement : null;
   const keep = active && active.dataset ? (active.dataset.wf || active.id) : null, pos = active && "selectionStart" in active ? active.selectionStart : null;
-  $("wBody").innerHTML = nsBanner() + body();
+  $("wBody").innerHTML = nsBanner() + (typeof wExclBar === "function" && (W.tab === "overview" || (!W.caseKey && W.tab === "devops")) ? wExclBar() : "") + body();
   if (keep) { const el = $("wBody").querySelector(`[data-wf="${keep}"]`) || document.getElementById(keep); if (el) { el.focus(); try { if (pos !== null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text box */ } } }
 }
 

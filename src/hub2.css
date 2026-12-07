@@ -216,3 +216,37 @@ dialog#tmDlg .dlg{width:100%!important}
 .refone{display:inline-flex;flex-direction:column;align-items:flex-start;margin-right:8px;vertical-align:top}
 .refone .owner,.ownin{font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
 .refone .owner.none,.ownin.none{color:var(--amber,#b45309)}
+
+/* Automations */
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14px}
+.switch input{appearance:none;-webkit-appearance:none;width:44px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;transition:background .15s;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{left:23px}
+.switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.auchecks{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+.auchk{display:inline-flex;gap:6px;align-items:center}.auchk.warn{color:var(--amber,#b45309)}
+.aucard{border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.aucard.off{opacity:.75}
+.auhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.auhead h3{margin:0;font-size:15.5px}
+.audesc{margin:0;font-size:14px;line-height:1.5}
+.aumeta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.auq{border:1px solid var(--amber,#d97706);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.auq header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.auqact{display:flex;flex-direction:column;gap:6px;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+dialog#auDlg{max-width:860px}
+.autpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.autplbtn{text-align:left;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;font:inherit}
+.autplbtn:hover,.autplbtn:focus-visible{border-color:var(--accent)}.autplbtn span{font-size:13px;color:var(--muted)}
+.austep{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:12px}.austep h4{margin:0;font-size:14.5px}
+.aucond{display:grid;grid-template-columns:minmax(190px,1.2fr) minmax(230px,1.5fr) minmax(110px,1fr) 32px;gap:6px;align-items:center}
+.auconds,.auacts{display:flex;flex-direction:column;gap:8px}
+.auact{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.auvars{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12.5px}
+.auvars .chip{display:inline-flex;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.aurep{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.auprevlist{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+#auDlg textarea.inp{height:auto;min-height:70px;padding:8px 10px;line-height:1.45}
+.auq textarea.inp{height:auto;min-height:90px;padding:8px 10px;line-height:1.45}
+.noauto{display:inline-block;font-size:11px;font-weight:700;color:var(--amber,#b45309);border:1px solid currentColor;border-radius:6px;padding:0 4px;margin-top:2px;white-space:nowrap}
+#work .wautoline{font-size:13px}
+@media (max-width:640px){.aucond{grid-template-columns:1fr}}

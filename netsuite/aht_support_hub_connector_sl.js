@@ -267,7 +267,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const user = runtime.getCurrentUser();
       const t = record.create({ type: record.Type.TASK, isDynamic: true });
       t.setValue({ fieldId: 'title', value: title });
-      try { t.setValue({ fieldId: 'assigned', value: user.id }); } catch (e) { /* default */ }
+      try { t.setValue({ fieldId: 'assigned', value: p.assigned && /^\d{1,12}$/.test(String(p.assigned)) ? String(p.assigned) : user.id }); } catch (e) { /* default */ }
       try { t.setValue({ fieldId: 'supportcase', value: id }); } catch (e) { /* older accounts */ }
       try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) t.setValue({ fieldId: 'company', value: co.value }); } catch (e) { /* optional */ }
       try { t.setValue({ fieldId: 'startdate', value: new Date() }); } catch (e) { /* optional */ }

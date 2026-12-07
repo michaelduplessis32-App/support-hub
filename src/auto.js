@@ -1,0 +1,642 @@
+/* =====================================================================
+   AHT Support Hub – Automations the administrator builds: When → Only if → Then.
+   - Each automation has its own on/off switch; a master switch turns them all off.
+   - They run from ONE administrator's Hub (the one who switched automations on), with that person's
+     NetSuite login, DevOps token and Teams account, so every email, change and comment is recorded
+     under their name.
+   - Anyone can exclude a case or DevOps item from automation (shared, with a reason).
+   - "Ask me first" actions wait in "Waiting for your OK"; everything done is kept in the activity list.
+   ===================================================================== */
+const AUTO = { hist: store.get("sh.autoHist", []), excl: store.get("sh.autoExcl", []), snap: store.get("sh.autoSnap", null), slots: store.get("sh.autoSlots", {}), armed: store.get("sh.autoArmed", {}),
+  running: false, lastCheck: null, lastErr: "", exclAt: 0, histAt: 0, edit: null, histFilter: "", demoHist: [] };
+const AUTO_KEEP = 1500;
+const autoCfg = () => (HUB.cfg && HUB.cfg.automation) || { on: false, runnerHub: "", runnerName: "" };
+const autoList = () => (HUB.cfg && HUB.cfg.automations) || [];
+const autoHist = () => (S.demo ? AUTO.demoHist : AUTO.hist);
+const histPath = "/automation/history.json", exclPath = "/automation/exclusions.json";
+const iAmRunner = () => S.demo || (!!S.me && lc(autoCfg().runnerHub) === lc(S.me.email));
+const runnerName = () => (S.demo ? (S.me && S.me.name) || "You" : autoCfg().runnerName || autoCfg().runnerHub || "the administrator");
+
+/* ---------- shared storage (DevOps repo aht-support-hub-data) ---------- */
+async function loadExclusions(force) {
+  if (S.demo) return;
+  if (!force && Date.now() - AUTO.exclAt < 90000) return;
+  AUTO.exclAt = Date.now();
+  if (!HUB.dataSrc) return;
+  try { const f = await readRepoJson(HUB.dataSrc, exclPath); AUTO.excl = (f && f.items) || []; AUTO.exclExists = !!f; store.set("sh.autoExcl", AUTO.excl); }
+  catch (e) { AUTO.exclErr = e.message; }
+}
+async function saveExclusions(mutate) {
+  if (S.demo) { mutate(AUTO.excl); return; }
+  if (!HUB.dataSrc) { mutate(AUTO.excl); store.set("sh.autoExcl", AUTO.excl); return "local"; }
+  let f = null; try { f = await readRepoJson(HUB.dataSrc, exclPath); } catch (e) { f = null; }
+  const items = (f && f.items) || [];
+  mutate(items);
+  await writeRepoJson(HUB.dataSrc, exclPath, { updatedAt: new Date().toISOString(), items }, `AHT Support Hub: automation exclusions (by ${(S.me && S.me.name) || ""})`, !!f);
+  AUTO.excl = items; store.set("sh.autoExcl", items); AUTO.exclAt = Date.now();
+  return "shared";
+}
+async function loadHistory(force) {
+  if (S.demo || !HUB.dataSrc || !isAdmin()) return;
+  if (!force && Date.now() - AUTO.histAt < 120000) return;
+  AUTO.histAt = Date.now();
+  try {
+    const f = await readRepoJson(HUB.dataSrc, histPath);
+    if (f && Array.isArray(f.items)) {
+      const have = new Map(AUTO.hist.map((h) => [h.id, h]));
+      f.items.forEach((h) => { const mine = have.get(h.id); if (!mine || new Date(h.updatedAt || h.at) > new Date(mine.updatedAt || mine.at)) have.set(h.id, h); });
+      AUTO.hist = [...have.values()].sort((a, b) => new Date(a.at) - new Date(b.at)).slice(-AUTO_KEEP);
+      store.set("sh.autoHist", AUTO.hist);
+    }
+    AUTO.histExists = !!f;
+  } catch (e) { AUTO.histErr = e.message; }
+}
+let histSyncT = null;
+function saveHistory() {
+  if (S.demo) return;
+  AUTO.hist = AUTO.hist.slice(-AUTO_KEEP); store.set("sh.autoHist", AUTO.hist);
+  if (!HUB.dataSrc) return;
+  clearTimeout(histSyncT);
+  histSyncT = setTimeout(async () => {
+    try { await writeRepoJson(HUB.dataSrc, histPath, { updatedAt: new Date().toISOString(), items: AUTO.hist }, `AHT Support Hub: automation activity`, !!AUTO.histExists); AUTO.histExists = true; AUTO.histErr = ""; }
+    catch (e) { AUTO.histErr = e.message; }
+  }, 3000);
+}
+function pushHist(h) { const list = autoHist(); h.id = h.id || "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); h.updatedAt = new Date().toISOString(); list.push(h); if (!S.demo) saveHistory(); return h; }
+
+/* ---------- exclusions ---------- */
+const exclKeyOfCase = (k) => "case:" + String(k);
+const exclKeyOfDo = (id) => "do:" + Number(id);
+/** Is this ticket (or anything linked to it) excluded? Returns the exclusion or null. */
+function exclusionFor({ caseKey: ck, devopsId } = {}) {
+  if (!AUTO.excl.length) return null;
+  const r = refsOf({ caseKey: ck || "", devopsId: devopsId || 0 });
+  const keys = new Set([...r.cases.map(exclKeyOfCase), ...r.dos.map(exclKeyOfDo)]);
+  return AUTO.excl.find((x) => keys.has(x.key)) || null;
+}
+const exclBadge = (o) => { const x = exclusionFor(o); return x ? ` <span class="badge b-amber noauto" title="No automation: ${esc(x.reason || "excluded")} (by ${esc(x.byName || x.by || "")})">No automation</span>` : ""; };
+
+/* ---------- facts about a ticket, for the conditions ---------- */
+const sprintOf = (it) => { const p = String((it && it.iteration) || ""); return p.includes("\\") ? p.split("\\").pop() : ""; };
+function subjectFacts(kind, key) {
+  let ci = null, ds = [], cases = [];
+  if (kind === "case") { ci = caseInfo(String(key)); ds = devopsOfCase(String(key)).map(doById).filter(Boolean); cases = ci ? [ci.key] : []; }
+  else { const it = doById(Number(key)); ds = it ? [it] : []; cases = refsOf({ devopsId: Number(key) }).cases; ci = cases.length ? caseInfo(cases[0]) : null; }
+  const f = {
+    "case.status": ci ? ci.status : null, "case.closed": ci ? !!ci.closed : null, "case.client": ci ? ci.client : (ds[0] && ds[0].client) || null,
+    "case.clientType": ci ? ci.clientType || null : null, "case.strategic": ci ? !!isStrategicClient(ci.client) : null, "case.product": ci ? ci.product || null : (ds[0] && ds[0].product) || null,
+    "case.owner": ci ? ci.assigned || null : null, "case.subject": ci ? ci.subject : null,
+    "case.daysOpen": ci && ci.created ? ageDays(ci.created) : null, "case.daysIdle": ci && ci.modified ? ageDays(ci.modified) : null,
+    "case.hasDevops": kind === "case" ? ds.length > 0 : cases.length > 0, "case.allDevopsClosed": ds.length > 0 && ds.every(isDoClosed),
+    "do.state": ds.map((d) => d.state), "do.closed": ds.map((d) => isDoClosed(d)), "do.type": ds.map((d) => d.type), "do.project": ds.map((d) => d.project),
+    "do.owner": ds.map((d) => d.assignedName || null), "do.priority": ds.map((d) => d.priority), "do.sprint": ds.map((d) => sprintOf(d) || null), "do.tags": ds.map((d) => d.tags || null),
+    "do.title": ds.map((d) => d.title), "do.daysIdle": ds.map((d) => (d.changed ? ageDays(d.changed) : null)), "do.daysOpen": ds.map((d) => (d.created ? ageDays(d.created) : null)),
+    "do.overdue": ds.map((d) => !!isOver(d)), "do.dueInDays": ds.map((d) => (d.due ? dayDiff(d.due) : null)), "do.hasCase": cases.length > 0,
+  };
+  return { facts: f, ci, ds, cases };
+}
+function snapshotOf(kind, key) {
+  const { ci, ds } = subjectFacts(kind, key);
+  const dos = {}; ds.forEach((d) => { dos[d.id] = { state: d.state, owner: d.assignedName || "", sprint: sprintOf(d), target: d.due || "", comments: d.comments || 0 }; });
+  return { caseStatus: ci ? ci.status : undefined, caseOwner: ci ? ci.assigned || "" : undefined, created: (ci && ci.created) || (ds[0] && ds[0].created) || "", dos };
+}
+function allSubjects(kind) {
+  if (kind === "case") { const d = tabCrm(); return d ? Object.keys(d.rows) : []; }
+  return devopsAll().map((i) => String(i.id));
+}
+
+/* ---------- the run ---------- */
+async function autoTick(opts = {}) {
+  if (!HUB.cfg || AUTO.running) return;
+  const cfg = autoCfg();
+  if (!cfg.on || !isAdmin() || !iAmRunner() || (!S.demo && (!connected() || !HUB.dataLoaded))) return;
+  AUTO.running = true;
+  try {
+    hubPrepare();
+    loadExclusions(); loadHistory();
+    const cur = {}; ["case", "devops"].forEach((k) => allSubjects(k).forEach((key) => { cur[k + ":" + key] = snapshotOf(k, key); }));
+    const prev = AUTO.snap, first = !prev;
+    const events = {};
+    if (!first) Object.keys(cur).forEach((sk) => {
+      const [kind, key] = [sk.slice(0, sk.indexOf(":")), sk.slice(sk.indexOf(":") + 1)];
+      const c = cur[sk], p = prev[sk];
+      const recent = c.created && ageDays(c.created) <= 3;
+      const ev = ENGINE.diffEvents(p, c, { isNewCase: kind === "case" && !p && recent, newDevops: kind === "devops" && !p && recent ? [Number(key)] : [] });
+      if (ev.length) events[sk] = ev;
+    });
+    for (const a of autoList().filter((x) => x.on)) await runOne(a, events);
+    AUTO.snap = cur; if (!S.demo) store.set("sh.autoSnap", cur);
+    AUTO.lastCheck = new Date().toISOString(); AUTO.lastErr = "";
+  } catch (e) { AUTO.lastErr = e.message; }
+  finally { AUTO.running = false; if (S.view === "auto") renderAutomations(); }
+}
+async function runOne(a, events) {
+  const kind = a.subject === "devops" ? "devops" : "case";
+  const t = a.trigger || {};
+  const cands = [];                                                     // [{ key, sig, change }]
+  if (t.type === "change") {
+    Object.entries(events).forEach(([sk, evs]) => { if (!sk.startsWith(kind + ":")) return; evs.filter((e) => ENGINE.eventMatches(t, e)).forEach((e) => cands.push({ key: sk.slice(kind.length + 1), sig: e.sig, change: e })); });
+  } else {
+    const slot = ENGINE.teamsSlotDue({ days: t.days || [], time: t.time || "08:00" }, AUTO.slots[a.id] || null);
+    if (!slot) return;
+    AUTO.slots[a.id] = new Date().toISOString(); if (!S.demo) store.set("sh.autoSlots", AUTO.slots);
+    allSubjects(kind).forEach((key) => cands.push({ key, sig: "slot:" + dateIsoA(slot), change: null }));
+  }
+  if (!cands.length) return;
+  const armed = AUTO.armed[a.id] === (a.activeFrom || "");
+  let acted = 0;
+  for (const c of cands) {
+    const hk = kind + ":" + c.key;
+    const { facts, ci, ds } = subjectFacts(kind, c.key);
+    if (!ENGINE.matchConditions(a.conditions, a.match, facts).ok) continue;
+    if (!armed && a.startWith === "new" && t.type !== "change") { pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, c.key), at: new Date().toISOString(), status: "seen", sig: c.sig, by: runnerName(), note: "Already matched when the automation was switched on" }); continue; }
+    const ex = exclusionFor(kind === "case" ? { caseKey: c.key } : { devopsId: Number(c.key) });
+    if (ex) { if (!autoHist().some((h) => h.auto === a.id && h.key === hk && h.status === "excluded" && h.sig === c.sig)) pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, c.key), at: new Date().toISOString(), status: "excluded", sig: c.sig, by: runnerName(), note: `Excluded by ${ex.byName || ex.by}: ${ex.reason || "no reason given"}` }); continue; }
+    if (!ENGINE.repeatAllows(a, hk, autoHist(), Date.now(), c.sig).ok) continue;
+    if (++acted > 100) { AUTO.lastErr = `"${a.name}" matched more than 100 tickets at once. The rest wait for the next run.`; break; }
+    if (a.approval === "review") {
+      const plan = await planActions(a, kind, c.key, c.change).catch((e) => ({ err: e.message }));
+      pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, c.key), at: new Date().toISOString(), status: "waiting", sig: c.sig, by: runnerName(), plan: plan.err ? null : plan, note: plan.err || "" });
+    } else await executeFor(a, kind, c.key, c.sig, c.change);
+  }
+  if (!armed) { AUTO.armed[a.id] = a.activeFrom || ""; if (!S.demo) store.set("sh.autoArmed", AUTO.armed); }
+}
+const dateIsoA = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+function refsFor(kind, key) { return kind === "case" ? { caseKey: String(key), devopsIds: devopsOfCase(String(key)).map(Number) } : { devopsId: Number(key), cases: refsOf({ devopsId: Number(key) }).cases }; }
+
+/* ---------- what exactly will be done: texts filled in for this ticket ---------- */
+async function ticketVars(kind, key, change, needNs, needComment) {
+  const { ci, ds } = subjectFacts(kind, key);
+  const d0 = ds.find((d) => !isDoClosed(d)) || ds[0] || null;
+  let ns = null;
+  if (needNs && ci && (ci.nsId || S.demo)) ns = await nsAct("case", { caseId: ci.nsId || "d" + ci.key });
+  const n = ns && ns.case;
+  let latest = "";
+  if (needComment && d0) {
+    try { const d = await doDetails(d0.id); const c = (d.comments || []).slice().sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate))[0]; latest = c ? fieldValue(c.text).replace(/\s+/g, " ").trim() : ""; } catch (e) { latest = ""; }
+  }
+  const p = d0 ? ENGINE.plannedText({ closed: isDoClosed(d0), iteration: d0.iteration, target: d0.due }) : null;
+  const contact = String((n && n.contactText) || "").trim().split(/\s+/)[0] || "";
+  const CH = { devopsState: "DevOps state", caseStatus: "CRM status", devopsAssigned: "DevOps owner", caseAssigned: "case owner", devopsPlanned: "plan", devopsComment: "DevOps discussion" };
+  return { ns, ci, ds, d0, vars: {
+    client: (ci && ci.client) || (d0 && d0.client) || "", contact: contact || "there", case: ci ? ci.key : "", caseTitle: (n && n.title) || (ci && ci.subject) || "", caseStatus: (n && n.statusText) || (ci && ci.status) || "",
+    caseOwner: (n && n.assignedText) || (ci && ci.assigned) || "", devops: ds.map((d) => d.id).join(", "), devopsTitle: d0 ? d0.title : "", devopsState: d0 ? d0.state : "", devopsOwner: d0 ? d0.assignedName || "" : "",
+    sprint: d0 ? sprintOf(d0) : "", targetDate: d0 && d0.due ? new Date(d0.due).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }) : "", planned: p ? p.text : "",
+    latestComment: latest, change: change ? `${CH[change.type] || change.type}${change.from ? ` changed from ${change.from}` : ""}${change.to ? ` to ${change.to}` : ""}` : "",
+    me: runnerName(), today: new Date().toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+  } };
+}
+async function planActions(a, kind, key, change) {
+  const needNs = (a.actions || []).some((x) => ["emailClient", "caseStatus", "caseTask"].includes(x.type));
+  const needComment = JSON.stringify(a.actions || []).includes("{latestComment}");
+  const v = await ticketVars(kind, key, change, needNs && nsLiveNow() && nsCan("case"), needComment);
+  const fill = (s) => ENGINE.fillTemplate(s, v.vars);
+  return (a.actions || []).map((x) => {
+    const o = { type: x.type };
+    if (x.type === "emailClient") { o.to = (v.ns && (v.ns.case.contactEmail || v.ns.case.email)) || ""; o.subject = fill(x.subject); o.body = fill(x.body); o.thenStatus = x.thenStatus || ""; }
+    if (x.type === "devopsComment") { o.text = fill(x.text); o.ids = v.ds.filter((d) => !isDoClosed(d)).map((d) => d.id); if (!o.ids.length) o.ids = v.ds.map((d) => d.id); }
+    if (x.type === "caseStatus") o.status = x.status;
+    if (x.type === "devopsState") { o.state = x.state; o.ids = v.ds.map((d) => d.id); }
+    if (x.type === "caseTask") { o.title = fill(x.title); o.notes = fill(x.notes || ""); o.dueDays = Number(x.dueDays) || 1; }
+    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); }
+    return o;
+  });
+}
+function teamsRecipients(to, ci, ds) {
+  const out = [];
+  const byName = (name) => { const p = people().find((x) => ENGINE.samePerson(name, x)); return p ? { email: p.email, name: p.name } : null; };
+  if ((to === "caseOwner" || to === "both") && ci && ci.assigned) { const p = byName(ci.assigned); if (p) out.push(p); }
+  if (to === "devopsOwner" || to === "both") ds.forEach((d) => { if (d.assignedEmail) out.push({ email: d.assignedEmail, name: d.assignedName }); else if (d.assignedName) { const p = byName(d.assignedName); if (p) out.push(p); } });
+  const seen = new Set(); return out.filter((p) => (seen.has(lc(p.email)) ? false : seen.add(lc(p.email))));
+}
+/** Carry out the planned actions for one ticket. Returns the results per action. */
+async function runPlan(plan, kind, key) {
+  const { ci } = subjectFacts(kind, key);
+  const caseId = ci ? ci.nsId || (S.demo ? "d" + ci.key : "") : "";
+  let ns = null;
+  const nsCase = async () => { if (!ns) { if (!caseId) throw new Error("The Hub doesn't have this case's NetSuite ID yet."); ns = await nsAct("case", { caseId }); } return ns; };
+  const statusId = async (name) => { const n = await nsCase(); const s = (n.statuses || []).find((x) => lc(x.name) === lc(name)); if (!s) throw new Error(`NetSuite has no status called "${name}".`); return s; };
+  const results = [];
+  for (const o of plan) {
+    try {
+      if (o.type === "emailClient") {
+        if (!ci) throw new Error("No CRM case is linked, so there's no client to email.");
+        const n = await nsCase(); const to = o.to || n.case.contactEmail || n.case.email;
+        if (!to) throw new Error("The case has no client email address.");
+        const then = o.thenStatus ? (await statusId(o.thenStatus)).id : "";
+        await nsAct("sendEmail", { caseId, to, cc: "", subject: o.subject, body: o.body, attachments: [], status: then });
+        results.push({ type: o.type, ok: true, detail: `Emailed ${to}: "${o.subject}"` });
+      } else if (o.type === "caseStatus") {
+        if (!ci) throw new Error("No CRM case is linked.");
+        const s = await statusId(o.status); const n = await nsCase();
+        if (n.case.status === s.id) { results.push({ type: o.type, ok: true, detail: `Already ${s.name}` }); continue; }
+        await nsAct("setStatus", { caseId, status: s.id }); results.push({ type: o.type, ok: true, detail: `CRM status set to ${s.name}` });
+      } else if (o.type === "caseTask") {
+        if (!ci) throw new Error("No CRM case is linked.");
+        const n = await nsCase(); const due = new Date(); due.setDate(due.getDate() + Math.max(0, o.dueDays));
+        await nsAct("addTask", { caseId, title: o.title, due: dateIsoA(due), priority: "MEDIUM", notes: o.notes, assigned: n.case.assigned || "" });
+        results.push({ type: o.type, ok: true, detail: `Task "${o.title}" for ${n.case.assignedText || "the case owner"}` });
+      } else if (o.type === "devopsComment") {
+        if (!o.ids.length) throw new Error("No DevOps item is linked.");
+        for (const id of o.ids) { const it = doById(id); await doComment(id, it ? it.project : "", o.text); }
+        results.push({ type: o.type, ok: true, detail: `Comment on DevOps ${o.ids.join(", ")}` });
+      } else if (o.type === "devopsState") {
+        if (!o.ids.length) throw new Error("No DevOps item is linked.");
+        const done = [];
+        for (const id of o.ids) { const it = doById(id); if (it && lc(it.state) === lc(o.state)) continue; await doPatch(id, [{ op: "add", path: "/fields/System.State", value: o.state }]); done.push(id); }
+        results.push({ type: o.type, ok: true, detail: done.length ? `DevOps ${done.join(", ")} set to ${o.state}` : `Already ${o.state}` });
+      } else if (o.type === "teamsMessage") {
+        if (!o.recipients.length) throw new Error("Nobody to send it to: the owner isn't in People & access.");
+        if (!msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
+        const html = `<p>${esc(o.text).replace(/\r?\n/g, "<br>")}</p>`;
+        for (const p of o.recipients) await teamsSendTo(p.email, html);
+        results.push({ type: o.type, ok: true, detail: `Teams message to ${o.recipients.map((p) => p.name || p.email).join(", ")}` });
+      }
+    } catch (e) { results.push({ type: o.type, ok: false, error: e.message }); }
+  }
+  return results;
+}
+async function executeFor(a, kind, key, sig, change) {
+  const hk = kind + ":" + key;
+  let plan, results;
+  try { plan = await planActions(a, kind, key, change); results = await runPlan(plan, kind, key); }
+  catch (e) { results = [{ type: "plan", ok: false, error: e.message }]; }
+  const ok = results.every((r) => r.ok);
+  return pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, key), at: new Date().toISOString(), status: ok ? "done" : "failed", sig, by: runnerName(), plan, results });
+}
+if (typeof refresh === "function") {
+  const _refreshAuto = refresh;
+  refresh = async function (...args) { try { return await _refreshAuto.apply(this, args); } finally { setTimeout(autoTick, 500); } };
+}
+setInterval(() => autoTick(), 60000);
+
+/* ---------- starting points ---------- */
+const AUTO_TEMPLATES = [
+  { key: "busy", name: "Keep the client updated while we work on it", desc: "Every Monday, a short update to clients whose case is waiting on DevOps and hasn't been updated for a week.",
+    a: { subject: "case", trigger: { type: "schedule", days: [1], time: "09:00" }, match: "all",
+      conditions: [{ field: "case.closed", op: "no" }, { field: "case.hasDevops", op: "yes" }, { field: "case.allDevopsClosed", op: "no" }, { field: "case.daysIdle", op: "gte", value: "7" }],
+      actions: [{ type: "emailClient", subject: "Update on your case {case}: {caseTitle}", body: "Hi {contact},\n\nA quick update on case {case}: our development team is still working on it. {planned}\n\nWe'll let you know as soon as there's news.\n\nKind regards\n{me}" }],
+      repeat: { mode: "days", days: 7 }, approval: "review", startWith: "all" } },
+  { key: "ready", name: "Tell the client the fix is ready", desc: "When the DevOps item moves to Resolved or Closed, email the client on the linked case.",
+    a: { subject: "devops", trigger: { type: "change", event: "devopsState", to: ["Resolved", "Closed"] }, match: "all", conditions: [{ field: "do.hasCase", op: "yes" }, { field: "case.closed", op: "no" }],
+      actions: [{ type: "emailClient", subject: "Case {case}: the fix is ready", body: "Hi {contact},\n\nGood news: the fix for case {case} ({caseTitle}) is done ({devopsState}).\n\nPlease test it on your side and let us know if everything works.\n\nKind regards\n{me}", thenStatus: "" }],
+      repeat: { mode: "each" }, approval: "review", startWith: "new" } },
+  { key: "plan", name: "Tell the client when the plan changes", desc: "When the DevOps sprint or target date changes, let the client know the new plan.",
+    a: { subject: "devops", trigger: { type: "change", event: "devopsPlanned" }, match: "all", conditions: [{ field: "do.hasCase", op: "yes" }, { field: "case.closed", op: "no" }],
+      actions: [{ type: "emailClient", subject: "Case {case}: updated plan", body: "Hi {contact},\n\nAn update on case {case}: {planned}\n\nKind regards\n{me}" }], repeat: { mode: "each" }, approval: "review", startWith: "new" } },
+  { key: "close", name: "Remind the owner to close the case", desc: "When all DevOps work is closed and the case is still open, a Teams message and a task for the case owner.",
+    a: { subject: "case", trigger: { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:30" }, match: "all", conditions: [{ field: "case.closed", op: "no" }, { field: "case.allDevopsClosed", op: "yes" }],
+      actions: [{ type: "teamsMessage", to: "caseOwner", text: "Hi, DevOps {devops} for case {case} ({client}) is closed. Please confirm with the client and close the case." }, { type: "caseTask", title: "Confirm with {client} and close case {case}", dueDays: 1, notes: "DevOps {devops} is closed." }],
+      repeat: { mode: "days", days: 3 }, approval: "auto", startWith: "all" } },
+  { key: "ack", name: "Thank the client for a new case", desc: "As soon as a new case appears, acknowledge it to the client.",
+    a: { subject: "case", trigger: { type: "change", event: "newCase" }, match: "all", conditions: [{ field: "case.closed", op: "no" }],
+      actions: [{ type: "emailClient", subject: "We've received your case {case}", body: "Hi {contact},\n\nThank you for your message. We've logged it as case {case} ({caseTitle}) and {caseOwner} will be in touch shortly.\n\nKind regards\n{me}" }], repeat: { mode: "once" }, approval: "auto", startWith: "new" } },
+  { key: "unplanned", name: "Ask the developers for a plan", desc: "DevOps items linked to a client case with no sprint after 5 days get a comment asking for a plan.",
+    a: { subject: "devops", trigger: { type: "schedule", days: [2, 4], time: "10:00" }, match: "all", conditions: [{ field: "do.closed", op: "no" }, { field: "do.hasCase", op: "yes" }, { field: "do.sprint", op: "empty" }, { field: "do.daysOpen", op: "gt", value: "5" }],
+      actions: [{ type: "devopsComment", text: "Client case {case} ({client}) is waiting on this item. Could you please plan it into a sprint or give a target date? Thanks, {me}" }], repeat: { mode: "days", days: 7 }, approval: "auto", startWith: "all" } },
+];
+const blankAuto = () => ({ id: "", name: "", on: false, subject: "case", trigger: { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:00" }, match: "all", conditions: [{ field: "case.closed", op: "no", value: "" }], actions: [], repeat: { mode: "once", days: 7 }, approval: "review", startWith: "new" });
+
+/* ---------- the Automation screen ---------- */
+function autoCounts(a) {
+  const kind = a.subject === "devops" ? "devops" : "case";
+  let n = 0; const keys = [];
+  allSubjects(kind).forEach((key) => { const { facts } = subjectFacts(kind, key); if (ENGINE.matchConditions(a.conditions, a.match, facts).ok && !exclusionFor(kind === "case" ? { caseKey: key } : { devopsId: Number(key) })) { n++; if (keys.length < 50) keys.push(key); } });
+  return { n, keys, kind };
+}
+const histLabel = { done: ["Done", "b-green"], failed: ["Failed", "b-red"], waiting: ["Waiting for your OK", "b-amber"], skipped: ["Skipped by you", ""], excluded: ["Excluded", "b-own"], seen: ["Already matched at start", ""] };
+function renderAutomations() {
+  if (!$("auMaster")) return;
+  hubPrepare();
+  const cfg = autoCfg(), list = autoList(), H = autoHist();
+  const mine = iAmRunner();
+  const checks = [
+    ["DevOps", connected() || S.demo, S.demo ? "Sample data" : connected() ? "Connected" : "Not connected"],
+    ["NetSuite", nsLiveNow() && (S.demo || nsCan("sendEmail")), S.demo ? "Sample data" : !nsLiveNow() ? "Not connected: emails, status changes and tasks wait" : nsCan("sendEmail") ? "Connected" : "Connector needs version 3"],
+    ["Teams", typeof msSignedIn === "function" && msSignedIn(), typeof msSignedIn === "function" && msSignedIn() ? "Connected" : "Not connected: Teams messages wait"],
+    ["Shared storage", S.demo || !!HUB.dataSrc, S.demo ? "Sample data" : HUB.dataSrc ? "aht-support-hub-data" : "Missing: exclusions and activity stay on this computer"],
+  ];
+  $("auMaster").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0">Automations</h2>
+        <span class="help" style="margin:0">${cfg.on ? (mine ? `<b>On.</b> They run from your Hub while it's open, so every email, NetSuite change and DevOps comment is recorded as <b>${esc(runnerName())}</b>.` : `<b>On.</b> They run from <b>${esc(runnerName())}</b>'s Hub, and everything they do is recorded as ${esc(runnerName())}. <button class="linkbtn" type="button" data-au="takeOver" style="color:var(--accent);font-weight:600">Run them from my Hub instead</button>`) : "<b>Off.</b> No automation runs, whatever its own switch says."}</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="switch"><input type="checkbox" id="auMasterOn" ${cfg.on ? "checked" : ""}><span>All automations ${cfg.on ? "on" : "off"}</span></label>
+        <button class="btn2" type="button" data-au="runNow" ${cfg.on && mine ? "" : "disabled"}>Check now</button>
+        <button class="btn" type="button" data-au="new">New automation</button></div>
+    </div>
+    <div class="auchecks">${checks.map(([k, good, t]) => `<span class="auchk ${good ? "ok" : "warn"}"><span class="dot ${good ? "ok" : "err"}"></span><b>${k}</b> ${esc(t)}</span>`).join("")}</div>
+    ${AUTO.lastCheck ? `<span class="muted" style="font-size:12.5px">Last checked ${esc(shortDT(AUTO.lastCheck))}.</span>` : ""}${AUTO.lastErr ? ` <span style="color:var(--red);font-size:13px">${esc(AUTO.lastErr)}</span>` : ""}`;
+  // list
+  $("auList").innerHTML = list.length ? list.map((a, i) => {
+    const c = autoCounts(a), runs = H.filter((h) => h.auto === a.id), done = runs.filter((h) => h.status === "done").length, failed = runs.filter((h) => h.status === "failed").length;
+    const last = runs.filter((h) => h.status === "done" || h.status === "failed").slice(-1)[0];
+    return `<article class="aucard ${a.on ? "" : "off"}">
+      <div class="auhead"><label class="switch" title="Switch this automation on or off"><input type="checkbox" data-au-on="${esc(a.id)}" ${a.on ? "checked" : ""}><span class="sr">On</span></label>
+        <h3>${esc(a.name)}</h3><span class="badge ${a.approval === "review" ? "b-amber" : "b-do"}">${a.approval === "review" ? "Asks you first" : "Automatic"}</span>
+        <span class="spacer"></span>
+        <button class="btn2 small" type="button" data-au-edit="${esc(a.id)}">Edit</button><button class="btn2 small" type="button" data-au-copy="${esc(a.id)}">Copy</button><button class="btn2 small" type="button" data-au-del="${esc(a.id)}">Delete</button></div>
+      <p class="audesc">${esc(ENGINE.describeAutomation(a))}</p>
+      <div class="aumeta"><span><b>${c.n}</b> ${c.kind === "case" ? (c.n === 1 ? "case matches" : "cases match") : (c.n === 1 ? "DevOps item matches" : "DevOps items match")} the conditions right now</span><span>Done ${done} time${done === 1 ? "" : "s"}${failed ? `, <b style="color:var(--red)">${failed} failed</b>` : ""}</span>${last ? `<span>Last ${esc(shortDT(last.at))}</span>` : ""}<button class="linkbtn" type="button" data-au-hist="${esc(a.id)}" style="color:var(--accent);font-weight:600">See activity</button></div>
+    </article>`;
+  }).join("") : `<div class="empty" style="padding:18px">No automations yet. Click <b>New automation</b> and start from one of the ready-made ideas, or build your own.</div>`;
+  // waiting
+  const waiting = H.filter((h) => h.status === "waiting").slice().reverse();
+  $("auQueueWrap").hidden = !waiting.length;
+  $("auQueueCount").textContent = waiting.length ? `${waiting.length} waiting` : "";
+  $("auQueue").innerHTML = waiting.map((h) => `<article class="auq">
+      <header><b>${esc(h.autoName)}</b> · ${refsHtml(h.refs || {})}<span class="spacer"></span><span class="muted">${esc(shortDT(h.at))}</span></header>
+      ${(h.plan || []).map((o, j) => `<div class="auqact">${auPlanHtml(o, h.id, j)}</div>`).join("") || `<div class="muted">${esc(h.note || "Nothing planned")}</div>`}
+      <div class="wrow" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-auq-ok="${esc(h.id)}">Approve and do it</button><button class="btn2 small" type="button" data-auq-skip="${esc(h.id)}">Skip this one</button><button class="btn2 small" type="button" data-auq-excl="${esc(h.id)}">Skip and exclude the ticket</button></div>
+    </article>`).join("");
+  // exclusions
+  $("auExcl").innerHTML = AUTO.excl.length ? `<div class="tablebox"><table><thead><tr><th>Ticket</th><th>Why</th><th>By</th><th>Since</th><th></th></tr></thead><tbody>${AUTO.excl.map((x) => `<tr><td class="nowrap">${refsHtml(x.key.startsWith("case:") ? { caseKey: x.key.slice(5) } : { devopsId: Number(x.key.slice(3)) })}</td><td>${esc(x.reason || "—")}</td><td>${esc(x.byName || x.by || "")}</td><td class="nowrap">${esc(shortDT(x.at))}</td><td><button class="btn2 small" type="button" data-au-unexcl="${esc(x.key)}">Include again</button></td></tr>`).join("")}</tbody></table></div>`
+    : '<span class="muted">Nothing is excluded. Consultants can exclude a case or DevOps item from its workspace ("No automation").</span>';
+  // activity
+  const f = AUTO.histFilter;
+  const acts = H.filter((h) => h.status !== "waiting" && h.status !== "seen" && (!f || h.auto === f)).slice(-200).reverse();
+  $("auHistFilter").innerHTML = `<option value="">All automations</option>` + list.map((a) => `<option value="${esc(a.id)}" ${f === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+  $("auHist").innerHTML = acts.length ? acts.map((h) => { const L = histLabel[h.status] || [h.status, ""]; return `<tr><td class="nowrap">${fmtDT(h.at)}</td><td>${esc(h.autoName)}</td><td class="nowrap">${refsHtml(h.refs || {})}</td>
+      <td style="min-width:240px;font-size:13px">${(h.results || []).map((r) => `<div>${r.ok ? "✓" : "✗"} ${esc(r.ok ? r.detail : r.error)}</div>`).join("") || esc(h.note || "")}</td>
+      <td><span class="badge ${L[1]}">${L[0]}</span></td><td class="nowrap">${esc(h.by || "")}</td>
+      <td>${h.status === "failed" && mine ? `<button class="btn2 small" type="button" data-au-retry="${esc(h.id)}">Try again</button>` : ""}</td></tr>`; }).join("")
+    : '<tr><td colspan="7" class="empty">Nothing yet.</td></tr>';
+}
+function auPlanHtml(o, hid, j) {
+  const A = ENGINE.ACTION_TYPES.find((x) => x.id === o.type);
+  if (o.type === "emailClient") return `<b>${esc(A.label)}</b> to ${esc(o.to || "the case contact")}${o.thenStatus ? `, then CRM status ${esc(o.thenStatus)}` : ""}
+    <label class="field">Subject<input class="inp small" data-auq-f="${esc(hid)}|${j}|subject" value="${esc(o.subject)}"></label>
+    <label class="field">Message<textarea class="inp" rows="6" data-auq-f="${esc(hid)}|${j}|body" style="font-family:inherit">${esc(o.body)}</textarea></label>`;
+  if (o.type === "devopsComment") return `<b>${esc(A.label)}</b> on DevOps ${esc((o.ids || []).join(", "))}<label class="field">Comment<textarea class="inp" rows="3" data-auq-f="${esc(hid)}|${j}|text" style="font-family:inherit">${esc(o.text)}</textarea></label>`;
+  if (o.type === "teamsMessage") return `<b>${esc(A.label)}</b> to ${esc((o.recipients || []).map((p) => p.name || p.email).join(", ") || "nobody found")}<label class="field">Message<textarea class="inp" rows="3" data-auq-f="${esc(hid)}|${j}|text" style="font-family:inherit">${esc(o.text)}</textarea></label>`;
+  if (o.type === "caseTask") return `<b>${esc(A.label)}</b>: ${esc(o.title)} (due in ${o.dueDays} day${o.dueDays === 1 ? "" : "s"})`;
+  if (o.type === "caseStatus") return `<b>${esc(A.label)}</b> to ${esc(o.status)}`;
+  if (o.type === "devopsState") return `<b>${esc(A.label)}</b> of DevOps ${esc((o.ids || []).join(", "))} to ${esc(o.state)}`;
+  return esc(o.type);
+}
+async function saveAutos(list, what) {
+  const next = { ...HUB.cfg, automations: list };
+  await saveCfg(next, what);
+}
+$("vAuto").addEventListener("change", async (e) => {
+  if (e.target.id === "auMasterOn") {
+    const on = e.target.checked;
+    if (on && !confirm(`Switch automations on? They run from your Hub, and every email, NetSuite change and DevOps comment they make is recorded as ${(S.me && S.me.name) || "you"}.`)) { e.target.checked = false; return; }
+    try { await saveCfg({ ...HUB.cfg, automation: { on, runnerHub: on ? lc((S.me && S.me.email) || "") : autoCfg().runnerHub, runnerName: on ? (S.me && S.me.name) || "" : autoCfg().runnerName } }, on ? "automations on" : "automations off"); banner("info", on ? "Automations are on." : "All automations are off."); }
+    catch (x) { banner("err", esc(x.message)); }
+    renderAutomations(); if (on) autoTick();
+    return;
+  }
+  const t = e.target.closest("[data-au-on]");
+  if (t) {
+    const list = JSON.parse(JSON.stringify(autoList())), a = list.find((x) => x.id === t.dataset.auOn);
+    if (t.checked) { const c = autoCounts(a); if (!(await confirmStart(a, c))) { t.checked = false; return; } a.activeFrom = new Date().toISOString(); }
+    a.on = t.checked;
+    try { await saveAutos(list, `automation "${a.name}" ${a.on ? "on" : "off"}`); } catch (x) { banner("err", esc(x.message)); }
+    renderAutomations(); if (a.on) autoTick();
+    return;
+  }
+  if (e.target.id === "auHistFilter") { AUTO.histFilter = e.target.value; renderAutomations(); }
+});
+$("vAuto").addEventListener("input", (e) => {
+  const f = e.target.closest("[data-auq-f]"); if (!f) return;
+  const [hid, j, k] = f.dataset.auqF.split("|"); const h = autoHist().find((x) => x.id === hid); if (h && h.plan && h.plan[Number(j)]) h.plan[Number(j)][k] = f.value;
+});
+async function confirmStart(a, c) {
+  if (a.trigger.type === "change") return confirm(`Switch on "${a.name}"? It acts on changes from now on.`);
+  if (a.startWith === "new") return confirm(`Switch on "${a.name}"? ${c.n} ticket${c.n === 1 ? "" : "s"} match now. Those are left alone; only tickets that start matching from now are handled.`);
+  return confirm(`Switch on "${a.name}"? ${c.n} ticket${c.n === 1 ? "" : "s"} match right now and will be handled at its next run${a.approval === "review" ? " (you approve each one first)" : ""}.`);
+}
+$("vAuto").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-au],[data-au-edit],[data-au-copy],[data-au-del],[data-au-hist],[data-au-unexcl],[data-au-retry],[data-auq-ok],[data-auq-skip],[data-auq-excl]");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.au === "new") { openAutoEditor(null); return; }
+  if (d.au === "runNow") { b.disabled = true; await autoTick(); banner("info", "Checked for changes and for scheduled automations that are due."); return; }
+  if (d.au === "takeOver") { if (!confirm("Run automations from your Hub? From now on everything they do is recorded under your name.")) return; try { await saveCfg({ ...HUB.cfg, automation: { ...autoCfg(), runnerHub: lc(S.me.email), runnerName: S.me.name || "" } }, "automations moved"); } catch (x) { banner("err", esc(x.message)); } renderAutomations(); return; }
+  if (d.auEdit) { openAutoEditor(autoList().find((x) => x.id === d.auEdit)); return; }
+  if (d.auCopy) { const a = JSON.parse(JSON.stringify(autoList().find((x) => x.id === d.auCopy))); a.id = ""; a.name = a.name + " (copy)"; a.on = false; openAutoEditor(a, true); return; }
+  if (d.auDel) { const a = autoList().find((x) => x.id === d.auDel); if (!confirm(`Delete "${a.name}"? Its activity stays in the list.`)) return; try { await saveAutos(autoList().filter((x) => x.id !== a.id), `automation "${a.name}" deleted`); } catch (x) { banner("err", esc(x.message)); } renderAutomations(); return; }
+  if (d.auHist) { AUTO.histFilter = d.auHist; renderAutomations(); if ($("auHistWrap").scrollIntoView) $("auHistWrap").scrollIntoView({ behavior: "smooth" }); return; }
+  if (d.auUnexcl) { try { await saveExclusions((items) => { const i = items.findIndex((x) => x.key === d.auUnexcl); if (i >= 0) items.splice(i, 1); }); } catch (x) { banner("err", esc(x.message)); } renderAutomations(); return; }
+  if (d.auRetry || d.auqOk) {
+    const h = autoHist().find((x) => x.id === (d.auRetry || d.auqOk)); if (!h) return;
+    if (!iAmRunner()) { banner("warn", `Automations run from ${esc(runnerName())}'s Hub. Approve them there, or click "Run them from my Hub instead".`); return; }
+    const a = autoList().find((x) => x.id === h.auto) || { id: h.auto, name: h.autoName, actions: [] };
+    const [kind, ...rest] = h.key.split(":"); const key = rest.join(":");
+    b.disabled = true; b.textContent = "Working…";
+    try {
+      const plan = h.plan || (await planActions(a, kind, key, null));
+      const results = await runPlan(plan, kind, key);
+      Object.assign(h, { plan, results, status: results.every((r) => r.ok) ? "done" : "failed", at: new Date().toISOString(), by: runnerName(), approvedBy: d.auqOk ? (S.me && S.me.name) || "" : h.approvedBy, updatedAt: new Date().toISOString() });
+      saveHistory();
+      banner(h.status === "done" ? "info" : "err", h.status === "done" ? "Done." : "Not everything worked: " + esc(results.filter((r) => !r.ok).map((r) => r.error).join(" ")));
+    } catch (x) { banner("err", esc(x.message)); }
+    renderAutomations(); return;
+  }
+  if (d.auqSkip || d.auqExcl) {
+    const h = autoHist().find((x) => x.id === (d.auqSkip || d.auqExcl)); if (!h) return;
+    if (d.auqExcl) { const reason = prompt("Why should automation leave this ticket alone?", "Special arrangement with the client"); if (reason === null) return; await setExclusion(h.key.startsWith("case:") ? { caseKey: h.key.slice(5) } : { devopsId: Number(h.key.slice(7)) }, true, reason); }
+    Object.assign(h, { status: "skipped", note: d.auqExcl ? "Skipped and excluded" : "Skipped by " + ((S.me && S.me.name) || "you"), updatedAt: new Date().toISOString() }); saveHistory(); renderAutomations();
+  }
+});
+
+/* ---------- the editor ---------- */
+const evOpts = () => ENGINE.AUTO_EVENTS;
+function valuesFor(field) {
+  hubPrepare();
+  const set = new Set();
+  const add = (v) => (Array.isArray(v) ? v : [v]).forEach((x) => { if (x !== null && x !== undefined && String(x).trim()) set.add(String(x).trim()); });
+  const d = tabCrm();
+  if (field.startsWith("case.") && d) Object.keys(d.rows).slice(0, 4000).forEach((k) => add(subjectFacts("case", k).facts[field]));
+  if (field.startsWith("do.")) devopsAll().forEach((i) => add(subjectFacts("devops", String(i.id)).facts[field]));
+  return [...set].sort((a, b) => a.localeCompare(b)).slice(0, 300);
+}
+function openAutoEditor(a, isCopy) {
+  AUTO.edit = JSON.parse(JSON.stringify(a || blankAuto()));
+  AUTO.editIsNew = !a || isCopy;
+  AUTO.editStep = a ? "edit" : "pick";
+  renderAutoEditor();
+  if (!$("auDlg").open) $("auDlg").showModal();
+}
+function renderAutoEditor() {
+  const a = AUTO.edit;
+  if (AUTO.editStep === "pick") {
+    $("auDlgH").textContent = "New automation";
+    $("auDlgBody").innerHTML = `<div class="help">Start from a ready-made idea and change anything you like, or start blank.</div>
+      <div class="autpl">${AUTO_TEMPLATES.map((t) => `<button type="button" class="autplbtn" data-au-tpl="${t.key}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></button>`).join("")}
+      <button type="button" class="autplbtn" data-au-tpl=""><b>Start blank</b><span>Build your own from scratch.</span></button></div>`;
+    $("auDlgSave").hidden = true; return;
+  }
+  $("auDlgSave").hidden = false;
+  $("auDlgH").textContent = AUTO.editIsNew ? "New automation" : `Edit: ${a.name}`;
+  const kind = a.subject === "devops" ? "devops" : "case";
+  const t = a.trigger;
+  const fieldsOpts = (sel) => ["CRM case", "DevOps"].map((g) => `<optgroup label="${g}">${ENGINE.AUTO_FIELDS.filter((f) => f.group === g).map((f) => `<option value="${f.id}" ${sel === f.id ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</optgroup>`).join("");
+  const condRow = (c, i) => {
+    const f = ENGINE.AUTO_FIELDS.find((x) => x.id === c.field) || ENGINE.AUTO_FIELDS[0];
+    const ops = ENGINE.AUTO_OPS[f.type];
+    const needs = !ENGINE.NO_VALUE_OPS.has(c.op);
+    const dl = f.type === "enum" ? `aud-${i}` : "";
+    return `<div class="aucond">
+      <select class="inp small" data-auc="${i}|field" aria-label="Field">${fieldsOpts(c.field)}</select>
+      <select class="inp small" data-auc="${i}|op" aria-label="Test">${ops.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${esc(f.type === "bool" ? (k === "yes" ? f.yes : f.no) : l)}</option>`).join("")}</select>
+      ${needs ? `<input class="inp small" data-auc="${i}|value" value="${esc(c.value || "")}" ${f.type === "number" ? 'inputmode="decimal" placeholder="number"' : /oneOf/i.test(c.op) ? 'placeholder="separate with commas"' : 'placeholder="value"'} ${dl ? `list="${dl}"` : ""} aria-label="Value">${dl ? `<datalist id="${dl}">${valuesFor(f.id).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>` : ""}` : '<span></span>'}
+      <button type="button" class="iconbtn" data-au-delcond="${i}" aria-label="Remove this condition">✕</button></div>`;
+  };
+  const varChips = (target) => `<div class="auvars"><span class="muted">Insert:</span>${ENGINE.AUTO_VARS.map(([k, l]) => `<button type="button" class="chip" data-au-var="{${k}}" data-target="${target}" title="${esc(l)}">{${k}}</button>`).join("")}</div>`;
+  const caseStatuses = valuesFor("case.status"), doStates = valuesFor("do.state");
+  const actRow = (x, i) => {
+    const A = ENGINE.ACTION_TYPES.find((y) => y.id === x.type);
+    let body = "";
+    if (x.type === "emailClient") body = `<label class="field">Subject<input class="inp" data-aua="${i}|subject" id="aua-${i}-subject" value="${esc(x.subject || "")}"></label>
+      <label class="field">Message<textarea class="inp" rows="7" data-aua="${i}|body" id="aua-${i}-body" style="font-family:inherit">${esc(x.body || "")}</textarea></label>${varChips(`aua-${i}-body`)}
+      <label class="field" style="max-width:340px">Then set the CRM status to<select class="inp small" data-aua="${i}|thenStatus"><option value="">Leave the status as it is</option>${caseStatuses.map((s) => `<option ${x.thenStatus === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+      <div class="help">Sent through NetSuite from ${esc(runnerName())}'s account to the case's contact, and saved on the case.</div>`;
+    if (x.type === "devopsComment") body = `<label class="field">Comment<textarea class="inp" rows="3" data-aua="${i}|text" id="aua-${i}-text" style="font-family:inherit">${esc(x.text || "")}</textarea></label>${varChips(`aua-${i}-text`)}<div class="help">Posted on the linked open DevOps item(s) as ${esc(runnerName())}.</div>`;
+    if (x.type === "caseStatus") body = `<label class="field" style="max-width:340px">New CRM status<select class="inp small" data-aua="${i}|status"><option value="">Choose…</option>${caseStatuses.map((s) => `<option ${x.status === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>`;
+    if (x.type === "devopsState") body = `<label class="field" style="max-width:340px">New DevOps state<input class="inp small" data-aua="${i}|state" list="auds-${i}" value="${esc(x.state || "")}"><datalist id="auds-${i}">${doStates.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></label>`;
+    if (x.type === "caseTask") body = `<label class="field">Task<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}"></label>${varChips(`aua-${i}-title`)}
+      <div class="wrow" style="display:flex;gap:8px;align-items:center">Due in <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|dueDays" value="${esc(x.dueDays === undefined ? 1 : x.dueDays)}"> days</div>
+      <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label><div class="help">Assigned to whoever has the case in NetSuite.</div>`;
+    if (x.type === "teamsMessage") body = `<label class="field" style="max-width:340px">Send to<select class="inp small" data-aua="${i}|to">${[["caseOwner", "Who has the CRM case"], ["devopsOwner", "Who has the DevOps item"], ["both", "Both"]].map(([k, l]) => `<option value="${k}" ${(x.to || "caseOwner") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="field">Message<textarea class="inp" rows="3" data-aua="${i}|text" id="aua-${i}-text" style="font-family:inherit">${esc(x.text || "")}</textarea></label>${varChips(`aua-${i}-text`)}<div class="help">Sent from ${esc(runnerName())}'s Teams account (connect it under Teams reminders below).</div>`;
+    return `<div class="auact"><div class="auhead"><b>${i + 1}. ${esc(A ? A.label : x.type)}</b><span class="spacer"></span>${i ? `<button type="button" class="iconbtn" data-au-up="${i}" aria-label="Move up">↑</button>` : ""}<button type="button" class="iconbtn" data-au-delact="${i}" aria-label="Remove this action">✕</button></div>${body}</div>`;
+  };
+  $("auDlgBody").innerHTML = `
+    <label class="field">Name<input class="inp" data-auf="name" value="${esc(a.name)}" placeholder="e.g. Keep the client updated while we work on it" maxlength="120"></label>
+    <section class="austep"><h4>Works on</h4><div class="seg" role="group">${[["case", "CRM cases"], ["devops", "DevOps items"]].map(([k, l]) => `<button type="button" data-auf-subject="${k}" aria-pressed="${kind === k}">${l}</button>`).join("")}</div>
+      <div class="help">${kind === "case" ? "Each CRM case is checked, together with its linked DevOps items." : "Each DevOps item is checked, together with its linked CRM case."}</div></section>
+    <section class="austep"><h4>When</h4><div class="seg" role="group">${[["schedule", "On a schedule"], ["change", "As soon as something changes"]].map(([k, l]) => `<button type="button" data-auf-ttype="${k}" aria-pressed="${t.type === k}">${l}</button>`).join("")}</div>
+      ${t.type === "change" ? `<label class="field" style="max-width:420px">As soon as<select class="inp small" data-auf="event"><option value="">Choose…</option>${evOpts().map((e) => `<option value="${e.id}" ${t.event === e.id ? "selected" : ""}>${esc(e.label)}</option>`).join("")}</select></label>
+        ${(ENGINE.AUTO_EVENTS.find((e) => e.id === t.event) || {}).fromTo ? `<div class="wrow" style="display:flex;gap:10px;flex-wrap:wrap"><label class="field" style="flex:1 1 200px">From <span class="muted">(optional, separate with commas)</span><input class="inp small" data-auf="from" value="${esc((t.from || []).join(", "))}" placeholder="any"></label><label class="field" style="flex:1 1 200px">To <span class="muted">(optional)</span><input class="inp small" data-auf="to" value="${esc((t.to || []).join(", "))}" placeholder="any"></label></div>` : ""}
+        <div class="help">Changes are noticed each time the Hub refreshes (every few minutes) while ${esc(runnerName())}'s Hub is open.</div>`
+      : `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div class="seg" role="group" aria-label="Days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-auf-day="${d}" aria-pressed="${(t.days || []).includes(d)}">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]}</button>`).join("")}</div>
+        <label class="check">at <input class="inp small" type="time" data-auf="time" value="${esc(t.time || "08:00")}" style="width:120px"></label></div>
+        <div class="help">If the Hub is closed at that time, it runs when it's next opened that day.</div>`}</section>
+    <section class="austep"><h4>Only if</h4>
+      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" role="group">${[["all", "All of these are true"], ["any", "Any of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>
+      <div class="auconds">${(a.conditions || []).map(condRow).join("") || '<span class="muted">No conditions: every ticket counts.</span>'}</div>
+      <div><button class="btn2 small" type="button" data-au="addCond">+ Add a condition</button></div>
+      <div class="help">Tickets someone excluded from automation are always left alone.</div></section>
+    <section class="austep"><h4>Then</h4>
+      <div class="auacts">${(a.actions || []).map(actRow).join("") || '<span class="muted">Nothing yet. Add what should happen.</span>'}</div>
+      <div class="wrow" style="display:flex;gap:6px;flex-wrap:wrap">${ENGINE.ACTION_TYPES.map((x) => `<button class="btn2 small" type="button" data-au-addact="${x.id}">+ ${esc(x.label)}</button>`).join("")}</div></section>
+    <section class="austep"><h4>How often</h4>
+      <div class="aurep">${[["once", "Once per ticket"], ["each", t.type === "change" ? "Each time it happens" : "At every scheduled run"], ["days", "At most every"]].map(([k, l]) => `<label class="check"><input type="radio" name="aurep" data-auf-rep="${k}" ${(a.repeat || {}).mode === k ? "checked" : ""}> ${l}${k === "days" ? ` <input class="inp small" type="number" min="1" max="365" style="width:70px" data-auf="repDays" value="${esc((a.repeat || {}).days || 7)}"> days per ticket` : ""}</label>`).join("")}</div></section>
+    <section class="austep"><h4>Approval</h4>
+      <div class="aurep"><label class="check"><input type="radio" name="auappr" data-auf-appr="review" ${a.approval === "review" ? "checked" : ""}> <span><b>Ask me first.</b> Each one waits under "Waiting for your OK", where you can check and edit it before it's done.</span></label>
+        <label class="check"><input type="radio" name="auappr" data-auf-appr="auto" ${a.approval !== "review" ? "checked" : ""}> <span><b>Do it automatically.</b></span></label></div></section>
+    ${t.type !== "change" ? `<section class="austep"><h4>When it's switched on</h4><div class="aurep"><label class="check"><input type="radio" name="austart" data-auf-start="new" ${a.startWith !== "all" ? "checked" : ""}> Only tickets that start matching from then on</label><label class="check"><input type="radio" name="austart" data-auf-start="all" ${a.startWith === "all" ? "checked" : ""}> Also the tickets that already match</label></div></section>` : ""}
+    <section class="austep aupreview"><h4>Preview</h4><div id="auPrev"></div></section>
+    <div class="banner err" id="auErr" hidden></div>`;
+  renderAutoPreview();
+}
+function renderAutoPreview() {
+  const a = AUTO.edit, box = $("auPrev"); if (!box) return;
+  const c = autoCounts(a);
+  box.innerHTML = `<p class="audesc">${esc(ENGINE.describeAutomation(a))}</p>
+    <div><b>${c.n}</b> ${c.kind === "case" ? "cases" : "DevOps items"} match the conditions right now${c.n ? ":" : "."}</div>
+    ${c.n ? `<div class="auprevlist">${c.keys.slice(0, 12).map((k) => `<span>${refsHtml(c.kind === "case" ? { caseKey: k } : { devopsId: Number(k) })}</span>`).join("")}${c.n > 12 ? `<span class="muted">and ${c.n - 12} more</span>` : ""}</div>` : ""}
+    ${c.n && (a.actions || []).length ? `<div><button class="btn2 small" type="button" data-au="example">Show exactly what it would do for ${c.kind === "case" ? "case" : "DevOps"} ${esc(c.keys[0])}</button></div><div id="auExample"></div>` : ""}`;
+}
+$("auDlg").addEventListener("input", (e) => {
+  const a = AUTO.edit; if (!a) return;
+  const f = e.target;
+  if (f.dataset.auf) {
+    const k = f.dataset.auf;
+    if (k === "name") a.name = f.value;
+    if (k === "time") a.trigger.time = f.value;
+    if (k === "from" || k === "to") a.trigger[k] = f.value.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    if (k === "repDays") a.repeat = { mode: "days", days: Math.max(1, Number(f.value) || 7) };
+    renderAutoPreview(); return;
+  }
+  if (f.dataset.auc) { const [i, k] = f.dataset.auc.split("|"); a.conditions[Number(i)][k] = f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 300); return; }
+  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 400); }
+});
+$("auDlg").addEventListener("change", (e) => {
+  const a = AUTO.edit; if (!a) return;
+  const f = e.target;
+  if (f.dataset.auf === "event") { a.trigger.event = f.value; a.trigger.from = []; a.trigger.to = []; if ((a.repeat || {}).mode === "once" && f.value !== "newCase" && f.value !== "newDevops") a.repeat = { mode: "each" }; renderAutoEditor(); return; }
+  if (f.dataset.auc) {
+    const [i, k] = f.dataset.auc.split("|"); const c = a.conditions[Number(i)]; c[k] = f.value;
+    if (k === "field") { const fd = ENGINE.AUTO_FIELDS.find((x) => x.id === f.value); c.op = ENGINE.AUTO_OPS[fd.type][0][0]; c.value = ""; }
+    renderAutoEditor(); return;
+  }
+  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; renderAutoPreview(); return; }
+  if (f.dataset.aufRep) { a.repeat = { mode: f.dataset.aufRep, days: (a.repeat || {}).days || 7 }; renderAutoPreview(); return; }
+  if (f.dataset.aufAppr) { a.approval = f.dataset.aufAppr; renderAutoPreview(); return; }
+  if (f.dataset.aufStart) { a.startWith = f.dataset.aufStart; }
+});
+$("auDlg").addEventListener("click", async (e) => {
+  const a = AUTO.edit; if (!a) return;
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.auTpl !== undefined) { const t = AUTO_TEMPLATES.find((x) => x.key === d.auTpl); AUTO.edit = t ? { ...blankAuto(), ...JSON.parse(JSON.stringify(t.a)), name: t.name } : blankAuto(); AUTO.editStep = "edit"; renderAutoEditor(); return; }
+  if (d.aufSubject) { a.subject = d.aufSubject; renderAutoEditor(); return; }
+  if (d.aufTtype) { a.trigger = d.aufTtype === "change" ? { type: "change", event: "", from: [], to: [] } : { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:00" }; if (d.aufTtype === "change" && a.repeat.mode === "once") a.repeat = { mode: "each" }; renderAutoEditor(); return; }
+  if (d.aufDay !== undefined) { const n = Number(d.aufDay), s = new Set(a.trigger.days || []); if (s.has(n)) s.delete(n); else s.add(n); a.trigger.days = [...s].sort(); b.setAttribute("aria-pressed", String(s.has(n))); renderAutoPreview(); return; }
+  if (d.aufMatch) { a.match = d.aufMatch; renderAutoEditor(); return; }
+  if (d.au === "addCond") { a.conditions.push({ field: a.subject === "devops" ? "do.state" : "case.status", op: "is", value: "" }); renderAutoEditor(); return; }
+  if (d.auDelcond !== undefined) { a.conditions.splice(Number(d.auDelcond), 1); renderAutoEditor(); return; }
+  if (d.auAddact) {
+    const def = { emailClient: { subject: "Update on your case {case}", body: "Hi {contact},\n\n\n\nKind regards\n{me}" }, devopsComment: { text: "" }, caseStatus: { status: "" }, devopsState: { state: "" }, caseTask: { title: "", dueDays: 1, notes: "" }, teamsMessage: { to: "caseOwner", text: "" } }[d.auAddact];
+    a.actions.push({ type: d.auAddact, ...def }); renderAutoEditor(); return;
+  }
+  if (d.auDelact !== undefined) { a.actions.splice(Number(d.auDelact), 1); renderAutoEditor(); return; }
+  if (d.auUp !== undefined) { const i = Number(d.auUp); [a.actions[i - 1], a.actions[i]] = [a.actions[i], a.actions[i - 1]]; renderAutoEditor(); return; }
+  if (d.auVar) { const el = document.getElementById(d.target); if (el) { const p = el.selectionStart ?? el.value.length; el.value = el.value.slice(0, p) + d.auVar + el.value.slice(el.selectionEnd ?? p); el.dispatchEvent(new Event("input", { bubbles: true })); el.focus(); el.setSelectionRange(p + d.auVar.length, p + d.auVar.length); } return; }
+  if (d.au === "example") {
+    const c = autoCounts(a), key = c.keys[0];
+    $("auExample").innerHTML = '<span class="muted">Working it out…</span>';
+    try { const plan = await planActions(a, c.kind, key, null); $("auExample").innerHTML = plan.map((o) => `<div class="auqact">${auPlanHtml(o, "x", 0).replace(/data-auq-f="[^"]*"/g, "readonly")}</div>`).join("") + '<div class="help">Nothing has been sent. This is only a preview.</div>'; }
+    catch (x) { $("auExample").innerHTML = `<div class="banner warn">${esc(x.message)}</div>`; }
+    return;
+  }
+  if (b.id === "auDlgCancel") { $("auDlg").close(); return; }
+  if (b.id === "auDlgSave") {
+    const errs = ENGINE.validateAutomation(a);
+    if (errs.length) { $("auErr").hidden = false; $("auErr").innerHTML = errs.map(esc).join("<br>"); if ($("auErr").scrollIntoView) $("auErr").scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+    const list = JSON.parse(JSON.stringify(autoList()));
+    const now = new Date().toISOString();
+    if (!a.id) { a.id = "a" + Date.now().toString(36); a.createdBy = (S.me && S.me.name) || ""; a.createdAt = now; list.push(a); }
+    else { const i = list.findIndex((x) => x.id === a.id); if (i >= 0) { if (list[i].on && JSON.stringify(list[i].conditions) !== JSON.stringify(a.conditions)) a.activeFrom = now; list[i] = a; } else list.push(a); }
+    a.updatedBy = (S.me && S.me.name) || ""; a.updatedAt = now;
+    try { await saveAutos(list, `automation "${a.name}"`); $("auDlg").close(); banner("info", `Saved "${esc(a.name)}". ${a.on ? "It's on." : "It's off: switch it on in the list when you're ready."}`); }
+    catch (x) { $("auErr").hidden = false; $("auErr").textContent = x.message; }
+    renderAutomations();
+  }
+});
+
+/* ---------- exclusions from the case workspace ---------- */
+async function setExclusion({ caseKey: ck, devopsId }, on, reason) {
+  const key = ck ? exclKeyOfCase(ck) : exclKeyOfDo(devopsId);
+  const where = await saveExclusions((items) => {
+    const i = items.findIndex((x) => x.key === key);
+    if (on && i < 0) items.push({ key, reason: String(reason || "").slice(0, 300), by: lc((S.me && S.me.email) || ""), byName: (S.me && S.me.name) || "", at: new Date().toISOString() });
+    if (!on) {
+      const linked = exclusionFor(ck ? { caseKey: ck } : { devopsId });     // it may be excluded through a linked ticket
+      for (let j = items.length - 1; j >= 0; j--) if (items[j].key === key || (linked && items[j].key === linked.key)) items.splice(j, 1);
+    }
+  });
+  return where;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-w-excl]"); if (!b) return;
+  const on = b.dataset.wExcl === "1";
+  const o = W.caseKey ? { caseKey: W.caseKey } : { devopsId: W.doSel };
+  let reason = "";
+  if (on) { reason = prompt("Why should automation leave this ticket alone? (shown to the administrator)", "Special arrangement with the client"); if (reason === null) return; }
+  b.disabled = true;
+  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket${where === "local" ? " (saved on this computer only: shared storage isn't set up)" : ""}.` : "Automation can work on this ticket again."); }
+  catch (x) { banner("err", "Couldn't save: " + esc(x.message)); }
+  b.disabled = false; if (W.open) wRender(); try { render(); } catch (x) { /* next refresh */ }
+});
+function wExclBar() {
+  const o = W.caseKey ? { caseKey: W.caseKey } : { devopsId: W.doSel };
+  const x = exclusionFor(o);
+  return x ? `<div class="banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>No automation</b> for this ticket${x.reason ? `: ${esc(x.reason)}` : ""} (by ${esc(x.byName || x.by || "")}, ${esc(shortDT(x.at))}). Automated emails, updates and messages skip it and its linked tickets.</span><button class="btn2 small" type="button" data-w-excl="0">Let automation work on it again</button></div>`
+    : `<div class="wautoline"><span class="muted">Automation can work on this ticket.</span> <button class="linkbtn" type="button" data-w-excl="1" style="color:var(--accent);font-weight:600">Exclude it from automation</button></div>`;
+}
+/* start-up */
+setTimeout(() => { loadExclusions(true); }, 1500);

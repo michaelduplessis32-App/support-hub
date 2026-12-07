@@ -85,7 +85,7 @@ html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventLi
 # Microsoft sign-in window: hand the result back to the Hub and stop (must run before anything else)
 html = put(html, "<!--HUB2-MSAUTH-->", "<!--/HUB2-MSAUTH-->", read("msauth.html"), anchor_before="<style>\n:root{")
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")

@@ -17,39 +17,28 @@ const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Ca
 /* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
 function hubRules() {
   return [
-    { id: "allocate", name: "Auto-allocate new cases", mode: "suggest", modes: ["off", "suggest", "auto"], needsWrite: true,
-      when: "A case appears in NetSuite with nobody assigned (or assigned to a queue name below).",
-      why: "Spread new work fairly, to the person with the right product skills, client experience and room.",
-      params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } },
-    { id: "todoCloseCase", name: "To-do: close the case when DevOps is closed", mode: "auto", modes: ["off", "auto"],
-      when: "Every DevOps item linked to an open case is closed.", why: "Cases shouldn't stay open after the fix is delivered.", params: {} },
-    { id: "todoCloseDevops", name: "To-do: close DevOps when the case is closed", mode: "auto", modes: ["off", "auto"],
-      when: "A case is closed in NetSuite but its DevOps item is still open.", why: "Keeps the dev backlog clean.", params: {} },
-    { id: "todoClientUpdate", name: "To-do: keep the client updated", mode: "auto", modes: ["off", "auto"],
-      when: "An open case waiting on DevOps has had no update for the number of days below.", why: "Clients should hear from us regularly while dev works on their issue.", params: { days: 7 } },
-    { id: "escalate", name: "Tell the administrator about cases that drag on", mode: "auto", modes: ["off", "auto"],
-      when: "A case has been open longer than the days below, or a DevOps item is overdue.", why: "So you can step in before a client complains.", params: { caseDays: 30 } },
     { id: "teamsRemind", name: "Remind staff in Teams", mode: "off", modes: ["off", "auto"],
       when: "On the days and at the time you choose below, while your Hub is open.",
       why: "Each person gets one Teams message from you listing exactly what needs their attention. Nobody has to press Send, and Team › Teams reminders shows who acted.",
       params: { clientId: "", tenantId: "", senderHub: "", senderEmail: "", senderName: "", ...JSON.parse(JSON.stringify(ENGINE.TEAMS_DEFAULTS)) } },
-    { id: "remindStale", name: "DevOps comment reminders for chosen items", mode: "auto", modes: ["off", "auto"],
-      when: "On the days and time set per person under Team › Workload › Automatic reminders.", why: "Posts a reminder comment on the DevOps item itself, which DevOps also emails to the person.", params: {}, link: "team" },
-    { id: "clientUpdate", name: "Email the client when DevOps changes status", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
-      when: "A linked DevOps item moves to Testing, Resolved or Closed.", why: "Clients are kept up to date without anyone typing the email.", params: {} },
-    { id: "autoReply", name: "Auto-reply to new client emails", mode: "off", modes: ["off", "suggest", "auto"], needsWrite: true,
-      when: "A client emails on a case outside office hours or when the consultant is on leave.", why: "Clients know we've received their message and when to expect an answer.", params: {} },
   ];
 }
+/* the Assign screen's suggestions (always on; weights fixed) */
+const ALLOC = { mode: "suggest", params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } };
 function defaultCfg() {
   const me = S.me || {};
   const fromStaff = (S.staff || []).map((p) => ({ email: lc(p.email), name: p.name, role: lc(p.email) === lc(me.email) ? "admin" : "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
   if (me.email && !fromStaff.some((p) => p.email === lc(me.email))) fromStaff.unshift({ email: lc(me.email), name: me.name || me.email, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
   return { version: 1, updatedAt: "", updatedBy: "", people: fromStaff, targets: { ...ENGINE.DEFAULT_TARGETS }, clientTypes: {}, rules: hubRules(), netsuite: { connectorUrl: S.nsUrl || "" }, allocations: [] };
 }
+function demoAutomations() {
+  const t = (key) => (typeof AUTO_TEMPLATES !== "undefined" ? AUTO_TEMPLATES.find((x) => x.key === key) : null);
+  return ["busy", "close", "ready"].map((k, i) => { const x = t(k); return x ? { ...JSON.parse(JSON.stringify(x.a)), id: "demo" + i, name: x.name, on: k !== "ready", activeFrom: "", trigger: k === "busy" ? { type: "schedule", days: [0, 1, 2, 3, 4, 5, 6], time: "00:00" } : x.a.trigger,
+    conditions: k === "busy" ? x.a.conditions.filter((c) => c.field !== "case.daysIdle") : x.a.conditions } : null; }).filter(Boolean);
+}
 function demoCfg() {
   const P = (name, email, max, products, clientTypes, strategic, role = "staff", leave) => ({ name, email, role, active: true, max, products, clientTypes, strategic, leaveFrom: leave ? leave[0] : "", leaveTo: leave ? leave[1] : "" });
-  return { ...defaultCfg(), people: [
+  return { ...defaultCfg(), automation: { on: true, runnerHub: "you@example.com", runnerName: "You" }, automations: demoAutomations(), people: [
     P("You", "you@example.com", 10, ["Finance Cloud", "Reporting Suite"], ["Corporate"], true, "admin"),
     P("Lerato M.", "lerato@example.com", 8, ["Finance Cloud"], ["Corporate"], true),
     P("Johan V.", "johan@example.com", 8, ["Reporting Suite", "Integrations Hub"], ["Corporate", "Standard"], false),
@@ -67,6 +56,8 @@ function normaliseCfg(c) {
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
+  out.automations = Array.isArray(c && c.automations) ? c.automations : [];
+  out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
   return out;
 }
 const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
@@ -323,8 +314,9 @@ const refNum = (kind, v) => kind === "crm"
   : `<button type="button" class="linkbtn refn do" data-insight-do="${Number(v)}" title="Open DevOps ${Number(v)}">${Number(v)}</button>`;
 const ownerSub = (who) => (who ? `<span class="owner${who === "Unassigned" ? " none" : ""}">${esc(who)}</span>` : "");
 /* table cells: the number, with who it's assigned to underneath */
-function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => `<span class="refone">${refNum("crm", k)}${ownerSub(caseOwner(k))}</span>`).join("") : '<span class="muted">—</span>'; }
-function refDoCell(r) { return r.dos.length ? r.dos.map((id) => `<span class="refone">${refNum("do", id)}${ownerSub(doOwner(id))}</span>`).join("") : '<span class="muted">—</span>'; }
+const noAuto = (key) => { try { return typeof AUTO !== "undefined" && AUTO.excl.some((x) => x.key === key) ? '<span class="noauto" title="Excluded from automation">No automation</span>' : ""; } catch (e) { return ""; } };
+function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => `<span class="refone">${refNum("crm", k)}${ownerSub(caseOwner(k))}${noAuto("case:" + k)}</span>`).join("") : '<span class="muted">—</span>'; }
+function refDoCell(r) { return r.dos.length ? r.dos.map((id) => `<span class="refone">${refNum("do", id)}${ownerSub(doOwner(id))}${noAuto("do:" + id)}</span>`).join("") : '<span class="muted">—</span>'; }
 /* both on one line, labelled: "CRM 10440 (Lerato M.) · DevOps 2201 (Dev team)" */
 const ownerIn = (who) => (who ? ` <span class="ownin${who === "Unassigned" ? " none" : ""}">(${esc(who)})</span>` : "");
 function refsHtml(o) {
@@ -564,7 +556,7 @@ $("vPerf").addEventListener("click", (e) => {
 /* ---------- Auto-allocation ---------- */
 function unassignedCases() {
   const d = tabCrm(); if (!d) return [];
-  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
+  const rule = ALLOC;
   const queues = ENGINE.listOf(rule.params.queueNames).map(lc);
   return Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
 }
@@ -578,7 +570,7 @@ function allocationCtx() {
   });
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   (HUB.cfg.allocations || []).filter((a) => new Date(a.at) >= t0).forEach((a) => { today[lc(a.to)] = (today[lc(a.to)] || 0) + 1; });
-  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
+  const rule = ALLOC;
   const w = {}; ["product", "clientType", "strategic", "continuity", "workload"].forEach((k) => { if (rule.params[k] !== undefined && rule.params[k] !== "") w[k] = Number(rule.params[k]); });
   return { people: ps, ctx: { load, clientHistory: hist, today, isStrategic: isStrategicClient, weights: w } };
 }
@@ -587,8 +579,8 @@ function suggestFor(c) {
   return ENGINE.scoreCandidates({ client: c.client, product: c.product, clientType: c.clientType }, ps, ctx);
 }
 function renderAssign() {
-  const rule = HUB.cfg.rules.find((r) => r.id === "allocate");
-  $("asMode").innerHTML = `<span class="pill ${rule.mode === "off" ? "warn" : "ok"}">Rule: ${rule.mode === "off" ? "Off" : rule.mode === "suggest" ? "Suggest" : "Automatic (suggest until NetSuite write is on)"}</span>`;
+  const rule = ALLOC;
+  $("asMode").innerHTML = "";
   const list = unassignedCases();
   $("asHelp").innerHTML = !tabCrm() ? "No NetSuite cases yet. Go to <b>Cases</b> and click <b>Go live</b>."
     : rule.mode === "off" ? "Auto-allocation is switched off. Turn it on under <b>Automation</b>."
@@ -763,40 +755,18 @@ function hubLog(rule, text) {
 }
 const ruleOn = (id) => { const r = HUB.cfg && HUB.cfg.rules.find((x) => x.id === id); return r && r.mode !== "off" ? r : null; };
 /* The automatic to-dos the rules create for one person (their own cases and DevOps items). */
-function autoTodosFor(p, self) {
-  const todos = [], mine = casesOf(p), items = itemsOf(p, self);
-  let r;
-  if ((r = ruleOn("todoCloseCase"))) mine.filter(readyToClose).forEach((c) => todos.push({ key: `close:${c.key}`, rule: "close the case", text: `Close case ${c.key} (${c.client || "client"}) – DevOps ${devopsOfCase(c.key).join(", ")} ${devopsOfCase(c.key).length === 1 ? "is" : "are"} closed`, link: caseUrl(c) }));
-  if ((r = ruleOn("todoCloseDevops"))) items.filter((i) => !isDoClosed(i) && i.crm && caseInfo(caseKey(i.crm)) && caseInfo(caseKey(i.crm)).closed).forEach((i) => todos.push({ key: `closedo:${i.id}`, rule: "close DevOps", text: `Close DevOps ${i.id} – case ${caseKey(i.crm)} is closed`, link: i.url }));
-  if ((r = ruleOn("todoClientUpdate"))) {
-    const n = Number(r.params.days) || 7;
-    mine.filter((c) => !c.closed && devopsOfCase(c.key).map(doById).some((d) => d && !isDoClosed(d)) && c.modified && ageDays(c.modified) >= n)
-      .forEach((c) => todos.push({ key: `upd:${c.key}:${new Date(c.modified).toISOString().slice(0, 10)}`, rule: "client update", text: `Update ${c.client || "the client"} on case ${c.key} – no update in ${plural(ageDays(c.modified), "day")}`, link: caseUrl(c) }));
-  }
-  return todos;
-}
+function autoTodosFor(p, self) { return []; }            // the old automatic to-dos were replaced by the administrator's own automations
 function runAutomation() {
   if (!HUB.cfg || !connected()) return;
   hubPrepare();
-  const me = meP(), todos = autoTodosFor(me, true);
-  let r;
-  if ((r = ruleOn("escalate")) && isAdmin()) {
-    const n = Number(r.params.caseDays) || 30, d = tabCrm();
-    if (d) Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && c.created && ageDays(c.created) > n)
-      .forEach((c) => todos.push({ key: `esc:${c.key}`, rule: "escalation", text: `Case ${c.key}${devopsOfCase(c.key).length ? ` / DevOps ${devopsOfCase(c.key).join(", ")}` : " / no DevOps"} (${c.client || "client"}) has been open ${ageDays(c.created)} days${c.assigned ? ` – check with ${c.assigned}` : ""}`, link: caseUrl(c) }));
-    devopsAll().filter((i) => !isDoClosed(i) && isOver(i) && i.assignedEmail && lc(i.assignedEmail) !== lc(me.email))
-      .forEach((i) => todos.push({ key: `escdo:${i.id}:${String(i.due).slice(0, 10)}`, rule: "escalation", text: `DevOps ${i.id} / ${i.crm ? "CRM " + caseKey(i.crm) : "no CRM case"} is overdue${i.assignedName ? ` (${i.assignedName})` : ""}: ${i.title}`, link: i.url }));
-  }
-  const before = new Set(HUB.autoTodos.map((t) => t.key));
-  todos.filter((t) => !before.has(t.key) && !S.autoDone[t.key] && !store.get("sh.autoSeen", {})[t.key]).forEach((t) => hubLog("todo", `To-do for ${me.name || "you"}: ${t.text}`));
-  const seen = store.get("sh.autoSeen", {}); todos.forEach((t) => { seen[t.key] = seen[t.key] || new Date().toISOString(); }); store.set("sh.autoSeen", seen);
-  HUB.autoTodos = todos;
-  if ((r = ruleOn("allocate")) && isAdmin()) {
-    const list = unassignedCases(), prev = new Set(HUB.suggestions.map((s) => s.key));
+  HUB.autoTodos = [];
+  if (isAdmin()) {                                              // Assign screen: who should take each unassigned case
+    const list = unassignedCases(), prev = new Set(HUB.suggestions.map((x) => x.key));
     HUB.suggestions = list.map((c) => ({ key: c.key, best: suggestFor(c).find((x) => !x.excluded) }));
-    HUB.suggestions.filter((s) => !prev.has(s.key) && s.best).forEach((s) => hubLog("allocate", `Suggested ${s.best.name} for new case ${s.key} (${s.best.reasons.slice(0, 2).join(", ")})`));
+    HUB.suggestions.filter((x) => !prev.has(x.key) && x.best).forEach((x) => hubLog("allocate", `Suggested ${x.best.name} for new case ${x.key} (${x.best.reasons.slice(0, 2).join(", ")})`));
   }
   HUB.lastRun = new Date().toISOString();
+  if (typeof autoTick === "function") setTimeout(autoTick, 0);
 }
 function renderAuto() {
   const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));
@@ -809,7 +779,7 @@ function renderAuto() {
       ${r.needsWrite ? '<span class="badge b-amber" style="align-self:flex-start">Needs NetSuite write for Automatic – coming next</span>' : ""}
       ${r.link ? `<button type="button" class="btn2 small" style="align-self:flex-start" data-go="${r.link}">Open the per-person reminders</button>` : ""}
     </div>`).join("");
-  $("auLog").innerHTML = (HUB.lastRun ? `Last run ${esc(shortDT(HUB.lastRun))}.<br>` : "") + (S.autoLog.slice(-40).reverse().map((l) => `${esc(shortDT(l.at))} · ${esc(l.text)}`).join("<br>") || "Nothing yet.");
+  if (typeof renderAutomations === "function") renderAutomations();
 }
 const PARAM_LABEL = { queueNames: "Treat these 'Assigned To' names as unassigned", product: "Weight: product skill", clientType: "Weight: client type", strategic: "Weight: strategic client", continuity: "Weight: already helping this client", workload: "Weight: has room", days: "Days without update", caseDays: "Days open before escalating" };
 $("vAuto").addEventListener("click", (e) => {
@@ -822,10 +792,10 @@ $("vAuto").addEventListener("input", (e) => {
 });
 $("auSave").addEventListener("click", async () => {
   const next = { ...HUB.cfg, rules: HUB.draftRules };
-  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Rules saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Teams reminder settings saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
   catch (x) { banner("err", esc(x.message)); }
 });
-$("auRun").addEventListener("click", () => { runAutomation(); renderAuto(); banner("info", "Automation ran."); });
+
 
 /* ---------- People & access, targets, clients ---------- */
 const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };

@@ -370,6 +370,195 @@ const ENGINE = (() => {
   }
   const fmtMinutes = (n) => { n = Math.max(0, Math.round(Number(n) || 0)); const h = Math.floor(n / 60), m = n % 60; return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`; };
 
-  return { plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* =================== Automations the administrator builds: When → Only if → Then =================== */
+  const AUTO_FIELDS = [
+    { id: "case.status", label: "CRM status", group: "CRM case", type: "enum" },
+    { id: "case.closed", label: "CRM case is closed", yes: "the CRM case is closed", no: "the CRM case is open", group: "CRM case", type: "bool" },
+    { id: "case.client", label: "Client", group: "CRM case", type: "enum" },
+    { id: "case.clientType", label: "Client type", group: "CRM case", type: "enum" },
+    { id: "case.strategic", label: "Strategic client", yes: "the client is strategic", no: "the client isn't strategic", group: "CRM case", type: "bool" },
+    { id: "case.product", label: "Product", group: "CRM case", type: "enum" },
+    { id: "case.owner", label: "CRM case assigned to", group: "CRM case", type: "enum" },
+    { id: "case.subject", label: "Case subject", group: "CRM case", type: "text" },
+    { id: "case.daysOpen", label: "Days since the case was opened", group: "CRM case", type: "number" },
+    { id: "case.daysIdle", label: "Days since the case was last updated", group: "CRM case", type: "number" },
+    { id: "case.hasDevops", label: "Case has a linked DevOps item", yes: "the case has a linked DevOps item", no: "the case has no linked DevOps item", group: "CRM case", type: "bool" },
+    { id: "case.allDevopsClosed", label: "All linked DevOps items are closed", yes: "all linked DevOps items are closed", no: "not all linked DevOps items are closed", group: "CRM case", type: "bool" },
+    { id: "do.state", label: "DevOps state", group: "DevOps", type: "enum" },
+    { id: "do.closed", label: "DevOps item is closed", yes: "the DevOps item is closed", no: "the DevOps item is open", group: "DevOps", type: "bool" },
+    { id: "do.type", label: "DevOps type", group: "DevOps", type: "enum" },
+    { id: "do.project", label: "DevOps project", group: "DevOps", type: "enum" },
+    { id: "do.owner", label: "DevOps assigned to", group: "DevOps", type: "enum" },
+    { id: "do.priority", label: "DevOps priority", group: "DevOps", type: "number" },
+    { id: "do.sprint", label: "DevOps sprint", group: "DevOps", type: "enum" },
+    { id: "do.tags", label: "DevOps tags", group: "DevOps", type: "text" },
+    { id: "do.title", label: "DevOps title", group: "DevOps", type: "text" },
+    { id: "do.daysIdle", label: "Days since DevOps was last changed", group: "DevOps", type: "number" },
+    { id: "do.daysOpen", label: "Days since DevOps was created", group: "DevOps", type: "number" },
+    { id: "do.overdue", label: "DevOps is past its due or target date", yes: "the DevOps item is past its due or target date", no: "the DevOps item isn't past its due or target date", group: "DevOps", type: "bool" },
+    { id: "do.dueInDays", label: "Days until the DevOps due or target date", group: "DevOps", type: "number" },
+    { id: "do.hasCase", label: "DevOps item has a linked CRM case", yes: "the DevOps item has a linked CRM case", no: "the DevOps item has no linked CRM case", group: "DevOps", type: "bool" },
+  ];
+  const AUTO_OPS = {
+    enum: [["is", "is"], ["isNot", "is not"], ["oneOf", "is one of"], ["notOneOf", "is none of"], ["contains", "contains"], ["notContains", "does not contain"], ["empty", "is empty"], ["notEmpty", "is not empty"]],
+    text: [["contains", "contains"], ["notContains", "does not contain"], ["is", "is"], ["isNot", "is not"], ["empty", "is empty"], ["notEmpty", "is not empty"]],
+    number: [["gt", "more than"], ["gte", "at least"], ["lt", "less than"], ["lte", "at most"], ["eq", "exactly"], ["empty", "is empty"], ["notEmpty", "is not empty"]],
+    bool: [["yes", "yes"], ["no", "no"]],
+  };
+  const NO_VALUE_OPS = new Set(["empty", "notEmpty", "yes", "no"]);
+  const NEGATIVE_OPS = new Set(["isNot", "notOneOf", "notContains", "no", "empty"]);
+  const fieldOf = (id) => AUTO_FIELDS.find((f) => f.id === id) || null;
+  const autoList = (v) => String(v == null ? "" : v).split(/[,;\n]/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  function testOne(op, v, want) {
+    const isNil = v === null || v === undefined || v === "";
+    const s = String(v == null ? "" : v).trim().toLowerCase(), w = String(want == null ? "" : want).trim().toLowerCase();
+    switch (op) {
+      case "is": return !isNil && s === w;
+      case "isNot": return isNil || s !== w;
+      case "oneOf": return !isNil && autoList(want).includes(s);
+      case "notOneOf": return isNil || !autoList(want).includes(s);
+      case "contains": return !isNil && w !== "" && s.includes(w);
+      case "notContains": return isNil || w === "" || !s.includes(w);
+      case "empty": return isNil;
+      case "notEmpty": return !isNil;
+      case "yes": return v === true;
+      case "no": return v !== true;
+      case "gt": return !isNil && Number(v) > Number(want);
+      case "gte": return !isNil && Number(v) >= Number(want);
+      case "lt": return !isNil && Number(v) < Number(want);
+      case "lte": return !isNil && Number(v) <= Number(want);
+      case "eq": return !isNil && Number(v) === Number(want);
+    }
+    return false;
+  }
+  /** One condition against the facts. A field can hold several values (a case with several DevOps items):
+   *  a positive test passes if ANY value passes ("DevOps state is Resolved" = at least one item is Resolved);
+   *  a negative test needs ALL of them to pass ("DevOps state is not Closed" = none is Closed). */
+  function testCondition(c, facts) {
+    const v = facts[c.field];
+    const vals = Array.isArray(v) ? v : [v];
+    if (Array.isArray(v) && !v.length) return testOne(c.op, null, c.value);
+    return NEGATIVE_OPS.has(c.op) ? vals.every((x) => testOne(c.op, x, c.value)) : vals.some((x) => testOne(c.op, x, c.value));
+  }
+  function matchConditions(conds, match, facts) {
+    const list = (conds || []).filter((c) => c && c.field && c.op);
+    const results = list.map((c) => ({ c, ok: testCondition(c, facts) }));
+    const ok = !list.length || (match === "any" ? results.some((r) => r.ok) : results.every((r) => r.ok));
+    return { ok, results };
+  }
+
+  /* change detection: compare two snapshots of the same ticket */
+  const AUTO_EVENTS = [
+    { id: "devopsState", label: "the DevOps state changes", fromTo: "do.state" },
+    { id: "devopsAssigned", label: "the DevOps item is assigned to someone else" },
+    { id: "devopsPlanned", label: "the DevOps sprint or target date changes" },
+    { id: "devopsComment", label: "someone adds to the DevOps discussion" },
+    { id: "caseStatus", label: "the CRM status changes", fromTo: "case.status" },
+    { id: "caseAssigned", label: "the CRM case is assigned to someone else" },
+    { id: "newCase", label: "a new CRM case appears" },
+    { id: "newDevops", label: "a new DevOps item appears" },
+  ];
+  /**
+   * @param prev  snapshot or undefined (first time this ticket is seen)
+   * @param cur   { caseStatus, caseOwner, created, dos: { [id]: { state, owner, sprint, target, comments } } }
+   * @returns [{ type, ref, from, to, sig }]  sig identifies the event, so "each time" fires once per change
+   */
+  function diffEvents(prev, cur, opts = {}) {
+    const ev = [];
+    if (!cur) return ev;
+    if (!prev) {
+      if (opts.isNewCase) ev.push({ type: "newCase", ref: "", from: "", to: "", sig: "newCase" });
+      Object.keys(cur.dos || {}).forEach((id) => { if (opts.newDevops && opts.newDevops.includes(Number(id))) ev.push({ type: "newDevops", ref: id, from: "", to: "", sig: "newDevops:" + id }); });
+      return ev;
+    }
+    const n = (x) => String(x == null ? "" : x);
+    if (n(prev.caseStatus) !== n(cur.caseStatus) && cur.caseStatus !== undefined && prev.caseStatus !== undefined) ev.push({ type: "caseStatus", ref: "", from: n(prev.caseStatus), to: n(cur.caseStatus), sig: `caseStatus:${n(prev.caseStatus)}>${n(cur.caseStatus)}` });
+    if (n(prev.caseOwner) !== n(cur.caseOwner) && prev.caseOwner !== undefined && cur.caseOwner !== undefined) ev.push({ type: "caseAssigned", ref: "", from: n(prev.caseOwner), to: n(cur.caseOwner), sig: `caseAssigned:${n(cur.caseOwner)}` });
+    Object.entries(cur.dos || {}).forEach(([id, d]) => {
+      const p = (prev.dos || {})[id];
+      if (!p) { if (opts.newDevops && opts.newDevops.includes(Number(id))) ev.push({ type: "newDevops", ref: id, from: "", to: "", sig: "newDevops:" + id }); return; }
+      if (n(p.state) !== n(d.state)) ev.push({ type: "devopsState", ref: id, from: n(p.state), to: n(d.state), sig: `devopsState:${id}:${n(p.state)}>${n(d.state)}` });
+      if (n(p.owner) !== n(d.owner)) ev.push({ type: "devopsAssigned", ref: id, from: n(p.owner), to: n(d.owner), sig: `devopsAssigned:${id}:${n(d.owner)}` });
+      if (n(p.sprint) !== n(d.sprint) || n(p.target).slice(0, 10) !== n(d.target).slice(0, 10)) ev.push({ type: "devopsPlanned", ref: id, from: [p.sprint, n(p.target).slice(0, 10)].filter(Boolean).join(" · "), to: [d.sprint, n(d.target).slice(0, 10)].filter(Boolean).join(" · "), sig: `devopsPlanned:${id}:${n(d.sprint)}:${n(d.target).slice(0, 10)}` });
+      if (Number(d.comments) > Number(p.comments || 0)) ev.push({ type: "devopsComment", ref: id, from: String(p.comments || 0), to: String(d.comments), sig: `devopsComment:${id}:${d.comments}` });
+    });
+    return ev;
+  }
+  /** Does one event start this automation? (the event type, and the optional "from"/"to" values) */
+  function eventMatches(trigger, e) {
+    if (!trigger || trigger.type !== "change" || trigger.event !== e.type) return false;
+    const from = autoList((trigger.from || []).join(",")), to = autoList((trigger.to || []).join(","));
+    if (from.length && !from.includes(String(e.from).toLowerCase())) return false;
+    if (to.length && !to.includes(String(e.to).toLowerCase())) return false;
+    return true;
+  }
+  /** Should the automation act on this ticket now, given what it did before? */
+  function repeatAllows(a, key, history, now = Date.now(), sig = "") {
+    const mine = (history || []).filter((h) => h.auto === a.id && h.key === key && h.status !== "failed" && h.status !== "skipped" && h.status !== "excluded");
+    if (mine.some((h) => h.status === "waiting")) return { ok: false, why: "Already waiting for your OK" };
+    const r = a.repeat || { mode: "once" };
+    if (r.mode === "once" && mine.length) return { ok: false, why: "Already done once for this ticket" };
+    if (r.mode === "days") {
+      const last = mine.slice().sort((x, y) => new Date(y.at) - new Date(x.at))[0];
+      const n = Math.max(1, Number(r.days) || 7);
+      if (last && now - new Date(last.at).getTime() < n * DAY) return { ok: false, why: `Done ${Math.floor((now - new Date(last.at).getTime()) / DAY)} day(s) ago. Next time after ${n} days` };
+    }
+    if (r.mode === "each" && sig && mine.some((h) => h.sig === sig)) return { ok: false, why: "Already done for this change" };
+    return { ok: true, why: "" };
+  }
+  /** Fill-ins like {client} in an email or comment. Unknown names stay as they are, so a typo shows in the preview. */
+  function fillTemplate(text, vars) {
+    return String(text || "").replace(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars || {}, k) ? String(vars[k] == null ? "" : vars[k]) : m));
+  }
+  const AUTO_VARS = [
+    ["client", "Client"], ["contact", "Contact's first name"], ["case", "CRM case number"], ["caseTitle", "Case subject"], ["caseStatus", "CRM status"], ["caseOwner", "Who has the case"],
+    ["devops", "DevOps number(s)"], ["devopsTitle", "DevOps title"], ["devopsState", "DevOps state"], ["devopsOwner", "Who has the DevOps item"], ["sprint", "Sprint"],
+    ["targetDate", "Target date"], ["planned", "When it's planned, in words"], ["latestComment", "Latest DevOps comment"], ["change", "What changed"], ["me", "Your name"], ["today", "Today's date"],
+  ];
+  const ACTION_TYPES = [
+    { id: "emailClient", label: "Email the client", needs: "netsuite", subject: "case" },
+    { id: "devopsComment", label: "Add to the DevOps discussion", needs: "devops", subject: "devops" },
+    { id: "caseStatus", label: "Change the CRM status", needs: "netsuite", subject: "case" },
+    { id: "devopsState", label: "Change the DevOps state", needs: "devops", subject: "devops" },
+    { id: "caseTask", label: "Add a CRM task for the case owner", needs: "netsuite", subject: "case" },
+    { id: "teamsMessage", label: "Send a Teams message", needs: "teams", subject: "any" },
+  ];
+  const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const daysWords = (days) => { const d = (days || []).slice().sort(); const k = d.join(","); return k === "1,2,3,4,5" ? "every weekday" : k === "0,1,2,3,4,5,6" ? "every day" : d.length ? "every " + d.map((x) => DAYN[x]).join(", ") : "on no days"; };
+  /** The automation in one plain sentence. */
+  function describeAutomation(a) {
+    const subj = a.subject === "devops" ? "DevOps items" : "CRM cases";
+    const t = a.trigger || {};
+    let when;
+    if (t.type === "change") { const e = AUTO_EVENTS.find((x) => x.id === t.event); when = `As soon as ${e ? e.label : "something changes"}${(t.from || []).length ? ` from ${t.from.join(" or ")}` : ""}${(t.to || []).length ? ` to ${t.to.join(" or ")}` : ""}`; }
+    else when = `${daysWords(t.days).replace(/^./, (c) => c.toUpperCase())} at ${t.time || "08:00"}`;
+    const conds = (a.conditions || []).filter((c) => c.field && c.op).map((c) => { const f = fieldOf(c.field);
+      if (f && f.type === "bool") return c.op === "no" ? f.no : f.yes;
+      const op = ((AUTO_OPS[f ? f.type : "text"] || []).find((o) => o[0] === c.op) || [c.op, c.op])[1]; return `${f ? f.label : c.field} ${op}${NO_VALUE_OPS.has(c.op) ? "" : ` ${c.value}`}${f && f.type === "number" && /^days/i.test(f.label) && !NO_VALUE_OPS.has(c.op) ? "" : ""}`; });
+    const acts = (a.actions || []).map((x) => { const at = ACTION_TYPES.find((y) => y.id === x.type); let s = at ? at.label.toLowerCase() : x.type; if (x.type === "caseStatus") s = `set the CRM status to ${x.status || "?"}`; if (x.type === "devopsState") s = `set the DevOps state to ${x.state || "?"}`; if (x.type === "teamsMessage") s = `send a Teams message to ${x.to === "devopsOwner" ? "the DevOps owner" : x.to === "both" ? "both owners" : "the case owner"}`; return s; });
+    const rep = (a.repeat || {}).mode === "days" ? `at most every ${a.repeat.days} days per ticket` : (a.repeat || {}).mode === "each" ? (t.type === "change" ? "each time it happens" : "at every scheduled run") : "once per ticket";
+    return `${when}, for ${subj}${conds.length ? ` where ${conds.join(a.match === "any" ? " or " : " and ")}` : ""}: ${acts.length ? acts.join(", then ") : "(no action yet)"}. ${rep.replace(/^./, (c) => c.toUpperCase())}${a.approval === "review" ? ", after you approve it" : ""}.`;
+  }
+  function validateAutomation(a) {
+    const errs = [];
+    if (!String(a.name || "").trim()) errs.push("Give the automation a name.");
+    const t = a.trigger || {};
+    if (t.type === "change" && !AUTO_EVENTS.some((e) => e.id === t.event)) errs.push("Choose what change starts it.");
+    if (t.type !== "change" && (!(t.days || []).length || !/^\d{2}:\d{2}$/.test(t.time || ""))) errs.push("Choose at least one day and a time.");
+    (a.conditions || []).forEach((c, i) => { const f = fieldOf(c.field); if (!f) errs.push(`Condition ${i + 1}: choose a field.`); else if (!NO_VALUE_OPS.has(c.op) && String(c.value == null ? "" : c.value).trim() === "") errs.push(`Condition ${i + 1}: fill in a value for "${f.label}".`); else if (f.type === "number" && !NO_VALUE_OPS.has(c.op) && !isFinite(Number(c.value))) errs.push(`Condition ${i + 1}: "${f.label}" needs a number.`); });
+    if (!(a.actions || []).length) errs.push("Add at least one action under Then.");
+    (a.actions || []).forEach((x, i) => {
+      if (x.type === "emailClient" && (!String(x.subject || "").trim() || !String(x.body || "").trim())) errs.push(`Action ${i + 1}: the email needs a subject and a message.`);
+      if (x.type === "devopsComment" && !String(x.text || "").trim()) errs.push(`Action ${i + 1}: write the DevOps comment.`);
+      if (x.type === "caseStatus" && !String(x.status || "").trim()) errs.push(`Action ${i + 1}: choose the CRM status.`);
+      if (x.type === "devopsState" && !String(x.state || "").trim()) errs.push(`Action ${i + 1}: choose the DevOps state.`);
+      if (x.type === "caseTask" && !String(x.title || "").trim()) errs.push(`Action ${i + 1}: give the task a title.`);
+      if (x.type === "teamsMessage" && !String(x.text || "").trim()) errs.push(`Action ${i + 1}: write the Teams message.`);
+    });
+    return errs;
+  }
+
+  return { AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+    plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
