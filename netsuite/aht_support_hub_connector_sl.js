@@ -1,5 +1,5 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet).
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 6.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -30,7 +30,8 @@
  *   custscript_aht_shc_origins   – dashboard address(es), comma separated,
  *                                  e.g. https://michaelduplessis32-app.github.io
  *   Optional (version 3):
- *   custscript_aht_shc_devops_field – case field for the DevOps number, e.g. custevent_devops_number
+ *   custscript_aht_shc_do_field  – case field for the DevOps number, e.g. custevent_devops_number
+ *                                  (NetSuite allows 30 characters; the older name custscript_aht_shc_devops_field was too long)
  *                                  (empty: the field whose label contains "DevOps" is used)
  *   custscript_aht_shc_reply_to  – case-capture email address, so the client's reply lands on the case
  *   custscript_aht_shc_time_item – service item for time entries, if your account requires one
@@ -135,7 +136,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 5;
+  const VERSION = 6;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
@@ -152,7 +153,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /** The case field that holds the DevOps number. */
   const devopsFieldOf = (rec) => {
-    const p = param('custscript_aht_shc_devops_field');
+    const p = param('custscript_aht_shc_do_field') || param('custscript_aht_shc_devops_field');
     if (p) return String(p);
     try {
       const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
@@ -257,7 +258,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const id = id12(p.caseId), value = String(p.value || '').trim();
       if (value && !/^[\d ,;]{1,200}$/.test(value)) throw Object.assign(new Error('A DevOps number has digits only (separate several with commas).'), { name: 'AHT_BAD_VALUE' });
       const fieldId = devopsFieldOf(loadCase(id));
-      if (!fieldId) throw Object.assign(new Error('No DevOps number field was found on the case. Set custscript_aht_shc_devops_field on the connector deployment.'), { name: 'AHT_NO_FIELD' });
+      if (!fieldId) throw Object.assign(new Error('No DevOps number field was found on the case. Set the DevOps number field (custscript_aht_shc_do_field) on the connector deployment.'), { name: 'AHT_NO_FIELD' });
       record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { [fieldId]: value }, options: { ignoreMandatoryFields: true } });
       return { ok: true, fieldId };
     },

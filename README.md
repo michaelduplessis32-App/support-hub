@@ -66,7 +66,7 @@ Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day
 
 NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
 
-### Updating the NetSuite connector (version 5: Case workspace, auto-assign, quiet updates)
+### Updating the NetSuite connector (version 6: Case workspace, auto-assign, quiet updates)
 
 A NetSuite administrator does this once:
 
@@ -74,7 +74,7 @@ A NetSuite administrator does this once:
 2. Click **Edit** next to the file, choose the new `netsuite/aht_support_hub_connector_sl.js` from this repository, and click **Save**. The connector starts using it straight away. No new deployment is needed.
 3. On the script deployment, check that **Execute As Role** is **Current Role**. This makes every change run with the consultant's own permissions.
 4. Optional parameters (Script record › **Parameters** tab, then fill in on the deployment):
-   - `custscript_aht_shc_devops_field` (Free-Form Text): the case field that holds the DevOps number, for example `custevent_devops_number`. If it's left empty, the field whose label contains "DevOps" is used.
+   - `custscript_aht_shc_do_field` (Free-Form Text): the case field that holds the DevOps number, for example `custevent_devops_number`. If it's left empty, the field whose label contains "DevOps" is used.
    - `custscript_aht_shc_reply_to` (Email Address): your case-capture address, so the client's reply lands back on the case.
    - `custscript_aht_shc_time_item` (Free-Form Text): the internal ID of the service item for time entries, if your account requires one.
 5. Check that the consultants' NetSuite role can edit **Cases**, create **Tasks**, **Track Time**, send email from records, and view **Documents and Files** (for attachments). What they can do in NetSuite today is exactly what they can do in the Hub.
