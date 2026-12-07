@@ -118,8 +118,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("Azure asks for endpoint and deployment", !!t.d.getElementById("aiEndpoint") && !!t.d.getElementById("aiDeployment"));
   // ---------- Teams reminders: filter by consultant, remind about all or chosen items ----------
   t.E('show("follow")'); await wait(400);
-  ok("Actioned reminders minimised to start with; others show 5 rows", t.d.querySelector('[data-fu-min="fuActioned"]').textContent === "Show" && t.d.getElementById("fuActioned").closest("section").classList.contains("fumin")
-    && [...t.d.getElementById("fuList").children].filter((r) => !r.hidden).length <= 5);
+  ok("each list shows at most 5 rows, with Minimise", ["fuActioned", "fuPeople", "fuList"].every((id) => [...t.d.getElementById(id).children].filter((r) => !r.hidden).length <= 5 && t.d.querySelector(`[data-fu-min="${id}"]`).textContent === "Minimise"));
   const moreBtn = t.d.querySelector('[data-fu-more="fuList"]');
   if (moreBtn && !moreBtn.hidden) { moreBtn.click(); await wait(50); ok("Show all opens the full list", [...t.d.getElementById("fuList").children].every((r) => !r.hidden)); moreBtn.click(); }
   t.d.querySelector('[data-fu-min="fuPeople"]').click(); await wait(50);

@@ -154,7 +154,7 @@ The AI only sees the case you're working on, and only when you click. It never s
 
 **Show reminders for** at the top of the Reminders list filters it by consultant.
 
-To save space, *Actioned reminders*, *By consultant* and *Reminders* show 5 rows with **Show all**, and each has a **Minimise** button. *Actioned reminders* starts minimised, and the Hub remembers your choice.
+To save space, *Actioned reminders*, *By consultant* and *Reminders* show 5 rows with **Show all**, and each has a **Minimise** button. The Hub remembers which ones you minimised.
 
 They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
 

@@ -10988,7 +10988,7 @@ renderFollow = function () { const r = _renderFollowBase.apply(this, arguments);
 
 /* ---------- keep the long lists on this screen short: 5 rows, "Show all", and a Minimise switch ---------- */
 const FU_SECTIONS = [["fuActioned", "fuAH"], ["fuPeople", "fuPH"], ["fuList", "fuLH"]];
-S.fuMin = store.get("sh.fuMin", { fuActioned: true, fuPeople: false, fuList: false });
+S.fuMin = store.get("sh.fuMin", { fuActioned: false, fuPeople: false, fuList: false });
 S.fuAll = {};
 function fuCompact() {
   FU_SECTIONS.forEach(([body, h]) => {
