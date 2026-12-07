@@ -45,7 +45,7 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 - **Insights.** Click any case or DevOps number: linked items, a summary written from the facts, the next step, and a history (DevOps changes and comments; NetSuite emails and status changes through the connector's live window).
 - **Links.** Cases › Link check compares the case number on DevOps items with the DevOps number on NetSuite cases and offers fixes.
 - **KPIs.** Team › Performance (admin): each consultant against the targets set in Settings. Everyone sees their own scorecard on My day.
-- **Auto-allocation.** Team › Assign cases: suggestions by product skills, client type, strategic clients, continuity, workload, leave and a daily spread. Weights are in Automation.
+- **Auto-assign.** Team › Assign cases: Off, Suggest or Automatic. See *Auto-assign: who gets a new case* below.
 - **Automatic Teams reminders.** Automation › *Remind staff in Teams*. The administrator connects their own Teams account once. On the chosen days and time, the Hub sends each staff member **one Teams chat message from the administrator**, listing what needs their attention: items to close, overdue, due soon, or with no recent update. Nobody presses Send. Each DevOps item is checked again just before sending. People on leave are skipped, and the same item isn't repeated more often than the chosen number of working days. **Preview** shows exactly who gets what, and **Send now** sends straight away. Every message is kept under **Team › Teams reminders**, showing whether it was delivered, any reply in Teams, and which items the person acted on. You can **Send again** a message that failed, or **Pause 1 week** an item. The Remind box also gets **Send in Teams now**.
 - **Automation.** Rules with when/why and Off / Suggest / Automatic. They run each time the Hub refreshes while it is open. Rules that need to write to NetSuite act as Suggest until that is available.
 
@@ -66,7 +66,7 @@ Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day
 
 NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
 
-### Updating the NetSuite connector (version 3, needed for the Case workspace)
+### Updating the NetSuite connector (version 4: Case workspace and auto-assign)
 
 A NetSuite administrator does this once:
 
@@ -78,6 +78,7 @@ A NetSuite administrator does this once:
    - `custscript_aht_shc_reply_to` (Email Address): your case-capture address, so the client's reply lands back on the case.
    - `custscript_aht_shc_time_item` (Free-Form Text): the internal ID of the service item for time entries, if your account requires one.
 5. Check that the consultants' NetSuite role can edit **Cases**, create **Tasks**, **Track Time**, send email from records, and view **Documents and Files** (for attachments). What they can do in NetSuite today is exactly what they can do in the Hub.
+6. For auto-assign, the role of the administrator who assigns cases also needs to **view Employees** (to find the consultant by email). Each consultant's NetSuite employee record must have the same email address as in the Hub.
 
 Until the connector is updated, the Hub keeps working as before. The case workspace shows what's needed, and **Open in NetSuite** works as usual.
 
@@ -88,6 +89,52 @@ How it stays safe:
 - Nothing is ever deleted.
 - The NetSuite log records who changed which case, never the content.
 - Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
+
+### Auto-assign: who gets a new case
+
+**Team › Assign cases.** A case counts as new when NetSuite's Assigned To is empty, or is one of the queue names you list (for example *Support Queue*).
+
+**Modes**
+- **Off.** Nothing happens.
+- **Suggest.** Each new case shows who should take it, the reasons, and when they'd be done. Click **Assign**, or **Assign all as suggested**.
+- **Automatic.** The Hub assigns new cases in NetSuite by itself:
+  - It runs in the Hub of the administrator who switched it on, while that Hub is open and NetSuite is connected, and is recorded under their name.
+  - It waits a set number of minutes first (default 15), so someone can take a case by hand.
+  - It skips cases marked **No automation**, and it never assigns the same case twice.
+  - If you tick it, it sends the consultant a Teams message saying why they got the case.
+
+**How the Hub decides**
+1. **How big the case is.** Difficulty rules (for example *Subject contains "migration" → Hard*, or *Priority is High → Hard*) make each case Easy, Medium or Hard. Each level has hours of work and a target in working days.
+2. **When each consultant could really finish it.** The Hub works this out day by day:
+   - The work they already have, in hours. Each open case is estimated by its size and age. A case waiting on DevOps counts a quarter. A case that's ready to close counts half an hour. Their own DevOps items count their Remaining Work, or 2 hours.
+   - Their pace. It's measured from how quickly they closed cases over the last six months, or set to Fast, Normal or Slow.
+   - Their case hours per day, minus appointments in the schedule (callbacks, follow-ups and meetings).
+   - No work at weekends or on leave days.
+3. **A score out of 100** from the sliders. Each slider says how much a factor counts:
+   - the consultant helped this customer recently (this only counts fully if they can finish within the target)
+   - they know the product, or the category
+   - their seniority fits the difficulty
+   - they're trusted with strategic clients
+   - they have the least work
+   - they can finish within the target (this counts more as the case gets older)
+   - they work fast
+   - they've had a fair share of new cases today
+4. **Rules that always apply.** The Hub never assigns a case to someone who:
+   - is on leave today
+   - already has their maximum of open cases, or of new cases today (unless everyone does)
+   - would take more than twice the target while someone else can do it in time
+
+   You can also switch on these rules:
+   - hard cases never go to juniors
+   - easy cases go to juniors first
+   - cases only go to people who know the product
+   - strategic clients only go to trusted staff
+
+**Setup.** Click **Set up** to change everything on one page. Then click **Save setup**.
+- **Presets:** Balanced, Keep clients with the same consultant, Spread work evenly, Fastest resolution, Develop juniors. Start with one, then adjust the sliders.
+- The team table holds each person's seniority, pace, case hours per day, maximum open cases, products, categories, strategic flag and leave.
+- **Why? Compare everyone** on a case shows every consultant's score per factor, start and finish dates, and why anyone was left out.
+- **Team capacity** shows each person's open work in hours, their appointments, their leave, and when they could start something new.
 
 ### Automations: built by the administrator
 

@@ -15,7 +15,7 @@ window.addEventListener("message", (e) => {
 });
 const nsLiveNow = () => S.demo || !!(S.nsWin && !S.nsWin.closed && S.nsLive);
 const nsCan = (a) => S.demo || NSCAP.actions.includes(a);
-const WRITE_ACTIONS = ["setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail"];
+const WRITE_ACTIONS = ["setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "assignCase"];
 /** One NetSuite action through the live connector window; a write that times out is retried once with the same ID (the connector runs it only once). */
 async function nsAct(action, params) {
   if (S.demo) return demoNs(action, params);
@@ -717,6 +717,7 @@ async function demoNs(action, p) {
     case "case": return JSON.parse(JSON.stringify(c));
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
+    case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: "NOTSTART", statusText: "Not Started", due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
     case "logTime": c.time.unshift({ date: new Date(p.date).toISOString(), who: (S.me && S.me.name) || "You", minutes: p.minutes, memo: p.memo || "" }); return { ok: true };

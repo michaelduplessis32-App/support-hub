@@ -135,9 +135,9 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 3;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file'];
-  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail'];
+  const VERSION = 4;
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
   const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
@@ -275,6 +275,17 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       if (p.priority && /^(HIGH|MEDIUM|LOW)$/.test(p.priority)) t.setValue({ fieldId: 'priority', value: p.priority });
       if (p.notes) t.setValue({ fieldId: 'message', value: String(p.notes).slice(0, 4000) });
       return { ok: true, id: String(t.save({ ignoreMandatoryFields: true })) };
+    },
+    /* Auto-assign: give the case to the active employee with this email. */
+    assignCase: (p) => {
+      const id = id12(p.caseId), email = String(p.email || '').trim().toLowerCase();
+      if (!/^[^\s@]{1,80}@[^\s@]{1,120}$/.test(email)) throw Object.assign(new Error('Give the consultant\'s email address.'), { name: 'AHT_BAD_VALUE' });
+      let emp = null;
+      search.create({ type: search.Type.EMPLOYEE, filters: [['email', 'is', email], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid'] })
+        .run().getRange({ start: 0, end: 2 }).forEach((r) => { if (!emp) emp = { id: String(r.id), name: r.getValue('entityid') || '' }; });
+      if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${email}.`), { name: 'AHT_NO_EMPLOYEE' });
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { assigned: emp.id }, options: { ignoreMandatoryFields: true } });
+      return { ok: true, employeeId: emp.id, name: emp.name };
     },
     completeTask: (p) => {
       record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });

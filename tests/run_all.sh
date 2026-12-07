@@ -11,6 +11,7 @@ run() {
   else echo "FAIL  $*"; echo "$out" | grep -E 'FAIL|Error|Traceback' | head -5; fails=$((fails+1)); fi
 }
 run node engine.test.js
+run node assign_engine.test.js
 run node teams_engine.test.js
 run node work_engine.test.js
 run node auto_engine.test.js
@@ -20,6 +21,7 @@ run node portal.test.js
 run node teams_portal.test.js
 run node work_portal.test.js
 run node auto_portal.test.js
+run node assign_portal.test.js
 run node nsbg.test.js
 run node ns_dash_test.js
 run node prio_accept2.js

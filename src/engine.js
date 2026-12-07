@@ -558,7 +558,201 @@ const ENGINE = (() => {
     return errs;
   }
 
-  return { AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+  /* =================== Auto-assign: who should take this case? ===================
+     1) how big the case is (difficulty → hours of work, target days), 2) when each consultant could
+     really finish it (backlog in hours, pace, hours per day minus appointments, leave, weekends),
+     3) a score from what the administrator says matters most. */
+  const ASSIGN_DEFAULTS = {
+    mode: "suggest", notifyTeams: false, queueNames: "Unassigned, Support Queue",
+    weights: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 5 },
+    continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,
+    effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
+    defaultDifficulty: "Medium", difficultyRules: [],
+    requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
+  };
+  const ASSIGN_PRESETS = {
+    balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 5 } },
+    continuity: { label: "Keep clients with the same consultant", w: { continuity: 60, product: 20, category: 10, seniority: 10, strategic: 10, workload: 10, finish: 20, pace: 5, fairness: 0 } },
+    even: { label: "Spread work evenly", w: { continuity: 10, product: 15, category: 10, seniority: 10, strategic: 5, workload: 45, finish: 20, pace: 0, fairness: 25 } },
+    fastest: { label: "Fastest resolution", w: { continuity: 15, product: 30, category: 20, seniority: 15, strategic: 5, workload: 15, finish: 50, pace: 30, fairness: 0 } },
+    juniors: { label: "Develop juniors", w: { continuity: 15, product: 15, category: 10, seniority: 40, strategic: 10, workload: 20, finish: 15, pace: 0, fairness: 10 } },
+  };
+  const ASSIGN_FACTORS = [
+    ["continuity", "Helped this customer recently", "The consultant who helped the client lately, as long as they can finish within the target."],
+    ["product", "Knows the product", "The product is on the consultant's list."],
+    ["category", "Knows the category", "The case category is on the consultant's list."],
+    ["seniority", "Seniority fits the difficulty", "Hard cases to seniors, easy ones to juniors."],
+    ["strategic", "Strategic clients to trusted staff", "Consultants marked for strategic clients get them."],
+    ["workload", "Has the least work", "Fewest hours of open work, counting how long their cases take."],
+    ["finish", "Can finish within the target", "Expected finish date, with leave, appointments and pace. Counts more as the case gets older."],
+    ["pace", "Works fast", "Consultants who resolve cases quicker than the team."],
+    ["fairness", "Fair share today", "Spreads new cases out during the day."],
+  ];
+  const LEVELS = ["Easy", "Medium", "Hard"];
+  /** Difficulty from the administrator's rules: the first rule that matches wins. */
+  function caseDifficulty(c, rules = [], def = "Medium") {
+    for (const r of rules || []) {
+      const v = low(c[r.field] || ""), want = low(r.value);
+      if (!want) continue;
+      const hit = r.op === "contains" ? v.includes(want) : r.op === "oneOf" ? autoList(r.value).includes(v) : v === want;
+      if (hit && LEVELS.includes(r.level)) return { level: r.level, why: `${{ category: "Category", product: "Product", priority: "Priority", subject: "Subject", client: "Client", clientType: "Client type" }[r.field] || r.field} ${r.op === "contains" ? "contains" : "is"} ${r.value}` };
+    }
+    return { level: LEVELS.includes(def) ? def : "Medium", why: "Default" };
+  }
+  /** Pace per consultant from days-to-close of their cases (last 6 months): factor < 1 = faster than the team. */
+  function measurePace(daysByPerson, minCases = 5) {
+    const med = (a) => { const s = a.slice().sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+    const all = Object.values(daysByPerson || {}).flat().filter((x) => x >= 0);
+    const team = med(all);
+    const out = {};
+    Object.entries(daysByPerson || {}).forEach(([k, arr]) => {
+      const a = (arr || []).filter((x) => x >= 0);
+      if (a.length < minCases || !team) { out[k] = { factor: 1, n: a.length, median: med(a), measured: false }; return; }
+      const f = Math.min(1.8, Math.max(0.6, (Math.max(0.5, med(a)) / Math.max(0.5, team))));
+      out[k] = { factor: Math.round(f * 100) / 100, n: a.length, median: med(a), measured: true };
+    });
+    return { team, people: out };
+  }
+  const paceFactor = (p, measured) => ({ fast: 0.75, normal: 1, slow: 1.35 }[low(p.pace)] || (measured && measured.measured ? measured.factor : 1));
+  const dayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  function leaveOn(p, d) {
+    const k = dayKey(d);
+    if (p.leaveFrom && k < p.leaveFrom) return false;
+    if (p.leaveTo && k > p.leaveTo) return false;
+    return !!(p.leaveFrom || p.leaveTo) && (!p.leaveFrom || k >= p.leaveFrom) && (!p.leaveTo || k <= p.leaveTo);
+  }
+  /**
+   * When could this person start and finish a case of `effortH` hours, after their backlog of `backlogH` hours?
+   * Day by day: their case hours per day, minus appointments, nothing at weekends or on leave.
+   */
+  function finishPlan(p, backlogH, effortH, s, appts = [], now = Date.now()) {
+    const perDay = Math.max(1, Number(p.hoursPerDay) || Number(s.hoursPerDay) || 6);
+    const apptsByDay = {}; (appts || []).forEach((a) => { const k = dayKey(a); apptsByDay[k] = (apptsByDay[k] || 0) + 1; });
+    const n = new Date(now);
+    let need = Math.max(0, backlogH), start = null, finish = null, leaveSoon = null, workDays = 0;
+    const total = need + Math.max(0.25, effortH);
+    let used = 0;
+    for (let i = 0; i < 60 && finish === null; i++) {
+      const d = new Date(n); d.setDate(n.getDate() + i); d.setHours(0, 0, 0, 0);
+      const wd = d.getDay() !== 0 && d.getDay() !== 6;
+      if (wd && leaveOn(p, d) && !leaveSoon && i > 0) leaveSoon = dayKey(d);
+      if (!wd || leaveOn(p, d)) continue;
+      let h = perDay - (apptsByDay[dayKey(d)] || 0) * (Number(s.meetingMinutes) || 45) / 60;
+      if (i === 0) { const hr = n.getHours() + n.getMinutes() / 60; h = h * Math.max(0, Math.min(1, (17 - hr) / 9)); }   // what's left of today
+      h = Math.max(0, h);
+      workDays++;
+      if (start === null && used + h > need) start = dayKey(d);
+      used += h;
+      if (used >= total) finish = dayKey(d);
+    }
+    return { start: start || null, finish, perDay, leaveSoon, backlogDays: Math.round((backlogH / perDay) * 10) / 10 };
+  }
+  const workDaysBetweenKeys = (a, b) => workDaysBetween(new Date(a + "T09:00:00"), new Date(b + "T09:00:00"));
+  /**
+   * Rank the consultants for one case.
+   * @param c   { key, client, product, category, priority, subject, created, clientType, strategic }
+   * @param ctx { backlog:{email:hours}, open:{email:count}, history:{email:[{client,at}]}, pace:{email:{factor,measured,median}}, appts:{email:[iso]}, today:{email:n} }
+   */
+  function rankConsultants(c, people, ctx = {}, settings = {}, now = Date.now()) {
+    const s = { ...ASSIGN_DEFAULTS, ...settings, weights: { ...ASSIGN_DEFAULTS.weights, ...((settings && settings.weights) || {}) }, effort: { ...ASSIGN_DEFAULTS.effort, ...((settings && settings.effort) || {}) }, targetDays: { ...ASSIGN_DEFAULTS.targetDays, ...((settings && settings.targetDays) || {}) } };
+    const w = s.weights;
+    const diff = caseDifficulty(c, s.difficultyRules, s.defaultDifficulty);
+    const ageD = c.created ? Math.max(0, (now - new Date(c.created).getTime()) / DAY) : 0;
+    const targetD = Math.max(1, Number(s.targetDays[diff.level]) || 5);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const maxBacklog = Math.max(Number(s.hoursPerDay) * 3 || 18, ...pool.map((p) => (ctx.backlog && ctx.backlog[low(p.email)]) || 0)) * 1.1;
+    const out = pool.map((p) => {
+      const k = low(p.email), r = { email: p.email, name: p.name || p.email, seniority: p.seniority || "Mid", score: 0, parts: {}, reasons: [], warnings: [], excluded: false, why: "" };
+      const pf = paceFactor(p, ctx.pace && ctx.pace[k]);
+      const effortH = (Number(s.effort[diff.level]) || 6) * pf;
+      const plan = finishPlan(p, (ctx.backlog && ctx.backlog[k]) || 0, effortH, s, (ctx.appts && ctx.appts[k]) || [], now);
+      Object.assign(r, { start: plan.start, finish: plan.finish, backlogDays: plan.backlogDays, leaveSoon: plan.leaveSoon, pace: pf, effortH: Math.round(effortH * 10) / 10 });
+      const ex = (why) => { r.excluded = true; r.why = why; return r; };
+      if (onLeave(p, now)) return ex("On leave today");
+      const open = (ctx.open && ctx.open[k]) || 0, max = Number(p.max) || 0;
+      if (max && open >= max) { r.full = true; r.why = `Already has ${open} of ${max} open cases`; }
+      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { r.full = true; r.why = `Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`; }
+      const knowsProduct = c.product ? hasMatch(p.products, c.product) : null;
+      if (s.requireProduct && c.product && !knowsProduct) return ex(`Doesn't know ${c.product}`);
+      if (s.hardSeniorOnly && diff.level === "Hard" && low(r.seniority) === "junior") return ex("Hard case: juniors don't get these");
+      if (s.strategicTrustedOnly && c.strategic && !p.strategic) return ex("Strategic client: not on the trusted list");
+      if (!plan.finish) return ex("No free time in the next 60 days");
+      const daysToFinish = workDaysBetweenKeys(dayKey(now), plan.finish);
+      r.daysToFinish = daysToFinish;
+      // ---- factors, each 0..1 ----
+      const part = {};
+      const canMeetTarget = daysToFinish <= targetD;
+      const hist = ((ctx.history && ctx.history[k]) || []).filter((h) => c.client && low(h.client) === low(c.client));
+      if (hist.length) {
+        const last = Math.max(...hist.map((h) => new Date(h.at).getTime() || 0));
+        const since = Math.max(0, (now - last) / DAY);
+        const rec = Math.max(0, 1 - since / Math.max(1, s.continuityDays));
+        part.continuity = rec > 0 ? Math.min(1, rec * 0.8 + Math.min(hist.length, 5) * 0.04) * (canMeetTarget ? 1 : 0.35) : 0;
+        if (rec > 0) r.reasons.push(`Helped ${c.client} ${since < 1 ? "today" : Math.round(since) + " day" + (Math.round(since) === 1 ? "" : "s") + " ago"}${hist.length > 1 ? ` (${hist.length} cases)` : ""}${canMeetTarget ? "" : ", but can't finish within the target"}`);
+      } else part.continuity = 0;
+      part.product = c.product ? (knowsProduct ? 1 : 0) : 0.5;
+      if (c.product && knowsProduct) r.reasons.push(`Knows ${c.product}`); else if (c.product) r.warnings.push(`Not on the ${c.product} list`);
+      const knowsCat = c.category ? hasMatch(p.categories, c.category) : null;
+      part.category = c.category ? (knowsCat ? 1 : 0) : 0.5;
+      if (knowsCat) r.reasons.push(`Knows ${c.category}`);
+      const sen = low(r.seniority);
+      const fit = { Hard: { senior: 1, mid: 0.5, junior: 0 }, Medium: { senior: 0.6, mid: 1, junior: 0.6 }, Easy: { senior: s.easyToJuniors ? 0.2 : 0.8, mid: 0.7, junior: 1 } }[diff.level];
+      part.seniority = fit[sen] !== undefined ? fit[sen] : 0.6;
+      if (part.seniority >= 1) r.reasons.push(`${r.seniority} for a ${diff.level.toLowerCase()} case`);
+      if (c.strategic) { part.strategic = p.strategic ? 1 : 0; if (p.strategic) r.reasons.push("Trusted with strategic clients"); }
+      else part.strategic = 0.5;
+      part.workload = Math.max(0, 1 - ((ctx.backlog && ctx.backlog[k]) || 0) / maxBacklog);
+      part.finish = canMeetTarget ? 1 - (daysToFinish / targetD) * 0.3 : Math.max(0, 1 - (daysToFinish - targetD) / targetD);
+      part.pace = Math.max(0, Math.min(1, 1.5 - pf));
+      part.fairness = Math.max(0, 1 - ((ctx.today && ctx.today[k]) || 0) / 4);
+      // older cases: finishing soon counts more
+      const urgency = 1 + Math.min(ageD, 10) / 10;
+      let total = 0, max2 = 0;
+      Object.entries(part).forEach(([f, v]) => { const wt = (Number(w[f]) || 0) * (f === "finish" || f === "pace" ? urgency : 1); total += v * wt; max2 += wt; });
+      r.parts = part;
+      r.score = max2 ? Math.round((total / max2) * 100) : 0;
+      r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
+      if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
+      if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
+      if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
+      if (!canMeetTarget) r.warnings.push(`Would take ${daysToFinish} working days (target ${targetD})`);
+      return r;
+    });
+    // too slow, or full: only if nobody better is available
+    const ok = out.filter((x) => !x.excluded && !x.full);
+    const inTime = ok.filter((x) => x.daysToFinish <= targetD * 2);
+    out.forEach((x) => {
+      if (x.excluded) return;
+      if (x.full && ok.length) { x.excluded = true; return; }
+      if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
+    });
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
+  }
+  const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
+  /** Assign several cases at once, oldest first; each assignment adds to that person's backlog before the next. */
+  function assignBatch(cases, people, ctx, settings, now = Date.now()) {
+    const c2 = { ...ctx, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
+    return (cases || []).slice().sort((a, b) => new Date(a.created || now) - new Date(b.created || now)).map((c) => {
+      const res = rankConsultants(c, people, c2, settings, now);
+      const pick = res.ranked.find((x) => !x.excluded) || null;
+      if (pick) { const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.today[k] = (c2.today[k] || 0) + 1; }
+      return { c, pick, ...res };
+    });
+  }
+
+  /** Hours of work left on one open item, for the backlog. Older cases usually have less left. */
+  function hoursLeft(item, settings = {}, pace = 1) {
+    const s = { ...ASSIGN_DEFAULTS, ...settings, effort: { ...ASSIGN_DEFAULTS.effort, ...((settings && settings.effort) || {}) }, targetDays: { ...ASSIGN_DEFAULTS.targetDays, ...((settings && settings.targetDays) || {}) } };
+    if (item.kind === "devops") return item.remaining > 0 ? Math.min(40, item.remaining) : 2;
+    if (item.readyToClose) return 0.5;
+    const lvl = caseDifficulty(item, s.difficultyRules, s.defaultDifficulty).level;
+    const full = (Number(s.effort[lvl]) || 6) * pace;
+    const t = Math.max(1, Number(s.targetDays[lvl]) || 5);
+    const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
+    return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
+  }
+  return { hoursLeft, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

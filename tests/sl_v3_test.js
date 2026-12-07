@@ -23,7 +23,7 @@ function world(params = {}) {
   const rows = (list) => ({ run: () => ({ getRange: () => list }) });
   const msgRow = (id, inc) => ({ getValue: (c) => ({ messagedate: '2026-12-04T08:00:00Z', internalid: id, authoremail: 'thandi@client.co.za', recipientemail: 'lerato@aht.co.za', subject: 'Any news?', message: '<p>Hi,</p><p>Our month-end is <b>Friday</b>.<br>Thanks</p><script>x</script>', isincoming: inc ? 'T' : 'F', cc: '' }[c.name]), getText: (c) => (c.name === 'author' ? 'Thandi N' : '') });
   const search = {
-    Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact' }, Sort: { DESC: 'DESC' },
+    Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee' }, Sort: { DESC: 'DESC' },
     createColumn: (o) => o,
     lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
     load: () => { throw new Error('not used'); },
@@ -34,6 +34,7 @@ function world(params = {}) {
       if (o.type === 'message') return rows([{ getValue: (c) => (typeof c === 'string' ? 'm1' : { internalid: 'f7', name: 'export.csv', documentsize: '3' }[c.name]) }]);
       if (o.type === 'task') { if (JSON.stringify(o.filters).includes('case.internalid')) throw Object.assign(new Error('bad filter'), { name: 'SSS_INVALID_SRCH_FILTER' });
         return rows([{ getValue: (c) => ({ internalid: 't1', title: 'Call client', status: 'NOTSTART', duedate: '2026-12-08', message: '<p>Ask about month-end</p>' }[c.name || c]), getText: (c) => ({ status: 'Not Started', assigned: 'Lerato M', priority: 'Medium' }[c.name || c] || '') }]); }
+      if (o.type === 'employee') { calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
       if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
       return rows([]);
     },
@@ -132,10 +133,24 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   let mod2; const srch = { load: () => ({ columns: [{ label: 'Number' }], runPaged: () => ({ count: 1, pageRanges: [0], fetch: () => ({ data: [{ id: 1, getText: () => null, getValue: () => '10440' }] }) }) }) };
   new Function('define', src)((deps, f) => { mod2 = f(...deps.map((d) => ({ 'N/search': srch, 'N/log': { audit() {}, error() {} }, 'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => ({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }[name]) }), getCurrentUser: () => ({ id: 7, name: 'L' }) }, 'N/file': {}, 'N/format': {}, 'N/record': {}, 'N/email': {}, 'N/cache': {}, 'N/encode': {} }[d]))); });
   mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://hub.example.com', live: '1' } }, response: { write: (h) => (out += h), setHeader() {} } });
-  ok('live page says version 3 and lists its actions', out.includes('"version":3') && out.includes('"actions":["case","setStatus"'));
+  ok('live page says version 4 and lists its actions', out.includes('"version":4') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
   ok('live page forwards actions as POST with the Hub header', /method: 'POST'/.test(out) && /'X-AHT-Hub': '1'/.test(out) && /actions.indexOf\(m.action\) < 0/.test(out));
   ok('live page never reloads during a change', /if \(pending > 0\) \{ setTimeout\(again, 3000\)/.test(out));
   ok('live page only answers the dashboard address', /if \(ev.origin !== target\) return;/.test(out));
+}
+{ // assignCase
+  const w = world();
+  const r = w.post('assignCase', { caseId: '123', email: 'Johan@aht.co.za' }, 'A1');
+  ok('assignCase: finds the employee by email', r.data && r.data.employeeId === '42' && r.data.name === 'Johan V' && JSON.stringify(w.calls.empSearch).includes('isinactive'), r);
+  ok('assignCase: sets Assigned To', w.calls.submit.some((x) => x.type === 'supportcase' && x.id === '123' && x.values.assigned === '42'));
+  w.post('assignCase', { caseId: '123', email: 'johan@aht.co.za' }, 'A1');
+  ok('assignCase: same request twice changes once', w.calls.submit.length === 1);
+  const n = w.post('assignCase', { caseId: '123', email: 'nobody@aht.co.za' });
+  ok('assignCase: unknown email explained', /No active NetSuite employee/.test(n.error || '') && w.calls.submit.length === 1, n);
+  const b = w.post('assignCase', { caseId: '123', email: 'not an email' });
+  ok('assignCase: bad email refused', /email/.test(b.error || ''), b);
+  const bad = w.post('assignCase', { caseId: '12x', email: 'johan@aht.co.za' });
+  ok('assignCase: bad case id refused', !!bad.error && w.calls.submit.length === 1, bad);
 }
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

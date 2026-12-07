@@ -140,7 +140,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const asText = t.d.getElementById("asList").textContent;
   ok("admin: unassigned case with suggestion and reason", /10502/.test(asText) && /Suggested: Petunia Thipe/.test(asText) && /Knows Payroll/.test(asText), asText.slice(0, 300));
   t.d.querySelector('[data-as-go="10502"]').click(); await wait(300);
-  ok("admin: allocation opens the case and is saved to the shared settings", t.calls.urls.some((u) => /9003/.test(u)) && t.calls.pushes.length === 1 && /case 10502 allocated to Petunia Thipe/.test(t.calls.pushes[0].commits[0].comment));
+  ok("admin: allocation opens the case and is saved to the shared settings", t.calls.urls.some((u) => /9003/.test(u)) && t.calls.pushes.length === 1 && /case 10502 assigned to Petunia Thipe/.test(t.calls.pushes[0].commits[0].comment));
   t.E("show('links')"); await wait(100);
   const lk = t.d.getElementById("lkRows").textContent;
   ok("admin: link check finds case listing a DevOps item without case nr", /Case 10501 lists DevOps 2002, but the DevOps item has no case number/.test(lk), lk.slice(0, 300));
@@ -157,7 +157,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: saving pushes the settings file", t.calls.pushes[t.calls.pushes.length - 1].refUpdates[0].oldObjectId === "abc123" && saved.people.some((p) => p.email === "sipho@x.com" && p.products.join() === "Procure,Payroll"));
   t.E("show('auto')"); await wait(100);
   ok("admin: new Automation screen with the master switch and Teams reminders", !!t.d.getElementById("auMasterOn") && !!t.d.getElementById("tmCard") && !t.d.querySelector('[data-rule][data-mode="suggest"]'));
-  ok("admin: automation log records suggestions", /Suggested Petunia Thipe for new case 10502/.test(t.E("JSON.stringify(S.autoLog)")));
+  ok("admin: assignment recorded in the log", /Case 10502 to be assigned to Petunia Thipe/.test(t.E("JSON.stringify(S.autoLog)")));
 
   // 3b. Shared schedules
   t = world({ repo: true, dataRepo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });

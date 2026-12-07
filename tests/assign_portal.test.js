@@ -1,0 +1,174 @@
+// End-to-end tests for auto-assign (run: node tests/assign_portal.test.js)
+const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
+const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : typeof info === "string" ? info.slice(0, 400) : JSON.stringify(info).slice(0, 400)); } };
+const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
+const nsDate = (n) => { const d = new Date(Date.now() - n * 86400000); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
+const NSO = "https://8589638.app.netsuite.com";
+
+function world(opts = {}) {
+  const calls = { ns: [], ado: [], posted: [] };
+  const A = (n, e) => ({ displayName: n, uniqueName: e });
+  const items = [
+    { id: 2201, rev: 4, fields: { "System.Title": "Export missing tax line", "System.State": "Active", "System.WorkItemType": "Bug", "System.TeamProject": "Payroll", "System.AssignedTo": A("Michael du Plessis", "boss@x.com"), "System.ChangedDate": day(1), "Custom.CaseNumber": "10440", "System.IterationPath": "Payroll\\Release 3\\Sprint 24", "Microsoft.VSTS.Scheduling.TargetDate": day(-4), "System.Description": "<p>Tax line <b>missing</b></p><img src=\"https://dev.azure.com/contoso/_apis/wit/attachments/9\" alt=\"shot\"><script>window.__pwned=1</script><a href=\"javascript:alert(1)\">x</a><a href=\"https://ok.example.com/a\">ok</a>" },
+      relations: [{ rel: "AttachedFile", url: "https://dev.azure.com/contoso/_apis/wit/attachments/abc", attributes: { name: "trace.log", resourceSize: 2048 } }] },
+    { id: 2300, rev: 1, fields: { "System.Title": "Unlinked item", "System.State": "New", "System.WorkItemType": "Task", "System.TeamProject": "Payroll", "System.AssignedTo": A("Michael du Plessis", "boss@x.com"), "System.ChangedDate": day(1) } },
+  ];
+  const t0 = new Date(); t0.setDate(t0.getDate() - 2);
+  const t1 = new Date(); t1.setDate(t1.getDate() + 8);
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
+    w.localStorage.setItem("sh.nsUrl", JSON.stringify(NSO + "/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
+    w.localStorage.setItem("sh.nsAuto", JSON.stringify(false));
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
+    w.confirm = () => (opts.confirm === undefined ? true : opts.confirm); w.alert = () => {}; w.prompt = () => (opts.prompt === undefined ? "Special arrangement with the client" : opts.prompt);
+    w.URL.createObjectURL = () => "blob:x"; w.URL.revokeObjectURL = () => {};
+    w.fetch = async (url, o = {}) => {
+      const j = (d, status = 200) => ({ ok: status < 400, status, headers: { get: (k) => (k.toLowerCase() === "content-type" ? "application/json" : null) }, json: async () => d, blob: async () => new w.Blob(["x"]) });
+      calls.ado.push({ url, method: o.method || "GET", body: o.body, ct: o.headers && o.headers["Content-Type"] });
+      if (url.includes("connectionData")) return j({ authenticatedUser: { providerDisplayName: "Michael du Plessis", properties: { Account: { $value: "boss@x.com" } } } });
+      if (url.includes("/_apis/wit/fields")) return j({ value: [{ name: "Case Number", referenceName: "Custom.CaseNumber", type: "string" }] });
+      if (/_apis\/git\/repositories\?/.test(url)) return j({ value: [] });
+      if (url.includes("/wiql")) return j({ workItems: items.map((i) => ({ id: i.id })) });
+      if (url.includes("workitemsbatch")) { const b = JSON.parse(o.body); return j({ value: items.filter((i) => b.ids.includes(i.id)) }); }
+      let m;
+      if ((m = /_apis\/wit\/workitems\/(\d+)\?\$expand=all/.exec(url))) { const it = items.find((i) => i.id === Number(m[1])); return it ? j({ ...it, _links: { html: { href: `https://dev.azure.com/contoso/Payroll/_workitems/edit/${it.id}` } } }) : j({ message: "not found" }, 404); }
+      if (/workItems\/\d+\/comments/.test(url) && o.method === "POST") { calls.posted.push(JSON.parse(o.body)); return j({ id: 9 }); }
+      if (/workItems\/\d+\/comments/.test(url)) return j({ comments: [{ id: 1, text: "<div>Fix in <b>testing</b><script>window.__pwned2=1</script></div>", createdDate: day(1), createdBy: { displayName: "Dev team" } }] });
+      if (url.includes("classificationnodes/Iterations/Release%203/Sprint%2024")) return j({ attributes: { startDate: t0.toISOString(), finishDate: t1.toISOString() } });
+      if (/workitemtypes\/Bug\/states/.test(url)) return j({ value: [{ name: "New" }, { name: "Active" }, { name: "Resolved" }, { name: "Closed" }, { name: "Removed", hidden: true }] });
+      if (/workitemtypes\?/.test(url)) return j({ value: [{ name: "Bug" }, { name: "Task" }, { name: "Epic" }] });
+      if (/workitems\/\$Bug/.test(url)) return j({ id: 2400 });
+      if (/_apis\/wit\/workitems\/\d+\?api-version/.test(url) && o.method === "PATCH") { if (opts.patchFail) return j({ message: "The update failed: rev mismatch" }, 412); return j({ id: 1 }); }
+      if (/updates\?/.test(url)) return j({ value: [] });
+      if (url.startsWith("https://dev.azure.com/contoso/_apis/wit/attachments/abc")) return j({});
+      return j({ value: [] });
+    };
+  } });
+  const t = { dom, w: dom.window, d: dom.window.document, calls, E: (x) => dom.window.eval(x) };
+  // a pretend NetSuite connector window (version 3 unless told otherwise)
+  t.case = { case: { id: "9100", number: "10440", title: "Invoice export missing tax line", status: "2", statusText: "In Progress", companyText: "Hopelands", contactText: "Thandi Nkosi", contactEmail: "thandi@hopelands.co.za", email: "", devops: "2201", assignedText: "Michael du Plessis", created: day(10), modified: day(1) },
+    statuses: [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "5", name: "Closed" }],
+    messages: [{ id: "m1", date: day(1), author: "Thandi Nkosi", authorEmail: "thandi@hopelands.co.za", subject: "Any news?", body: "Our month-end is Friday.\n<script>window.__pwned3=1</script>", incoming: true, attachments: [{ id: "f1", name: "error.png", size: 2000 }] }],
+    files: [{ id: "f2", name: "notes.pdf", size: 9000, date: day(5) }], tasks: [{ id: "t1", title: "Call Thandi", status: "NOTSTART", statusText: "Not Started", due: day(1) }], time: [{ date: day(2), who: "Michael du Plessis", minutes: 30, memo: "x" }], errors: [] };
+  t.nsWin = { closed: false, postMessage: (m, target) => {
+    calls.ns.push({ m: JSON.parse(JSON.stringify(m)), target });
+    if (opts.dropFirst && calls.ns.filter((c) => c.m.action === m.action).length === 1) return;     // lost on the way: the Hub retries
+    const reply = (o) => setTimeout(() => t.w.dispatchEvent(new t.w.MessageEvent("message", { origin: NSO, data: { source: "aht-support-hub", type: "response", reqId: m.reqId, ...o } })), 20);
+    if (m.action === "assignCase") { if (opts.empMissing === m.params.email) return reply({ error: `No active NetSuite employee has the email ${m.params.email}.` }); return reply({ data: { ok: true, employeeId: "42", name: m.params.email } }); }
+    if (m.action === "case") return reply({ data: JSON.parse(JSON.stringify(t.case)) });
+    if (m.action === "file") return reply({ data: { name: "error.png", base64: "iVBORw0KGgo=" } });
+    if (m.action === "caseHistory") return reply({ data: { messages: [], changes: [] } });
+    if (m.action === "setStatus") { if (opts.nsRefuse) return reply({ error: "You do not have permission to edit this case." }); t.case.case.status = m.params.status; t.case.case.statusText = t.case.statuses.find((s) => s.id === m.params.status).name; }
+    return reply({ data: { ok: true, id: "900" } });
+  } };
+  t.goLive = (actions = ["case", "setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "file", "assignCase"], extra = []) => {
+    t.E(`S.nsWin = window.__nsWin; S.nsLive = true;`);
+    t.w.dispatchEvent(new t.w.MessageEvent("message", { origin: NSO, data: { source: "aht-support-hub", version: actions.includes("assignCase") ? 4 : 3, actions, user: "Michael du Plessis", live: true, fetchedAt: new Date().toISOString(),
+      columns: ["Number", "Subject", "Status", "Company", "Assigned To", "Date Created", "Last Modified", "DevOps Number", "Product", "Internal ID", "Case Category", "Priority"],
+      rows: [
+        ["10440", "Invoice export missing tax line", "In Progress", "Hopelands", "Michael du Plessis", nsDate(10), nsDate(1), "2201", "Payroll", "9100", "Payslips", "Medium"],
+        ["10650", "Payslip layout", "Closed", "Hopelands", "Lerato Mokoena", nsDate(30), nsDate(12), "", "Payroll", "9050", "Payslips", "Low"],
+        ["10700", "Payslips show the wrong tax", "Not Started", "Hopelands", "", nsDate(1), nsDate(1), "", "Payroll", "9701", "Payslips", "High"],
+        ["10701", "Password reset for new clerk", "Not Started", "Clover", "Support Queue", nsDate(0), nsDate(0), "", "Finance", "9702", "Access", "Low"],
+        ...extra] } }));
+  };
+  dom.window.__nsWin = t.nsWin;
+  return t;
+}
+const nsCalls = (t, a) => t.calls.ns.filter((c) => c.m.action === a);
+const click = (t, sel) => { const el = typeof sel === "string" ? t.d.querySelector(sel) : sel; if (!el) throw new Error("missing " + sel); el.click(); };
+const type = (t, sel, v) => { const el = t.d.querySelector(sel); el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); el.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
+const ymd = (n) => { const d = new Date(Date.now() + n * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const TEAM = JSON.stringify([
+  { email: "boss@x.com", name: "Michael du Plessis", role: "admin", active: true, max: 10, products: ["Finance"], seniority: "Senior", strategic: true },
+  { email: "lerato@x.com", name: "Lerato Mokoena", role: "staff", active: true, max: 10, products: ["Payroll"], categories: ["Payslips"], seniority: "Senior" },
+  { email: "ayesha@x.com", name: "Ayesha Khan", role: "staff", active: true, max: 10, products: ["Finance"], seniority: "Junior" },
+  { email: "sipho@x.com", name: "Sipho Ndlovu", role: "staff", active: true, max: 10, products: ["Payroll"], seniority: "Mid", leaveFrom: ymd(-1), leaveTo: ymd(5) },
+]);
+(async () => {
+  let t = world();
+  await wait(1200);
+  t.E(`HUB.cfg.people = ${TEAM}; applyCfg && applyCfg();`);
+  t.goLive(); await wait(300);
+  t.E('show("assign")'); await wait(300);
+  const list = () => t.d.getElementById("asList").textContent;
+  ok("mode buttons, Suggest by default", t.d.querySelector('[data-as-mode="suggest"]').getAttribute("aria-pressed") === "true");
+  ok("both new cases listed (empty and queue owner)", /10700/.test(list()) && /10701/.test(list()) && !/10440/.test(list()), list().slice(0, 300));
+  ok("CRM category and priority read", t.E('caseInfo("10700").category') === "Payslips" && t.E('caseInfo("10700").priority') === "High");
+  const row = [...t.d.querySelectorAll(".asrow")].find((r) => /10700/.test(r.textContent));
+  ok("payroll case: Lerato suggested with reasons", /Suggested: Lerato Mokoena/.test(row.textContent) && /Helped Hopelands/.test(row.textContent) && /Knows Payroll/.test(row.textContent) && /done by/.test(row.textContent), row.textContent.slice(0, 500));
+  ok("difficulty, effort and target shown", /Medium/.test(row.textContent) && /about 6h of work/.test(row.textContent) && /target 5 working days/.test(row.textContent));
+  ok("person on leave can't be picked", t.d.querySelector('#as-10700 option[value="sipho@x.com"]').disabled && /On leave today/.test(t.d.querySelector('#as-10700 option[value="sipho@x.com"]').textContent));
+  click(t, '[data-as-why="10700"]'); await wait(100);
+  ok("Why? compares everyone", t.d.querySelectorAll(".asrow .astable tbody tr").length === 4 && /On leave today/.test(t.d.querySelector(".asrow .astable").textContent));
+  ok("capacity table lists the team", /Sipho Ndlovu/.test(t.d.getElementById("asCap").textContent) && /On leave now/.test(t.d.getElementById("asCap").textContent) && /Michael du Plessis/.test(t.d.getElementById("asCap").textContent));
+  // ---------- setup ----------
+  click(t, "#asSetupBtn"); await wait(100);
+  ok("setup opens with presets, sliders and team table", !t.d.getElementById("asSetup").hidden && t.d.querySelectorAll("[data-as-preset]").length === 5 && t.d.querySelectorAll("[data-as-w]").length === 9 && t.d.querySelectorAll('[data-as-p][data-k="seniority"]').length === 4);
+  click(t, '[data-as-preset="continuity"]'); await wait(50);
+  ok("preset sets the sliders", Number(t.d.querySelector('[data-as-w="continuity"]').value) === 60 && t.d.querySelector('[data-as-preset="continuity"]').getAttribute("aria-pressed") === "true");
+  click(t, "[data-as-radd]"); await wait(50);
+  type(t, '#asRules [data-as-r="0"][data-k="field"]', "subject");
+  type(t, '#asRules [data-as-r="0"][data-k="op"]', "contains");
+  type(t, '#asRules [data-as-r="0"][data-k="value"]', "password");
+  type(t, '#asRules [data-as-r="0"][data-k="level"]', "Easy");
+  type(t, '[data-as-effort="Hard"]', "20");
+  type(t, '[data-as-s="graceMinutes"]', "0");
+  type(t, '[data-as-p="2"][data-k="categories"]', "Access, Reports");
+  click(t, "[data-as-save]"); await wait(300);
+  ok("setup saved", t.E("HUB.cfg.assign.weights.continuity") === 60 && t.E("JSON.stringify(HUB.cfg.assign.difficultyRules)") === JSON.stringify([{ field: "subject", op: "contains", value: "password", level: "Easy" }]) && t.E("HUB.cfg.assign.effort.Hard") === 20 && t.E("HUB.cfg.assign.graceMinutes") === 0, t.E("JSON.stringify(HUB.cfg.assign)"));
+  ok("team profile saved to people", t.E('JSON.stringify(HUB.cfg.people.find((p) => p.email === "ayesha@x.com").categories)') === '["Access","Reports"]');
+  const r2 = [...t.d.querySelectorAll(".asrow")].find((r) => /10701/.test(r.textContent));
+  ok("easy password case goes to the junior", /Easy/.test(r2.textContent) && /Suggested: Ayesha Khan/.test(r2.textContent), r2.textContent.slice(0, 400));
+  // ---------- assign by hand ----------
+  click(t, '[data-as-go="10700"]'); await wait(400);
+  let ac = nsCalls(t, "assignCase");
+  ok("Assign: NetSuite assigns the case by email", ac.length === 1 && ac[0].m.params.caseId === "9701" && ac[0].m.params.email === "lerato@x.com", ac.map((c) => c.m.params));
+  ok("Assign: recorded and gone from the list", t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10700" && a.to === "lerato@x.com" && a.mode === "manual" && a.done)') && !/10700/.test(list()) && /Lerato Mokoena/.test(t.d.getElementById("asLog").textContent));
+  // ---------- automatic ----------
+  t.goLive(undefined, [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low"]]); await wait(300);
+  t.E('AUTO.excl = [{ key: "case:10702", reason: "Client wants Michael", by: "boss@x.com", byName: "Michael du Plessis", at: new Date().toISOString() }]');
+  click(t, '[data-as-mode="auto"]'); await wait(600);
+  ok("automatic: runs as me", t.E("HUB.cfg.assign.mode") === "auto" && t.E("HUB.cfg.assign.runnerHub") === "boss@x.com" && /Automatic:/.test(t.d.getElementById("asHelp").textContent));
+  ac = nsCalls(t, "assignCase");
+  ok("automatic: the easy case assigned to the junior", ac.length === 2 && ac[1].m.params.caseId === "9702" && ac[1].m.params.email === "ayesha@x.com", ac.map((c) => c.m.params));
+  ok("automatic: excluded case left alone", !ac.some((c) => c.m.params.caseId === "9703") && /10702/.test(list()) && /No automation/.test(list()));
+  ok("automatic: recorded as automatic", t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10701" && a.mode === "auto" && /automatic/.test(a.by))'));
+  await t.E("assignTick()"); await wait(300);
+  ok("automatic: nothing twice", nsCalls(t, "assignCase").length === 2);
+  t.E("hubLog && 0");
+  // ---------- old connector ----------
+  t.E('AUTO.excl = []; AS.tried = {}');
+  t.goLive(["case", "setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "file"], [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low"]]); await wait(300);
+  await t.E("assignTick()"); t.E("renderAssign()"); await wait(200);
+  ok("old connector: automatic waits and says why", nsCalls(t, "assignCase").length === 2 && /connector update \(version 4\)/.test(t.d.getElementById("asHelp").textContent), t.d.getElementById("asHelp").textContent);
+  t.E('HUB.cfg.assign.mode = "suggest"; renderAssign()');
+  t.w.open = (u) => { t.opened = u; return null; };
+  click(t, '[data-as-go="10702"]'); await wait(300);
+  ok("old connector: Assign opens the case in NetSuite instead", /9703/.test(t.opened || "") && nsCalls(t, "assignCase").length === 2 && t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10702" && a.done === false)'), t.opened);
+  // ---------- someone else runs it ----------
+  t.E('HUB.cfg.assign.mode = "auto"; HUB.cfg.assign.runnerHub = "other@x.com"; HUB.cfg.assign.runnerName = "Other Admin"; renderAssign()');
+  ok("another admin's Hub runs it: said so", /runs in Other Admin's Hub/.test(t.d.getElementById("asHelp").textContent));
+  // ---------- off ----------
+  t.E('HUB.cfg.assign.runnerHub = "boss@x.com"'); click(t, '[data-as-mode="off"]'); await wait(300);
+  ok("off: no list", t.E("HUB.cfg.assign.mode") === "off" && t.d.getElementById("asList").textContent === "" && /Auto-assign is off/.test(t.d.getElementById("asHelp").textContent));
+  t.w.close();
+
+  // ---------- sample mode ----------
+  t = world();
+  await wait(1200);
+  t.d.getElementById("demoBtn").click(); await wait(1000);
+  t.E('show("assign")'); await wait(400);
+  ok("sample: new cases waiting with suggestions", t.d.querySelectorAll(".asrow").length >= 5 && /Suggested:/.test(t.d.getElementById("asList").textContent), t.d.getElementById("asList").textContent.slice(0, 300));
+  ok("sample: hard, easy and medium cases", /Hard/.test(t.d.getElementById("asList").textContent) && /Easy/.test(t.d.getElementById("asList").textContent));
+  click(t, "[data-as-all]"); await wait(2500);
+  ok("sample: assign all", t.d.querySelectorAll(".asrow").length === 0 && t.E("HUB.cfg.allocations.length") >= 5, t.E("HUB.cfg.allocations.length"));
+  const to = t.E("JSON.stringify(HUB.cfg.allocations.map((a) => a.to))");
+  ok("sample: work spread over several people", new Set(JSON.parse(to)).size >= 3, to);
+  t.w.close();
+  console.log(`${pass}/${pass + fail} passed`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log("FAIL crash", e.stack); process.exit(1); });

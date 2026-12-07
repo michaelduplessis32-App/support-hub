@@ -23,8 +23,6 @@ function hubRules() {
       params: { clientId: "", tenantId: "", senderHub: "", senderEmail: "", senderName: "", ...JSON.parse(JSON.stringify(ENGINE.TEAMS_DEFAULTS)) } },
   ];
 }
-/* the Assign screen's suggestions (always on; weights fixed) */
-const ALLOC = { mode: "suggest", params: { queueNames: "Unassigned, Support Queue", product: 40, clientType: 20, strategic: 15, continuity: 10, workload: 30 } };
 function defaultCfg() {
   const me = S.me || {};
   const fromStaff = (S.staff || []).map((p) => ({ email: lc(p.email), name: p.name, role: lc(p.email) === lc(me.email) ? "admin" : "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
@@ -45,7 +43,11 @@ function demoCfg() {
     P("Ayesha K.", "ayesha@example.com", 5, ["Inventory", "Procure"], ["Standard"], false),
     P("Petunia T.", "petunia@example.com", 10, ["Payroll"], ["Dealer", "Standard"], false),
     P("Sipho N.", "sipho@example.com", 10, ["Procure", "Payroll"], ["Corporate"], false),
-  ], clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
+  ].map((p) => ({ ...p, ...({ "you@example.com": { seniority: "Senior", categories: ["Reports", "Month-end"] }, "lerato@example.com": { seniority: "Senior", pace: "fast", categories: ["Month-end", "Tax"] },
+    "johan@example.com": { seniority: "Mid", categories: ["Reports", "Integrations"] }, "ayesha@example.com": { seniority: "Junior", categories: ["Stock", "Orders"] },
+    "petunia@example.com": { seniority: "Mid", pace: "slow", categories: ["Payslips"] }, "sipho@example.com": { seniority: "Junior", categories: ["Payslips", "Orders"] } }[p.email] || {}) })),
+  assign: { ...ENGINE.ASSIGN_DEFAULTS, graceMinutes: 15, difficultyRules: [{ field: "subject", op: "contains", value: "password", level: "Easy" }, { field: "subject", op: "contains", value: "migration", level: "Hard" }, { field: "priority", op: "is", value: "High", level: "Hard" }] },
+  clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
 }
 function normaliseCfg(c) {
   const d = defaultCfg();
@@ -58,6 +60,11 @@ function normaliseCfg(c) {
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
+  out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
+  out.assign.weights = { ...ENGINE.ASSIGN_DEFAULTS.weights, ...((c && c.assign && c.assign.weights) || {}) };
+  out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
+  out.assign.targetDays = { ...ENGINE.ASSIGN_DEFAULTS.targetDays, ...((c && c.assign && c.assign.targetDays) || {}) };
+  out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
   return out;
 }
 const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
@@ -257,7 +264,7 @@ const isDoClosed = (i) => CLOSED.includes(i.state);
 function crmCols() {
   const d = tabCrm(); const cols = (d && d.cols) || [];
   const find = (re) => cols.findIndex((c) => re.test(c));
-  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i) };
+  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i) };
 }
 function caseInfo(k) {
   const d = tabCrm(); if (!d || !d.rows[k]) return null;
@@ -266,7 +273,7 @@ function caseInfo(k) {
   const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
   const clientType = at(ci.clientType) || clientTypeOf(r.client);
-  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [] };
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "" };
 }
 function clientTypeOf(client) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
@@ -554,63 +561,6 @@ $("vPerf").addEventListener("click", (e) => {
 });
 
 /* ---------- Auto-allocation ---------- */
-function unassignedCases() {
-  const d = tabCrm(); if (!d) return [];
-  const rule = ALLOC;
-  const queues = ENGINE.listOf(rule.params.queueNames).map(lc);
-  return Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
-}
-function allocationCtx() {
-  const ps = people().filter((p) => p.active !== false);
-  const load = {}, hist = {}, today = {};
-  ps.forEach((p) => {
-    const d = personData(p);
-    load[lc(p.email)] = d.devops.filter((x) => !x.closed).length + d.cases.filter((x) => !x.closed).length;
-    hist[lc(p.email)] = casesOf(p).map((c) => c.client).filter(Boolean);
-  });
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  (HUB.cfg.allocations || []).filter((a) => new Date(a.at) >= t0).forEach((a) => { today[lc(a.to)] = (today[lc(a.to)] || 0) + 1; });
-  const rule = ALLOC;
-  const w = {}; ["product", "clientType", "strategic", "continuity", "workload"].forEach((k) => { if (rule.params[k] !== undefined && rule.params[k] !== "") w[k] = Number(rule.params[k]); });
-  return { people: ps, ctx: { load, clientHistory: hist, today, isStrategic: isStrategicClient, weights: w } };
-}
-function suggestFor(c) {
-  const { people: ps, ctx } = allocationCtx();
-  return ENGINE.scoreCandidates({ client: c.client, product: c.product, clientType: c.clientType }, ps, ctx);
-}
-function renderAssign() {
-  const rule = ALLOC;
-  $("asMode").innerHTML = "";
-  const list = unassignedCases();
-  $("asHelp").innerHTML = !tabCrm() ? "No NetSuite cases yet. Go to <b>Cases</b> and click <b>Go live</b>."
-    : rule.mode === "off" ? "Auto-allocation is switched off. Turn it on under <b>Automation</b>."
-    : `${plural(list.length, "case")} waiting for an owner. The Hub suggests who should take each one and why. Click <b>Assign in NetSuite</b> to open the case and set <b>Assigned To</b>; once the Hub can write to NetSuite, this happens automatically.`;
-  const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
-  $("asList").innerHTML = rule.mode === "off" ? "" : list.map((c) => {
-    const s = suggestFor(c), best = s.find((x) => !x.excluded), done = recent.get(c.key);
-    return `<div class="drow">
-      <span class="bar ${isStrategicClient(c.client) ? "amber" : "blue"}" aria-hidden="true"></span>
-      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
-        <span class="m">${[c.client, c.clientType, c.product, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
-      <span class="why" style="flex-basis:280px">${best ? `Suggested: <b style="color:var(--ink)">${esc(best.name)}</b><span style="display:block;font-weight:400">${esc(best.reasons.join(" · "))}</span>` : "Nobody available"}${done ? `<span style="display:block;color:var(--green)">Allocated to ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}</span>
-      <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${s.map((x) => `<option value="${esc(x.email)}" ${best && x.email === best.email ? "selected" : ""} ${x.excluded ? "disabled" : ""}>${esc(x.name)}${x.excluded ? ` (${esc(x.why)})` : ` · ${x.score}`}</option>`).join("")}</select>
-        <button type="button" class="btn small" data-as-go="${esc(c.key)}">Assign in NetSuite</button></span>
-    </div>`;
-  }).join("") || (rule.mode === "off" ? "" : '<div class="empty">No unassigned cases right now.</div>');
-  $("asLog").innerHTML = (HUB.cfg.allocations || []).slice(-15).reverse().map((a) => `${esc(shortDT(a.at))} · Case <b>${esc(a.caseKey)}</b> → ${esc(a.toName)} (${esc(a.reason || "")}) by ${esc(a.by)}`).join("<br>") || "Nothing allocated yet.";
-}
-$("vAssign").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-as-go]"); if (!b) return;
-  const k = b.dataset.asGo, c = caseInfo(k), pick = [...document.querySelectorAll("[data-as-pick]")].find((x) => x.dataset.asPick === k);
-  const s = suggestFor(c), who = s.find((x) => x.email === pick.value) || s[0];
-  if (!who) return;
-  openLink(caseUrl(c));
-  HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, to: who.email, toName: who.name, at: new Date().toISOString(), by: (S.me && S.me.name) || "", reason: who.reasons.slice(0, 2).join(", "), mode: "manual" }].slice(-300);
-  hubLog("allocate", `Case ${k} allocated to ${who.name} (${who.reasons.slice(0, 2).join(", ")})`);
-  try { await saveCfg(HUB.cfg, `case ${k} allocated to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); }
-  renderAssign();
-});
-
 /* ---------- Link check ---------- */
 function renderLinks() {
   const L = HUB.links, pr = (L && L.problems) || [];
@@ -761,9 +711,7 @@ function runAutomation() {
   hubPrepare();
   HUB.autoTodos = [];
   if (isAdmin()) {                                              // Assign screen: who should take each unassigned case
-    const list = unassignedCases(), prev = new Set(HUB.suggestions.map((x) => x.key));
-    HUB.suggestions = list.map((c) => ({ key: c.key, best: suggestFor(c).find((x) => !x.excluded) }));
-    HUB.suggestions.filter((x) => !prev.has(x.key) && x.best).forEach((x) => hubLog("allocate", `Suggested ${x.best.name} for new case ${x.key} (${x.best.reasons.slice(0, 2).join(", ")})`));
+    if (typeof assignTick === "function") setTimeout(assignTick, 0);
   }
   HUB.lastRun = new Date().toISOString();
   if (typeof autoTick === "function") setTimeout(autoTick, 0);

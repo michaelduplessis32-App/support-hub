@@ -75,13 +75,19 @@
     <section class="panel">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
         <h2>New cases to assign</h2>
-        <span id="asMode"></span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="asMode"></span><button type="button" class="btn2 small" id="asSetupBtn" aria-controls="asSetup" aria-expanded="false">Set up</button></div>
       </div>
       <div class="help" id="asHelp"></div>
+      <div id="asSetup" class="assetup" hidden></div>
       <div id="asList"></div>
     </section>
     <section class="panel">
-      <h2>Recent allocations</h2>
+      <h2>Team capacity</h2>
+      <p class="help" style="margin-top:0">What the Hub sees when it decides: open work in hours (how long each case is likely to take, at each person's pace), appointments, leave and when they could start something new.</p>
+      <div class="tablebox"><table class="astable" style="min-width:860px"><thead><tr><th>Consultant</th><th>Seniority</th><th>Pace</th><th>Open cases</th><th>Work waiting</th><th>Appointments (7 days)</th><th>Free to start</th><th>Leave</th><th>New today</th></tr></thead><tbody id="asCap"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <h2>Recent assignments</h2>
       <div id="asLog" class="help"></div>
     </section>
   </section>
