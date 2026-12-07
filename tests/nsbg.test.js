@@ -43,8 +43,22 @@ const payload = (status) => ({ source: "aht-support-hub", version: 2, live: true
   E("NSBG.frame.remove(); NSBG.frame = null; NSBG.mode = 'needs-window'; updateNsState()");
   ok("paused status explains what to do", /click anywhere to resume/.test(d.getElementById("nsState").textContent));
   d.getElementById("dayTiles").click(); await wait(50);
-  ok("next click opens a small NetSuite window in the corner", opened.length === 1 && /width=380,height=220/.test(opened[0].f) && /live=1/.test(opened[0].u) && !/embed=1/.test(opened[0].u) && E("NSBG.mode") === "window");
+  ok("next click opens a small NetSuite window in the corner", opened.length === 1 && /width=320,height=150/.test(opened[0].f) && /live=1/.test(opened[0].u) && !/embed=1/.test(opened[0].u) && E("NSBG.mode") === "window");
   ok("one-time note about the window", /updates every 2 minutes/.test(d.getElementById("banner").textContent));
+  // Refresh with the window open (connector 5): ask it quietly, never open or bring it forward
+  E("window.__posted = []; S.nsWin.postMessage = (m) => window.__posted.push(m); NSCAP.version = 5; NSCAP.origin = 'https://8589638.app.netsuite.com'");
+  d.getElementById("refreshBtn").click(); await wait(100);
+  ok("Refresh asks the open window quietly, no new window", opened.length === 1 && E("window.__posted.length") === 1 && E("window.__posted[0].type") === "refresh");
+  // older connector: falls back to opening it
+  E("NSCAP.version = 4"); E("ok4 = nsRefreshQuiet()");
+  ok("older connector: no quiet refresh", E("ok4") === false);
+  // signed out of NetSuite
+  w.dispatchEvent(new w.MessageEvent("message", { origin: "https://8589638.app.netsuite.com", data: { source: "aht-support-hub", type: "status", state: "signedOut" } }));
+  ok("signed out: paused and explained", E("NSBG.mode") === "needs-window" && /signed you out/.test(d.getElementById("banner").textContent));
+  w.dispatchEvent(new w.MessageEvent("message", { origin: "https://evil.example.com", data: { source: "aht-support-hub", type: "status", state: "signedOut" } }));
+  E("NSBG.mode = 'window'; S.nsLive = true");
+  w.dispatchEvent(new w.MessageEvent("message", { origin: "https://evil.example.com", data: { source: "aht-support-hub", type: "status", state: "signedOut" } }));
+  ok("status from other sites ignored", E("NSBG.mode") === "window");
   E("S.nsWin.closed = true"); E("S.nsLast = Date.now() - 10*60000");
   // watchdog runs every 30 s; call its logic directly
   E("if (NSBG.mode === 'window' && (!S.nsWin || S.nsWin.closed)) { S.nsLive = false; NSBG.mode = 'needs-window'; updateNsState(); }");

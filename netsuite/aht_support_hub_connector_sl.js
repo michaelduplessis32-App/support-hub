@@ -135,7 +135,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 4;
+  const VERSION = 5;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
@@ -399,6 +399,20 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
     if (String(request.parameters.format || '').toLowerCase() === 'json') {
       response.setHeader({ name: 'Content-Type', value: 'application/json; charset=utf-8' });
       const caseId = String(request.parameters.case || '');
+      if (String(request.parameters.action || '') === 'cases') {
+        // the live window's quiet update: the saved search again, as data (no page reload)
+        try {
+          const sid = runtime.getCurrentScript().getParameter({ name: PARAM_SEARCH_ID });
+          if (!sid) { response.write(JSON.stringify({ error: 'no saved search' })); return; }
+          const d = readSearch(sid);
+          log.audit({ title: 'AHT Support Hub connector', details: `user ${user.id}: ${d.rows.length} rows from ${sid} (background)` });
+          response.write(JSON.stringify({ columns: d.columns, rows: d.rows, total: d.total, truncated: d.truncated, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(sid) }));
+        } catch (e) {
+          log.error({ title: 'AHT Support Hub connector failed', details: `user ${user.id}: ${e.name}` });
+          response.write(JSON.stringify({ error: e.name || 'error' }));
+        }
+        return;
+      }
       if (String(request.parameters.action || '') !== 'caseHistory' || !/^\d{1,12}$/.test(caseId)) { response.write(JSON.stringify({ error: 'bad request' })); return; }
       try {
         const h = caseHistory(caseId);
@@ -455,11 +469,12 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
   var base = ${JSON.stringify(baseQuery)};
   var actions = ${JSON.stringify(ACTIONS)};
   var msg = document.getElementById('msg');
-  var pending = 0;
+  var pending = 0, update = null;
   // Requests from the dashboard (only from the allowed address): case history, and the Case workspace actions
   window.addEventListener('message', function (ev) {
     if (ev.origin !== target) return;
     var m = ev.data;
+    if (m && m.source === 'aht-support-hub-dashboard' && m.type === 'refresh') { if (update) update(); return; }
     if (!m || m.source !== 'aht-support-hub-dashboard' || m.type !== 'request') return;
     var reply = function (o) { o.source = 'aht-support-hub'; o.type = 'response'; o.reqId = m.reqId; try { ev.source.postMessage(o, target); } catch (e) {} };
     if (m.action === 'caseHistory') {
@@ -485,16 +500,38 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
     try {
       host.postMessage(data, target);
       if (data.live) {
-        var next = new Date(Date.now() + data.everyMin * 60000);
-        msg.innerHTML = '<b>Live.</b> ' + data.rows.length + ' cases sent to the dashboard at ' + new Date().toLocaleTimeString() +
-          '. Next update at ' + next.toLocaleTimeString() + '.<br><br>Keep this window open (you can minimise it). Close it to stop live updates.';
-        document.title = 'AHT Support Hub – Live';
-        var again = function () {
-          if (pending > 0) { setTimeout(again, 3000); return; }                 // never interrupt a change in progress
-          if (host && !host.closed) location.reload();                          // reads the saved search again
-          else if (!data.embed) window.close();                                 // dashboard closed: stop
+        var shown = function (n) {
+          var next = new Date(Date.now() + data.everyMin * 60000);
+          msg.innerHTML = '<b>Connected.</b> ' + n + ' cases sent to the Hub at ' + new Date().toLocaleTimeString() + '. Next update ' + next.toLocaleTimeString() +
+            '.<br><br>This window works in the background: minimise it or leave it behind the Hub. Closing it stops NetSuite updates.';
         };
-        setTimeout(again, data.everyMin * 60000);
+        shown(data.rows.length);
+        document.title = 'AHT Support Hub – NetSuite connected';
+        // quiet updates: fetch the cases as data and pass them on; the page itself never reloads, so it never jumps to the front
+        var timer = null, busy = false;
+        update = function () {
+          clearTimeout(timer);
+          if (!host || host.closed) { if (!data.embed) window.close(); return; }
+          if (pending > 0 || busy) { timer = setTimeout(update, 3000); return; }       // never interrupt a change in progress
+          busy = true;
+          fetch(location.pathname + '?' + base + '&format=json&action=cases', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (!d || d.error || !Array.isArray(d.rows)) throw new Error('no data');
+              host.postMessage({ source: 'aht-support-hub', version: data.version, actions: data.actions, live: true, embed: data.embed, everyMin: data.everyMin, quiet: true,
+                fetchedAt: d.fetchedAt, user: d.user, searchId: d.searchId, columns: d.columns, rows: d.rows, total: d.total, truncated: d.truncated }, target);
+              shown(d.rows.length);
+              busy = false; timer = setTimeout(update, data.everyMin * 60000);
+            })
+            .catch(function () {
+              // most likely signed out of NetSuite: tell the Hub, then show NetSuite's sign-in page in this window
+              try { host.postMessage({ source: 'aht-support-hub', type: 'status', state: 'signedOut' }, target); } catch (e) {}
+              location.reload();
+            });
+        };
+        timer = setTimeout(update, data.everyMin * 60000);
+        // hand the focus straight back to the Hub (browsers may or may not allow it)
+        if (!data.embed) { try { window.blur(); host.focus(); } catch (e) {} }
       } else {
         msg.textContent = 'Done. ' + data.rows.length + ' cases were sent to the dashboard. This window will close.';
         setTimeout(function () { window.close(); }, 1500);

@@ -672,12 +672,10 @@ document.addEventListener("click", async (e) => {
 function wConnectNs() {
   if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>Cases</b> and click <b>Go live</b>."); return; }
   if (!(S.nsWin && !S.nsWin.closed)) {
-    const w = 380, h = 220;
-    const win = window.open(nsBgUrl(false), "ahtSupportHubNs", `width=${w},height=${h},left=${Math.max(0, (screen.availWidth || 1200) - w - 20)},top=${Math.max(0, (screen.availHeight || 800) - h - 60)}`);
+    const win = openNsWindow();
     if (!win) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for the Hub and try again."); return; }
     if (NSBG.frame) { NSBG.frame.remove(); NSBG.frame = null; }
     S.nsWin = win; S.nsLive = true; NSBG.mode = "window"; updateNsState();
-    try { window.focus(); } catch (x) { /* the browser decides */ }
   }
   wRender();
   const seq = W.seq; let tries = 0;

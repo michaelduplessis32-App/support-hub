@@ -66,7 +66,7 @@ Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day
 
 NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
 
-### Updating the NetSuite connector (version 4: Case workspace and auto-assign)
+### Updating the NetSuite connector (version 5: Case workspace, auto-assign, quiet updates)
 
 A NetSuite administrator does this once:
 
@@ -79,6 +79,14 @@ A NetSuite administrator does this once:
    - `custscript_aht_shc_time_item` (Free-Form Text): the internal ID of the service item for time entries, if your account requires one.
 5. Check that the consultants' NetSuite role can edit **Cases**, create **Tasks**, **Track Time**, send email from records, and view **Documents and Files** (for attachments). What they can do in NetSuite today is exactly what they can do in the Hub.
 6. For auto-assign, the role of the administrator who assigns cases also needs to **view Employees** (to find the consultant by email). Each consultant's NetSuite employee record must have the same email address as in the Hub.
+
+**The NetSuite window.** NetSuite won't let another website show it inside a hidden frame, so the Hub keeps NetSuite connected through one small window:
+- The window opens in the bottom-right corner, and the Hub takes the focus straight back.
+- It stays out of the way. You can minimise it or leave it behind the Hub, but don't close it.
+- From version 5 it never reloads. Every 2 minutes, and when you click **Refresh**, it fetches the cases as data in the background and passes them to the Hub, so it doesn't flash or come to the front.
+- If NetSuite signs you out, the Hub says so. Your next click brings the window up so you can sign in again.
+
+Browsers don't allow a website to open a window *behind* itself, so the window appears for a moment when it first opens (once per session).
 
 Until the connector is updated, the Hub keeps working as before. The case workspace shows what's needed, and **Open in NetSuite** works as usual.
 

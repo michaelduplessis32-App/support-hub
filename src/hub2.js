@@ -923,17 +923,41 @@ function startNsBackground() {
   setTimeout(() => { if (NSBG.mode === "trying") { f.remove(); NSBG.frame = null; NSBG.mode = "needs-window"; updateNsState(); } }, 20000);
   updateNsState();
 }
+/** Open the small NetSuite window: tucked into the bottom-right corner, with the focus handed straight
+ *  back to the Hub. Browsers don't let a page open a window behind itself, so this is as quiet as it gets.
+ *  Must run inside a click. */
+function openNsWindow(url) {
+  const w = 320, h = 150;
+  const win = window.open(url || nsBgUrl(false), "ahtSupportHubNs", `width=${w},height=${h},left=${Math.max(0, (screen.availWidth || 1200) - w - 10)},top=${Math.max(0, (screen.availHeight || 800) - h - 10)}`);
+  if (!win) return null;
+  const back = () => { try { win.blur(); } catch (x) { /* not allowed */ } try { window.focus(); } catch (x) { /* the browser decides */ } };
+  back(); setTimeout(back, 150); setTimeout(back, 800);
+  return win;
+}
+/** Ask the open NetSuite window for fresh cases without reloading or showing it (connector version 5). */
+function nsRefreshQuiet() {
+  if (!(S.nsWin && !S.nsWin.closed && S.nsLive && NSBG.mode === "window" && (typeof NSCAP === "undefined" || NSCAP.version >= 5))) return false;
+  try { S.nsWin.postMessage({ source: "aht-support-hub-dashboard", type: "refresh" }, (typeof NSCAP !== "undefined" && NSCAP.origin) || "*"); return true; } catch (x) { return false; }
+}
 /* the first click after the frame failed (or the window stopped) opens the small NetSuite window */
 document.addEventListener("click", (e) => {
   if (NSBG.mode !== "needs-window" || !nsCanRun() || e.target.closest("#signOutBtn, #settings, #denied")) return;
-  const w = 380, h = 220;
-  const win = window.open(nsBgUrl(false), "ahtSupportHubNs", `width=${w},height=${h},left=${Math.max(0, (screen.availWidth || 1200) - w - 20)},top=${Math.max(0, (screen.availHeight || 800) - h - 60)}`);
+  const win = openNsWindow();
   if (!win) { NSBG.mode = "blocked"; updateNsState(); return; }
   S.nsWin = win; S.nsLive = true; NSBG.mode = "window";
-  try { window.focus(); } catch (x) { /* the browser decides */ }
-  if (!NSBG.noted) { NSBG.noted = true; store.set("sh.nsBgNoted", true); banner("info", "NetSuite now updates every 2 minutes through a small NetSuite window. You can minimise it, but please don't close it."); }
+  if (!NSBG.noted) { NSBG.noted = true; store.set("sh.nsBgNoted", true); banner("info", "NetSuite updates every 2 minutes through a small NetSuite window in the corner of your screen. It works in the background: minimise it or leave it behind the Hub, but don't close it."); }
   updateNsState();
 }, true);
+/* the NetSuite window says the person was signed out of NetSuite */
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.source !== "aht-support-hub" || d.type !== "status" || d.state !== "signedOut") return;
+  let host = ""; try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!/(^|\.)netsuite\.com$/i.test(host)) return;
+  S.nsLive = false; NSBG.mode = "needs-window";
+  banner("warn", "NetSuite signed you out. Click anywhere in the Hub to open the NetSuite window and sign in again.");
+  updateNsState();
+});
 window.addEventListener("message", (e) => {
   const d = e.data;
   if (!d || d.source !== "aht-support-hub" || !Array.isArray(d.columns)) return;
@@ -975,7 +999,7 @@ async function refreshAll() {
   b.disabled = true; b.querySelector("span").textContent = "Refreshing…";
   try {
     // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
-    if (S.nsUrl && !S.demo && connected()) { try { if (NSBG.mode === "frame") nsFrameReload(); else getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
+    if (S.nsUrl && !S.demo && connected()) { try { if (NSBG.mode === "frame") nsFrameReload(); else if (!nsRefreshQuiet()) getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
     HUB.cfgAt = 0;                                                   // re-read shared settings too
     await refresh();
   } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }

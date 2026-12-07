@@ -133,9 +133,14 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   let mod2; const srch = { load: () => ({ columns: [{ label: 'Number' }], runPaged: () => ({ count: 1, pageRanges: [0], fetch: () => ({ data: [{ id: 1, getText: () => null, getValue: () => '10440' }] }) }) }) };
   new Function('define', src)((deps, f) => { mod2 = f(...deps.map((d) => ({ 'N/search': srch, 'N/log': { audit() {}, error() {} }, 'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => ({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }[name]) }), getCurrentUser: () => ({ id: 7, name: 'L' }) }, 'N/file': {}, 'N/format': {}, 'N/record': {}, 'N/email': {}, 'N/cache': {}, 'N/encode': {} }[d]))); });
   mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://hub.example.com', live: '1' } }, response: { write: (h) => (out += h), setHeader() {} } });
-  ok('live page says version 4 and lists its actions', out.includes('"version":4') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
+  ok('live page says version 5 and lists its actions', out.includes('"version":5') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
   ok('live page forwards actions as POST with the Hub header', /method: 'POST'/.test(out) && /'X-AHT-Hub': '1'/.test(out) && /actions.indexOf\(m.action\) < 0/.test(out));
-  ok('live page never reloads during a change', /if \(pending > 0\) \{ setTimeout\(again, 3000\)/.test(out));
+  ok('live page never updates during a change', /if \(pending > 0 \|\| busy\) \{ timer = setTimeout\(update, 3000\)/.test(out));
+  ok('live page updates quietly as data, not by reloading', /format=json&action=cases/.test(out) && /quiet: true/.test(out) && /m.type === 'refresh'/.test(out));
+  { let o2 = ''; mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/x', parameters: { format: 'json', action: 'cases' } }, response: { write: (h) => (o2 += h), setHeader() {} } });
+    const j = JSON.parse(o2); ok('cases as JSON for quiet updates', Array.isArray(j.rows) && j.rows.length === 1 && j.columns[0] === 'Number' && !!j.fetchedAt, j); }
+  ok('live page hands the focus back to the Hub', /host.focus\(\)/.test(out));
+  { const js = out.slice(out.indexOf('<script>') + 8, out.lastIndexOf('</script>')); let okSyntax = true; try { new Function(js); } catch (e) { okSyntax = e.message; } ok('live page script is valid', okSyntax === true, okSyntax); }
   ok('live page only answers the dashboard address', /if \(ev.origin !== target\) return;/.test(out));
 }
 { // assignCase
