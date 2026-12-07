@@ -206,6 +206,8 @@ async function wLoadHistory() {
 }
 
 /* small view helpers */
+/** Quick time buttons, used in the case panel and on My day. Any other time can be typed. */
+const TIME_CHIPS = [["1min", 1], ["5min", 5], ["8min", 8], ["10min", 10], ["15min", 15], ["20min", 20], ["25min", 25], ["30min", 30], ["45min", 45], ["1h", 60], ["1h30min", 90], ["2h", 120]];
 const wf = (k, d = "") => (W.f[k] !== undefined ? W.f[k] : d);
 const wBusy = (k) => !!W.busy[k];
 const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
@@ -375,8 +377,8 @@ function wWork() {
     <div class="wform"><h4>Log time</h4>
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
         <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="tmDate" value="${esc(wf("tmDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
-        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="e.g. 1:30 or 45m" inputmode="text"></label>
-        <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}">${l}</button>`).join("")}</span>
+        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="or type it, e.g. 1:15 or 35min" inputmode="text"></label>
+        <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}" aria-pressed="${ENGINE.parseDuration(wf("tmTime")) === v}">${l}</button>`).join("")}</span>
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
@@ -622,7 +624,7 @@ document.addEventListener("click", async (e) => {
       W.msg.task = W.msg["task" + id] && !W.msg["task" + id].ok ? W.msg["task" + id] : { ok: true, text: `Done: ${t ? t.title : "task"}.` }; delete W.msg["task" + id]; wRender();
       break;
     }
-    case "tmQuick": W.f.tmTime = ENGINE.fmtMinutes(Number(b.dataset.v)).replace(" ", ""); wRender(); break;
+    case "tmQuick": W.f.tmTime = (TIME_CHIPS.find(([, v]) => v === Number(b.dataset.v)) || [ENGINE.fmtMinutes(Number(b.dataset.v)).replace(/\s/g, "")])[0]; wRender(); break;
     case "logTime": {
       const mins = ENGINE.parseDuration(wf("tmTime"));
       if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent, like 1:30 or 45m." }; wRender(); break; }

@@ -345,3 +345,5 @@ dialog#auDlg{max-width:860px}
 .mnopt{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:36px}
 .mnopt[aria-selected="true"],.mnopt:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}
+.wchips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.wchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}

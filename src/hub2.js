@@ -9,8 +9,8 @@ const HUB = {
 };
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
-/* Screens only the administrator sees. Consultants get My day, Schedule, All cases and Enhancements. */
-const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links"]);
+/* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
+const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };

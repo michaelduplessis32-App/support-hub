@@ -42,8 +42,8 @@ function dayQuickTime(key, ck) {
   const m = S.qtimeMsg[key];
   return `<div class="wkqt" data-qt-box="${esc(key)}">
     <span class="wkqtl">Log time on CRM ${esc(ck)}:</span>
-    <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}">${l}</button>`).join("")}</span>
-    <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="1:30 or 45m" style="width:110px">
+    <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}" data-label="${l}">${l}</button>`).join("")}</span>
+    <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="or type, e.g. 1:15" style="width:150px">
     <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
     <button type="button" class="btn small" data-qt-save="${esc(ck)}">Log</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
     ${m ? `<span class="${m.ok ? "okmsg" : "errmsg"}" role="status">${esc(m.text)}</span>` : ""}
@@ -78,12 +78,12 @@ $("vDay").addEventListener("click", async (e) => {
   const qt = e.target.closest("[data-qtime]");
   if (qt) { S.qtime = S.qtime === qt.dataset.qtime ? "" : qt.dataset.qtime; delete S.qtimeMsg[S.qtime]; renderDay(); const i = document.querySelector("[data-qt-time]"); if (i) i.focus(); return; }
   const qq = e.target.closest("[data-qt-quick]");
-  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = ENGINE.fmtMinutes(Number(qq.dataset.qtQuick)).replace(/\s/g, ""); box.querySelector("[data-qt-memo]").focus(); return; }
+  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = qq.dataset.label || ENGINE.fmtMinutes(Number(qq.dataset.qtQuick)).replace(/\s/g, ""); box.querySelectorAll("[data-qt-quick]").forEach((c) => c.setAttribute("aria-pressed", String(c === qq))); box.querySelector("[data-qt-memo]").focus(); return; }
   const sv = e.target.closest("[data-qt-save]");
   if (sv) {
     const box = sv.closest("[data-qt-box]"), key = box.dataset.qtBox, ck = sv.dataset.qtSave, ci = caseInfo(ck);
     const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim();
-    if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Enter the time, like 1:30 or 45m." }; renderDay(); return; }
+    if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Pick a time or type it, like 1:15, 35min or 2h." }; renderDay(); return; }
     if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log time." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {

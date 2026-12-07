@@ -38,7 +38,7 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 
 ## AHT Support Hub portal (December 2026)
 
-**Sections** (left menu): My day · Team (admin) · Cases · Enhancements · Automation (admin) · Settings (admin).
+**Sections** (left menu): My day · Schedule · Cases · Team (admin) · Enhancements (admin) · Automation (admin) · Settings (admin).
 
 - **Sign-in and access.** People sign in with their DevOps token. The Hub reads the access list from a shared settings file (`hub-config.json`) in a DevOps Git repository named `aht-support-hub-config`. Only listed, active people get in; **Admin** sees everything, **Staff** see My day, Cases and Enhancements. DevOps repository permissions decide who can change the settings. Until that repository exists, the Hub works as before (single user, settings on this computer).
 - **My day.** Cases and DevOps items in one list, most urgent first, each with a reason and one action. My scorecard and to-dos (own, reminders, automatic).
@@ -102,13 +102,12 @@ How it stays safe:
 
 - **Administrator:** sees every screen and setting. There is one administrator, Michael du Plessis.
   The Hub finds him by name in People & access. Everyone else is a support consultant, whatever the role column said before.
-- **Support consultants** see four screens:
+- **Support consultants** see three screens:
   - **My day**
   - **Schedule**
   - **Cases** (All cases)
-  - **Enhancements**
 
-  Team, Assign cases, Performance, Teams reminders, Automation, Settings and the data checks (Out of step, Link check) are for the administrator only.
+  Enhancements, Team, Assign cases, Performance, Teams reminders, Automation, Settings and the data checks (Out of step, Link check) are for the administrator only.
 - In sample mode, **See it as a consultant** (bottom left) shows the Hub as a consultant sees it.
 
 ### My day for consultants
@@ -126,7 +125,7 @@ How it stays safe:
   - **Log time:** a small box right on the card with 15m, 30m, 1h buttons and a note. It saves the time entry on the case in NetSuite without opening it.
   - **Start timer:** the timer shows at the top of every screen. Click it to stop: the case opens on *Tasks & time* with the time filled in, ready for a note.
 - **Table** switches back to the sortable table.
-- The schedule, scorecard and to-do list sit on the right.
+- The schedule, to-do list and scorecard sit on the right.
 
 ### AI assist
 
@@ -154,6 +153,8 @@ The AI only sees the case you're working on, and only when you click. It never s
 They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
 
 ### Replying to a client with AI
+
+**Time buttons:** Log time (on the card and in the case) has 1min, 5min, 8min, 10min, 15min, 20min, 25min, 30min, 45min, 1h, 1h30min and 2h. Any other time can be typed, like 1:15, 35min or 1h15min.
 
 In the case's email box, **Write the message for me** drafts the reply to the client's latest email. You can type key points first, for example *fix is in testing, we'll confirm by Friday*, to steer it.
 

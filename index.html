@@ -514,6 +514,8 @@ dialog#auDlg{max-width:860px}
 .mnopt{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:36px}
 .mnopt[aria-selected="true"],.mnopt:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}
+.wchips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.wchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /*/HUB2-CSS*/
 </style>
@@ -615,11 +617,6 @@ dialog#auDlg{max-width:860px}
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
           <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
         </section>
-        <section class="panel" aria-labelledby="dayKpiH">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
-          <div class="score" id="dayKpis"></div>
-          <span class="muted" style="font-size:12px">Targets are set by the administrator. Updates live with DevOps and NetSuite.</span>
-        </section>
         <section class="panel" aria-labelledby="dayTodoH">
           <h2 id="dayTodoH">My to-do list</h2>
           <div id="dayTodos" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -627,6 +624,11 @@ dialog#auDlg{max-width:860px}
             <label class="sr" for="dayTodoText">New to-do</label><input class="inp" id="dayTodoText" placeholder="Add a to-do" style="flex:1" required>
             <button class="btn" type="submit">Add</button>
           </form>
+        </section>
+        <section class="panel" aria-labelledby="dayKpiH">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
+          <div class="score" id="dayKpis"></div>
+          <span class="muted" style="font-size:12px">Targets are set by the administrator. Updates live with DevOps and NetSuite.</span>
         </section>
       </aside>
     </div>
@@ -6604,8 +6606,8 @@ const HUB = {
 };
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
-/* Screens only the administrator sees. Consultants get My day, Schedule, All cases and Enhancements. */
-const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links"]);
+/* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
+const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
@@ -8879,6 +8881,8 @@ async function wLoadHistory() {
 }
 
 /* small view helpers */
+/** Quick time buttons, used in the case panel and on My day. Any other time can be typed. */
+const TIME_CHIPS = [["1min", 1], ["5min", 5], ["8min", 8], ["10min", 10], ["15min", 15], ["20min", 20], ["25min", 25], ["30min", 30], ["45min", 45], ["1h", 60], ["1h30min", 90], ["2h", 120]];
 const wf = (k, d = "") => (W.f[k] !== undefined ? W.f[k] : d);
 const wBusy = (k) => !!W.busy[k];
 const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
@@ -9048,8 +9052,8 @@ function wWork() {
     <div class="wform"><h4>Log time</h4>
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
         <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="tmDate" value="${esc(wf("tmDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
-        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="e.g. 1:30 or 45m" inputmode="text"></label>
-        <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}">${l}</button>`).join("")}</span>
+        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="or type it, e.g. 1:15 or 35min" inputmode="text"></label>
+        <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}" aria-pressed="${ENGINE.parseDuration(wf("tmTime")) === v}">${l}</button>`).join("")}</span>
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
@@ -9295,7 +9299,7 @@ document.addEventListener("click", async (e) => {
       W.msg.task = W.msg["task" + id] && !W.msg["task" + id].ok ? W.msg["task" + id] : { ok: true, text: `Done: ${t ? t.title : "task"}.` }; delete W.msg["task" + id]; wRender();
       break;
     }
-    case "tmQuick": W.f.tmTime = ENGINE.fmtMinutes(Number(b.dataset.v)).replace(" ", ""); wRender(); break;
+    case "tmQuick": W.f.tmTime = (TIME_CHIPS.find(([, v]) => v === Number(b.dataset.v)) || [ENGINE.fmtMinutes(Number(b.dataset.v)).replace(/\s/g, "")])[0]; wRender(); break;
     case "logTime": {
       const mins = ENGINE.parseDuration(wf("tmTime"));
       if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent, like 1:30 or 45m." }; wRender(); break; }
@@ -10782,8 +10786,8 @@ function dayQuickTime(key, ck) {
   const m = S.qtimeMsg[key];
   return `<div class="wkqt" data-qt-box="${esc(key)}">
     <span class="wkqtl">Log time on CRM ${esc(ck)}:</span>
-    <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}">${l}</button>`).join("")}</span>
-    <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="1:30 or 45m" style="width:110px">
+    <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}" data-label="${l}">${l}</button>`).join("")}</span>
+    <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="or type, e.g. 1:15" style="width:150px">
     <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
     <button type="button" class="btn small" data-qt-save="${esc(ck)}">Log</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
     ${m ? `<span class="${m.ok ? "okmsg" : "errmsg"}" role="status">${esc(m.text)}</span>` : ""}
@@ -10818,12 +10822,12 @@ $("vDay").addEventListener("click", async (e) => {
   const qt = e.target.closest("[data-qtime]");
   if (qt) { S.qtime = S.qtime === qt.dataset.qtime ? "" : qt.dataset.qtime; delete S.qtimeMsg[S.qtime]; renderDay(); const i = document.querySelector("[data-qt-time]"); if (i) i.focus(); return; }
   const qq = e.target.closest("[data-qt-quick]");
-  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = ENGINE.fmtMinutes(Number(qq.dataset.qtQuick)).replace(/\s/g, ""); box.querySelector("[data-qt-memo]").focus(); return; }
+  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = qq.dataset.label || ENGINE.fmtMinutes(Number(qq.dataset.qtQuick)).replace(/\s/g, ""); box.querySelectorAll("[data-qt-quick]").forEach((c) => c.setAttribute("aria-pressed", String(c === qq))); box.querySelector("[data-qt-memo]").focus(); return; }
   const sv = e.target.closest("[data-qt-save]");
   if (sv) {
     const box = sv.closest("[data-qt-box]"), key = box.dataset.qtBox, ck = sv.dataset.qtSave, ci = caseInfo(ck);
     const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim();
-    if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Enter the time, like 1:30 or 45m." }; renderDay(); return; }
+    if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Pick a time or type it, like 1:15, 35min or 2h." }; renderDay(); return; }
     if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log time." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {

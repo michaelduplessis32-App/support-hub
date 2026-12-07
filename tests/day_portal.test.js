@@ -18,7 +18,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- a consultant ----------
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
-  ok("consultant: My day, Schedule, Cases, Enhancements only", vis(t, "day") && vis(t, "sched") && vis(t, "crmall") && vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
+  ok("consultant: My day, Schedule and Cases only", vis(t, "day") && vis(t, "sched") && vis(t, "crmall") && !vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
   t.E('show("auto")'); await wait(100);
   ok("consultant: admin screens can't be opened", t.E("S.view") === "day");
   t.E('show("crmall")'); await wait(100);
@@ -29,9 +29,13 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
   // quick time
   const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
+  ok("quick time: 12 buttons from 1min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "1min,5min,8min,10min,15min,20min,25min,30min,45min,1h,1h30min,2h");
   t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-memo]").value = "Called the client";
   t.d.querySelector("[data-qt-save]").click(); await wait(700);
   ok("quick time logged without leaving My day", /30m logged on case/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
+  t.d.querySelector("[data-qtime]").click(); await wait(100);
+  t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
+  ok("quick time: typed time works", /1h 15m logged on case/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
   // timer
   const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
   ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.timer"));
@@ -39,6 +43,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.d.getElementById("timerPill").click(); await wait(300);
   ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "25m" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
   // AI in the case
+  ok("case panel: same 12 time buttons, picked one shown, label kept", t.d.querySelectorAll('[data-w="tmQuick"]').length === 12 && (t.d.querySelector('[data-w="tmQuick"][data-v="90"]').click(), t.E("W.f.tmTime")) === "1h30min" && t.d.querySelector('[data-w="tmQuick"][data-v="90"]').getAttribute("aria-pressed") === "true");
   t.E('W.tab = "overview"; wRender()'); await wait(600);
   t.d.querySelector('[data-ai="summary"]').click(); await wait(900);
   ok("AI: summary as an editable draft", /^- /.test(t.d.getElementById("aiText").value), t.d.getElementById("aiText") && t.d.getElementById("aiText").value);
@@ -83,7 +88,8 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("AI: plan my day", !t.d.getElementById("dayAiOut").hidden && /1\./.test(t.d.getElementById("dayAiOut").textContent));
   // switch to the administrator
   t.d.getElementById("demoAsBtn").click(); await wait(200);
-  ok("administrator sees every screen", vis(t, "team") && vis(t, "auto") && vis(t, "access"));
+  ok("to-do list above the scorecard", (() => { const a = t.d.getElementById("dayTodoH").closest("section"), b = t.d.getElementById("dayKpiH").closest("section"); return !!(a.compareDocumentPosition(b) & 4); })());
+  ok("administrator sees every screen", vis(t, "prio") && vis(t, "team") && vis(t, "auto") && vis(t, "access"));
   t.w.close();
 
   // ---------- the administrator ----------
