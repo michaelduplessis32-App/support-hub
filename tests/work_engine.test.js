@@ -1,0 +1,27 @@
+// Unit tests for plannedText and parseDuration (run: node tests/work_engine.test.js)
+const E = require("../src/engine.js");
+let pass = 0, fail = 0;
+const ok = (n, c, i) => { if (c) pass++; else { fail++; console.log("FAIL", n, i === undefined ? "" : JSON.stringify(i)); } };
+const NOW = new Date("2026-12-07T10:00:00").getTime(), d = (s) => new Date(s).toISOString();
+let r = E.plannedText({ iteration: "Payroll\\Sprint 24", start: d("2026-12-01T00:00:00"), finish: d("2026-12-12T00:00:00") }, NOW);
+ok("current sprint", /In the current sprint \(Sprint 24\), which ends Sat 12 Dec/.test(r.text) && r.tone === "good", r);
+r = E.plannedText({ iteration: "Payroll\\R3\\Sprint 25", start: d("2026-12-14T00:00:00"), finish: d("2026-12-25T00:00:00"), target: d("2026-12-20T00:00:00") }, NOW);
+ok("future sprint with target", /Planned for Sprint 25, starting Mon 14 Dec/.test(r.text) && /Target date Sun 20 Dec\./.test(r.text), r);
+r = E.plannedText({ iteration: "Payroll\\Sprint 23", start: d("2026-11-16T00:00:00"), finish: d("2026-11-27T00:00:00") }, NOW);
+ok("sprint passed", /Was planned for Sprint 23/.test(r.text) && r.tone === "bad", r);
+r = E.plannedText({ iteration: "Payroll" }, NOW);
+ok("not planned", /Not planned yet/.test(r.text) && r.tone === "warn");
+r = E.plannedText({ iteration: "Payroll", target: d("2026-12-01T00:00:00") }, NOW);
+ok("target passed", /\(passed\)/.test(r.text) && r.tone === "bad");
+r = E.plannedText({ closed: true, iteration: "Payroll\\Sprint 23" }, NOW);
+ok("closed", /Done/.test(r.text) && r.tone === "good");
+r = E.plannedText({ iteration: "Payroll\\Sprint 24" }, NOW);
+ok("sprint without dates", /In Sprint 24 \(no sprint dates set\)/.test(r.text));
+const P = E.parseDuration;
+ok("1:30", P("1:30") === 90); ok("0:45", P("0:45") === 45); ok("1.5", P("1.5") === 90); ok("1,5", P("1,5") === 90);
+ok("2 = hours", P("2") === 120); ok("45 = minutes", P("45") === 45); ok("45m", P("45m") === 45); ok("1h", P("1h") === 60);
+ok("1h 30m", P("1h 30m") === 90); ok("1.5h", P("1.5h") === 90); ok("2 hours", P("2 hours") === 120); ok("90 min", P("90 min") === 90);
+ok("rubbish", P("abc") === null && P("") === null && P("1:75") === null);
+ok("format", E.fmtMinutes(90) === "1h 30m" && E.fmtMinutes(45) === "45m" && E.fmtMinutes(120) === "2h");
+console.log(`${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

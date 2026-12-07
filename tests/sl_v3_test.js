@@ -1,0 +1,139 @@
+// Unit tests for the connector's version 3 actions (Case workspace), with fake N/ modules.
+const src = require('fs').readFileSync(__dirname + '/../netsuite/aht_support_hub_connector_sl.js', 'utf8');
+let pass = 0, fail = 0;
+const ok = (n, c, i) => { if (c) pass++; else { fail++; console.log('FAIL', n, i === undefined ? '' : JSON.stringify(i)); } };
+
+function world(params = {}) {
+  const calls = { submit: [], created: [], email: [], cache: {}, audit: [], errors: [] };
+  const caseFields = { casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x' };
+  const texts = { status: 'In Progress', priority: 'High', company: 'Hopelands', contact: 'Thandi N', assigned: 'Lerato M' };
+  const fakeRec = (type) => {
+    const vals = {}, txt = {};
+    return {
+      type, vals, txt,
+      getValue: ({ fieldId }) => (type === 'supportcase' ? caseFields[fieldId] : vals[fieldId]),
+      getText: ({ fieldId }) => texts[fieldId] || '',
+      setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
+      setText: ({ fieldId, text }) => { txt[fieldId] = text; },
+      getFields: () => Object.keys(caseFields),
+      getField: ({ fieldId }) => ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
+    };
+  };
+  const rows = (list) => ({ run: () => ({ getRange: () => list }) });
+  const msgRow = (id, inc) => ({ getValue: (c) => ({ messagedate: '2026-12-04T08:00:00Z', internalid: id, authoremail: 'thandi@client.co.za', recipientemail: 'lerato@aht.co.za', subject: 'Any news?', message: '<p>Hi,</p><p>Our month-end is <b>Friday</b>.<br>Thanks</p><script>x</script>', isincoming: inc ? 'T' : 'F', cc: '' }[c.name]), getText: (c) => (c.name === 'author' ? 'Thandi N' : '') });
+  const search = {
+    Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact' }, Sort: { DESC: 'DESC' },
+    createColumn: (o) => o,
+    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
+    load: () => { throw new Error('not used'); },
+    create: (o) => {
+      const join = o.columns[0] && o.columns[0].join;
+      if (o.type === 'supportcase' && join === 'messages') return rows([msgRow('m1', true), msgRow('m1', true), msgRow('m2', false)]);
+      if (o.type === 'supportcase' && join === 'file') return rows([{ getValue: (c) => ({ internalid: 'f9', name: 'screenshot.png', documentsize: '120', created: '2026-12-03T08:00:00Z' }[c.name]) }]);
+      if (o.type === 'message') return rows([{ getValue: (c) => (typeof c === 'string' ? 'm1' : { internalid: 'f7', name: 'export.csv', documentsize: '3' }[c.name]) }]);
+      if (o.type === 'task') { if (JSON.stringify(o.filters).includes('case.internalid')) throw Object.assign(new Error('bad filter'), { name: 'SSS_INVALID_SRCH_FILTER' });
+        return rows([{ getValue: (c) => ({ internalid: 't1', title: 'Call client', status: 'NOTSTART', duedate: '2026-12-08', message: '<p>Ask about month-end</p>' }[c.name || c]), getText: (c) => ({ status: 'Not Started', assigned: 'Lerato M', priority: 'Medium' }[c.name || c] || '') }]); }
+      if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
+      return rows([]);
+    },
+  };
+  const store = {};
+  const N = {
+    'N/search': search,
+    'N/log': { audit: (o) => calls.audit.push(o), error: (o) => calls.errors.push(o) },
+    'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => params[name] }), getCurrentUser: () => ({ id: 7, name: 'Lerato M' }) },
+    'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => o,
+      load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', getContents: () => 'iVBORw0KGgo=' }) },
+    'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value) },
+    'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
+      create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
+    'N/email': { send: (o) => calls.email.push(o) },
+    'N/cache': { Scope: { PRIVATE: 'P' }, getCache: () => ({ get: ({ key }) => store[key] || null, put: ({ key, value }) => { store[key] = value; } }) },
+    'N/encode': { Encoding: { BASE_64: 'b64', UTF_8: 'u8' }, convert: ({ string, outputEncoding }) => (outputEncoding === 'u8' ? Buffer.from(string, 'base64').toString('utf8') : Buffer.from(string, 'utf8').toString('base64')) },
+  };
+  let mod; new Function('define', src)((deps, f) => { mod = f(...deps.map((d) => N[d])); });
+  const post = (action, p, reqId = 'r' + Math.random(), headers = { 'X-AHT-Hub': '1' }) => {
+    let out = ''; mod.onRequest({ request: { method: 'POST', headers, body: JSON.stringify({ action, params: p, reqId }), parameters: {} }, response: { write: (h) => (out += h), setHeader: () => {} } });
+    return JSON.parse(out);
+  };
+  return { post, calls, mod };
+}
+
+let w = world();
+ok('POST without the Hub header is refused', w.post('setStatus', { caseId: '10', status: '5' }, 'a', {}).error === 'Not allowed.' && !w.calls.submit.length);
+ok('unknown action refused', /Unknown action/.test(w.post('deleteCase', { caseId: '1' }).error));
+// case
+const c = w.post('case', { caseId: '123' }).data;
+ok('case: fields', c.case.number === '10440' && c.case.statusText === 'In Progress' && c.case.companyText === 'Hopelands' && c.case.contactEmail === 'thandi@client.co.za');
+ok('case: DevOps field found by its label', c.case.devopsField === 'custevent_devops_nr' && c.case.devops === '2201');
+ok('case: status choices', c.statuses.length === 3 && c.statuses[2].name === 'Closed');
+ok('case: emails as plain text, no duplicates, no script', c.messages.length === 2 && c.messages[0].body === 'Hi,\nOur month-end is Friday.\nThanks' && c.messages[0].incoming === true && c.messages[1].incoming === false, c.messages);
+ok('case: email attachment listed', c.messages[0].attachments.length === 1 && c.messages[0].attachments[0].name === 'export.csv');
+ok('case: case files', c.files.length === 1 && c.files[0].name === 'screenshot.png');
+ok('case: tasks (falls back to the other filter)', c.tasks.length === 1 && c.tasks[0].title === 'Call client' && c.tasks[0].notes === 'Ask about month-end');
+ok('case: time in minutes', c.time.length === 1 && c.time[0].minutes === 90 && c.time[0].who === 'Lerato M');
+ok('case: no errors', c.errors.length === 0, c.errors);
+ok('case: bad id refused', /not valid/.test(w.post('case', { caseId: '1 OR 1' }).error));
+ok('case: NetSuite permission error passed on', /permission/.test(w.post('case', { caseId: '999' }).error));
+// status
+let r = w.post('setStatus', { caseId: '123', status: '5' }, 'S1');
+ok('status changed', r.data.ok && w.calls.submit[0].type === 'supportcase' && w.calls.submit[0].values.status === '5');
+w.post('setStatus', { caseId: '123', status: '5' }, 'S1');
+ok('same request twice runs once (retry-safe)', w.calls.submit.length === 1);
+ok('change logged without content', w.calls.audit.some((a) => /setStatus/.test(a.title) && /case 123/.test(a.details)));
+// DevOps number
+r = w.post('setDevops', { caseId: '123', value: '2201, 2209' });
+ok('DevOps number saved to the detected field', r.data.fieldId === 'custevent_devops_nr' && w.calls.submit.slice(-1)[0].values.custevent_devops_nr === '2201, 2209');
+ok('DevOps number must be digits', /digits only/.test(w.post('setDevops', { caseId: '123', value: '<b>' }).error));
+w = world({ custscript_aht_shc_devops_field: 'custevent_dev' });
+w.post('setDevops', { caseId: '123', value: '7' });
+ok('DevOps field from the deployment parameter', w.calls.submit[0].values.custevent_dev === '7');
+// tasks
+w = world();
+r = w.post('addTask', { caseId: '123', title: 'Call Thandi', due: '2026-12-09', priority: 'HIGH', notes: 'About month-end' });
+const t = w.calls.created[0];
+ok('task created on the case, for me', r.data.id === '901' && t.type === 'task' && t.vals.title === 'Call Thandi' && t.vals.assigned === 7 && t.vals.supportcase === '123' && t.vals.company === '55');
+ok('task due date', t.vals.duedate instanceof Date && t.vals.duedate.getDate() === 9);
+ok('task needs a title', /title/.test(w.post('addTask', { caseId: '123', title: ' ' }).error));
+ok('task bad date refused', /valid date/.test(w.post('addTask', { caseId: '123', title: 'x', due: '9 Dec' }).error));
+w.post('completeTask', { taskId: '55' });
+ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.submit.slice(-1)[0].values.status === 'COMPLETE');
+// time
+w = world({ custscript_aht_shc_time_item: '42' });
+r = w.post('logTime', { caseId: '123', date: '2026-12-07', minutes: 75, memo: 'Call with client' });
+const tb = w.calls.created[0];
+ok('time logged', r.data.ok && tb.type === 'timebill' && tb.txt.hours === '1:15' && tb.vals.employee === 7 && tb.vals.casetaskevent === '123' && tb.vals.customer === '55' && tb.vals.item === '42' && tb.vals.memo === 'Call with client');
+ok('time must be > 0', /more than 0/.test(w.post('logTime', { caseId: '123', minutes: 0 }).error));
+// email
+w = world({ custscript_aht_shc_reply_to: 'cases@aht.co.za' });
+r = w.post('sendEmail', { caseId: '123', to: 'thandi@client.co.za', cc: ['boss@client.co.za'], subject: 'Case 10440: update', body: 'Hi Thandi,\nThe fix is in testing <soon>.', status: '3',
+  attachments: [{ name: 'notes.txt', base64: Buffer.from('hello').toString('base64') }, { name: 'shot.png', base64: 'iVBORw0KGgo=' }] });
+const em = w.calls.email[0];
+ok('email sent from me, saved on the case', r.data.ok && em.author === 7 && em.relatedRecords.activityId === 123 && em.recipients[0] === 'thandi@client.co.za' && em.cc[0] === 'boss@client.co.za');
+ok('email body escaped with line breaks', em.body === 'Hi Thandi,<br>The fix is in testing &lt;soon&gt;.');
+ok('client reply goes to the case-capture address', em.replyTo === 'cases@aht.co.za');
+ok('attachments: text decoded, binary kept', em.attachments[0].contents === 'hello' && em.attachments[1].fileType === 'PNGIMAGE' && em.attachments[1].contents === 'iVBORw0KGgo=');
+ok('status set after sending', w.calls.submit[0].values.status === '3');
+ok('bad address refused', /Check these email addresses: nope/.test(w.post('sendEmail', { caseId: '123', to: 'nope', subject: 's', body: 'b' }).error));
+ok('empty message refused', /subject and a message/.test(w.post('sendEmail', { caseId: '123', to: 'a@b.co', subject: '', body: '' }).error));
+ok('attachments over 5 MB refused', /5 MB/.test(w.post('sendEmail', { caseId: '123', to: 'a@b.co', subject: 's', body: 'b', attachments: [{ name: 'a.pdf', base64: 'A'.repeat(7.2e6) }] }).error));
+// file
+r = w.post('file', { fileId: '9' });
+ok('file download', r.data.name === 'screenshot.png' && r.data.base64 === 'iVBORw0KGgo=');
+ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' }).error));
+// the live page
+{
+  let out = ''; const m = world({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }).mod;
+  const N2 = require('fs'); // eslint-disable-line no-unused-vars
+  // re-load with a search that returns rows
+  let mod2; const srch = { load: () => ({ columns: [{ label: 'Number' }], runPaged: () => ({ count: 1, pageRanges: [0], fetch: () => ({ data: [{ id: 1, getText: () => null, getValue: () => '10440' }] }) }) }) };
+  new Function('define', src)((deps, f) => { mod2 = f(...deps.map((d) => ({ 'N/search': srch, 'N/log': { audit() {}, error() {} }, 'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => ({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }[name]) }), getCurrentUser: () => ({ id: 7, name: 'L' }) }, 'N/file': {}, 'N/format': {}, 'N/record': {}, 'N/email': {}, 'N/cache': {}, 'N/encode': {} }[d]))); });
+  mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://hub.example.com', live: '1' } }, response: { write: (h) => (out += h), setHeader() {} } });
+  ok('live page says version 3 and lists its actions', out.includes('"version":3') && out.includes('"actions":["case","setStatus"'));
+  ok('live page forwards actions as POST with the Hub header', /method: 'POST'/.test(out) && /'X-AHT-Hub': '1'/.test(out) && /actions.indexOf\(m.action\) < 0/.test(out));
+  ok('live page never reloads during a change', /if \(pending > 0\) \{ setTimeout\(again, 3000\)/.test(out));
+  ok('live page only answers the dashboard address', /if \(ev.origin !== target\) return;/.test(out));
+}
+console.log(`${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

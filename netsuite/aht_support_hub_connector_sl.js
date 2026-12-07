@@ -1,5 +1,5 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet, read-only).
+ * AHT Support Hub – NetSuite connector (Suitelet).
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -8,7 +8,15 @@
  * If the browser does not allow the hand-back, the page offers the same data as a CSV download,
  * which the dashboard's "Import CRM cases" button reads.
  *
- * It never creates, changes or deletes records, and it logs counts only (POPIA).
+ * Version 3 lets consultants work on cases from the Hub (the Case workspace), always under their
+ * OWN NetSuite login and role, so NetSuite's permissions apply and every change is recorded under
+ * their name: read the whole case (emails with attachments, files, tasks, time), change the status,
+ * fill in the DevOps number, add and complete tasks, log time, email the client (saved on the case)
+ * and download attachments. Nothing is ever deleted.
+ * Writes only arrive from the allowed dashboard address through the live window, as a POST to this
+ * Suitelet with the X-AHT-Hub header (a page on another site cannot add that header), and each
+ * write runs once only, even if the Hub retries (request IDs are remembered for 15 minutes).
+ * The log records who did what to which case, never the content (POPIA).
  *
  * Version 2 adds:
  *   - an "Internal ID" column, so the Hub can open each case directly in NetSuite;
@@ -21,6 +29,11 @@
  *   custscript_aht_shc_search_id – saved search ID, e.g. customsearch_aht_case_alert_ss_4_2_2_2_5
  *   custscript_aht_shc_origins   – dashboard address(es), comma separated,
  *                                  e.g. https://michaelduplessis32-app.github.io
+ *   Optional (version 3):
+ *   custscript_aht_shc_devops_field – case field for the DevOps number, e.g. custevent_devops_number
+ *                                  (empty: the field whose label contains "DevOps" is used)
+ *   custscript_aht_shc_reply_to  – case-capture email address, so the client's reply lands on the case
+ *   custscript_aht_shc_time_item – service item for time entries, if your account requires one
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -34,7 +47,7 @@
  * @NScriptType Suitelet
  * @NModuleScope SameAccount
  */
-define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format'], (search, runtime, log, file, format) => {
+define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/email', 'N/cache', 'N/encode'], (search, runtime, log, file, format, record, email, cache, encode) => {
   const PARAM_SEARCH_ID = 'custscript_aht_shc_search_id';
   const PARAM_ORIGINS = 'custscript_aht_shc_origins';
   const PAGE_SIZE = 1000;
@@ -121,6 +134,236 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format'], (search, runtim
     return out;
   };
 
+  /* ===================== version 3: working on a case ===================== */
+  const VERSION = 3;
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail'];
+  const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
+  const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
+  const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
+  const textOf = (v) => String(v || '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n')
+    .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const htmlOf = (t) => esc(t).replace(/\r?\n/g, '<br>');
+  const ymd = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); if (!m) throw Object.assign(new Error('Pick a valid date.'), { name: 'AHT_BAD_DATE' }); return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); };
+  const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+  const tryRun = (fns) => { let last = null; for (const f of fns) { try { return f(); } catch (e) { last = e; } } throw last; };
+  const first = (r, c) => { const t = r.getText(c); return t !== null && t !== undefined && t !== '' ? t : (r.getValue(c) || ''); };
+
+  /** The case field that holds the DevOps number. */
+  const devopsFieldOf = (rec) => {
+    const p = param('custscript_aht_shc_devops_field');
+    if (p) return String(p);
+    try {
+      const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
+      for (const f of ids) { const fl = rec.getField({ fieldId: f }); if (fl && /dev\s*ops/i.test(fl.label || '')) return f; }
+    } catch (e) { /* not found */ }
+    return '';
+  };
+  const optionsOf = (rec, fieldId) => { try { const f = rec.getField({ fieldId }); return (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id); } catch (e) { return []; } };
+
+  const loadCase = (caseId) => record.load({ type: record.Type.SUPPORT_CASE, id: id12(caseId), isDynamic: true });
+
+  /** Everything the Case workspace shows about one case. */
+  const caseFull = (caseId) => {
+    const id = id12(caseId), out = { errors: [] };
+    const rec = loadCase(id);
+    const v = (f) => { try { return rec.getValue({ fieldId: f }); } catch (e) { return ''; } };
+    const t = (f) => { try { return rec.getText({ fieldId: f }) || ''; } catch (e) { return ''; } };
+    const dvf = devopsFieldOf(rec);
+    out.case = { id, number: String(v('casenumber') || ''), title: String(v('title') || ''), status: String(v('status') || ''), statusText: t('status'),
+      priority: String(v('priority') || ''), priorityText: t('priority'), company: String(v('company') || ''), companyText: t('company'),
+      contact: String(v('contact') || ''), contactText: t('contact'), email: String(v('email') || ''), phone: String(v('phone') || ''),
+      assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t('category'),
+      created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
+      devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '' };
+    if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
+    out.statuses = optionsOf(rec, 'status');
+    out.priorities = optionsOf(rec, 'priority');
+    // emails: full text, newest first
+    out.messages = [];
+    const filters = [['internalid', 'anyof', id]];
+    const mcol = (name) => search.createColumn({ name, join: 'messages' });
+    let rows = [];
+    try {
+      rows = tryRun([
+        () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }), mcol('internalid'), mcol('author'), mcol('authoremail'), mcol('recipientemail'), mcol('cc'), mcol('subject'), mcol('message'), mcol('isincoming'), mcol('hasattachment')] }).run().getRange({ start: 0, end: 100 }),
+        () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }), mcol('internalid'), mcol('author'), mcol('subject'), mcol('message'), mcol('isincoming')] }).run().getRange({ start: 0, end: 100 }),
+      ]);
+    } catch (e) { out.errors.push('emails: ' + e.name); }
+    const seen = {};
+    rows.forEach((r) => {
+      const mid = String(r.getValue({ name: 'internalid', join: 'messages' }) || '');
+      if (!mid || seen[mid]) return; seen[mid] = 1;
+      const g = (n) => { try { return r.getValue({ name: n, join: 'messages' }); } catch (e) { return ''; } };
+      const inc = g('isincoming');
+      out.messages.push({ id: mid, date: toIso(g('messagedate')), author: r.getText({ name: 'author', join: 'messages' }) || '', authorEmail: g('authoremail') || '',
+        to: g('recipientemail') || '', cc: g('cc') || '', subject: g('subject') || '', body: textOf(g('message')).slice(0, 20000),
+        incoming: inc === '' || inc === null || inc === undefined ? null : (inc === true || inc === 'T'), attachments: [] });
+    });
+    // attachments on those emails
+    if (out.messages.length) {
+      try {
+        const byId = {}; out.messages.forEach((m) => { byId[m.id] = m; });
+        search.create({ type: search.Type.MESSAGE, filters: [['internalid', 'anyof', out.messages.map((m) => m.id)]],
+          columns: ['internalid', search.createColumn({ name: 'internalid', join: 'attachments' }), search.createColumn({ name: 'name', join: 'attachments' }), search.createColumn({ name: 'documentsize', join: 'attachments' })] })
+          .run().getRange({ start: 0, end: 500 }).forEach((r) => {
+            const fid = r.getValue({ name: 'internalid', join: 'attachments' });
+            const m = byId[String(r.getValue('internalid'))];
+            if (fid && m) m.attachments.push({ id: String(fid), name: r.getValue({ name: 'name', join: 'attachments' }) || 'file', size: Number(r.getValue({ name: 'documentsize', join: 'attachments' }) || 0) * 1024 });
+          });
+      } catch (e) { out.errors.push('email attachments: ' + e.name); }
+    }
+    // files attached to the case
+    out.files = [];
+    try {
+      search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'internalid', join: 'file' }), search.createColumn({ name: 'name', join: 'file' }), search.createColumn({ name: 'documentsize', join: 'file' }), search.createColumn({ name: 'created', join: 'file' })] })
+        .run().getRange({ start: 0, end: 200 }).forEach((r) => {
+          const fid = r.getValue({ name: 'internalid', join: 'file' });
+          if (fid) out.files.push({ id: String(fid), name: r.getValue({ name: 'name', join: 'file' }) || 'file', size: Number(r.getValue({ name: 'documentsize', join: 'file' }) || 0) * 1024, date: toIso(r.getValue({ name: 'created', join: 'file' })) });
+        });
+    } catch (e) { out.errors.push('files: ' + e.name); }
+    // tasks on the case
+    out.tasks = [];
+    try {
+      const tcols = ['internalid', 'title', 'status', 'duedate', 'assigned', 'priority', 'message', 'completeddate'].map((n) => search.createColumn({ name: n }));
+      tryRun([
+        () => search.create({ type: search.Type.TASK, filters: [['case.internalid', 'anyof', id]], columns: tcols }).run().getRange({ start: 0, end: 200 }),
+        () => search.create({ type: search.Type.TASK, filters: [['supportcase', 'anyof', id]], columns: tcols }).run().getRange({ start: 0, end: 200 }),
+      ]).forEach((r) => out.tasks.push({ id: String(r.getValue('internalid')), title: r.getValue('title') || '', status: r.getValue('status') || '', statusText: r.getText('status') || '',
+        due: toIso(r.getValue('duedate')), assigned: r.getText('assigned') || '', priority: r.getText('priority') || '', notes: textOf(r.getValue('message')).slice(0, 2000), completed: toIso(r.getValue('completeddate')) }));
+    } catch (e) { out.errors.push('tasks: ' + e.name); }
+    // time logged on the case
+    out.time = [];
+    try {
+      search.create({ type: search.Type.TIME_BILL, filters: [['casetaskevent', 'anyof', id]], columns: [search.createColumn({ name: 'date', sort: search.Sort.DESC }), 'employee', 'hours', 'memo'] })
+        .run().getRange({ start: 0, end: 300 }).forEach((r) => {
+          const h = String(r.getValue('hours') || '');
+          const m = /^(\d+):(\d{2})$/.exec(h);
+          out.time.push({ date: toIso(r.getValue('date')), who: r.getText('employee') || '', minutes: m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(h || 0) * 60), memo: r.getValue('memo') || '' });
+        });
+    } catch (e) { out.errors.push('time: ' + e.name); }
+    return out;
+  };
+
+  const act = {
+    case: (p) => caseFull(p.caseId),
+    setStatus: (p) => {
+      const id = id12(p.caseId), status = id12(p.status);
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { status }, options: { ignoreMandatoryFields: true } });
+      return { ok: true };
+    },
+    setDevops: (p) => {
+      const id = id12(p.caseId), value = String(p.value || '').trim();
+      if (value && !/^[\d ,;]{1,200}$/.test(value)) throw Object.assign(new Error('A DevOps number has digits only (separate several with commas).'), { name: 'AHT_BAD_VALUE' });
+      const fieldId = devopsFieldOf(loadCase(id));
+      if (!fieldId) throw Object.assign(new Error('No DevOps number field was found on the case. Set custscript_aht_shc_devops_field on the connector deployment.'), { name: 'AHT_NO_FIELD' });
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { [fieldId]: value }, options: { ignoreMandatoryFields: true } });
+      return { ok: true, fieldId };
+    },
+    addTask: (p) => {
+      const id = id12(p.caseId), title = String(p.title || '').trim().slice(0, 200);
+      if (!title) throw Object.assign(new Error('Give the task a short title.'), { name: 'AHT_NO_TITLE' });
+      const user = runtime.getCurrentUser();
+      const t = record.create({ type: record.Type.TASK, isDynamic: true });
+      t.setValue({ fieldId: 'title', value: title });
+      try { t.setValue({ fieldId: 'assigned', value: user.id }); } catch (e) { /* default */ }
+      try { t.setValue({ fieldId: 'supportcase', value: id }); } catch (e) { /* older accounts */ }
+      try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) t.setValue({ fieldId: 'company', value: co.value }); } catch (e) { /* optional */ }
+      try { t.setValue({ fieldId: 'startdate', value: new Date() }); } catch (e) { /* optional */ }
+      if (p.due) t.setValue({ fieldId: 'duedate', value: ymd(p.due) });
+      if (p.priority && /^(HIGH|MEDIUM|LOW)$/.test(p.priority)) t.setValue({ fieldId: 'priority', value: p.priority });
+      if (p.notes) t.setValue({ fieldId: 'message', value: String(p.notes).slice(0, 4000) });
+      return { ok: true, id: String(t.save({ ignoreMandatoryFields: true })) };
+    },
+    completeTask: (p) => {
+      record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });
+      return { ok: true };
+    },
+    logTime: (p) => {
+      const id = id12(p.caseId), minutes = Math.round(Number(p.minutes));
+      if (!(minutes > 0 && minutes <= 24 * 60)) throw Object.assign(new Error('Enter the time spent, more than 0 and at most 24 hours.'), { name: 'AHT_BAD_TIME' });
+      const user = runtime.getCurrentUser();
+      const tb = record.create({ type: record.Type.TIME_BILL, isDynamic: true });
+      tb.setValue({ fieldId: 'employee', value: user.id });
+      try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) tb.setValue({ fieldId: 'customer', value: co.value }); } catch (e) { /* optional */ }
+      tb.setValue({ fieldId: 'trandate', value: p.date ? ymd(p.date) : new Date() });
+      const hhmm = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+      try { tb.setText({ fieldId: 'hours', text: hhmm }); } catch (e) { tb.setValue({ fieldId: 'hours', value: Math.round(minutes / 60 * 100) / 100 }); }
+      try { tb.setValue({ fieldId: 'casetaskevent', value: id }); } catch (e) { /* field name differs in some accounts */ }
+      const item = param('custscript_aht_shc_time_item'); if (item) tb.setValue({ fieldId: 'item', value: item });
+      if (p.memo) tb.setValue({ fieldId: 'memo', value: String(p.memo).slice(0, 999) });
+      return { ok: true, id: String(tb.save({ ignoreMandatoryFields: false })) };
+    },
+    sendEmail: (p) => {
+      const id = id12(p.caseId);
+      const list = (v) => (Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/)).map((x) => String(x).trim()).filter(Boolean);
+      const to = list(p.to), cc = list(p.cc);
+      if (!to.length) throw Object.assign(new Error('Add at least one email address in To.'), { name: 'AHT_NO_TO' });
+      const bad = to.concat(cc).filter((x) => !EMAIL.test(x));
+      if (bad.length) throw Object.assign(new Error('Check these email addresses: ' + bad.join(', ')), { name: 'AHT_BAD_EMAIL' });
+      if (to.length + cc.length > 20) throw Object.assign(new Error('At most 20 recipients.'), { name: 'AHT_TOO_MANY' });
+      const subject = String(p.subject || '').trim().slice(0, 300), body = String(p.body || '').trim();
+      if (!subject || !body) throw Object.assign(new Error('Add a subject and a message.'), { name: 'AHT_EMPTY' });
+      const TYPES = { pdf: 'PDF', png: 'PNGIMAGE', jpg: 'JPGIMAGE', jpeg: 'JPGIMAGE', gif: 'GIFIMAGE', xlsx: 'EXCEL', xls: 'EXCEL', docx: 'WORD', doc: 'WORD', csv: 'CSV', txt: 'PLAINTEXT', zip: 'ZIP', xml: 'XMLDOC', json: 'JSON', msg: 'MESSAGERFC', eml: 'MESSAGERFC' };
+      let total = 0;
+      const files = (p.attachments || []).slice(0, 10).map((a) => {
+        const ext = String(a.name || '').split('.').pop().toLowerCase();
+        const ft = file.Type[TYPES[ext] || 'MISCBINARY'] || file.Type.MISCBINARY;
+        total += String(a.base64 || '').length * 0.75;
+        const textType = ['csv', 'txt', 'xml', 'json'].indexOf(ext) >= 0;
+        return file.create({ name: String(a.name || 'file').replace(/[\\/:*?"<>|]/g, '_').slice(0, 150), fileType: ft,
+          contents: textType ? encode.convert({ string: String(a.base64 || ''), inputEncoding: encode.Encoding.BASE_64, outputEncoding: encode.Encoding.UTF_8 }) : String(a.base64 || '') });
+      });
+      if (total > MAX_FILE) throw Object.assign(new Error('Attachments can be at most 5 MB in total.'), { name: 'AHT_TOO_BIG' });
+      const user = runtime.getCurrentUser();
+      const opts = { author: user.id, recipients: to, subject, body: htmlOf(body), relatedRecords: { activityId: Number(id) } };
+      if (cc.length) opts.cc = cc;
+      if (files.length) opts.attachments = files;
+      const replyTo = param('custscript_aht_shc_reply_to'); if (replyTo && EMAIL.test(replyTo)) opts.replyTo = replyTo;
+      email.send(opts);
+      if (p.status) record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { status: id12(p.status) }, options: { ignoreMandatoryFields: true } });
+      return { ok: true };
+    },
+    file: (p) => {
+      const f = file.load({ id: id12(p.fileId) });
+      if (f.size > MAX_FILE) throw Object.assign(new Error('This file is larger than 5 MB. Open it in NetSuite instead.'), { name: 'AHT_TOO_BIG' });
+      const TEXT = ['PLAINTEXT', 'CSV', 'HTMLDOC', 'XMLDOC', 'JSON', 'JAVASCRIPT', 'STYLESHEET'];
+      const raw = f.getContents();
+      const isText = TEXT.indexOf(String(f.fileType)) >= 0;
+      return { name: f.name, fileType: String(f.fileType), size: f.size, base64: isText ? encode.convert({ string: raw, inputEncoding: encode.Encoding.UTF_8, outputEncoding: encode.Encoding.BASE_64 }) : raw };
+    },
+  };
+
+  /** POST from the live window: { action, params, reqId } with header X-AHT-Hub: 1. */
+  const onAction = (request, response) => {
+    response.setHeader({ name: 'Content-Type', value: 'application/json; charset=utf-8' });
+    const user = runtime.getCurrentUser();
+    const hdr = {}; Object.keys(request.headers || {}).forEach((k) => { hdr[k.toLowerCase()] = request.headers[k]; });
+    if (String(hdr['x-aht-hub'] || '') !== '1') { response.write(JSON.stringify({ error: 'Not allowed.' })); return; }
+    let m; try { m = JSON.parse(request.body || '{}'); } catch (e) { response.write(JSON.stringify({ error: 'Bad request.' })); return; }
+    const action = String(m.action || ''), reqId = String(m.reqId || '').slice(0, 80);
+    if (ACTIONS.indexOf(action) < 0) { response.write(JSON.stringify({ error: 'Unknown action.' })); return; }
+    const isWrite = WRITES.indexOf(action) >= 0;
+    let store = null;
+    if (isWrite && reqId) {
+      try { store = cache.getCache({ name: 'aht_hub_writes', scope: cache.Scope.PRIVATE }); const done = store.get({ key: `${user.id}:${reqId}` }); if (done) { response.write(done); return; } } catch (e) { store = null; }
+    }
+    let out;
+    try { out = JSON.stringify({ data: act[action](m.params || {}) }); }
+    catch (e) {
+      const friendly = /^AHT_/.test(e.name || '') ? e.message : (e.message || e.name || 'NetSuite refused the change.');
+      log.error({ title: 'AHT Support Hub ' + action + ' failed', details: `user ${user.id}: ${e.name}` });
+      response.write(JSON.stringify({ error: friendly, code: e.name || '' }));
+      return;
+    }
+    if (isWrite) {
+      log.audit({ title: 'AHT Support Hub ' + action, details: `user ${user.id}: case ${String((m.params || {}).caseId || (m.params || {}).taskId || '')}` });
+      if (store) { try { store.put({ key: `${user.id}:${reqId}`, value: out, ttl: 900 }); } catch (e) { /* best effort */ } }
+    }
+    response.write(out);
+  };
+
   const csvCell = (v) => (/[",\r\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
   const page = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -138,7 +381,8 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
    */
   const onRequest = (context) => {
     const { request, response } = context;
-    if (request.method !== 'GET') { response.write(page('Not allowed', '<p class="err">Only GET is supported.</p>')); return; }
+    if (request.method === 'POST') { onAction(request, response); return; }
+    if (request.method !== 'GET') { response.write(page('Not allowed', '<p class="err">Not supported.</p>')); return; }
     const user = runtime.getCurrentUser();
     // Case history for the Insights panel (JSON, read-only)
     if (String(request.parameters.format || '').toLowerCase() === 'json') {
@@ -189,7 +433,7 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
         try { response.setHeader({ name: 'Content-Security-Policy', value: `frame-ancestors ${origin}` }); } catch (e) { /* header not allowed: the Hub falls back to a small window */ }
       }
       const everyMin = Math.min(60, Math.max(2, parseInt(String(request.parameters.every || '5'), 10) || 5));
-      const payload = { source: 'aht-support-hub', version: 2, live, embed, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
+      const payload = { source: 'aht-support-hub', version: VERSION, actions: ACTIONS, live, embed, everyMin, fetchedAt: new Date().toISOString(), user: user.name, searchId: String(searchId),
         columns: data.columns, rows: data.rows, total: data.total, truncated: data.truncated };
       const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       response.write(page('AHT Support Hub', `<h1>AHT Support Hub</h1><p id="msg">Sending ${data.rows.length} cases to the dashboard…</p><div id="dl" hidden>${download}</div>
@@ -198,19 +442,32 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
   var data = ${json};
   var target = ${JSON.stringify(origin)};
   var base = ${JSON.stringify(baseQuery)};
+  var actions = ${JSON.stringify(ACTIONS)};
   var msg = document.getElementById('msg');
-  // Case-history requests from the dashboard (only from the allowed address)
+  var pending = 0;
+  // Requests from the dashboard (only from the allowed address): case history, and the Case workspace actions
   window.addEventListener('message', function (ev) {
     if (ev.origin !== target) return;
     var m = ev.data;
-    if (!m || m.source !== 'aht-support-hub-dashboard' || m.type !== 'request' || m.action !== 'caseHistory') return;
-    var id = String((m.params && m.params.caseId) || '');
-    var reply = function (o) { o.source = 'aht-support-hub'; o.type = 'response'; o.reqId = m.reqId; ev.source.postMessage(o, target); };
-    if (!/^[0-9]{1,12}$/.test(id)) { reply({ error: 'bad case id' }); return; }
-    fetch(location.pathname + '?' + base + '&format=json&action=caseHistory&case=' + id, { credentials: 'same-origin' })
+    if (!m || m.source !== 'aht-support-hub-dashboard' || m.type !== 'request') return;
+    var reply = function (o) { o.source = 'aht-support-hub'; o.type = 'response'; o.reqId = m.reqId; try { ev.source.postMessage(o, target); } catch (e) {} };
+    if (m.action === 'caseHistory') {
+      var id = String((m.params && m.params.caseId) || '');
+      if (!/^[0-9]{1,12}$/.test(id)) { reply({ error: 'bad case id' }); return; }
+      fetch(location.pathname + '?' + base + '&format=json&action=caseHistory&case=' + id, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { reply({ data: d }); })
+        .catch(function () { reply({ error: 'NetSuite request failed' }); });
+      return;
+    }
+    if (actions.indexOf(m.action) < 0) { reply({ error: 'This connector can\u2019t do that yet.' }); return; }
+    pending++;
+    fetch(location.pathname + '?' + base, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-AHT-Hub': '1' },
+      body: JSON.stringify({ action: m.action, params: m.params || {}, reqId: String(m.reqId || '') }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { reply({ data: d }); })
-      .catch(function () { reply({ error: 'NetSuite request failed' }); });
+      .then(function (d) { reply(d.error ? { error: d.error, code: d.code } : { data: d.data }); })
+      .catch(function () { reply({ error: 'NetSuite didn\u2019t answer. You may have been signed out of NetSuite.' }); })
+      .then(function () { pending--; });
   });
   var host = data.embed ? (window.parent !== window ? window.parent : null) : window.opener;
   if (host && !host.closed) {
@@ -221,10 +478,12 @@ a.btn{display:inline-block;background:#1f5eff;color:#fff;padding:10px 16px;borde
         msg.innerHTML = '<b>Live.</b> ' + data.rows.length + ' cases sent to the dashboard at ' + new Date().toLocaleTimeString() +
           '. Next update at ' + next.toLocaleTimeString() + '.<br><br>Keep this window open (you can minimise it). Close it to stop live updates.';
         document.title = 'AHT Support Hub – Live';
-        setTimeout(function () {
+        var again = function () {
+          if (pending > 0) { setTimeout(again, 3000); return; }                 // never interrupt a change in progress
           if (host && !host.closed) location.reload();                          // reads the saved search again
           else if (!data.embed) window.close();                                 // dashboard closed: stop
-        }, data.everyMin * 60000);
+        };
+        setTimeout(again, data.everyMin * 60000);
       } else {
         msg.textContent = 'Done. ' + data.rows.length + ' cases were sent to the dashboard. This window will close.';
         setTimeout(function () { window.close(); }, 1500);

@@ -1,0 +1,748 @@
+/* =====================================================================
+   AHT Support Hub – Case workspace.
+   Everything a consultant needs to work on a case without opening NetSuite or DevOps:
+   Overview · Emails · Tasks & time · DevOps · Files · History.
+   NetSuite changes go through the NetSuite connector (version 3) under the consultant's own
+   NetSuite login and role. DevOps changes use the consultant's own DevOps token.
+   In sample mode everything works on made-up data and nothing leaves the browser.
+   ===================================================================== */
+const NSCAP = { version: 0, actions: [], origin: "" };
+window.addEventListener("message", (e) => {
+  let host = ""; try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!/(^|\.)netsuite\.com$/i.test(host)) return;
+  const d = e.data;
+  if (d && d.source === "aht-support-hub" && Array.isArray(d.columns)) { NSCAP.version = Number(d.version) || 1; NSCAP.actions = Array.isArray(d.actions) ? d.actions : []; NSCAP.origin = e.origin; if (W.open) wRender(); }
+});
+const nsLiveNow = () => S.demo || !!(S.nsWin && !S.nsWin.closed && S.nsLive);
+const nsCan = (a) => S.demo || NSCAP.actions.includes(a);
+const WRITE_ACTIONS = ["setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail"];
+/** One NetSuite action through the live connector window; a write that times out is retried once with the same ID (the connector runs it only once). */
+async function nsAct(action, params) {
+  if (S.demo) return demoNs(action, params);
+  if (!nsLiveNow()) throw new Error("NetSuite isn't connected right now. Click Connect NetSuite at the top of this panel, then try again.");
+  if (!nsCan(action)) throw new Error(NSCAP.version ? "Your NetSuite connector is an older version. Ask the NetSuite administrator to update it so you can do this from the Hub." : "NetSuite is still connecting. Try again in a moment.");
+  const reqId = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const timeout = action === "sendEmail" || action === "file" ? 60000 : 30000;
+  try { return await nsRequest(action, params, timeout, reqId); }
+  catch (e) {
+    if (e.message !== "timeout") throw e;
+    try { return await nsRequest(action, params, timeout, reqId); }
+    catch (e2) { throw new Error(e2.message === "timeout" ? (WRITE_ACTIONS.includes(action) ? "NetSuite didn't answer in time. Refresh this panel to check whether the change was made before trying again." : "NetSuite didn't answer in time. Try again.") : e2.message); }
+  }
+}
+
+/* ---------- DevOps ---------- */
+const DOF = {
+  type: "System.WorkItemType", state: "System.State", reason: "System.Reason", assigned: "System.AssignedTo", iteration: "System.IterationPath", area: "System.AreaPath",
+  priority: "Microsoft.VSTS.Common.Priority", severity: "Microsoft.VSTS.Common.Severity", tags: "System.Tags", created: "System.CreatedDate", createdBy: "System.CreatedBy",
+  changed: "System.ChangedDate", start: "Microsoft.VSTS.Scheduling.StartDate", target: "Microsoft.VSTS.Scheduling.TargetDate", due: "Microsoft.VSTS.Scheduling.DueDate",
+  original: "Microsoft.VSTS.Scheduling.OriginalEstimate", remaining: "Microsoft.VSTS.Scheduling.RemainingWork", completed: "Microsoft.VSTS.Scheduling.CompletedWork",
+  effort: "Microsoft.VSTS.Scheduling.Effort", points: "Microsoft.VSTS.Scheduling.StoryPoints", desc: "System.Description", repro: "Microsoft.VSTS.TCM.ReproSteps", accept: "Microsoft.VSTS.Common.AcceptanceCriteria",
+  title: "System.Title", project: "System.TeamProject",
+};
+const W_CACHE = { iter: {}, states: {}, types: {} };
+async function doDetails(id) {
+  if (S.demo) return demoDo(id);
+  const w = await ado(`_apis/wit/workitems/${id}?$expand=all&api-version=${API}`);
+  const f = w.fields || {}, project = f[DOF.project] || "";
+  const out = { id, project, url: (w._links && w._links.html && w._links.html.href) || `https://dev.azure.com/${encodeURIComponent(S.org)}/${encodeURIComponent(project)}/_workitems/edit/${id}`, f, rev: w.rev,
+    attachments: (w.relations || []).filter((r) => r.rel === "AttachedFile").map((r) => ({ url: r.url, name: (r.attributes && r.attributes.name) || "file", size: (r.attributes && r.attributes.resourceSize) || 0, date: r.attributes && r.attributes.resourceCreatedDate })),
+    comments: [], iter: null, states: [] };
+  const jobs = [];
+  jobs.push(ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}&$top=200&order=desc`).then((c) => { out.comments = c.comments || []; }).catch(() => { out.commentsErr = true; }));
+  const ip = String(f[DOF.iteration] || "");
+  if (ip.includes("\\")) {
+    const k = ip;
+    if (!W_CACHE.iter[k]) W_CACHE.iter[k] = ado(`${encodeURIComponent(project)}/_apis/wit/classificationnodes/Iterations/${ip.split("\\").slice(1).map(encodeURIComponent).join("/")}?api-version=${API}`).then((n) => (n && n.attributes) || {}).catch(() => ({}));
+    jobs.push(W_CACHE.iter[k].then((a) => { out.iter = { path: ip, start: a.startDate || "", finish: a.finishDate || "" }; }));
+  }
+  const tk = project + "|" + f[DOF.type];
+  if (!W_CACHE.states[tk]) W_CACHE.states[tk] = ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes/${encodeURIComponent(f[DOF.type])}/states?api-version=${API}`).then((s) => (s.value || []).filter((x) => !x.hidden).map((x) => ({ name: x.name, category: x.category }))).catch(() => []);
+  jobs.push(W_CACHE.states[tk].then((s) => { out.states = s; }));
+  await Promise.all(jobs);
+  return out;
+}
+async function doPatch(id, ops) {
+  if (S.demo) return demoDoPatch(id, ops);
+  return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
+}
+async function doComment(id, project, text) {
+  const html = `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+  if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); return {}; }
+  return ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });
+}
+async function doAttach(id, project, fileObj) {
+  if (S.demo) { demoDo(id).attachments.push({ url: "", name: fileObj.name, size: fileObj.size, date: new Date().toISOString() }); return; }
+  if (fileObj.size > 60 * 1024 * 1024) throw new Error("DevOps accepts files up to 60 MB.");
+  const a = await ado(`${encodeURIComponent(project)}/_apis/wit/attachments?fileName=${encodeURIComponent(fileObj.name)}&api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: fileObj });
+  await doPatch(id, [{ op: "add", path: "/relations/-", value: { rel: "AttachedFile", url: a.url, attributes: { comment: "Added from the AHT Support Hub" } } }]);
+}
+async function doTypes(project) {
+  if (S.demo) return ["Bug", "Task", "User Story"];
+  if (!W_CACHE.types[project]) W_CACHE.types[project] = ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes?api-version=${API}`).then((r) => {
+    const names = (r.value || []).filter((t) => !t.isDisabled).map((t) => t.name);
+    const pref = ["Bug", "Task", "Issue", "User Story", "Product Backlog Item", "Requirement"];
+    return pref.filter((n) => names.includes(n)).concat(names.filter((n) => !pref.includes(n) && !/^(Test |Shared |Code Review|Feedback|Epic|Feature)/.test(n)));
+  }).catch(() => ["Bug", "Task"]);
+  return W_CACHE.types[project];
+}
+async function doCreate({ project, type, title, description, priority, caseKey: ck }) {
+  const field = crmFieldList()[0];
+  const ops = [{ op: "add", path: "/fields/System.Title", value: title }, { op: "add", path: "/fields/System.Description", value: `<div>${esc(description).replace(/\r?\n/g, "<br>")}</div>` }];
+  if (priority) ops.push({ op: "add", path: "/fields/Microsoft.VSTS.Common.Priority", value: Number(priority) });
+  if (field && ck) ops.push({ op: "add", path: "/fields/" + field, value: String(ck) });
+  ops.push({ op: "add", path: "/fields/System.Tags", value: "Support Hub" });
+  if (S.demo) { const id = 2300 + Math.floor(Math.random() * 600); DEMO_W.do[id] = { id, project, url: "", f: { [DOF.title]: title, [DOF.type]: type, [DOF.state]: "New", [DOF.priority]: Number(priority) || 2, [DOF.desc]: ops[1].value, [DOF.created]: new Date().toISOString() }, comments: [], attachments: [], states: demoStates(), iter: null }; return { id }; }
+  return ado(`${encodeURIComponent(project)}/_apis/wit/workitems/$${encodeURIComponent(type)}?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
+}
+async function doDownload(url, name) {
+  if (S.demo || !url) { saveBlob(new Blob([`Sample attachment "${name}" from the Support Hub sample data.`], { type: "text/plain" }), name.replace(/\.[^.]+$/, "") + ".txt"); return; }
+  let res;
+  try { res = await fetch(url + (url.includes("?") ? "&" : "?") + "download=true&api-version=" + API, { headers: { Authorization: "Basic " + btoa(":" + S.pat) } }); }
+  catch (e) { throw new Error("The browser couldn't reach Azure DevOps."); }
+  if (!res.ok) throw new Error(`DevOps didn't return the file (${res.status}).`);
+  saveBlob(await res.blob(), name);
+}
+function saveBlob(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = String(name || "file").replace(/[\\/:*?"<>|]/g, "_"); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 30000);
+}
+const b64ToBlob = (b64, type) => { const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: type || "application/octet-stream" }); };
+const fileToB64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(new Error("Couldn't read " + f.name)); r.readAsDataURL(f); });
+const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round((n || 0) / 1024)) + " KB");
+
+/* DevOps descriptions and comments are HTML: keep only safe formatting */
+function cleanHtml(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html || ""}</div>`, "text/html");
+  const root = doc.body.firstChild;
+  if (!root) return "";
+  const ALLOW = new Set(["P", "BR", "DIV", "SPAN", "B", "STRONG", "I", "EM", "U", "S", "UL", "OL", "LI", "CODE", "PRE", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "A", "IMG", "HR"]);
+  const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "LINK", "META", "FORM", "INPUT", "BUTTON", "TEXTAREA", "SELECT", "SVG", "MATH", "TEMPLATE", "NOSCRIPT"]);
+  const walk = (n) => {
+    [...n.childNodes].forEach((c) => {
+      if (c.nodeType === 3) return;
+      if (c.nodeType !== 1) { c.remove(); return; }
+      if (DROP.has(c.tagName)) { c.remove(); return; }
+      if (!ALLOW.has(c.tagName)) { walk(c); c.replaceWith(...c.childNodes); return; }
+      const href = c.getAttribute("href"), src = c.getAttribute("src"), alt = c.getAttribute("alt");
+      [...c.attributes].forEach((a) => c.removeAttribute(a.name));
+      if (c.tagName === "A" && href && /^https:\/\/[^\s"'<>]+$/i.test(href)) { c.setAttribute("href", href); c.setAttribute("target", "_blank"); c.setAttribute("rel", "noopener noreferrer"); }
+      if (c.tagName === "IMG") {
+        const b = doc.createElement("button"); b.type = "button"; b.className = "linkbtn wimg"; b.textContent = "🖼 " + (alt || "Picture");
+        if (src && /^https:\/\/dev\.azure\.com\/[^\s"'<>]+$/i.test(src)) b.setAttribute("data-w-doimg", src);
+        c.replaceWith(b); return;
+      }
+      walk(c);
+    });
+  };
+  walk(root);
+  return root.innerHTML;
+}
+
+/* ---------- the workspace ---------- */
+const W = { open: false, seq: 0, caseKey: null, ids: [], doSel: null, tab: "overview", ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} };
+const W_TABS = [["overview", "Overview"], ["emails", "Emails"], ["work", "Tasks & time"], ["devops", "DevOps"], ["files", "Files"], ["history", "History"]];
+function openWork({ caseKey: k, devopsId, tab } = {}) {
+  hubPrepare();
+  let ck = k ? String(k) : null, ids = [];
+  if (ck) ids = devopsOfCase(ck);
+  else if (devopsId) { const ks = casesOfDevops(Number(devopsId)); if (ks.length) ck = ks[0]; ids = [...new Set([Number(devopsId), ...(ck ? devopsOfCase(ck) : [])])]; }
+  Object.assign(W, { histLoading: false, open: true, seq: W.seq + 1, caseKey: ck, ids: ids.map(Number), doSel: devopsId ? Number(devopsId) : ids[0] ? Number(ids[0]) : null, tab: tab || (ck ? "overview" : "devops"), ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} });
+  if (!ck && W.tab === "overview") W.tab = "devops";
+  wRender();
+  if (!$("work").open) $("work").showModal();
+  wLoadAll();
+}
+const wCase = () => (W.caseKey ? caseInfo(W.caseKey) : null);
+const wNsId = () => { const c = wCase(); return c ? c.nsId || (S.demo ? "d" + c.key : "") : ""; };
+function wLoadAll() { const seq = W.seq; Promise.all([wLoadNs(), ...W.ids.map((id) => wLoadDo(id))]).then(() => { if (seq === W.seq && !W.hist) wLoadHistory(); }); }
+async function wLoadNs() {
+  const seq = W.seq, id = wNsId();
+  if (!W.caseKey || !id) return;
+  if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
+  W.nsLoading = true; wRender();
+  try { const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; W.ns = d; W.nsErr = ""; }
+  catch (e) { if (seq !== W.seq) return; W.nsErr = e.message; }
+  W.nsLoading = false; wRender();
+}
+async function wLoadDo(id) {
+  const seq = W.seq;
+  W.doLoading[id] = true; wRender();
+  try { const d = await doDetails(id); if (seq !== W.seq) return; W.dos[id] = d; delete W.doErr[id]; }
+  catch (e) { if (seq !== W.seq) return; W.doErr[id] = e.message; }
+  W.doLoading[id] = false; wRender();
+}
+async function wLoadHistory() {
+  if (W.histLoading) return;
+  W.histLoading = true;
+  const seq = W.seq, ci = wCase(), events = [], notes = [];
+  if (S.demo) events.push(...demoTimeline(ci, W.ids.map(doById).filter(Boolean)));
+  else {
+    await Promise.all(W.ids.slice(0, 5).map(async (id) => {
+      try {
+        const u = await ado(`_apis/wit/workItems/${id}/updates?api-version=${API}`);
+        (u.value || []).forEach((v) => {
+          const f = v.fields || {}, at = (f["System.ChangedDate"] && f["System.ChangedDate"].newValue) || v.revisedDate, by = v.revisedBy ? v.revisedBy.displayName : "";
+          if (f["System.State"] && f["System.State"].newValue) events.push({ at, source: "DevOps", ref: id, kind: "state", text: `${f["System.State"].oldValue ? `${f["System.State"].oldValue} → ` : "Created as "}${f["System.State"].newValue}${by ? ` (${by})` : ""}` });
+          if (f["System.AssignedTo"] && f["System.AssignedTo"].newValue) events.push({ at, source: "DevOps", ref: id, kind: "assigned", text: `Assigned to ${f["System.AssignedTo"].newValue.displayName || f["System.AssignedTo"].newValue}${by ? ` by ${by}` : ""}` });
+        });
+      } catch (x) { notes.push(`DevOps ${id} history couldn't be read.`); }
+      const d = W.dos[id];
+      (d ? d.comments : []).forEach((m) => events.push({ at: m.createdDate, source: "DevOps", ref: id, kind: "comment", text: `${m.createdBy ? m.createdBy.displayName + ": " : ""}${fieldValue(m.text).replace(/\s+/g, " ").slice(0, 220)}` }));
+    }));
+    if (ci && ci.nsId && nsLiveNow()) {
+      try {
+        const h = await nsRequest("caseHistory", { caseId: ci.nsId });
+        (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
+      } catch (x) { notes.push("Status changes from NetSuite couldn't be read."); }
+    }
+  }
+  ((W.ns && W.ns.messages) || []).forEach((m) => events.push({ at: m.date, source: "NetSuite", kind: m.incoming ? "message-in" : "message-out", text: `${m.incoming ? "Email from " : "Email by "}${m.author || "?"}: ${m.subject || ""}` }));
+  W.histLoading = false;
+  if (seq !== W.seq) return;
+  W.hist = events; W.histNotes = notes; wRender();
+}
+
+/* small view helpers */
+const wf = (k, d = "") => (W.f[k] !== undefined ? W.f[k] : d);
+const wBusy = (k) => !!W.busy[k];
+const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
+const dateIso = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
+const facts = (rows) => `<dl class="wfacts">${rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== "").map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>`;
+const nsBanner = () => {
+  if (!W.caseKey || S.demo) return "";
+  if (!S.nsUrl) return `<div class="banner warn">The NetSuite connector isn't set up, so you can't change the case from here yet. An administrator can set it up under Settings. Until then, use <b>Open in NetSuite</b>.</div>`;
+  if (!wCase() || !wCase().nsId) return `<div class="banner warn">The Hub doesn't know this case's NetSuite ID yet (it comes with the next NetSuite update). Use <b>Open in NetSuite</b> for now.</div>`;
+  if (!nsLiveNow()) return `<div class="banner warn">NetSuite isn't connected right now, so changes can't be saved. <button class="btn small" type="button" id="wConnectNs">Connect NetSuite</button> <span class="muted">(a small NetSuite window opens. You can minimise it.)</span></div>`;
+  if (NSCAP.version && NSCAP.version < 3) return `<div class="banner warn">Your NetSuite connector is an older version, so emails, tasks, time and status changes can't be done here yet. Ask the NetSuite administrator to update it (see the Hub's README › Updating the NetSuite connector). Until then, use <b>Open in NetSuite</b>.</div>`;
+  if (!NSCAP.version) return `<div class="banner info">Connecting to NetSuite…</div>`;
+  if (W.nsErr) return `<div class="banner err">NetSuite: ${esc(W.nsErr)} <button class="btn2 small" type="button" data-w="reloadNs">Try again</button></div>`;
+  return "";
+};
+const nsReady = () => S.demo || (nsLiveNow() && nsCan("case") && W.ns);
+const disabledIfNs = () => (nsReady() ? "" : "disabled");
+
+function wRender() {
+  if (!W.open) return;
+  const ci = wCase(), dos = W.ids.map(doById);
+  const n = W.ns && W.ns.case;
+  $("wKind").innerHTML = ci ? `<span class="kind case">Case</span> ${esc(ci.key)}${ci.client ? ` · ${esc(ci.client)}` : ""}` : `<span class="kind do">DevOps</span> ${esc(W.doSel || "")}`;
+  const d0 = W.doSel ? W.dos[W.doSel] : null;
+  $("wH").textContent = ci ? (n ? n.title : ci.subject) || "(no subject)" : d0 ? d0.f[DOF.title] : (doById(W.doSel) || {}).title || `DevOps ${W.doSel}`;
+  const st = ci ? (n ? n.statusText : ci.status) : d0 ? d0.f[DOF.state] : (doById(W.doSel) || {}).state;
+  $("wMeta").innerHTML = [st ? `<span class="pill ${/closed|done|resolved|removed/i.test(st) ? "ok" : "warn"}">${esc(st)}</span>` : "", ci && (n ? n.assignedText : ci.assigned) ? `with ${esc(n ? n.assignedText : ci.assigned)}` : "", ci && ci.product ? esc(ci.product) : ""].filter(Boolean).join(" · ");
+  const links = [
+    ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open in NetSuite</button>`] : []),
+    ...W.ids.map((id) => { const d = doById(id), dd = W.dos[id]; return `<button class="btn2 small" type="button" data-open="${esc((dd && dd.url) || (d && d.url) || `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">Open DevOps ${id}</button>`; }),
+    `<button class="btn2 small" type="button" data-sched-new data-case="${ci ? esc(ci.key) : ""}" data-do="${!ci && W.doSel ? W.doSel : ""}" data-client="${esc((ci && ci.client) || "")}">Schedule a follow-up</button>`,
+    `<button class="btn2 small" type="button" data-w="refresh" title="Load everything again">Refresh</button>`,
+  ];
+  $("wLinks").innerHTML = links.join("");
+  const tabs = W_TABS.filter(([k]) => ci || !["emails", "work"].includes(k));
+  const count = { emails: W.ns ? W.ns.messages.length : null, work: W.ns ? W.ns.tasks.filter((t) => !/COMPLETE/i.test(t.status)).length : null, devops: W.ids.length, files: wFiles().length || null };
+  $("wTabs").innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" class="wtab" data-wtab="${k}" aria-selected="${W.tab === k}">${l}${count[k] ? ` <span class="wcount">${count[k]}</span>` : ""}</button>`).join("");
+  const body = { overview: wOverview, emails: wEmails, work: wWork, devops: wDevops, files: wFilesTab, history: wHistory }[W.tab] || wOverview;
+  const active = document.activeElement && $("wBody").contains(document.activeElement) ? document.activeElement : null;
+  const keep = active && active.dataset ? (active.dataset.wf || active.id) : null, pos = active && "selectionStart" in active ? active.selectionStart : null;
+  $("wBody").innerHTML = nsBanner() + body();
+  if (keep) { const el = $("wBody").querySelector(`[data-wf="${keep}"]`) || document.getElementById(keep); if (el) { el.focus(); try { if (pos !== null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text box */ } } }
+}
+
+/* ---------- Overview ---------- */
+function wOverview() {
+  const ci = wCase();
+  if (!ci) return wDevops();
+  const n = W.ns && W.ns.case;
+  const dos = W.ids.map(doById).filter(Boolean);
+  const s = ENGINE.summarise({ status: n ? n.statusText : ci.status, closed: ci.closed, created: ci.created, modified: (n && n.modified) || ci.modified, client: ci.client },
+    dos.map((d) => ({ id: d.id, state: d.state, closed: isDoClosed(d), changed: d.changed, assignedName: d.assignedName })), W.hist || [], Date.now(), HUB.cfg && HUB.cfg.targets);
+  const allClosed = dos.length > 0 && dos.every(isDoClosed);
+  const closedStatus = W.ns && (W.ns.statuses || []).find((x) => /^closed$/i.test(x.name)) || W.ns && (W.ns.statuses || []).find((x) => /closed|resolved/i.test(x.name));
+  const statusSel = W.ns && W.ns.statuses && W.ns.statuses.length ? `<select class="inp small" data-wf="status" aria-label="Case status">${W.ns.statuses.map((x) => `<option value="${esc(x.id)}" ${wf("status", n.status) === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<select class="inp small" disabled><option>${esc(ci.status || "Status")}</option></select>`;
+  const plannedRows = W.ids.map((id) => { const d = W.dos[id], it = doById(id); const p = wPlanned(id); return `<li><button type="button" class="linkbtn" data-wgo-do="${id}" style="font-weight:700;color:var(--do)">DevOps ${id}</button> · ${esc((d && d.f[DOF.state]) || (it && it.state) || "")} · ${esc((d && d.f[DOF.title]) || (it && it.title) || "")}<span class="wplan ${p.tone}">${esc(p.text)}</span></li>`; }).join("");
+  return `
+  <section class="wcard"><h3>Summary</h3>
+    <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>
+    ${s.next ? `<div class="nextbox">Next step: ${esc(s.next)}</div>` : ""}
+  </section>
+  <section class="wcard"><h3>Do something</h3>
+    <div class="wquick">
+      <button class="btn" type="button" data-wtab="emails" data-wcompose="1">Email the client</button>
+      <button class="btn2" type="button" data-wtab="work" data-wfocus="tTitle">Add a task</button>
+      <button class="btn2" type="button" data-wtab="work" data-wfocus="tmTime">Log time</button>
+      ${W.ids.length ? `<button class="btn2" type="button" data-wtab="devops" data-wfocus="dc">Add to the DevOps discussion</button>` : `<button class="btn2" type="button" data-wtab="devops">Link or create a DevOps item</button>`}
+      ${allClosed && closedStatus && n && n.status !== closedStatus.id ? `<button class="btn" type="button" data-w="closeCase" data-status="${esc(closedStatus.id)}" ${wBusy("status") ? "disabled" : ""}>Close the case (DevOps is done)</button>` : ""}
+    </div>
+    <div class="wrow"><label class="wlabel">Status</label>${statusSel}<button class="btn small" type="button" data-w="saveStatus" ${disabledIfNs()} ${wBusy("status") ? "disabled" : ""}>${wBusy("status") ? "Saving…" : "Save status"}</button></div>
+    ${wMsg("status")}
+    <div class="wrow"><label class="wlabel" for="wDevNr">DevOps number</label><input class="inp small" id="wDevNr" data-wf="devnr" value="${esc(wf("devnr", n ? n.devops : (ci.devops || []).join(", ")))}" placeholder="e.g. 2201" style="max-width:220px" inputmode="numeric"><button class="btn small" type="button" data-w="saveDevNr" ${disabledIfNs()} ${wBusy("devnr") ? "disabled" : ""}>${wBusy("devnr") ? "Saving…" : "Save"}</button></div>
+    ${n && !String(n.devops || "").trim() && W.ids.length && wf("devnr", "") === "" ? `<div class="help">The DevOps number isn't filled in on the case yet, but DevOps ${W.ids.join(", ")} ${W.ids.length === 1 ? "points" : "point"} to this case. <button type="button" class="linkbtn" data-w="fillDev" style="color:var(--accent);font-weight:600">Fill in ${W.ids.join(", ")}</button></div>` : ""}
+    ${wMsg("devnr")}
+  </section>
+  <section class="wcard"><h3>Details</h3>
+    ${facts([
+      ["Client", n ? n.companyText : ci.client],
+      ["Contact", n ? [n.contactText, n.contactEmail || n.email, n.phone].filter(Boolean).join(" · ") : ""],
+      ["Assigned to", n ? n.assignedText : ci.assigned], ["Priority", n ? n.priorityText : ""], ["Product", ci.product],
+      ["Opened", dfmt((n && n.created) || ci.created)], ["Last update", (n && n.modified) || ci.modified ? ago(new Date((n && n.modified) || ci.modified)) : ""],
+      ["Origin", n && n.origin], ["Category", n && n.category],
+    ])}
+    ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
+  </section>
+  <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
+}
+function wPlanned(id) {
+  const d = W.dos[id], it = doById(id);
+  if (!d) return { text: W.doLoading[id] ? "Loading the plan…" : W.doErr[id] ? "Couldn't read the plan." : "", tone: "" };
+  return ENGINE.plannedText({ closed: CLOSED.includes(d.f[DOF.state]) || (it && isDoClosed(it)), iteration: d.f[DOF.iteration], start: d.iter && d.iter.start, finish: d.iter && d.iter.finish, target: d.f[DOF.target], due: d.f[DOF.due] });
+}
+
+/* ---------- Emails ---------- */
+function wEmails() {
+  const n = W.ns && W.ns.case;
+  if (!nsReady()) return W.nsLoading ? '<div class="muted">Loading emails from NetSuite…</div>' : '<div class="muted">The emails come from NetSuite. Connect NetSuite to see and send them here.</div>';
+  const msgs = W.ns.messages || [];
+  const lastIn = msgs.find((m) => m.incoming);
+  const first = String(n.contactText || "").trim().split(/\s+/)[0];
+  const to = wf("eTo", n.contactEmail || n.email || (lastIn && lastIn.authorEmail) || "");
+  const subj = wf("eSubj", lastIn && lastIn.subject ? (/^re:/i.test(lastIn.subject) ? lastIn.subject : "Re: " + lastIn.subject) : `Case ${n.number}: ${n.title}`);
+  const body = wf("eBody", `Hi ${first || "there"},\n\n\n\nKind regards\n${(S.me && S.me.name) || ""}`);
+  const files = W.f.eFiles || [];
+  const total = files.reduce((a, f) => a + f.size, 0);
+  const compose = W.f.compose ? `
+  <section class="wcard wcompose" aria-label="Email the client">
+    <h3>Email the client</h3>
+    <label class="field">To<input class="inp" data-wf="eTo" value="${esc(to)}" placeholder="client@company.co.za" autocomplete="off"></label>
+    <label class="field">Cc <span class="muted" style="font-weight:400">(optional)</span><input class="inp" data-wf="eCc" value="${esc(wf("eCc"))}" autocomplete="off"></label>
+    <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
+    <label class="field">Message<textarea class="inp" data-wf="eBody" rows="9" style="font-family:inherit">${esc(body)}</textarea></label>
+    <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
+      ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
+      ${total > 5 * 1048576 ? '<span style="color:var(--red);font-weight:600">Over 5 MB in total. Remove a file.</span>' : files.length ? `<span class="muted">${kb(total)} of 5 MB</span>` : ""}</div>
+    <div class="wrow"><label class="wlabel">After sending, set the status to</label><select class="inp small" data-wf="eStatus"><option value="">Keep it as ${esc(n.statusText || "it is")}</option>${(W.ns.statuses || []).filter((x) => x.id !== n.status).map((x) => `<option value="${esc(x.id)}" ${wf("eStatus") === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+    <div class="help">Sent from your own NetSuite account and saved on case ${esc(n.number)}, just like sending it from NetSuite.</div>
+    ${wMsg("email")}
+    <div class="wrow"><button class="btn" type="button" data-w="sendEmail" ${wBusy("email") || total > 5 * 1048576 ? "disabled" : ""}>${wBusy("email") ? "Sending…" : "Send email"}</button><button class="btn2" type="button" data-w="cancelEmail">Cancel</button></div>
+  </section>` : `<div class="wrow"><button class="btn" type="button" data-w="compose">Email the client</button>${wMsg("email")}</div>`;
+  const list = msgs.map((m) => {
+    const long = m.body.length > 700 && !W.showAll[m.id];
+    return `<article class="wmail ${m.incoming ? "in" : "out"}">
+      <header><span class="badge ${m.incoming ? "b-amber" : "b-do"}">${m.incoming ? "From the client" : "Sent by us"}</span> <b>${esc(m.author || m.authorEmail || "?")}</b>${m.authorEmail && m.author ? ` <span class="muted">&lt;${esc(m.authorEmail)}&gt;</span>` : ""}<span class="spacer"></span><span class="muted">${esc(shortDT(m.date))}</span></header>
+      <div class="wsubj">${esc(m.subject || "(no subject)")}</div>
+      ${m.to || m.cc ? `<div class="muted" style="font-size:12.5px">To ${esc(m.to)}${m.cc ? ` · Cc ${esc(m.cc)}` : ""}</div>` : ""}
+      <div class="wbody">${esc(long ? m.body.slice(0, 700) + "…" : m.body)}</div>
+      ${long ? `<button type="button" class="linkbtn" data-w="more" data-id="${esc(m.id)}" style="color:var(--accent);font-weight:600">Show the whole email</button>` : ""}
+      ${m.attachments.length ? `<div class="wrow" style="flex-wrap:wrap">${m.attachments.map((a) => `<button type="button" class="chip" data-w="nsFile" data-id="${esc(a.id)}" data-name="${esc(a.name)}">📎 ${esc(a.name)}${a.size ? ` · ${kb(a.size)}` : ""}</button>`).join("")}</div>` : ""}
+      ${m.incoming ? `<div><button class="btn2 small" type="button" data-w="reply" data-id="${esc(m.id)}">Reply</button></div>` : ""}
+    </article>`;
+  }).join("");
+  return compose + (list || '<div class="muted">No emails on this case yet.</div>');
+}
+
+/* ---------- Tasks & time ---------- */
+function wWork() {
+  if (!nsReady()) return W.nsLoading ? '<div class="muted">Loading tasks and time from NetSuite…</div>' : '<div class="muted">Tasks and time come from NetSuite. Connect NetSuite to see and add them here.</div>';
+  const tasks = W.ns.tasks || [], time = W.ns.time || [];
+  const open = tasks.filter((t) => !/COMPLETE/i.test(t.status)), done = tasks.filter((t) => /COMPLETE/i.test(t.status));
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
+  const mins = ENGINE.parseDuration(wf("tmTime"));
+  const totalMin = time.reduce((a, t) => a + (t.minutes || 0), 0), mine = time.filter((t) => S.me && ENGINE.samePerson(t.who, S.me)).reduce((a, t) => a + (t.minutes || 0), 0);
+  return `
+  <section class="wcard"><h3>Tasks</h3>
+    ${open.length ? `<ul class="wlist">${open.map((t) => `<li class="wtask"><span><b>${esc(t.title)}</b><span class="muted" style="display:block;font-size:12.5px">${[t.statusText || "Not started", t.due ? "due " + dfmt(t.due) : "", t.assigned, t.priority && t.priority + " priority"].filter(Boolean).map(esc).join(" · ")}${t.due && new Date(t.due) < new Date(new Date().toDateString()) ? ' · <b style="color:var(--red)">overdue</b>' : ""}</span>${t.notes ? `<span style="display:block;font-size:13px;white-space:pre-wrap">${esc(t.notes)}</span>` : ""}</span>
+      <button class="btn2 small" type="button" data-w="taskDone" data-id="${esc(t.id)}" ${wBusy("task" + t.id) ? "disabled" : ""}>${wBusy("task" + t.id) ? "Saving…" : "Mark done"}</button></li>`).join("")}</ul>` : '<span class="muted">No open tasks on this case.</span>'}
+    ${done.length ? `<details><summary class="muted" style="cursor:pointer">${plural(done.length, "completed task")}</summary><ul class="wlist">${done.map((t) => `<li><span style="text-decoration:line-through">${esc(t.title)}</span> <span class="muted">${t.completed ? dfmt(t.completed) : ""}</span></li>`).join("")}</ul></details>` : ""}
+    ${wMsg("task")}
+    <div class="wform"><h4>Add a task</h4>
+      <label class="field">What needs to be done?<input class="inp" data-wf="tTitle" id="tTitle" value="${esc(wf("tTitle"))}" placeholder="e.g. Call Thandi to confirm the fix" maxlength="200"></label>
+      <div class="wrow" style="flex-wrap:wrap">
+        <label class="field" style="flex:0 1 170px">Due<input class="inp small" type="date" data-wf="tDue" value="${esc(wf("tDue", dateIso(tomorrow)))}"></label>
+        <label class="field" style="flex:0 1 150px">Priority<select class="inp small" data-wf="tPri">${["HIGH", "MEDIUM", "LOW"].map((p) => `<option value="${p}" ${wf("tPri", "MEDIUM") === p ? "selected" : ""}>${p[0] + p.slice(1).toLowerCase()}</option>`).join("")}</select></label></div>
+      <label class="field">Notes <span class="muted" style="font-weight:400">(optional)</span><textarea class="inp" data-wf="tNotes" rows="2" style="font-family:inherit">${esc(wf("tNotes"))}</textarea></label>
+      <div class="wrow"><button class="btn" type="button" data-w="addTask" ${wBusy("task") ? "disabled" : ""}>${wBusy("task") ? "Saving…" : "Add task"}</button><span class="muted" style="font-size:12.5px">Assigned to you, linked to this case in NetSuite.</span></div>
+    </div>
+  </section>
+  <section class="wcard"><h3>Time</h3>
+    <div class="muted">${time.length ? `${ENGINE.fmtMinutes(totalMin)} logged on this case${mine && mine !== totalMin ? `, ${ENGINE.fmtMinutes(mine)} by you` : ""}.` : "No time logged on this case yet."}</div>
+    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(ENGINE.fmtMinutes(t.minutes))}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
+    ${wMsg("time")}
+    <div class="wform"><h4>Log time</h4>
+      <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
+        <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="tmDate" value="${esc(wf("tmDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
+        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="e.g. 1:30 or 45m" inputmode="text"></label>
+        <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}">${l}</button>`).join("")}</span>
+      </div>
+      <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
+      <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
+      <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry on this case in NetSuite.</span></div>
+    </div>
+  </section>`;
+}
+
+/* ---------- DevOps ---------- */
+function wDevops() {
+  const ci = wCase();
+  const link = ci ? `
+    <section class="wcard"><h3>${W.ids.length ? "Link another DevOps item" : "No DevOps item is linked yet"}</h3>
+      <div class="wrow"><label class="wlabel" for="wLinkNr">DevOps number</label><input class="inp small" id="wLinkNr" data-wf="linkNr" value="${esc(wf("linkNr"))}" placeholder="e.g. 2201" inputmode="numeric" style="max-width:160px"><button class="btn small" type="button" data-w="linkDo" ${wBusy("link") ? "disabled" : ""}>${wBusy("link") ? "Linking…" : "Link"}</button></div>
+      <div class="help">Saves the number on the case in NetSuite and the case number on the DevOps item, so both systems point to each other.</div>
+      ${wMsg("link")}
+      ${W.f.create ? wCreateForm() : `<div><button class="btn2 small" type="button" data-w="create">Create a new DevOps item for this case</button></div>`}
+    </section>` : "";
+  if (!W.ids.length) return link;
+  const sel = W.doSel && W.ids.includes(W.doSel) ? W.doSel : W.ids[0];
+  const pick = W.ids.length > 1 ? `<div class="seg" role="group" aria-label="DevOps item">${W.ids.map((id) => `<button type="button" data-wdo="${id}" aria-pressed="${id === sel}">DevOps ${id}</button>`).join("")}</div>` : "";
+  const d = W.dos[sel];
+  if (!d) return pick + (W.doErr[sel] ? `<div class="banner err">DevOps ${sel}: ${esc(W.doErr[sel])} <button class="btn2 small" type="button" data-w="reloadDo" data-id="${sel}">Try again</button></div>` : '<div class="muted">Loading the DevOps item…</div>') + link;
+  const f = d.f, p = wPlanned(sel);
+  const hours = (v) => (v === undefined || v === null || v === "" ? "" : `${v}h`);
+  const desc = f[DOF.repro] || f[DOF.desc] || "";
+  const comments = (d.comments || []).slice().sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate));
+  const states = d.states && d.states.length ? d.states : [{ name: f[DOF.state] }];
+  return pick + `
+  <section class="wcard"><div class="wrow" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">DevOps ${sel} · ${esc(f[DOF.title] || "")}</h3><span class="muted">${esc(f[DOF.type] || "")}</span></div>
+    <div class="wplan ${p.tone}" style="font-size:14px">${esc(p.text)}</div>
+    ${facts([
+      ["State", `${esc(f[DOF.state] || "")}${f[DOF.reason] ? ` <span class="muted">(${esc(f[DOF.reason])})</span>` : ""}`, true],
+      ["Assigned to", f[DOF.assigned] ? f[DOF.assigned].displayName || f[DOF.assigned] : "Nobody"],
+      ["Sprint", f[DOF.iteration] ? `${String(f[DOF.iteration]).split("\\").pop()}${d.iter && d.iter.start ? ` (${dfmt(d.iter.start)} – ${dfmt(d.iter.finish)})` : ""}` : ""],
+      ["Start date", f[DOF.start] ? dfmt(f[DOF.start]) : ""], ["Target date", f[DOF.target] ? dfmt(f[DOF.target]) : ""], ["Due date", f[DOF.due] ? dfmt(f[DOF.due]) : ""],
+      ["Priority", f[DOF.priority]], ["Severity", f[DOF.severity]],
+      ["Effort", [f[DOF.original] !== undefined ? "estimate " + hours(f[DOF.original]) : "", f[DOF.completed] !== undefined ? "done " + hours(f[DOF.completed]) : "", f[DOF.remaining] !== undefined ? "remaining " + hours(f[DOF.remaining]) : "", f[DOF.effort] !== undefined ? "effort " + f[DOF.effort] : "", f[DOF.points] !== undefined ? f[DOF.points] + " points" : ""].filter(Boolean).join(" · ")],
+      ["Tags", f[DOF.tags]], ["Area", f[DOF.area]], ["Created", f[DOF.created] ? `${dfmt(f[DOF.created])}${f[DOF.createdBy] ? " by " + (f[DOF.createdBy].displayName || f[DOF.createdBy]) : ""}` : ""],
+      ["Last change", f[DOF.changed] ? ago(new Date(f[DOF.changed])) : ""],
+    ])}
+    <div class="wrow"><label class="wlabel">Change the state</label><select class="inp small" data-wf="doState${sel}">${states.map((s) => `<option ${wf("doState" + sel, f[DOF.state]) === s.name ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button class="btn small" type="button" data-w="doState" data-id="${sel}" ${wBusy("doState") ? "disabled" : ""}>${wBusy("doState") ? "Saving…" : "Save"}</button></div>
+    ${wMsg("doState")}
+    ${desc ? `<details ${desc.length < 1200 ? "open" : ""}><summary style="cursor:pointer;font-weight:600">${f[DOF.repro] ? "Steps to reproduce" : "Description"}</summary><div class="wrich">${cleanHtml(desc)}</div></details>` : ""}
+    ${f[DOF.accept] ? `<details><summary style="cursor:pointer;font-weight:600">Acceptance criteria</summary><div class="wrich">${cleanHtml(f[DOF.accept])}</div></details>` : ""}
+  </section>
+  <section class="wcard"><h3>Discussion</h3>
+    <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. The client confirmed it happens on every export. Please prioritise for month-end.">${esc(wf("dc"))}</textarea></label>
+    <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
+    ${wMsg("dc")}
+    ${d.commentsErr ? '<div class="muted">The discussion couldn\'t be read.</div>' : comments.length ? comments.map((c) => `<article class="wcomment"><header><b>${esc(c.createdBy ? c.createdBy.displayName : "?")}</b><span class="spacer"></span><span class="muted">${esc(shortDT(c.createdDate))}</span></header><div class="wrich">${cleanHtml(c.text)}</div></article>`).join("") : '<div class="muted">No discussion yet.</div>'}
+  </section>
+  <section class="wcard"><h3>Attachments</h3>
+    ${d.attachments.length ? `<div class="wrow" style="flex-wrap:wrap">${d.attachments.map((a, i) => `<button type="button" class="chip" data-w="doFile" data-id="${sel}" data-i="${i}">📎 ${esc(a.name)}${a.size ? ` · ${kb(a.size)}` : ""}</button>`).join("")}</div>` : '<span class="muted">No attachments.</span>'}
+    <div class="wrow"><label class="btn2 small" style="cursor:pointer">${wBusy("doAttach") ? "Uploading…" : "Attach a file"}<input type="file" id="wDoFile" data-id="${sel}" hidden ${wBusy("doAttach") ? "disabled" : ""}></label><span class="muted" style="font-size:12.5px">For example the client's screenshot or export.</span></div>
+    ${wMsg("doAttach")}
+  </section>` + link;
+}
+function wCreateForm() {
+  const ci = wCase(), n = W.ns && W.ns.case;
+  const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
+  const proj = wf("cProj", projects[0] || "");
+  const lastIn = W.ns && (W.ns.messages || []).find((m) => m.incoming);
+  const descDefault = [`Raised from case ${ci.key}${ci.client ? " for " + ci.client : ""}.`, n && n.contactText ? `Client contact: ${n.contactText}` : "", ci.product ? `Product: ${ci.product}` : "", "", "What the client reported:", lastIn ? lastIn.body.slice(0, 1500) : "", "", "Steps to reproduce:", "", "Expected:", ""].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+  if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; wRender(); }); }
+  return `<div class="wform"><h4>New DevOps item</h4>
+    <div class="wrow" style="flex-wrap:wrap">
+      <label class="field" style="flex:1 1 180px">Project<select class="inp small" data-wf="cProj">${projects.map((p) => `<option ${p === proj ? "selected" : ""}>${esc(p)}</option>`).join("") || "<option value=\"\">No projects found</option>"}</select></label>
+      <label class="field" style="flex:1 1 150px">Type<select class="inp small" data-wf="cType">${(W.f.cTypes || ["Bug"]).map((t) => `<option ${wf("cType", "Bug") === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      <label class="field" style="flex:0 1 120px">Priority<select class="inp small" data-wf="cPri">${[1, 2, 3, 4].map((x) => `<option value="${x}" ${String(wf("cPri", "2")) === String(x) ? "selected" : ""}>${x}${x === 1 ? " (highest)" : ""}</option>`).join("")}</select></label></div>
+    <label class="field">Title<input class="inp" data-wf="cTitle" value="${esc(wf("cTitle", (n && n.title) || ci.subject || ""))}" maxlength="250"></label>
+    <label class="field">Description<textarea class="inp" data-wf="cDesc" rows="8" style="font-family:inherit">${esc(wf("cDesc", descDefault))}</textarea></label>
+    <div class="wrow"><button class="btn" type="button" data-w="doCreate" ${wBusy("create") || !proj ? "disabled" : ""}>${wBusy("create") ? "Creating…" : "Create and link to the case"}</button><button class="btn2" type="button" data-w="createCancel">Cancel</button></div>
+    ${wMsg("create")}
+  </div>`;
+}
+
+/* ---------- Files ---------- */
+function wFiles() {
+  const out = [];
+  if (W.ns) {
+    (W.ns.files || []).forEach((f) => out.push({ src: "Case", name: f.name, size: f.size, date: f.date, ns: f.id }));
+    (W.ns.messages || []).forEach((m) => m.attachments.forEach((a) => out.push({ src: `Email: ${m.subject || ""}`, name: a.name, size: a.size, date: m.date, ns: a.id })));
+  }
+  W.ids.forEach((id) => { const d = W.dos[id]; if (d) d.attachments.forEach((a, i) => out.push({ src: `DevOps ${id}`, name: a.name, size: a.size, date: a.date, doId: id, i })); });
+  return out;
+}
+function wFilesTab() {
+  const list = wFiles();
+  return `<section class="wcard"><h3>All attachments</h3>
+    ${list.length ? `<div class="tablebox"><table><thead><tr><th>File</th><th>Where</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>${list.map((f) => `<tr><td style="font-weight:600">${esc(f.name)}</td><td>${esc(f.src)}</td><td class="nowrap">${f.size ? kb(f.size) : "—"}</td><td class="nowrap">${f.date ? esc(dfmt(f.date)) : "—"}</td>
+      <td><button class="btn2 small" type="button" ${f.ns ? `data-w="nsFile" data-id="${esc(f.ns)}" data-name="${esc(f.name)}"` : `data-w="doFile" data-id="${f.doId}" data-i="${f.i}"`}>Download</button></td></tr>`).join("")}</tbody></table></div>`
+    : `<span class="muted">${W.caseKey && !nsReady() ? "Connect NetSuite to see the case's files." : "No attachments."}</span>`}
+    ${wMsg("file")}
+  </section>`;
+}
+
+/* ---------- History ---------- */
+function wHistory() {
+  if (!W.hist) { if (!W.histLoading) setTimeout(wLoadHistory, 0); return '<div class="muted">Loading the history…</div>'; }
+  const ev = W.hist.slice().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 150);
+  return `<section class="wcard"><h3>History</h3>${W.histNotes.length ? `<div class="muted">${esc(W.histNotes.join(" "))}</div>` : ""}
+    <ul class="tl">${ev.map((e) => `<li><span class="when">${esc(shortDT(e.at))}</span><span><span class="src ${e.source === "NetSuite" ? "ns" : "do"}">${e.source === "NetSuite" ? "NetSuite" : "DevOps " + (e.ref || "")}</span>${esc(e.text)}</span></li>`).join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>'}</ul></section>`;
+}
+
+/* ---------- actions ---------- */
+async function wDo(key, fn, okText) {
+  if (W.busy[key]) return;
+  W.busy[key] = true; delete W.msg[key]; wRender();
+  try { await fn(); W.msg[key] = { ok: true, text: okText }; }
+  catch (e) { W.msg[key] = { ok: false, text: e.message || String(e) }; }
+  W.busy[key] = false; wRender();
+}
+/* after a NetSuite change: reload the case here, and ask NetSuite for fresh case data for the rest of the Hub */
+async function wAfterNs() { await wLoadNs(); W.hist = null; setTimeout(nsRefreshSoon, 1500); }
+function nsRefreshSoon() {
+  if (S.demo) { renderAll(); return; }
+  if (NSQ.size) { setTimeout(nsRefreshSoon, 3000); return; }
+  if (NSBG.mode === "frame") nsFrameReload();
+  else if (S.nsWin && !S.nsWin.closed) { try { S.nsWin.location.reload(); } catch (e) { /* the NetSuite window refreshes itself every 2 minutes */ } }
+}
+const renderAll = () => { try { render(); } catch (e) { /* the view refreshes on the next change */ } };
+async function wSetDevopsOnCase(ids) {
+  const n = W.ns && W.ns.case;
+  const now = String((n && n.devops) || "").split(/[^\d]+/).filter(Boolean);
+  const next = [...new Set([...now, ...ids.map(String)])];
+  await nsAct("setDevops", { caseId: wNsId(), value: next.join(", ") });
+  return next;
+}
+async function wSetCaseNrOnDevops(id) {
+  const field = crmFieldList()[0], ci = wCase();
+  if (!field || !ci) return false;
+  const it = doById(id);
+  if (it && it.crm && caseKey(it.crm) === ci.key) return true;
+  await doPatch(id, [{ op: "add", path: "/fields/" + field, value: ci.key }]);
+  return true;
+}
+document.addEventListener("input", (e) => {
+  const el = e.target.closest("#work [data-wf]"); if (!el) return;
+  W.f[el.dataset.wf] = el.value;
+  if (el.dataset.wf === "tmTime") wRender();
+});
+document.addEventListener("change", async (e) => {
+  const el = e.target.closest("#work [data-wf]");
+  if (el && el.tagName === "SELECT") { W.f[el.dataset.wf] = el.value; if (el.dataset.wf === "cProj") wRender(); return; }
+  if (e.target.id === "wEFiles") { W.f.eFiles = [...(W.f.eFiles || []), ...e.target.files]; wRender(); return; }
+  if (e.target.id === "wDoFile" && e.target.files[0]) {
+    const id = Number(e.target.dataset.id), file = e.target.files[0], d = W.dos[id];
+    await wDo("doAttach", async () => { await doAttach(id, d.project, file); await wLoadDo(id); }, `${file.name} is attached to DevOps ${id}.`);
+  }
+});
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#work")) return;
+  const tab = e.target.closest("[data-wtab]");
+  if (tab) {
+    W.tab = tab.dataset.wtab;
+    if (tab.dataset.wcompose) W.f.compose = true;
+    wRender();
+    if (tab.dataset.wfocus) setTimeout(() => { const el = document.getElementById(tab.dataset.wfocus); if (el) el.focus(); }, 30);
+    return;
+  }
+  const gd = e.target.closest("[data-wgo-do]"); if (gd) { W.tab = "devops"; W.doSel = Number(gd.dataset.wgoDo); wRender(); return; }
+  const sd = e.target.closest("[data-wdo]"); if (sd) { W.doSel = Number(sd.dataset.wdo); wRender(); return; }
+  const img = e.target.closest("[data-w-doimg]"); if (img) { try { await doDownload(img.dataset.wDoimg, "picture.png"); } catch (x) { banner("err", esc(x.message)); } return; }
+  if (e.target.closest("#wClose")) { $("work").close(); return; }
+  if (e.target.closest("#wConnectNs")) { wConnectNs(); return; }
+  const b = e.target.closest("[data-w]"); if (!b) return;
+  const a = b.dataset.w, n = W.ns && W.ns.case, ci = wCase();
+  switch (a) {
+    case "refresh": W.ns = null; W.dos = {}; W.hist = null; wLoadAll(); wRender(); break;
+    case "reloadNs": W.nsErr = ""; wLoadNs(); break;
+    case "reloadDo": wLoadDo(Number(b.dataset.id)); break;
+    case "saveStatus": case "closeCase": {
+      const status = a === "closeCase" ? b.dataset.status : wf("status", n && n.status);
+      if (!status || (n && status === n.status && a !== "closeCase")) { W.msg.status = { ok: false, text: "Pick a different status first." }; wRender(); break; }
+      const name = ((W.ns && W.ns.statuses) || []).find((x) => x.id === status);
+      await wDo("status", async () => { await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs(); }, `Status changed to ${name ? name.name : status}.`);
+      break;
+    }
+    case "saveDevNr": {
+      const ids = String(wf("devnr", n ? n.devops : "")).split(/[^\d]+/).filter(Boolean);
+      await wDo("devnr", async () => {
+        await nsAct("setDevops", { caseId: wNsId(), value: ids.join(", ") });
+        const fixed = []; for (const id of ids) { try { if (await wSetCaseNrOnDevops(Number(id))) fixed.push(id); } catch (x) { /* the DevOps side is optional */ } }
+        W.ids = [...new Set([...W.ids, ...ids.map(Number)])]; ids.forEach((id) => { if (!W.dos[id]) wLoadDo(Number(id)); });
+        delete W.f.devnr; await wAfterNs();
+      }, ids.length ? `Saved. DevOps ${ids.join(", ")} ${ids.length === 1 ? "is" : "are"} linked to the case.` : "Saved. No DevOps number on the case.");
+      break;
+    }
+    case "fillDev": W.f.devnr = W.ids.join(", "); wRender(); break;
+    case "compose": W.f.compose = true; wRender(); setTimeout(() => { const el = $("wBody").querySelector('[data-wf="eBody"]'); if (el) { el.focus(); el.setSelectionRange(el.value.indexOf("\n\n") + 2, el.value.indexOf("\n\n") + 2); } }, 30); break;
+    case "reply": {
+      const m = W.ns.messages.find((x) => x.id === b.dataset.id);
+      W.f.compose = true; W.f.eTo = m.authorEmail || wf("eTo"); W.f.eSubj = /^re:/i.test(m.subject) ? m.subject : "Re: " + m.subject;
+      const first = String(m.author || "").trim().split(/\s+/)[0];
+      W.f.eBody = `Hi ${first || "there"},\n\n\n\nKind regards\n${(S.me && S.me.name) || ""}\n\n--- On ${shortDT(m.date)}, ${m.author || m.authorEmail} wrote:\n${m.body.split("\n").map((l) => "> " + l).join("\n").slice(0, 4000)}`;
+      wRender(); $("wBody").scrollTop = 0; break;
+    }
+    case "cancelEmail": W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]); wRender(); break;
+    case "eUnattach": W.f.eFiles.splice(Number(b.dataset.i), 1); wRender(); break;
+    case "sendEmail": {
+      const lastIn = (W.ns.messages || []).find((m) => m.incoming);
+      const to = wf("eTo", n.contactEmail || n.email || (lastIn && lastIn.authorEmail) || "").trim();
+      const subject = wf("eSubj", lastIn && lastIn.subject ? (/^re:/i.test(lastIn.subject) ? lastIn.subject : "Re: " + lastIn.subject) : `Case ${n.number}: ${n.title}`).trim();
+      const body = wf("eBody", "").trim();
+      if (!to) { W.msg.email = { ok: false, text: "Add the client's email address in To." }; wRender(); break; }
+      if (!body || /^Hi [^,]*,\s*Kind regards/.test(body.replace(/\s+/g, " ").trim())) { W.msg.email = { ok: false, text: "Write your message first." }; wRender(); break; }
+      if (!confirm(`Send this email to ${to} now? It's saved on case ${n.number} in NetSuite.`)) break;
+      await wDo("email", async () => {
+        const attachments = [];
+        for (const f of W.f.eFiles || []) attachments.push({ name: f.name, base64: await fileToB64(f) });
+        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wf("eCc"), subject, body, attachments, status: wf("eStatus") || "" });
+        W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]);
+        await wAfterNs();
+      }, `Email sent to ${to} and saved on the case.`);
+      break;
+    }
+    case "more": W.showAll[b.dataset.id] = true; wRender(); break;
+    case "moreTime": W.showAll.time = true; wRender(); break;
+    case "nsFile": {
+      await wDo("file", async () => { const r = await nsAct("file", { fileId: b.dataset.id }); saveBlob(b64ToBlob(r.base64, mimeOf(r.name)), r.name || b.dataset.name); }, `${b.dataset.name} downloaded.`);
+      break;
+    }
+    case "doFile": {
+      const d = W.dos[Number(b.dataset.id)], f = d && d.attachments[Number(b.dataset.i)];
+      if (f) await wDo("file", () => doDownload(f.url, f.name), `${f.name} downloaded.`);
+      break;
+    }
+    case "addTask": {
+      const title = wf("tTitle").trim();
+      if (!title) { W.msg.task = { ok: false, text: "Write what needs to be done first." }; wRender(); break; }
+      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
+      await wDo("task", async () => { await nsAct("addTask", { caseId: wNsId(), title, due: wf("tDue", dateIso(tomorrow)), priority: wf("tPri", "MEDIUM"), notes: wf("tNotes") }); ["tTitle", "tNotes", "tDue", "tPri"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `Task added: ${title}.`);
+      break;
+    }
+    case "taskDone": {
+      const id = b.dataset.id, t = W.ns.tasks.find((x) => x.id === id);
+      await wDo("task" + id, async () => { await nsAct("completeTask", { taskId: id }); await wAfterNs(); }, "");
+      W.msg.task = W.msg["task" + id] && !W.msg["task" + id].ok ? W.msg["task" + id] : { ok: true, text: `Done: ${t ? t.title : "task"}.` }; delete W.msg["task" + id]; wRender();
+      break;
+    }
+    case "tmQuick": W.f.tmTime = ENGINE.fmtMinutes(Number(b.dataset.v)).replace(" ", ""); wRender(); break;
+    case "logTime": {
+      const mins = ENGINE.parseDuration(wf("tmTime"));
+      if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent, like 1:30 or 45m." }; wRender(); break; }
+      if (mins > 12 * 60 && !confirm(`Log ${ENGINE.fmtMinutes(mins)}? That's more than 12 hours.`)) break;
+      const date = wf("tmDate", dateIso(new Date()));
+      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo") }); ["tmTime", "tmMemo", "tmDate"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${ENGINE.fmtMinutes(mins)} logged for ${dfmt(date)}.`);
+      break;
+    }
+    case "doState": {
+      const id = Number(b.dataset.id), d = W.dos[id], to = wf("doState" + id, d.f[DOF.state]);
+      if (to === d.f[DOF.state]) { W.msg.doState = { ok: false, text: "Pick a different state first." }; wRender(); break; }
+      await wDo("doState", async () => { await doPatch(id, [{ op: "test", path: "/rev", value: d.rev }, { op: "add", path: "/fields/System.State", value: to }].filter((o) => o.op !== "test" || o.value !== undefined)); delete W.f["doState" + id]; await wLoadDo(id); setTimeout(() => refresh(), 500); }, `DevOps ${id} is now ${to}.`);
+      if (W.msg.doState && !W.msg.doState.ok && /rev|conflict|changed/i.test(W.msg.doState.text)) { W.msg.doState.text = "Someone changed this item in the meantime. It has been reloaded, so check it and try again."; wLoadDo(id); }
+      break;
+    }
+    case "doComment": {
+      const id = Number(b.dataset.id), text = wf("dc").trim(), d = W.dos[id];
+      if (!text) { W.msg.dc = { ok: false, text: "Write something first." }; wRender(); break; }
+      await wDo("dc", async () => { await doComment(id, d.project, text); delete W.f.dc; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}.`);
+      break;
+    }
+    case "linkDo": {
+      const id = Number(String(wf("linkNr")).replace(/\D/g, ""));
+      if (!id) { W.msg.link = { ok: false, text: "Type a DevOps number." }; wRender(); break; }
+      if (W.ids.includes(id)) { W.msg.link = { ok: false, text: `DevOps ${id} is already linked.` }; wRender(); break; }
+      await wDo("link", async () => {
+        const d = await doDetails(id);                                   // check it exists first
+        W.dos[id] = d;
+        if (wNsId()) await wSetDevopsOnCase([id]);
+        try { await wSetCaseNrOnDevops(id); } catch (x) { /* optional */ }
+        W.ids.push(id); W.doSel = id; delete W.f.linkNr; await wAfterNs(); setTimeout(() => refresh(), 500);
+      }, `DevOps ${id} is linked to case ${ci.key}.`);
+      break;
+    }
+    case "create": W.f.create = true; wRender(); break;
+    case "createCancel": W.f.create = false; wRender(); break;
+    case "doCreate": {
+      const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
+      const title = wf("cTitle", (n && n.title) || ci.subject || "").trim();
+      if (!title) { W.msg.create = { ok: false, text: "Give it a title." }; wRender(); break; }
+      const desc = $("wBody").querySelector('[data-wf="cDesc"]').value;
+      await wDo("create", async () => {
+        const r = await doCreate({ project: wf("cProj", projects[0]), type: wf("cType", (W.f.cTypes || ["Bug"])[0]), title, description: desc, priority: wf("cPri", "2"), caseKey: ci.key });
+        const id = Number(r.id);
+        if (wNsId()) await wSetDevopsOnCase([id]);
+        W.ids.push(id); W.doSel = id; W.f.create = false; ["cTitle", "cDesc", "cType", "cPri"].forEach((k) => delete W.f[k]);
+        await wLoadDo(id); await wAfterNs(); setTimeout(() => refresh(), 800);
+      }, `Created DevOps item and linked it to case ${ci.key}.`);
+      break;
+    }
+  }
+});
+/* open the small NetSuite window straight from the click (browsers allow windows only on a click) */
+function wConnectNs() {
+  if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>Cases</b> and click <b>Go live</b>."); return; }
+  if (!(S.nsWin && !S.nsWin.closed)) {
+    const w = 380, h = 220;
+    const win = window.open(nsBgUrl(false), "ahtSupportHubNs", `width=${w},height=${h},left=${Math.max(0, (screen.availWidth || 1200) - w - 20)},top=${Math.max(0, (screen.availHeight || 800) - h - 60)}`);
+    if (!win) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for the Hub and try again."); return; }
+    if (NSBG.frame) { NSBG.frame.remove(); NSBG.frame = null; }
+    S.nsWin = win; S.nsLive = true; NSBG.mode = "window"; updateNsState();
+    try { window.focus(); } catch (x) { /* the browser decides */ }
+  }
+  wRender();
+  const seq = W.seq; let tries = 0;
+  const wait = setInterval(() => { tries++; if (seq !== W.seq || tries > 40) { clearInterval(wait); return; } if (nsCan("case")) { clearInterval(wait); wLoadNs(); } }, 500);
+}
+const mimeOf = (name) => ({ pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", csv: "text/csv", txt: "text/plain", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", zip: "application/zip" }[String(name || "").split(".").pop().toLowerCase()] || "application/octet-stream");
+$("work").addEventListener("close", () => { W.open = false; });
+$("work").addEventListener("click", (e) => { if (e.target === $("work")) $("work").close(); });
+
+/* ---------- sample data: a pretend NetSuite and DevOps that live in this browser tab ---------- */
+const DEMO_W = { ns: {}, do: {} };
+const demoStates = () => [{ name: "New" }, { name: "Active" }, { name: "Resolved" }, { name: "Closed" }];
+function demoCase(id) {
+  if (DEMO_W.ns[id]) return DEMO_W.ns[id];
+  const k = String(id).replace(/^d/, ""), ci = caseInfo(k) || { key: k, subject: "Sample case", client: "Sample client" };
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
+  const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
+  return (DEMO_W.ns[id] = {
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
+    messages: [
+      { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
+      { id: "m2", date: h(24 * 8), author: (S.me && S.me.name) || "You", authorEmail: "", to: "thandi@client.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi Thandi,\n\nThanks for reporting this. We've logged it with our developers and will keep you updated.\n\nKind regards", incoming: false, attachments: [] },
+      { id: "m1", date: h(24 * 9), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: ci.subject, body: "Good day,\n\nWhen we run the export the tax line is missing. Please see the attached file.\n\nRegards\nThandi", incoming: true, attachments: [{ id: "f1", name: "export-sample.csv", size: 4200 }] },
+    ],
+    files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
+    tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
+    time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
+    errors: [],
+  });
+}
+async function demoNs(action, p) {
+  await new Promise((r) => setTimeout(r, 250));
+  const c = p.caseId ? demoCase(p.caseId) : null;
+  switch (action) {
+    case "case": return JSON.parse(JSON.stringify(c));
+    case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
+    case "setDevops": c.case.devops = p.value; return { ok: true };
+    case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: "NOTSTART", statusText: "Not Started", due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
+    case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
+    case "logTime": c.time.unshift({ date: new Date(p.date).toISOString(), who: (S.me && S.me.name) || "You", minutes: p.minutes, memo: p.memo || "" }); return { ok: true };
+    case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body, incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
+      if (p.status) { const s = c.statuses.find((x) => x.id === p.status); if (s) { c.case.status = s.id; c.case.statusText = s.name; } } return { ok: true };
+    case "file": return { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") };
+  }
+  throw new Error("Unknown action");
+}
+function demoDo(id) {
+  if (DEMO_W.do[id]) return DEMO_W.do[id];
+  const it = doById(id) || { id, title: "Sample DevOps item", state: "Active", project: "Sample" };
+  const t0 = new Date(); t0.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+  const s = new Date(t0), f = new Date(t0); f.setDate(f.getDate() + 11);
+  const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
+  return (DEMO_W.do[id] = { id, project: it.project, url: it.url, rev: 3,
+    f: { [DOF.title]: it.title, [DOF.type]: it.type || "Bug", [DOF.state]: it.state, [DOF.reason]: "", [DOF.assigned]: { displayName: it.assignedName || "Dev team" }, [DOF.iteration]: `${it.project}\\Sprint 24`,
+      [DOF.priority]: 2, [DOF.created]: h(24 * 7), [DOF.createdBy]: { displayName: "Lerato M." }, [DOF.changed]: it.changed || h(20), [DOF.target]: it.due || new Date(f.getTime() - 86400000).toISOString(),
+      [DOF.original]: 8, [DOF.completed]: 5, [DOF.remaining]: 3, [DOF.tags]: "Support Hub; Payroll", [DOF.area]: it.project,
+      [DOF.repro]: "<div>1. Open <b>Exports</b><br>2. Run the month-end export<br>3. The tax line is missing</div><img src=\"https://dev.azure.com/x/_apis/wit/attachments/1\" alt=\"screenshot\">" + "<scr" + "ipt>alert(1)</scr" + "ipt>" },
+    iter: { path: `${it.project}\\Sprint 24`, start: s.toISOString(), finish: f.toISOString() }, states: demoStates(),
+    comments: [{ id: 2, text: "<div>Fix is in testing, should be ready this week. <a href=\"https://dev.azure.com/x\">Build 1.4.2</a></div>", createdDate: h(20), createdBy: { displayName: "Dev team" } },
+               { id: 1, text: "<div>Reproduced with the client's export file.</div>", createdDate: h(24 * 5), createdBy: { displayName: "Lerato M." } }],
+    attachments: [{ url: "", name: "export-error.png", size: 182000, date: h(24 * 6) }] });
+}
+function demoDoPatch(id, ops) {
+  const d = demoDo(id);
+  ops.forEach((o) => { if (o.path === "/fields/System.State") { d.f[DOF.state] = o.value; const it = doById(id); if (it) it.state = o.value; } else if (o.path.startsWith("/fields/")) d.f[o.path.slice(8)] = o.value; });
+  d.rev++; return {};
+}

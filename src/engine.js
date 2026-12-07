@@ -334,6 +334,42 @@ const ENGINE = (() => {
     return parts.join("");
   }
 
-  return { TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+  /* ---------- when is a DevOps item planned for? (plain words for the consultant) ---------- */
+  const dShort = (d) => { const x = new Date(d); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][x.getDay()]} ${x.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][x.getMonth()]}`; };
+  /**
+   * @param {{closed?:boolean, iteration?:string, start?:string, finish?:string, target?:string, due?:string}} p
+   * @returns {{text:string, tone:"good"|"warn"|"bad"|"", when:string|null}}
+   */
+  function plannedText(p, now = Date.now()) {
+    const sprint = String(p.iteration || "").split("\\").pop();
+    const hasSprint = !!sprint && String(p.iteration || "").includes("\\");
+    const day = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
+    const today = day(now);
+    const target = p.target || p.due || "";
+    const tgt = target ? ` Target date ${dShort(target)}${day(target) < today && !p.closed ? " (passed)" : ""}.` : "";
+    if (p.closed) return { text: "Done: the DevOps work is closed.", tone: "good", when: null };
+    if (hasSprint && p.start && p.finish) {
+      const s = day(p.start), f = day(p.finish);
+      if (today < s) return { text: `Planned for ${sprint}, starting ${dShort(p.start)} and ending ${dShort(p.finish)}.${tgt}`, tone: "", when: p.finish };
+      if (today <= f) return { text: `In the current sprint (${sprint}), which ends ${dShort(p.finish)}.${tgt}`, tone: "good", when: p.finish };
+      return { text: `Was planned for ${sprint}, which ended ${dShort(p.finish)}, and it isn't done. Ask the development team for a new date.${tgt}`, tone: "bad", when: null };
+    }
+    if (hasSprint) return { text: `In ${sprint} (no sprint dates set).${tgt}`, tone: "", when: target || null };
+    if (target) return { text: `Not in a sprint yet.${tgt}`, tone: day(target) < today ? "bad" : "warn", when: target };
+    return { text: "Not planned yet: no sprint or target date. Ask the development team when it will be done.", tone: "warn", when: null };
+  }
+  /** "1:30", "1.5", "90m", "1h 30m", "45" (minutes) → minutes, or null. */
+  function parseDuration(v) {
+    const s = String(v || "").trim().toLowerCase();
+    if (!s) return null;
+    let m;
+    if ((m = /^(\d{1,2}):([0-5]\d)$/.exec(s))) return Number(m[1]) * 60 + Number(m[2]);
+    if ((m = /^(?:(\d+(?:[.,]\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*m(?:in(?:utes?|s)?)?)?$/.exec(s)) && (m[1] || m[2])) return Math.round(Number(String(m[1] || 0).replace(",", ".")) * 60) + Number(m[2] || 0);
+    if ((m = /^(\d+(?:[.,]\d+)?)$/.exec(s))) { const n = Number(m[1].replace(",", ".")); return n <= 12 && /[.,]/.test(m[1]) ? Math.round(n * 60) : n <= 8 && !/[.,]/.test(m[1]) ? n * 60 : Math.round(n); }
+    return null;
+  }
+  const fmtMinutes = (n) => { n = Math.max(0, Math.round(Number(n) || 0)); const h = Math.floor(n / 60), m = n % 60; return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`; };
+
+  return { plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

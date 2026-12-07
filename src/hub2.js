@@ -439,14 +439,14 @@ function renderDay() {
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
     ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
       <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
-      <td class="nowrap"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span> <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Show insights (history and summary)">${esc(r.nr)}</button></td>
+      <td class="nowrap"><span class="kind ${r.kind}">${r.kind === "case" ? "Case" : "DevOps"}</span> <button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" title="Open the case workspace">${esc(r.nr)}</button></td>
       <td class="title" style="min-width:200px;font-weight:600">${esc(r.title)}</td>
       <td>${esc(r.client || "—")}</td>
       <td class="proj">${esc(r.product || "—")}</td>
       <td class="proj">${esc(r.status || "")}</td>
       <td class="why-${r.tone}" style="min-width:180px;font-weight:600">${esc(r.why)}</td>
       <td class="nowrap muted">${r.age ? esc(ago(new Date(r.age))) : "—"}</td>
-      <td class="nowrap"><span class="acts" style="display:flex;gap:6px">${r.url ? `<button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-open="${esc(r.url)}">${esc(r.action)}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button type="button" class="btn2 small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">Insights</button></span></td>
+      <td class="nowrap"><span class="acts" style="display:flex;gap:6px"><button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? (r.flags.closeCase ? "overview" : "") : "devops"}" title="${esc(r.action)}">Work on it</button>${r.url ? `<button type="button" class="btn2 small" data-open="${esc(r.url)}" title="${esc(r.action)} in ${r.kind === "case" ? "NetSuite" : "DevOps"}">${r.kind === "case" ? "Open in NetSuite" : "Open DevOps"}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span></td>
     </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
@@ -493,8 +493,8 @@ $("dayTodoForm").addEventListener("submit", (e) => {
 });
 document.addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]"); if (o) { openLink(o.dataset.open); return; }
-  const c = e.target.closest("[data-insight-case]"); if (c) { openInsight({ caseKey: c.dataset.insightCase }); return; }
-  const d = e.target.closest("[data-insight-do]"); if (d) { openInsight({ devopsId: Number(d.dataset.insightDo) }); }
+  const c = e.target.closest("[data-insight-case]"); if (c) { (typeof openWork === "function" ? openWork : openInsight)({ caseKey: c.dataset.insightCase, tab: c.dataset.wtabOpen }); return; }
+  const d = e.target.closest("[data-insight-do]"); if (d) { (typeof openWork === "function" ? openWork : openInsight)({ devopsId: Number(d.dataset.insightDo), tab: d.dataset.wtabOpen }); }
 });
 
 /* ---------- Performance (admin) ---------- */
@@ -695,12 +695,15 @@ function demoTimeline(ci, dos) {
 
 /* ---------- NetSuite requests through the live connector window ---------- */
 const NSQ = new Map(); let nsSeq = 0;
-function nsRequest(action, params, timeout = 20000) {
+const nsTarget = () => { if (typeof NSCAP !== "undefined" && NSCAP.origin) return NSCAP.origin; try { return new URL(S.nsUrl).origin; } catch (e) { return ""; } };
+function nsRequest(action, params, timeout = 20000, reqId) {
   return new Promise((resolve, reject) => {
     if (!S.nsWin || S.nsWin.closed) { reject(new Error("not live")); return; }
-    const reqId = "q" + (++nsSeq) + Date.now();
+    const target = nsTarget();
+    if (!target) { reject(new Error("The NetSuite connector link isn't set.")); return; }
+    reqId = reqId || "q" + (++nsSeq) + Date.now();
     NSQ.set(reqId, { resolve, reject });
-    try { S.nsWin.postMessage({ source: "aht-support-hub-dashboard", type: "request", action, params, reqId }, "*"); }
+    try { S.nsWin.postMessage({ source: "aht-support-hub-dashboard", type: "request", action, params, reqId }, target); }
     catch (e) { NSQ.delete(reqId); reject(e); return; }
     setTimeout(() => { if (NSQ.has(reqId)) { NSQ.delete(reqId); reject(new Error("timeout")); } }, timeout);
   });
@@ -950,7 +953,7 @@ function nsBgUrl(embed) {
   return u.toString();
 }
 function nsCanRun() { return !!S.nsUrl && !S.demo && location.origin !== "null" && connected() && nsAuto() && (typeof nsLinkOk !== "function" || nsLinkOk(S.nsUrl)); }
-function nsFrameReload() { if (NSBG.frame) NSBG.frame.src = nsBgUrl(true) + "&t=" + Date.now(); }
+function nsFrameReload() { if (NSQ.size) { setTimeout(nsFrameReload, 3000); return; } if (NSBG.frame) NSBG.frame.src = nsBgUrl(true) + "&t=" + Date.now(); }
 function startNsBackground() {
   if (!nsCanRun() || NSBG.frame || NSBG.mode === "window" || NSBG.mode === "trying") return;
   if (S.nsWin && !S.nsWin.closed) { NSBG.mode = "window"; return; }

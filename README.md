@@ -49,6 +49,44 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 - **Automatic Teams reminders.** Automation › *Remind staff in Teams*. The administrator connects their own Teams account once. On the chosen days and time, the Hub sends each staff member **one Teams chat message from the administrator**, listing what needs their attention: items to close, overdue, due soon, or with no recent update. Nobody presses Send. Each DevOps item is checked again just before sending. People on leave are skipped, and the same item isn't repeated more often than the chosen number of working days. **Preview** shows exactly who gets what, and **Send now** sends straight away. Every message is kept under **Team › Teams reminders**, showing whether it was delivered, any reply in Teams, and which items the person acted on. You can **Send again** a message that failed, or **Pause 1 week** an item. The Remind box also gets **Send in Teams now**.
 - **Automation.** Rules with when/why and Off / Suggest / Automatic. They run each time the Hub refreshes while it is open. Rules that need to write to NetSuite act as Suggest until that is available.
 
+### Case workspace: working on a case without opening NetSuite or DevOps
+
+Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day row, to open the case workspace. It has these tabs:
+
+- **Overview:** a summary and the next step. From here you can change the status, fill in the DevOps number, or use the one-click buttons: Email the client, Add a task, Log time, Add to the DevOps discussion, and Close the case (when DevOps is done).
+- **Emails:** every email on the case, in full, with its attachments. **Email the client** or **Reply** sends from your own NetSuite account. The email is saved on the case, can carry attachments of up to 5 MB, and can optionally change the status.
+- **Tasks & time:** the case's tasks (add one, or mark one done) and the time logged on the case. **Log time** understands 1:30, 1.5h or 45m, and has quick buttons.
+- **DevOps:** each linked item's state, sprint and dates in plain words ("In the current sprint (Sprint 24), which ends Fri 12 Dec"), target date, effort, description and the full discussion. **Add to the discussion**, change the state, download or attach files. **Link** another item, or **Create a new DevOps item** pre-filled from the case. The link is written in both systems.
+- **Files:** every attachment from the case, its emails and DevOps, ready to download.
+- **History:** the timeline.
+
+**Open in NetSuite** and **Open DevOps** stay on every case and row.
+
+NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
+
+### Updating the NetSuite connector (version 3, needed for the Case workspace)
+
+A NetSuite administrator does this once:
+
+1. In NetSuite open **Documents › Files › File Cabinet › SuiteScripts**, then find `aht_support_hub_connector_sl.js` (the connector's script file).
+2. Click **Edit** next to the file, choose the new `netsuite/aht_support_hub_connector_sl.js` from this repository, and click **Save**. The connector starts using it straight away. No new deployment is needed.
+3. On the script deployment, check that **Execute As Role** is **Current Role**. This makes every change run with the consultant's own permissions.
+4. Optional parameters (Script record › **Parameters** tab, then fill in on the deployment):
+   - `custscript_aht_shc_devops_field` (Free-Form Text): the case field that holds the DevOps number, for example `custevent_devops_number`. If it's left empty, the field whose label contains "DevOps" is used.
+   - `custscript_aht_shc_reply_to` (Email Address): your case-capture address, so the client's reply lands back on the case.
+   - `custscript_aht_shc_time_item` (Free-Form Text): the internal ID of the service item for time entries, if your account requires one.
+5. Check that the consultants' NetSuite role can edit **Cases**, create **Tasks**, **Track Time**, send email from records, and view **Documents and Files** (for attachments). What they can do in NetSuite today is exactly what they can do in the Hub.
+
+Until the connector is updated, the Hub keeps working as before. The case workspace shows what's needed, and **Open in NetSuite** works as usual.
+
+How it stays safe:
+- The connector only accepts requests from the Hub's own address, through the live NetSuite window.
+- Each write is a POST with a header that other websites can't send.
+- Retries never make a change twice.
+- Nothing is ever deleted.
+- The NetSuite log records who changed which case, never the content.
+- Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
+
 ### Connecting Teams (one time)
 
 The Hub posts Teams messages through Microsoft Graph, as the signed-in administrator. It needs an app registration in Microsoft Entra. The Automation screen shows these steps, with the exact address to paste:

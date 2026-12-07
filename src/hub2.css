@@ -162,3 +162,47 @@ dialog#tmDlg .dlg{width:100%!important}
 .tmmsg{border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;background:var(--bg)}
 .tmmsg p{margin:0 0 8px}.tmmsg ul{margin:0 0 8px;padding-left:20px}.tmmsg li{margin:4px 0}
 #tmState .linkbtn{padding:0;min-height:0}
+
+/* Case workspace */
+#work{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(980px,100vw);max-width:none;border:0;border-radius:0;padding:0;background:var(--bg);color:var(--ink)}
+#work::backdrop{background:rgba(10,15,20,.35)}
+#work .wb{display:flex;flex-direction:column;height:100%}
+#work .whead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:20px 24px 8px;background:var(--surface)}
+#work .wlinks{display:flex;flex-wrap:wrap;gap:6px;padding:0 24px 12px;background:var(--surface)}
+#work .wtabs{display:flex;gap:2px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+#work .wtab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;min-height:44px}
+#work .wtab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#work .wtab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#work .wcount{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--line);color:var(--ink);font-size:12px;text-align:center}
+#work .wbody2{flex:1;overflow:auto;padding:16px 24px 40px;display:flex;flex-direction:column;gap:14px}
+#work .wcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+#work .wcard h3{margin:0;font-size:15.5px}
+#work .wform{border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+#work .wform h4{margin:0;font-size:14px}
+#work .wrow{display:flex;gap:8px;align-items:center}
+#work .wlabel{font-size:13px;font-weight:600;min-width:120px}
+#work .wquick{display:flex;flex-wrap:wrap;gap:8px}
+#work .wfacts{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;margin:0;font-size:14px}
+#work .wfacts dt{color:var(--muted)}#work .wfacts dd{margin:0}
+#work .wlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#work .wlist li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px}
+#work .wtask{justify-content:space-between;align-items:flex-start!important;border-bottom:1px solid var(--line);padding-bottom:8px}
+#work .wplan{display:block;width:100%;font-size:13px;color:var(--muted)}
+#work .wplan.good{color:var(--green)}#work .wplan.warn{color:var(--amber,#b45309)}#work .wplan.bad{color:var(--red);font-weight:600}
+#work .wmail,#work .wcomment{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+#work .wmail.in{border-left:4px solid var(--amber,#d97706)}#work .wmail.out{border-left:4px solid var(--do)}
+#work .wmail header,#work .wcomment header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+#work .wsubj{font-weight:700}
+#work .wbody{white-space:pre-wrap;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#work .wrich{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#work .wrich img{max-width:100%}#work .wrich table{border-collapse:collapse}#work .wrich td,#work .wrich th{border:1px solid var(--border);padding:4px 6px}
+#work .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+#work .wchips{display:flex;gap:4px;flex-wrap:wrap}
+#work .wmsg{font-size:13.5px;font-weight:600;padding:6px 10px;border-radius:8px}
+#work .wmsg.ok{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green)}
+#work .wmsg.err{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+#work .wcompose{border-color:var(--accent)}
+@media (max-width:640px){#work .wfacts{grid-template-columns:1fr}#work .wlabel{min-width:0}#work .wrow{flex-wrap:wrap}}
+#work textarea.inp{height:auto;min-height:76px;padding:8px 10px;line-height:1.45;resize:vertical}
+#work textarea.inp[data-wf="eBody"]{min-height:200px}
+#work textarea.inp[data-wf="cDesc"]{min-height:170px}
