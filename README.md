@@ -112,7 +112,7 @@ How it stays safe:
 
 ### My day for consultants
 
-- **Up next:** the most important item, with **Start on it** and **Email client**.
+- **Up next:** the most important item, with **Open** and **Email client**.
 - **My work:** a list grouped by what each item needs:
   - Do first
   - Keep it moving
@@ -124,6 +124,8 @@ How it stays safe:
   - **Email client**
   - **Log time:** a small box right on the card with 15m, 30m, 1h buttons and a note. It saves the time entry on the case in NetSuite without opening it.
   - **Start timer:** the timer shows at the top of every screen. Click it to stop: the case opens on *Tasks & time* with the time filled in, ready for a note.
+
+    The timer never starts by itself; it only runs after you click **Start timer**. If the Hub is closed or reloaded while a timer runs, it doesn't carry on timing by itself. When you come back, the Hub asks whether to **Log the time**, **Carry on timing** or **Discard** it.
 - **Table** switches back to the sortable table.
 - The schedule, to-do list and scorecard sit on the right.
 

@@ -26,6 +26,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E('show("day")'); await wait(200);
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
   ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
+  ok("no timer runs until the consultant starts one", !t.d.getElementById("timerPill") && t.E("S.timer") === null);
   ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
   // quick time
   const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
@@ -91,6 +92,18 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("to-do list above the scorecard", (() => { const a = t.d.getElementById("dayTodoH").closest("section"), b = t.d.getElementById("dayKpiH").closest("section"); return !!(a.compareDocumentPosition(b) & 4); })());
   ok("administrator sees every screen", vis(t, "prio") && vis(t, "team") && vis(t, "auto") && vis(t, "access"));
   t.w.close();
+
+  // ---------- a timer left from an earlier visit isn't started again by itself ----------
+  { const dom2 = new (require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom").JSDOM)(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+      w.localStorage.setItem("sh.timer", JSON.stringify({ caseKey: "10440", title: "Invoice export", start: Date.now() - 50 * 60000 }));
+      w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+      w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) }); } });
+    await wait(600);
+    const W2 = dom2.window, D2 = W2.document;
+    ok("left-over timer: paused, not running", W2.eval("S.timer") === null && !D2.getElementById("timerPill") && /still running from before/.test((D2.getElementById("timerLeft") || {}).textContent || ""));
+    D2.querySelector('[data-tl="resume"]').click(); await wait(50);
+    ok("carry on only when asked", !!W2.eval("S.timer") && !!D2.getElementById("timerPill") && !D2.getElementById("timerLeft"));
+    W2.close(); }
 
   // ---------- the administrator ----------
   t = start("admin");
