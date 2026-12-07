@@ -98,6 +98,60 @@ How it stays safe:
 - The NetSuite log records who changed which case, never the content.
 - Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
 
+### Who sees what
+
+- **Administrator:** sees every screen and setting. There is one administrator, Michael du Plessis.
+  The Hub finds him by name in People & access. Everyone else is a support consultant, whatever the role column said before.
+- **Support consultants** see four screens:
+  - **My day**
+  - **Schedule**
+  - **Cases** (All cases)
+  - **Enhancements**
+
+  Team, Assign cases, Performance, Teams reminders, Automation, Settings and the data checks (Out of step, Link check) are for the administrator only.
+- In sample mode, **See it as a consultant** (bottom left) shows the Hub as a consultant sees it.
+
+### My day for consultants
+
+- **Up next:** the most important item, with **Start on it** and **Email client**.
+- **My work:** a list grouped by what each item needs:
+  - Do first
+  - Keep it moving
+  - Waiting on DevOps
+  - On track
+
+  Each card shows the CRM and DevOps numbers and who has each, the client, why it's in that group, and these buttons:
+  - **Open** (or **Close the case**, **Update DevOps**)
+  - **Email client**
+  - **Log time:** a small box right on the card with 15m, 30m, 1h buttons and a note. It saves the time entry on the case in NetSuite without opening it.
+  - **Start timer:** the timer shows at the top of every screen. Click it to stop: the case opens on *Tasks & time* with the time filled in, ready for a note.
+- **Table** switches back to the sortable table.
+- The schedule, scorecard and to-do list sit on the right.
+
+### AI assist
+
+The administrator switches it on under **Settings › Connections & data › AI assist**. Choose the service, paste an API key, then click **Test it** and **Save**:
+- **Claude (Anthropic)**, **Azure OpenAI** or **OpenAI**
+- The key is stored with the shared settings, so use a key made for the Hub with a spending limit.
+
+Consultants then get:
+- **In a case (Overview):** Summarise the case, What should I do next?, Draft a reply to the client, Client update on the DevOps progress, and Note for the developers.
+  Each result is an editable draft with **Put it in an email** or **Put it in the DevOps discussion**.
+- **In the email box:** Draft a reply, Improve my text, Make it shorter, More formal and Friendlier, with **Undo**.
+- **Log time:** **Write it for me** suggests the note.
+- **DevOps discussion:** **Draft with AI**.
+- **My day:** **Plan my day** suggests the order to tackle open work in.
+
+The AI only sees the case you're working on, and only when you click. It never sends anything itself. Sample mode shows example drafts without an AI service.
+
+### Teams messages from automations
+
+A Teams message sent by an automation is listed under **Team › Teams reminders** (marked *Automation: name*). It's tracked like the other reminders:
+- *Acted on time* when the case is updated, or when the person changes the DevOps item.
+- *Ignored* when nothing happens by the deadline.
+
+The automation's activity list shows the same outcome next to the message.
+
 ### Auto-assign: who gets a new case
 
 **Team › Assign cases.** A case counts as new when NetSuite's Assigned To is empty, or is one of the queue names you list (for example *Support Queue*).
@@ -154,6 +208,9 @@ How it stays safe:
 **Fair distribution.** The *Fair share of new work* slider favours whoever is under their share. **Keep it fair** (on by default) skips anyone who is well over their share (more than 150% and at least two medium cases' worth) when someone else who knows the product can finish in time. When several cases are assigned at once, each assignment is counted before the next case is placed.
 
 ### Automations: built by the administrator
+
+**Only if** reads as sentences. Pick a condition from one list, such as *The CRM case is open* or *The CRM status …*. Lists of values (statuses, clients, products, people) are buttons you tick, and you can add one that isn't listed. Numbers read as *The case hasn't been updated for at least 7 days*. With two or more conditions, choose whether all or any must be true.
+
 
 **Automation** is where the administrator builds their own automations, each with its own on/off switch, plus a master switch for all of them. Every automation reads **When → Only if → Then**:
 

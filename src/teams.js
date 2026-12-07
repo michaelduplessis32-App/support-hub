@@ -595,7 +595,7 @@ function renderTeamsLog() {
   box.innerHTML = list.length ? list.map((e) => {
     const ac = acted(e);
     return `<tr>
-      <td class="nowrap">${fmtDT(e.at)}<span class="sub">${e.trigger === "schedule" ? "Scheduled" : e.trigger === "manual" ? "From Remind" : "Send now"}</span></td>
+      <td class="nowrap">${fmtDT(e.at)}<span class="sub">${e.trigger === "schedule" ? "Scheduled" : e.trigger === "manual" ? "From Remind" : e.trigger === "automation" ? `Automation${e.autoName ? ": " + esc(e.autoName) : ""}` : "Send now"}</span></td>
       <td style="font-weight:600">${esc(e.name)}</td>
       <td style="min-width:260px"><details><summary style="cursor:pointer">${plural((e.items || []).length, "item")}${e.held ? ` <span class="muted">· ${e.held} held back</span>` : ""}</summary>
         <ul style="margin:6px 0;padding-left:18px">${(e.items || []).map((x) => { const st = itemSt(e, x); const paused = s.skip[x.key] && new Date(s.skip[x.key]) > Date.now();

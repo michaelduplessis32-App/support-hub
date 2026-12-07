@@ -148,6 +148,7 @@ function openWork({ caseKey: k, devopsId, tab } = {}) {
   let ck = k ? String(k) : null, ids = [];
   if (ck) ids = devopsOfCase(ck);
   else if (devopsId) { const ks = casesOfDevops(Number(devopsId)); if (ks.length) ck = ks[0]; ids = [...new Set([Number(devopsId), ...(ck ? devopsOfCase(ck) : [])])]; }
+  if (typeof AI !== "undefined") { AI.out = null; AI.err = ""; AI.undo = null; }
   Object.assign(W, { histLoading: false, open: true, seq: W.seq + 1, caseKey: ck, ids: ids.map(Number), doSel: devopsId ? Number(devopsId) : ids[0] ? Number(ids[0]) : null, tab: tab || (ck ? "overview" : "devops"), ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} });
   if (!ck && W.tab === "overview") W.tab = "devops";
   wRender();
@@ -221,7 +222,7 @@ const nsBanner = () => {
   if (W.nsErr) return `<div class="banner err">NetSuite: ${esc(W.nsErr)} <button class="btn2 small" type="button" data-w="reloadNs">Try again</button></div>`;
   return "";
 };
-const nsReady = () => S.demo || (nsLiveNow() && nsCan("case") && W.ns);
+const nsReady = () => !!W.ns && (S.demo || (nsLiveNow() && nsCan("case")));
 const disabledIfNs = () => (nsReady() ? "" : "disabled");
 
 function wRender() {
@@ -268,6 +269,7 @@ function wOverview() {
     <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>
     ${s.next ? `<div class="nextbox">Next step: ${esc(s.next)}</div>` : ""}
   </section>
+  ${typeof aiCard === "function" ? aiCard() : ""}
   <section class="wcard"><h3>Do something</h3>
     <div class="wquick">
       <button class="btn" type="button" data-wtab="emails" data-wcompose="1">Email the client</button>
@@ -319,6 +321,7 @@ function wEmails() {
     <label class="field">Cc <span class="muted" style="font-weight:400">(optional)</span><input class="inp" data-wf="eCc" value="${esc(wf("eCc"))}" autocomplete="off"></label>
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
     <label class="field">Message<textarea class="inp" data-wf="eBody" rows="9" style="font-family:inherit">${esc(body)}</textarea></label>
+    ${typeof aiEmailBar === "function" ? aiEmailBar() : ""}
     <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
       ${total > 5 * 1048576 ? '<span style="color:var(--red);font-weight:600">Over 5 MB in total. Remove a file.</span>' : files.length ? `<span class="muted">${kb(total)} of 5 MB</span>` : ""}</div>
@@ -377,6 +380,7 @@ function wWork() {
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
+      ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
       <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry on this case in NetSuite.</span></div>
     </div>
   </section>`;
@@ -422,6 +426,7 @@ function wDevops() {
   </section>
   <section class="wcard"><h3>Discussion</h3>
     <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. The client confirmed it happens on every export. Please prioritise for month-end.">${esc(wf("dc"))}</textarea></label>
+    ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
     ${d.commentsErr ? '<div class="muted">The discussion couldn\'t be read.</div>' : comments.length ? comments.map((c) => `<article class="wcomment"><header><b>${esc(c.createdBy ? c.createdBy.displayName : "?")}</b><span class="spacer"></span><span class="muted">${esc(shortDT(c.createdDate))}</span></header><div class="wrich">${cleanHtml(c.text)}</div></article>`).join("") : '<div class="muted">No discussion yet.</div>'}

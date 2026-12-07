@@ -6,16 +6,22 @@
         <span style="font-size:22px;font-weight:700" id="dayHello">Good day</span>
         <span class="muted" id="daySub"></span>
       </div>
-      <label class="field" data-admin style="min-width:260px;font-size:13px">Show My day for <span class="muted">(administrators only)</span><select class="inp" id="dayAs"></select></label>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn2" id="dayPlan" hidden>Plan my day</button>
+        <label class="field" data-admin style="min-width:240px;font-size:13px">Show My day for<select class="inp" id="dayAs"></select></label>
+      </div>
     </div>
+    <div id="dayAiOut" hidden></div>
+    <div id="dayNext"></div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
-    <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="daygrid">
       <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-          <h2 id="dayListH">Do next</h2>
+          <h2 id="dayListH">My work</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <label class="sr" for="dayQ">Search</label><input class="inp" id="dayQ" type="search" placeholder="Search case, DevOps nr or client" style="min-width:220px">
+            <div class="seg" role="group" aria-label="Layout"><button type="button" data-dmode="cards" aria-pressed="true">List</button><button type="button" data-dmode="table" aria-pressed="false">Table</button></div>
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>
         </div>

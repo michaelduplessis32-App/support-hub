@@ -182,6 +182,24 @@ const setItem = (t, id, fields) => t.E(`(function(){ const it = window.__items.f
   t.E('renderAutomations()');
   ok("try again offered", !!t.d.querySelector("[data-au-retry]"));
 
+  // ---------- Teams message from an automation: tracked as acted on / ignored ----------
+  t.E(`MS.tok = { account: { username: "boss@x.com" }, refreshExp: Date.now() + 1e8, accessExp: Date.now() + 1e8, access: "x" }; window.__tms = []; teamsSendTo = async (email, html) => { window.__tms.push(email); return { at: new Date().toISOString(), chatUrl: "" }; };`);
+  t.E(`saveAutos([...autoList(), { id: "s4", name: "Nudge owner", on: true, activeFrom: "z", subject: "devops", trigger: { type: "schedule", days: [0,1,2,3,4,5,6], time: "00:00" }, match: "all",
+    conditions: [{ field: "do.hasCase", op: "no" }], actions: [{ type: "teamsMessage", to: "devopsOwner", text: "Please update {devops}" }], repeat: { mode: "once" }, approval: "auto", startWith: "all" }], "test")`);
+  await wait(200); await t.E("autoTick()"); await wait(600);
+  const tl = JSON.parse(t.E("JSON.stringify(S.teamsLog.filter((e) => e.trigger === 'automation'))"));
+  ok("automation Teams message sent and listed with the Teams reminders", t.E("window.__tms.length") === 1 && tl.length === 1 && tl[0].autoName === "Nudge owner" && tl[0].items[0].nr === "2300", tl);
+  const rl = JSON.parse(t.E("JSON.stringify(S.remlog.filter((e) => e.tmId === '" + (tl[0] && tl[0].id) + "'))"));
+  ok("and tracked: waiting for the person to act", rl.length === 1 && rl[0].status === "waiting" && rl[0].itemId === 2300 && /automation: Nudge owner/.test(rl[0].channel), rl);
+  t.E(`S.remlog.forEach((e) => { if (e.tmId === "${tl[0] && tl[0].id}") e.at = new Date(Date.now() - 6 * 864e5).toISOString(); })`);
+  await t.E("evaluateFollowUps()"); await wait(400);
+  ok("no change after the deadline: ignored", t.E(`S.remlog.find((e) => e.tmId === "${tl[0] && tl[0].id}").status`) === "ignored");
+  t.E('renderAutomations()');
+  ok("activity shows the outcome", /Ignored/.test(t.d.getElementById("auHist").textContent), t.d.getElementById("auHist").textContent.slice(0, 400));
+  t.E('show("follow")'); await wait(300);
+  ok("Teams reminders tab shows it with the automation's name", /Automation: Nudge owner/.test(t.d.getElementById("tmLogRows") ? t.d.getElementById("tmLogRows").textContent : ""), t.d.getElementById("tmLogRows") && t.d.getElementById("tmLogRows").textContent.slice(0, 300));
+  t.E('show("auto")');
+
   // ---------- master off: nothing runs ----------
   t.E(`HUB.cfg.automation.on = false; AUTO.slots = {}`);
   const before = hist(t).length; await t.E("autoTick()"); await wait(300);
@@ -205,6 +223,23 @@ const setItem = (t, id, fields) => t.E(`(function(){ const it = window.__items.f
   t.E("renderAutomations()");
   ok("sample: some wait for OK", !t.d.getElementById("auQueueWrap").hidden, t.E("JSON.stringify(AUTO.demoHist.map((h) => h.status))"));
   ok("sample: nothing sent anywhere", t.calls.ns.length === 0 && !t.calls.ado.some((c) => (c.method === "POST" || c.method === "PATCH") && !/wiql|workitemsbatch/.test(c.url)));
+
+  // ---------- "Only if" in plain sentences ----------
+  click(t, '[data-au="new"]'); await wait(100); click(t, '[data-au-tpl=""]'); await wait(200); t.E("AUTO.edit.conditions = []; renderAutoEditor()");
+  pick(t, "#auAddCond", "case.closed|no"); await wait(100);
+  ok("yes/no facts are one sentence", t.E("JSON.stringify(AUTO.edit.conditions)") === JSON.stringify([{ field: "case.closed", op: "no", value: "" }]) && t.d.querySelector('[data-auc-pick="0"]').selectedOptions[0].textContent === "The CRM case is open");
+  pick(t, "#auAddCond", "case.status"); await wait(100);
+  ok("lists become buttons to pick", t.d.querySelectorAll('[data-au-pill^="1|"]').length >= 2 && t.E("AUTO.edit.conditions[1].op") === "oneOf");
+  const p1 = t.d.querySelectorAll('[data-au-pill^="1|"]');
+  click(t, p1[0]); await wait(50); click(t, t.d.querySelectorAll('[data-au-pill^="1|"]')[1]); await wait(50);
+  ok("picked values saved", t.E("AUTO.edit.conditions[1].value").split(", ").length === 2 && t.d.querySelectorAll('[data-au-pill^="1|"][aria-pressed="true"]').length === 2);
+  type(t, '[data-auc-add="1"]', "Waiting on client"); click(t, '[data-au-addval="1"]'); await wait(50);
+  ok("a value not in the list can be added", /Waiting on client/.test(t.E("AUTO.edit.conditions[1].value")));
+  ok("and/or joiner shown", /and/i.test(t.d.querySelector(".aujoin").textContent));
+  pick(t, "#auAddCond", "case.daysIdle"); await wait(100);
+  ok("numbers read as a sentence with days", /days/.test(t.d.querySelectorAll(".aucond2")[2].textContent) && t.E("AUTO.edit.conditions[2].op") === "gte");
+  ok("summary in plain English", /CRM case is open/.test(t.d.getElementById("auPrev").textContent), t.d.getElementById("auPrev").textContent.slice(0, 300));
+  t.d.getElementById("auDlg").close && t.d.getElementById("auDlg").close();
 
   console.log(`${pass}/${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

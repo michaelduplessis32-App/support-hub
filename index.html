@@ -446,6 +446,57 @@ dialog#auDlg{max-width:860px}
 .asrule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;padding:4px 0}
 .astable td .inp.small{width:auto;min-width:0}
 .astable td input[type=number].inp.small{width:84px}
+/* automation conditions as sentences */
+.aucond2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.aucond2 .aupick{flex:0 1 auto;max-width:100%;font-weight:600}
+.aucond2 .spacer{flex:1}
+.auvals{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.aupills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.aupill{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.aupill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.auaddval{display:inline-flex;gap:6px;align-items:center}.auaddval .inp{width:150px}
+.aujoin{align-self:flex-start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 4px}
+/* AI assist */
+.aicard{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.aicard h3{display:flex;align-items:center;gap:6px}
+.aibtns{display:flex;flex-wrap:wrap;gap:8px}
+.aiout{margin-top:12px;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.aiouth{font-weight:700;font-size:13.5px}
+.aibar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px}
+.aibarl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--accent)}
+/* My day: work list */
+.daygrid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr);gap:20px;align-items:start}
+.daygrid>.daybottom{display:flex;flex-direction:column;gap:20px}
+@media (max-width:1100px){.daygrid{grid-template-columns:1fr}.daygrid>.daybottom{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
+.wkgroup{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.wkgroup h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wkgroup h3 .muted{font-weight:400;font-size:12.5px}
+.wklist{display:flex;flex-direction:column;gap:8px}
+.wkcard{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:var(--surface)}
+.wkcard.pri-red{border-left-color:var(--red)}.wkcard.pri-orange{border-left-color:var(--amber)}
+.wkmain{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.wkrefs{font-size:12.5px}
+.wktitle{font-weight:700;font-size:15px;color:var(--ink);text-align:left}
+.wkmeta{font-size:12.5px;color:var(--muted)}
+.wkwhy{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wkacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wkacts .timing{border-color:var(--red);color:var(--red)}
+.wkqt{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.wkqtl{font-size:13px;font-weight:600}
+.wkqt .chip,.wchips .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.okmsg{color:var(--green);font-weight:600;font-size:13px}.errmsg{color:var(--red);font-weight:600;font-size:13px}
+.upnext{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between;padding:18px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--green)}
+.upnext.pri-red{border-left-color:var(--red)}.upnext.pri-orange{border-left-color:var(--amber)}
+.upnextl{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 360px}
+.upnextk{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.upnextt{font-size:19px;font-weight:700}
+.upnextm{font-size:13px}
+.upnextw{font-size:14px;font-weight:600}
+.timerpill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--red);color:var(--ink);background:var(--surface);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.timerpill .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:tpulse 1.2s infinite}
+.timerpill b{color:var(--red)}
+@keyframes tpulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.timerpill .dot{animation:none}}
 
 /*/HUB2-CSS*/
 </style>
@@ -519,16 +570,22 @@ dialog#auDlg{max-width:860px}
         <span style="font-size:22px;font-weight:700" id="dayHello">Good day</span>
         <span class="muted" id="daySub"></span>
       </div>
-      <label class="field" data-admin style="min-width:260px;font-size:13px">Show My day for <span class="muted">(administrators only)</span><select class="inp" id="dayAs"></select></label>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn2" id="dayPlan" hidden>Plan my day</button>
+        <label class="field" data-admin style="min-width:240px;font-size:13px">Show My day for<select class="inp" id="dayAs"></select></label>
+      </div>
     </div>
+    <div id="dayAiOut" hidden></div>
+    <div id="dayNext"></div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
-    <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="daygrid">
       <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-          <h2 id="dayListH">Do next</h2>
+          <h2 id="dayListH">My work</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <label class="sr" for="dayQ">Search</label><input class="inp" id="dayQ" type="search" placeholder="Search case, DevOps nr or client" style="min-width:220px">
+            <div class="seg" role="group" aria-label="Layout"><button type="button" data-dmode="cards" aria-pressed="true">List</button><button type="button" data-dmode="table" aria-pressed="false">Table</button></div>
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>
         </div>
@@ -6530,7 +6587,8 @@ const HUB = {
 };
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
-const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin"]);
+/* Screens only the administrator sees. Consultants get My day, Schedule, All cases and Enhancements. */
+const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
@@ -6577,10 +6635,16 @@ function normaliseCfg(c) {
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
+  // one administrator only (Michael du Plessis): everyone else is a support consultant
+  const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
+    || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
+  out.owner = own ? own.email : "";
+  out.people.forEach((p) => { p.role = p.email === out.owner ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
+  out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
   out.assign.weights = { ...ENGINE.ASSIGN_DEFAULTS.weights, ...((c && c.assign && c.assign.weights) || {}) };
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
@@ -6720,12 +6784,17 @@ function applyCfg() {
   }
 }
 function applyRole() {
+  if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
   document.body.classList.toggle("role-staff", HUB.role === "staff");
   const me = S.me || {};
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
-  $("whoRole").textContent = S.demo ? "Administrator (sample)" : HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "";
+  $("whoRole").innerHTML = S.demo
+    ? `${HUB.role === "staff" ? "Consultant (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a consultant"}</button>`
+    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "");
+  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (ADMIN_VIEWS.has(b.dataset.view)) b.hidden = HUB.role === "staff"; });
   if (HUB.role === "staff" && ADMIN_VIEWS.has(S.view)) show("day");
 }
+document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#demoAsBtn")) return; store.set("sh.demoAs", HUB.role === "staff" ? "admin" : "staff"); applyRole(); show(HUB.role === "staff" ? "day" : S.view); });
 
 /* ---------- navigation ---------- */
 function show(view) {
@@ -6756,6 +6825,7 @@ function render() {
   else if (S.view === "auto") renderAuto();
   else if (S.view === "access") renderAccess();
   else renderOld();
+  if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
   updateNsState();
 }
 function updateNsState() {
@@ -6972,6 +7042,10 @@ function renderDay() {
     { k: "rem", l: view.self ? "Reminders for me" : "Reminders waiting", v: rem, s: rem ? (view.self ? "Please update these" : "Not actioned yet") : "None waiting", cls: rem ? "warn" : "good" },
     ...(view.self ? [{ k: "sched", l: "Scheduled today", v: schedToday, s: schedToday ? "Callbacks and follow-ups" : "Nothing scheduled", go: "sched" }] : []),
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
+  if (typeof dayUpNext === "function") $("dayNext").innerHTML = S.dayTile ? "" : dayUpNext(rows, view);
+  $("dayPlan").hidden = !(view.self && typeof aiReady === "function" && aiReady() && rows.length);
+  if (typeof AI !== "undefined") { $("dayPlan").textContent = AI.dayBusy ? "Planning…" : "Plan my day"; $("dayPlan").disabled = AI.dayBusy;
+    $("dayAiOut").hidden = !AI.dayOut || !view.self; $("dayAiOut").innerHTML = AI.dayOut ? `<section class="panel aicard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>Suggested plan for today</h2><button type="button" class="btn2 small" id="dayAiClose">Close</button></div><div style="white-space:pre-line;line-height:1.6">${esc(AI.dayOut)}</div><span class="muted" style="font-size:12px">A suggestion from AI assist, based on your open work.</span></section>` : ""; }
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
   let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
@@ -6992,6 +7066,10 @@ function renderDay() {
   });
   const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
+  document.querySelectorAll("[data-dmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dmode === S.dayMode)));
+  { const lg = document.querySelector("#vDay .legend"); if (lg) lg.hidden = S.dayMode !== "table"; }
+  if (S.dayMode !== "table" && typeof dayCards === "function") $("dayList").innerHTML = dayCards(list, rows, loading);
+  else {
   $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
     ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
@@ -7006,6 +7084,7 @@ function renderDay() {
       <td class="nowrap muted">${r.age ? esc(ago(new Date(r.age))) : "—"}</td>
       <td class="nowrap"><span class="acts" style="display:flex;gap:6px"><button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? (r.flags.closeCase ? "overview" : "") : "devops"}" title="${esc(r.action)}">Work on it</button>${r.url ? `<button type="button" class="btn2 small" data-open="${esc(r.url)}" title="${esc(r.action)} in ${r.kind === "case" ? "NetSuite" : "DevOps"}">${r.kind === "case" ? "Open in NetSuite" : "Open DevOps"}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span></td>
     </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
+  }
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
@@ -7293,7 +7372,7 @@ function renderAccess() {
 
       <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
       <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
-      <td><select class="inp" data-pi="${i}" data-k="role" aria-label="Role"><option value="staff" ${p.role !== "admin" ? "selected" : ""}>Staff</option><option value="admin" ${p.role === "admin" ? "selected" : ""}>Admin</option></select></td>
+      <td class="nowrap">${lc(p.email) === lc(HUB.cfg.owner) ? '<b>Administrator</b>' : '<span class="muted">Consultant</span>'}</td>
       <td><input type="checkbox" class="cb" data-pi="${i}" data-k="active" ${p.active !== false ? "checked" : ""} aria-label="Active"></td>
       <td><input class="inp" type="number" min="1" max="99" data-pi="${i}" data-k="max" value="${esc(p.max)}" style="width:70px" aria-label="Max open"></td>
       <td><input class="inp" data-pi="${i}" data-k="products" value="${esc(ENGINE.listOf(p.products).join(", "))}" placeholder="Payroll, Finance Cloud" aria-label="Products"></td>
@@ -8495,7 +8574,7 @@ function renderTeamsLog() {
   box.innerHTML = list.length ? list.map((e) => {
     const ac = acted(e);
     return `<tr>
-      <td class="nowrap">${fmtDT(e.at)}<span class="sub">${e.trigger === "schedule" ? "Scheduled" : e.trigger === "manual" ? "From Remind" : "Send now"}</span></td>
+      <td class="nowrap">${fmtDT(e.at)}<span class="sub">${e.trigger === "schedule" ? "Scheduled" : e.trigger === "manual" ? "From Remind" : e.trigger === "automation" ? `Automation${e.autoName ? ": " + esc(e.autoName) : ""}` : "Send now"}</span></td>
       <td style="font-weight:600">${esc(e.name)}</td>
       <td style="min-width:260px"><details><summary style="cursor:pointer">${plural((e.items || []).length, "item")}${e.held ? ` <span class="muted">· ${e.held} held back</span>` : ""}</summary>
         <ul style="margin:6px 0;padding-left:18px">${(e.items || []).map((x) => { const st = itemSt(e, x); const paused = s.skip[x.key] && new Date(s.skip[x.key]) > Date.now();
@@ -8725,6 +8804,7 @@ function openWork({ caseKey: k, devopsId, tab } = {}) {
   let ck = k ? String(k) : null, ids = [];
   if (ck) ids = devopsOfCase(ck);
   else if (devopsId) { const ks = casesOfDevops(Number(devopsId)); if (ks.length) ck = ks[0]; ids = [...new Set([Number(devopsId), ...(ck ? devopsOfCase(ck) : [])])]; }
+  if (typeof AI !== "undefined") { AI.out = null; AI.err = ""; AI.undo = null; }
   Object.assign(W, { histLoading: false, open: true, seq: W.seq + 1, caseKey: ck, ids: ids.map(Number), doSel: devopsId ? Number(devopsId) : ids[0] ? Number(ids[0]) : null, tab: tab || (ck ? "overview" : "devops"), ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} });
   if (!ck && W.tab === "overview") W.tab = "devops";
   wRender();
@@ -8798,7 +8878,7 @@ const nsBanner = () => {
   if (W.nsErr) return `<div class="banner err">NetSuite: ${esc(W.nsErr)} <button class="btn2 small" type="button" data-w="reloadNs">Try again</button></div>`;
   return "";
 };
-const nsReady = () => S.demo || (nsLiveNow() && nsCan("case") && W.ns);
+const nsReady = () => !!W.ns && (S.demo || (nsLiveNow() && nsCan("case")));
 const disabledIfNs = () => (nsReady() ? "" : "disabled");
 
 function wRender() {
@@ -8845,6 +8925,7 @@ function wOverview() {
     <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>
     ${s.next ? `<div class="nextbox">Next step: ${esc(s.next)}</div>` : ""}
   </section>
+  ${typeof aiCard === "function" ? aiCard() : ""}
   <section class="wcard"><h3>Do something</h3>
     <div class="wquick">
       <button class="btn" type="button" data-wtab="emails" data-wcompose="1">Email the client</button>
@@ -8896,6 +8977,7 @@ function wEmails() {
     <label class="field">Cc <span class="muted" style="font-weight:400">(optional)</span><input class="inp" data-wf="eCc" value="${esc(wf("eCc"))}" autocomplete="off"></label>
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
     <label class="field">Message<textarea class="inp" data-wf="eBody" rows="9" style="font-family:inherit">${esc(body)}</textarea></label>
+    ${typeof aiEmailBar === "function" ? aiEmailBar() : ""}
     <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
       ${total > 5 * 1048576 ? '<span style="color:var(--red);font-weight:600">Over 5 MB in total. Remove a file.</span>' : files.length ? `<span class="muted">${kb(total)} of 5 MB</span>` : ""}</div>
@@ -8954,6 +9036,7 @@ function wWork() {
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
+      ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
       <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry on this case in NetSuite.</span></div>
     </div>
   </section>`;
@@ -8999,6 +9082,7 @@ function wDevops() {
   </section>
   <section class="wcard"><h3>Discussion</h3>
     <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. The client confirmed it happens on every export. Please prioritise for month-end.">${esc(wf("dc"))}</textarea></label>
+    ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
     ${d.commentsErr ? '<div class="muted">The discussion couldn\'t be read.</div>' : comments.length ? comments.map((c) => `<article class="wcomment"><header><b>${esc(c.createdBy ? c.createdBy.displayName : "?")}</b><span class="spacer"></span><span class="muted">${esc(shortDT(c.createdDate))}</span></header><div class="wrich">${cleanHtml(c.text)}</div></article>`).join("") : '<div class="muted">No discussion yet.</div>'}
@@ -9524,7 +9608,7 @@ async function planActions(a, kind, key, change) {
     if (x.type === "caseStatus") o.status = x.status;
     if (x.type === "devopsState") { o.state = x.state; o.ids = v.ds.map((d) => d.id); }
     if (x.type === "caseTask") { o.title = fill(x.title); o.notes = fill(x.notes || ""); o.dueDays = Number(x.dueDays) || 1; }
-    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); }
+    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); o.autoName = a.name || ""; }
     return o;
   });
 }
@@ -9575,12 +9659,37 @@ async function runPlan(plan, kind, key) {
         if (!o.recipients.length) throw new Error("Nobody to send it to: the owner isn't in People & access.");
         if (!msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
         const html = `<p>${esc(o.text).replace(/\r?\n/g, "<br>")}</p>`;
-        for (const p of o.recipients) await teamsSendTo(p.email, html);
-        results.push({ type: o.type, ok: true, detail: `Teams message to ${o.recipients.map((p) => p.name || p.email).join(", ")}` });
+        const tmIds = [];
+        for (const p of o.recipients) { const res = await teamsSendTo(p.email, html); tmIds.push(autoTeamsTrack(p, o, kind, key, res, html)); }
+        results.push({ type: o.type, ok: true, detail: `Teams message to ${o.recipients.map((p) => p.name || p.email).join(", ")}`, tmIds });
       }
     } catch (e) { results.push({ type: o.type, ok: false, error: e.message }); }
   }
   return results;
+}
+/** A Teams message from an automation goes on the Teams reminders list too, so the Hub sees whether the person acted on it or ignored it. */
+function autoTeamsTrack(p, o, kind, key, res, html) {
+  const { ci, ds } = subjectFacts(kind, key);
+  const d = kind === "devops" ? ds[0] : null;
+  const at = (res && res.at) || new Date().toISOString();
+  const item = kind === "devops"
+    ? { key: "do:" + key, kind: "do", nr: String(key), id: Number(key), title: d ? d.title : "DevOps " + key, reason: o.autoName ? `Automation: ${o.autoName}` : "Automation", url: d ? d.url : "", crm: ci ? ci.key : "", devopsIds: [] }
+    : { key: "crm:" + key, kind: "case", nr: String(key), title: ci ? ci.subject : "Case " + key, reason: o.autoName ? `Automation: ${o.autoName}` : "Automation", url: "", crm: String(key), devopsIds: ds.map((x) => x.id) };
+  const entry = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), demo: !!S.demo, at, trigger: "automation", autoName: o.autoName || "", to: lc(p.email), name: p.name || p.email, from: runnerName(), html,
+    items: [item], held: 0, status: "sent", chatId: res && res.chatId, chatUrl: res && res.chatUrl, messageId: res && res.messageId };
+  S.teamsLog.push(entry); saveTeamsLog();
+  // the "did they act on it?" check: a case counts as acted on when it's updated; a DevOps item when this person changes it
+  S.remlog.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo, itemId: kind === "devops" ? Number(key) : (ds[0] ? ds[0].id : null), title: item.title, crm: item.crm, url: item.url, caseUrl: "",
+    project: d ? d.project || "" : "", product: (ci && ci.product) || "", email: lc(p.email), name: entry.name, at, channel: `Teams (automation${o.autoName ? ": " + o.autoName : ""})`,
+    status: "waiting", actedAt: null, kind: kind === "devops" ? "" : "C", tmId: entry.id, key: item.key, reason: item.reason });
+  if (typeof saveLog === "function") saveLog();
+  return entry.id;
+}
+/** Acted on / ignored / waiting for the Teams messages of one automation run. */
+function tmOutcome(ids) {
+  const ms = S.remlog.filter((y) => (ids || []).includes(y.tmId));
+  if (!ms.length) return "";
+  return ms.map((m) => { const st = (typeof STATUS !== "undefined" && STATUS[m.status]) || { label: m.status, cls: "b-own" }; return `<span class="badge ${st.cls}" title="${esc(m.name)}">${esc(String(m.name).split(" ")[0])}: ${esc(st.label)}</span>`; }).join(" ");
 }
 async function executeFor(a, kind, key, sig, change) {
   const hk = kind + ":" + key;
@@ -9683,7 +9792,7 @@ function renderAutomations() {
   const acts = H.filter((h) => h.status !== "waiting" && h.status !== "seen" && (!f || h.auto === f)).slice(-200).reverse();
   $("auHistFilter").innerHTML = `<option value="">All automations</option>` + list.map((a) => `<option value="${esc(a.id)}" ${f === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
   $("auHist").innerHTML = acts.length ? acts.map((h) => { const L = histLabel[h.status] || [h.status, ""]; return `<tr><td class="nowrap">${fmtDT(h.at)}</td><td>${esc(h.autoName)}</td><td class="nowrap">${refsHtml(h.refs || {})}</td>
-      <td style="min-width:240px;font-size:13px">${(h.results || []).map((r) => `<div>${r.ok ? "✓" : "✗"} ${esc(r.ok ? r.detail : r.error)}</div>`).join("") || esc(h.note || "")}</td>
+      <td style="min-width:240px;font-size:13px">${(h.results || []).map((r) => `<div>${r.ok ? "✓" : "✗"} ${esc(r.ok ? r.detail : r.error)}${r.tmIds ? ` ${tmOutcome(r.tmIds)}` : ""}</div>`).join("") || esc(h.note || "")}</td>
       <td><span class="badge ${L[1]}">${L[0]}</span></td><td class="nowrap">${esc(h.by || "")}</td>
       <td>${h.status === "failed" && mine ? `<button class="btn2 small" type="button" data-au-retry="${esc(h.id)}">Try again</button>` : ""}</td></tr>`; }).join("")
     : '<tr><td colspan="7" class="empty">Nothing yet.</td></tr>';
@@ -9769,6 +9878,32 @@ $("vAuto").addEventListener("click", async (e) => {
 
 /* ---------- the editor ---------- */
 const evOpts = () => ENGINE.AUTO_EVENTS;
+/* ---------- "Only if": conditions as plain sentences ---------- */
+const COND_SAY = {
+  "case.status": "The CRM status", "case.client": "The client", "case.clientType": "The client type", "case.product": "The product", "case.owner": "The CRM case is assigned to",
+  "case.subject": "The case subject", "case.daysOpen": ["The case has been open for", "days"], "case.daysIdle": ["The case hasn't been updated for", "days"],
+  "do.state": "The DevOps state", "do.type": "The DevOps type", "do.project": "The DevOps project", "do.owner": "The DevOps item is assigned to", "do.priority": ["The DevOps priority is", ""],
+  "do.sprint": "The DevOps sprint", "do.tags": "The DevOps tags", "do.title": "The DevOps title", "do.daysIdle": ["The DevOps item hasn't changed for", "days"], "do.daysOpen": ["The DevOps item was created", "days ago"],
+  "do.dueInDays": ["The DevOps due date is", "days away"],
+};
+const COND_ENUM_OPS = [["oneOf", "is"], ["notOneOf", "is not"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
+const COND_TEXT_OPS = [["contains", "contains"], ["notContains", "doesn't contain"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
+const COND_NUM_OPS = [["gt", "more than"], ["gte", "at least"], ["lt", "less than"], ["lte", "at most"], ["eq", "exactly"]];
+const condVals = (c) => String(c.value || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+/** One list of everything you can check, in words. Yes/no facts appear as their two sentences. */
+function condPicker(sel, kind) {
+  const groups = kind === "devops" ? ["DevOps", "CRM case"] : ["CRM case", "DevOps"];
+  return groups.map((g) => `<optgroup label="${g === "DevOps" ? "The DevOps item" : "The CRM case"}">${ENGINE.AUTO_FIELDS.filter((f) => f.group === g).map((f) => {
+    if (f.type === "bool") return [["yes", f.yes], ["no", f.no]].map(([op, l]) => `<option value="${f.id}|${op}" ${sel === f.id + "|" + op ? "selected" : ""}>${esc(l.charAt(0).toUpperCase() + l.slice(1))}</option>`).join("");
+    const say = COND_SAY[f.id], lab = Array.isArray(say) ? `${say[0]} … ${say[1]}`.trim() : `${say || f.label} …`;
+    return `<option value="${f.id}" ${sel === f.id ? "selected" : ""}>${esc(lab)}</option>`;
+  }).join("")}</optgroup>`).join("");
+}
+function condFromPick(v) {
+  const [field, op] = String(v).split("|"); const f = ENGINE.AUTO_FIELDS.find((x) => x.id === field) || ENGINE.AUTO_FIELDS[0];
+  if (f.type === "bool") return { field: f.id, op: op === "no" ? "no" : "yes", value: "" };
+  return { field: f.id, op: f.type === "number" ? "gte" : f.type === "text" ? "contains" : "oneOf", value: "" };
+}
 function valuesFor(field) {
   hubPrepare();
   const set = new Set();
@@ -9801,14 +9936,32 @@ function renderAutoEditor() {
   const fieldsOpts = (sel) => ["CRM case", "DevOps"].map((g) => `<optgroup label="${g}">${ENGINE.AUTO_FIELDS.filter((f) => f.group === g).map((f) => `<option value="${f.id}" ${sel === f.id ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</optgroup>`).join("");
   const condRow = (c, i) => {
     const f = ENGINE.AUTO_FIELDS.find((x) => x.id === c.field) || ENGINE.AUTO_FIELDS[0];
-    const ops = ENGINE.AUTO_OPS[f.type];
+    const join = i ? `<span class="aujoin">${(a.match || "all") === "any" ? "or" : "and"}</span>` : "";
+    const del = `<button type="button" class="iconbtn" data-au-delcond="${i}" aria-label="Remove this condition" title="Remove">✕</button>`;
+    const pick = (selVal) => `<select class="inp small aupick" data-auc-pick="${i}" aria-label="What to check">${condPicker(selVal, kind)}</select>`;
+    if (f.type === "bool") return `${join}<div class="aucond2">${pick(f.id + "|" + (c.op === "no" ? "no" : "yes"))}<span class="spacer"></span>${del}</div>`;
+    const say = COND_SAY[f.id];
+    if (f.type === "number") {
+      return `${join}<div class="aucond2">${pick(f.id)}<select class="inp small" data-auc="${i}|op" aria-label="Compare">${COND_NUM_OPS.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <input class="inp small" type="number" min="0" style="width:80px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Number">${Array.isArray(say) && say[1] ? `<span>${esc(say[1])}</span>` : ""}<span class="spacer"></span>${del}</div>`;
+    }
+    // older automations may use is / is not: show them as the friendly versions
+    if (f.type === "enum" && c.op === "is") c.op = "oneOf";
+    if (f.type === "enum" && c.op === "isNot") c.op = "notOneOf";
+    const ops = f.type === "text" ? COND_TEXT_OPS : COND_ENUM_OPS.concat(["contains", "notContains"].includes(c.op) ? COND_TEXT_OPS.slice(0, 2) : []);
     const needs = !ENGINE.NO_VALUE_OPS.has(c.op);
-    const dl = f.type === "enum" ? `aud-${i}` : "";
-    return `<div class="aucond">
-      <select class="inp small" data-auc="${i}|field" aria-label="Field">${fieldsOpts(c.field)}</select>
-      <select class="inp small" data-auc="${i}|op" aria-label="Test">${ops.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${esc(f.type === "bool" ? (k === "yes" ? f.yes : f.no) : l)}</option>`).join("")}</select>
-      ${needs ? `<input class="inp small" data-auc="${i}|value" value="${esc(c.value || "")}" ${f.type === "number" ? 'inputmode="decimal" placeholder="number"' : /oneOf/i.test(c.op) ? 'placeholder="separate with commas"' : 'placeholder="value"'} ${dl ? `list="${dl}"` : ""} aria-label="Value">${dl ? `<datalist id="${dl}">${valuesFor(f.id).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>` : ""}` : '<span></span>'}
-      <button type="button" class="iconbtn" data-au-delcond="${i}" aria-label="Remove this condition">✕</button></div>`;
+    let vals = "";
+    if (needs && f.type === "text") vals = `<input class="inp small" style="flex:1 1 200px" data-auc="${i}|value" value="${esc(c.value || "")}" placeholder="words to look for" aria-label="Words">`;
+    else if (needs && ["contains", "notContains"].includes(c.op)) vals = `<input class="inp small" style="flex:1 1 200px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Words">`;
+    else if (needs) {
+      const known = valuesFor(f.id), chosen = condVals(c), lower = new Set(chosen.map((x) => x.toLowerCase()));
+      const show = known.length <= 24 ? known : chosen;
+      const extra = chosen.filter((x) => !known.some((k) => k.toLowerCase() === x.toLowerCase()));
+      vals = `<div class="aupills" role="group" aria-label="Values">${[...new Set([...show, ...extra])].map((v) => `<button type="button" class="aupill" data-au-pill="${i}|${esc(v)}" aria-pressed="${lower.has(v.toLowerCase())}">${esc(v)}</button>`).join("")}
+        <span class="auaddval"><input class="inp small" data-auc-add="${i}" list="aud-${i}" placeholder="${known.length > 24 ? "Type to find…" : "Other…"}" aria-label="Add a value"><datalist id="aud-${i}">${known.map((v) => `<option value="${esc(v)}">`).join("")}</datalist><button type="button" class="btn2 small" data-au-addval="${i}">Add</button></span></div>
+        ${chosen.length ? "" : '<span class="muted" style="font-size:12.5px;flex-basis:100%">Pick one or more.</span>'}`;
+    }
+    return `${join}<div class="aucond2">${pick(f.id)}<select class="inp small" data-auc="${i}|op" aria-label="Test">${ops.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${l}</option>`).join("")}</select><span class="spacer"></span>${del}${vals ? `<div class="auvals">${vals}</div>` : ""}</div>`;
   };
   const varChips = (target) => `<div class="auvars"><span class="muted">Insert:</span>${ENGINE.AUTO_VARS.map(([k, l]) => `<button type="button" class="chip" data-au-var="{${k}}" data-target="${target}" title="${esc(l)}">{${k}}</button>`).join("")}</div>`;
   const caseStatuses = valuesFor("case.status"), doStates = valuesFor("do.state");
@@ -9841,9 +9994,10 @@ function renderAutoEditor() {
         <label class="check">at <input class="inp small" type="time" data-auf="time" value="${esc(t.time || "08:00")}" style="width:120px"></label></div>
         <div class="help">If the Hub is closed at that time, it runs when it's next opened that day.</div>`}</section>
     <section class="austep"><h4>Only if</h4>
-      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" role="group">${[["all", "All of these are true"], ["any", "Any of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>
-      <div class="auconds">${(a.conditions || []).map(condRow).join("") || '<span class="muted">No conditions: every ticket counts.</span>'}</div>
-      <div><button class="btn2 small" type="button" data-au="addCond">+ Add a condition</button></div>
+      <div class="help" style="margin-top:0">Narrow down which ${kind === "case" ? "CRM cases" : "DevOps items"} this is for. Leave it empty to include all of them.</div>
+      ${(a.conditions || []).length > 1 ? `<div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Run when</span><div class="seg" role="group" aria-label="How the conditions combine">${[["all", "all of these are true"], ["any", "any one of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>` : ""}
+      <div class="auconds">${(a.conditions || []).map(condRow).join("") || '<span class="muted">No conditions yet: every ticket counts.</span>'}</div>
+      <div><label class="sr" for="auAddCond">Add a condition</label><select class="inp small" id="auAddCond" data-auc-new-pick style="max-width:420px"><option value="">+ Add a condition…</option>${condPicker("", kind)}</select></div>
       <div class="help">Tickets someone excluded from automation are always left alone.</div></section>
     <section class="austep"><h4>Then</h4>
       <div class="auacts">${(a.actions || []).map(actRow).join("") || '<span class="muted">Nothing yet. Add what should happen.</span>'}</div>
@@ -9880,10 +10034,15 @@ $("auDlg").addEventListener("input", (e) => {
   if (f.dataset.auc) { const [i, k] = f.dataset.auc.split("|"); a.conditions[Number(i)][k] = f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 300); return; }
   if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 400); }
 });
+$("auDlg").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.aucAdd !== undefined) { e.preventDefault(); const b = document.querySelector(`[data-au-addval="${e.target.dataset.aucAdd}"]`); if (b) b.click(); }
+});
 $("auDlg").addEventListener("change", (e) => {
   const a = AUTO.edit; if (!a) return;
   const f = e.target;
   if (f.dataset.auf === "event") { a.trigger.event = f.value; a.trigger.from = []; a.trigger.to = []; if ((a.repeat || {}).mode === "once" && f.value !== "newCase" && f.value !== "newDevops") a.repeat = { mode: "each" }; renderAutoEditor(); return; }
+  if (f.dataset.aucNewPick !== undefined) { if (f.value) { a.conditions.push(condFromPick(f.value)); } renderAutoEditor(); return; }
+  if (f.dataset.aucPick !== undefined) { a.conditions[Number(f.dataset.aucPick)] = condFromPick(f.value); renderAutoEditor(); return; }
   if (f.dataset.auc) {
     const [i, k] = f.dataset.auc.split("|"); const c = a.conditions[Number(i)]; c[k] = f.value;
     if (k === "field") { const fd = ENGINE.AUTO_FIELDS.find((x) => x.id === f.value); c.op = ENGINE.AUTO_OPS[fd.type][0][0]; c.value = ""; }
@@ -9904,6 +10063,9 @@ $("auDlg").addEventListener("click", async (e) => {
   if (d.aufDay !== undefined) { const n = Number(d.aufDay), s = new Set(a.trigger.days || []); if (s.has(n)) s.delete(n); else s.add(n); a.trigger.days = [...s].sort(); b.setAttribute("aria-pressed", String(s.has(n))); renderAutoPreview(); return; }
   if (d.aufMatch) { a.match = d.aufMatch; renderAutoEditor(); return; }
   if (d.au === "addCond") { a.conditions.push({ field: a.subject === "devops" ? "do.state" : "case.status", op: "is", value: "" }); renderAutoEditor(); return; }
+  if (d.auPill !== undefined) { const [i, v] = [Number(d.auPill.split("|")[0]), d.auPill.slice(d.auPill.indexOf("|") + 1)]; const c = a.conditions[i]; const cur = condVals(c); const has = cur.some((x) => x.toLowerCase() === v.toLowerCase());
+    c.value = (has ? cur.filter((x) => x.toLowerCase() !== v.toLowerCase()) : [...cur, v]).join(", "); renderAutoEditor(); return; }
+  if (d.auAddval !== undefined) { const i = Number(d.auAddval), inp = document.querySelector(`[data-auc-add="${i}"]`), v = inp ? inp.value.trim() : ""; if (v) { const c = a.conditions[i]; const cur = condVals(c); if (!cur.some((x) => x.toLowerCase() === v.toLowerCase())) c.value = [...cur, v].join(", "); } renderAutoEditor(); const n = document.querySelector(`[data-auc-add="${i}"]`); if (n) n.focus(); return; }
   if (d.auDelcond !== undefined) { a.conditions.splice(Number(d.auDelcond), 1); renderAutoEditor(); return; }
   if (d.auAddact) {
     const def = { emailClient: { subject: "Update on your case {case}", body: "Hi {contact},\n\n\n\nKind regards\n{me}" }, devopsComment: { text: "" }, caseStatus: { status: "" }, devopsState: { state: "" }, caseTask: { title: "", dueDays: 1, notes: "" }, teamsMessage: { to: "caseOwner", text: "" } }[d.auAddact];
@@ -10331,6 +10493,337 @@ function demoNewCases() {
   mk("10614", "Custom report: add region filter", "Orbit Media Group", "Reporting Suite", "Reports", "Medium", 1);
   d.count = Object.keys(d.rows).length;
 }
+
+/* =====================================================================
+   AHT Support Hub – AI assist for support consultants.
+   - The administrator connects one AI service (Claude by Anthropic, Azure OpenAI or OpenAI) under
+     Settings › Connections & data. Everyone then gets the AI buttons; nothing is sent until someone clicks.
+   - In a case: summary, next step, reply to the client, client update on DevOps progress, a note for the
+     developers, a time note, and "improve my text" in the email box. In My day: "Plan my day".
+   - Every result is a draft the consultant reads and changes before using it. Nothing is sent by the AI.
+   ===================================================================== */
+const AI = { busy: "", out: null, err: "", undo: null, dayOut: "", dayBusy: false };
+const aiCfg = () => (HUB.cfg && HUB.cfg.ai) || { on: false };
+const aiReady = () => S.demo || !!(aiCfg().on && aiCfg().key && (aiCfg().provider !== "azure" || (aiCfg().endpoint && aiCfg().deployment)));
+const AI_PROVIDERS = { anthropic: "Claude (Anthropic)", azure: "Azure OpenAI", openai: "OpenAI" };
+const AI_DEFAULT_MODEL = { anthropic: "claude-sonnet-5-5", openai: "gpt-4.1-mini", azure: "" };
+
+const AI_RULES = "You help support consultants at AHT, a software support team, who look after clients' NetSuite CRM cases and Azure DevOps work items. " +
+  "Write in clear, warm, professional South African English. Keep it short and practical. Never invent facts, dates, fixes or promises that aren't in the information given: " +
+  "if something is unknown, leave a [placeholder] in square brackets. Don't mention that you are an AI. Plain text only: no markdown, no asterisks, no headings with #.";
+
+/** One request to the AI service. Returns the text. */
+async function aiAsk(task, context, { maxTokens = 700 } = {}) {
+  if (S.demo) return aiDemo(task, context);
+  const c = aiCfg();
+  if (!aiReady()) throw new Error("AI isn't set up yet. The administrator connects it under Settings › Connections & data.");
+  const prompt = `${task}\n\n<information>\n${context}\n</information>`;
+  let r;
+  try {
+    if (c.provider === "anthropic") {
+      r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": c.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({ model: c.model || AI_DEFAULT_MODEL.anthropic, max_tokens: maxTokens, system: AI_RULES, messages: [{ role: "user", content: prompt }] }) });
+    } else {
+      const url = c.provider === "azure" ? `${String(c.endpoint).replace(/\/+$/, "")}/openai/deployments/${encodeURIComponent(c.deployment)}/chat/completions?api-version=2024-10-21` : "https://api.openai.com/v1/chat/completions";
+      const headers = c.provider === "azure" ? { "content-type": "application/json", "api-key": c.key } : { "content-type": "application/json", authorization: "Bearer " + c.key };
+      r = await fetch(url, { method: "POST", headers, body: JSON.stringify({ ...(c.provider === "openai" ? { model: c.model || AI_DEFAULT_MODEL.openai } : {}), max_tokens: maxTokens, messages: [{ role: "system", content: AI_RULES }, { role: "user", content: prompt }] }) });
+    }
+  } catch (e) { throw new Error("Couldn't reach the AI service. Check your internet connection, or ask the administrator to check the AI settings."); }
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok) {
+    const m = (j && (j.error && (j.error.message || j.error))) || r.statusText;
+    throw new Error(r.status === 401 || r.status === 403 ? "The AI service didn't accept the key. Ask the administrator to check it under Settings › Connections & data." : r.status === 429 ? "The AI service is busy or the usage limit was reached. Try again in a minute." : `The AI service said: ${String(m).slice(0, 200)}`);
+  }
+  const text = c.provider === "anthropic" ? ((j && j.content) || []).filter((b) => b.type === "text").map((b) => b.text).join("") : (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+  if (!text.trim()) throw new Error("The AI service sent back an empty answer. Try again.");
+  return text.trim().replace(/\*\*(.+?)\*\*/g, "$1");
+}
+
+/* ---------- what the AI gets to see about a case ---------- */
+const aiPlain = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n"); return (d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); };
+function aiCaseContext() {
+  const ci = typeof wCase === "function" ? wCase() : null, n = W.ns && W.ns.case;
+  const L = [];
+  if (ci) {
+    L.push(`CRM case ${ci.key}: ${(n && n.title) || ci.subject || ""}`);
+    L.push(`Client: ${(n && n.companyText) || ci.client || "?"}${n && n.contactText ? `, contact ${n.contactText}` : ""}`);
+    L.push(`Status: ${(n && n.statusText) || ci.status || "?"} · Assigned to: ${(n && n.assignedText) || ci.assigned || "?"} · Product: ${ci.product || "?"}${n && n.priorityText ? ` · Priority: ${n.priorityText}` : ""}`);
+    if (ci.created) L.push(`Opened: ${new Date(ci.created).toDateString()}${ci.modified ? ` · Last update: ${new Date(ci.modified).toDateString()}` : ""}`);
+  }
+  const msgs = (W.ns && W.ns.messages) || [];
+  if (msgs.length) {
+    L.push("\nEmails on the case (newest first):");
+    msgs.slice(0, 6).forEach((m) => L.push(`--- ${m.incoming ? "FROM CLIENT" : "FROM US"} · ${m.author || ""} · ${m.date ? new Date(m.date).toDateString() : ""} · ${m.subject || ""}\n${aiPlain(m.body).slice(0, 1500)}`));
+  }
+  const tasks = (W.ns && W.ns.tasks) || [];
+  if (tasks.length) { L.push("\nTasks:"); tasks.slice(0, 8).forEach((t) => L.push(`- ${t.title} (${t.statusText || t.status}${t.due ? `, due ${new Date(t.due).toDateString()}` : ""})`)); }
+  const time = (W.ns && W.ns.time) || [];
+  if (time.length) { L.push("\nTime logged:"); time.slice(0, 6).forEach((t) => L.push(`- ${t.date ? new Date(t.date).toDateString() : ""} ${t.who}: ${t.minutes} min ${t.memo ? "– " + t.memo : ""}`)); }
+  (W.ids || []).forEach((id) => {
+    const d = W.dos[id], it = doById(id);
+    const p = typeof wPlanned === "function" ? wPlanned(id) : null;
+    L.push(`\nDevOps ${id}: ${(d && d.f[DOF.title]) || (it && it.title) || ""} · State: ${(d && d.f[DOF.state]) || (it && it.state) || "?"} · Assigned to: ${doOwner(id) || "?"}${p && p.text ? ` · Plan: ${p.text}` : ""}`);
+    if (d && d.f[DOF.desc]) L.push(`Description: ${aiPlain(d.f[DOF.desc]).slice(0, 800)}`);
+    ((d && d.comments) || []).slice(0, 4).forEach((c) => L.push(`Comment by ${(c.createdBy && c.createdBy.displayName) || c.by || "?"} on ${c.createdDate ? new Date(c.createdDate).toDateString() : ""}: ${aiPlain(c.text).slice(0, 600)}`));
+  });
+  L.push(`\nThe consultant: ${(S.me && S.me.name) || ""}. Today: ${new Date().toDateString()}.`);
+  return L.join("\n");
+}
+const AI_TASKS = {
+  summary: { label: "Summarise the case", task: "Summarise this support case for the consultant in at most 6 short lines: what the client needs, what has been done, where it stands now, and what is still open. Start each line with a dash." },
+  next: { label: "What should I do next?", task: "Suggest the next 1 to 3 concrete steps the consultant should take on this case, most important first, each with one short reason. Start each line with a dash. If the client is waiting for an answer, say so first." },
+  reply: { label: "Draft a reply to the client", task: "Write an email reply from the consultant to the client's latest email on this case. Answer what they asked using only the information given. Greet the contact by first name and sign off with the consultant's name. Body only, no subject line.", use: "email" },
+  update: { label: "Client update on the DevOps progress", task: "Write a short email to the client explaining, in plain language without technical jargon, where the linked DevOps work stands and what happens next. Use the DevOps state, plan and comments. Don't promise dates that aren't given. Greet the contact by first name and sign off with the consultant's name. Body only.", use: "email" },
+  devnote: { label: "Note for the developers", task: "Write a clear note for the developers to post on the DevOps item: what the client is experiencing, steps to reproduce if known, the impact on the client, and what support needs from development. Short paragraphs or dashes.", use: "devops" },
+};
+
+/* ---------- in the case workspace ---------- */
+function aiCard() {
+  if (!aiCfg().on && !S.demo) return isAdmin() ? `<section class="wcard aicard"><h3>${aiIcon()} AI assist</h3><span class="muted">Switch on AI under Settings › Connections &amp; data to get summaries, reply drafts and next steps here.</span></section>` : "";
+  const o = AI.out;
+  return `<section class="wcard aicard"><h3>${aiIcon()} AI assist</h3>
+    <div class="aibtns">${Object.entries(AI_TASKS).filter(([k]) => k !== "devnote" || W.ids.length).filter(([k]) => k !== "update" || W.ids.length).map(([k, t]) => `<button type="button" class="btn2 small" data-ai="${k}" ${AI.busy ? "disabled" : ""}>${AI.busy === k ? "Thinking…" : esc(t.label)}</button>`).join("")}</div>
+    ${AI.err ? `<div class="banner warn" style="margin-top:8px">${esc(AI.err)}</div>` : ""}
+    ${o ? `<div class="aiout"><div class="aiouth">${esc(AI_TASKS[o.kind] ? AI_TASKS[o.kind].label : "AI")}<span class="muted"> · a draft: check it before you use it</span></div>
+      <textarea class="inp" id="aiText" rows="${Math.min(14, Math.max(4, o.text.split("\n").length + 1))}" style="font-family:inherit" aria-label="AI draft">${esc(o.text)}</textarea>
+      <div class="wrow" style="flex-wrap:wrap">${o.kind === "reply" || o.kind === "update" ? `<button type="button" class="btn small" data-ai-use="email">Put it in an email</button>` : ""}${o.kind === "devnote" ? `<button type="button" class="btn small" data-ai-use="devops">Put it in the DevOps discussion</button>` : ""}
+        <button type="button" class="btn2 small" data-ai-use="copy">Copy</button><button type="button" class="btn2 small" data-ai="${o.kind}">Try again</button><button type="button" class="btn2 small" data-ai-use="close">Close</button></div></div>` : ""}
+    <div class="help" style="margin-top:6px">Uses the case's emails, tasks and DevOps details. Nothing is sent to the client until you send it yourself.</div>
+  </section>`;
+}
+const aiIcon = () => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
+/** In the email box: draft, improve, shorter, more formal. */
+function aiEmailBar() {
+  if (!aiCfg().on && !S.demo) return "";
+  return `<div class="aibar"><span class="aibarl">${aiIcon()} AI</span>${[["reply", "Draft a reply"], ["improve", "Improve my text"], ["shorter", "Make it shorter"], ["formal", "More formal"], ["friendly", "Friendlier"]].map(([k, l]) => `<button type="button" class="chip" data-ai-mail="${k}" ${AI.busy ? "disabled" : ""}>${AI.busy === "mail-" + k ? "Working…" : l}</button>`).join("")}
+    ${AI.undo !== null ? '<button type="button" class="chip" data-ai-mail="undo">Undo</button>' : ""}</div>`;
+}
+function aiMemoBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-memo ${AI.busy ? "disabled" : ""}>${AI.busy === "memo" ? "Working…" : "Write it for me"}</button>`; }
+function aiDevBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-dev ${AI.busy ? "disabled" : ""}>${AI.busy === "dev" ? "Working…" : "Draft with AI"}</button>`; }
+
+async function aiRun(key, fn) {
+  AI.busy = key; AI.err = ""; wRender();
+  try { await fn(); } catch (e) { AI.err = e.message; if (!$("wBody").querySelector(".aicard")) banner("warn", esc(e.message)); }
+  finally { AI.busy = ""; wRender(); }
+}
+$("work").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ai], [data-ai-use], [data-ai-mail], [data-ai-memo], [data-ai-dev]"); if (!b) return;
+  if (b.dataset.ai) { const k = b.dataset.ai; return aiRun(k, async () => { AI.out = { kind: k, text: await aiAsk(AI_TASKS[k].task, aiCaseContext()) }; }); }
+  if (b.dataset.aiUse) {
+    const t = $("aiText") ? $("aiText").value : (AI.out && AI.out.text) || "";
+    if (b.dataset.aiUse === "close") { AI.out = null; return wRender(); }
+    if (b.dataset.aiUse === "copy") { try { await navigator.clipboard.writeText(t); banner("info", "Copied."); } catch (x) { banner("warn", "Couldn't copy: select the text and press Ctrl+C."); } return; }
+    if (b.dataset.aiUse === "email") { W.f.compose = true; W.f.eBody = t; W.tab = "emails"; AI.out = null; wRender(); const el = $("wBody").querySelector('[data-wf="eBody"]'); if (el) el.focus(); return; }
+    if (b.dataset.aiUse === "devops") { W.f.dc = t; W.tab = "devops"; AI.out = null; wRender(); const el = $("wBody").querySelector('[data-wf="dc"]'); if (el) el.focus(); return; }
+  }
+  if (b.dataset.aiMail) {
+    const k = b.dataset.aiMail, cur = W.f.eBody !== undefined ? W.f.eBody : (($("wBody").querySelector('[data-wf="eBody"]') || {}).value || "");
+    if (k === "undo") { W.f.eBody = AI.undo; AI.undo = null; return wRender(); }
+    const how = { reply: AI_TASKS.reply.task, improve: "Improve this email draft: fix spelling and grammar, make it clear and professional, keep the meaning and the [placeholders]. Return only the improved email.",
+      shorter: "Make this email draft shorter and to the point, keeping every fact and [placeholder]. Return only the email.", formal: "Rewrite this email draft in a more formal, polished tone. Keep every fact. Return only the email.",
+      friendly: "Rewrite this email draft in a warmer, friendlier tone while staying professional. Keep every fact. Return only the email." }[k];
+    return aiRun("mail-" + k, async () => { const text = await aiAsk(how, k === "reply" ? aiCaseContext() : `${aiCaseContext()}\n\nTHE DRAFT TO CHANGE:\n${cur}`); AI.undo = cur; W.f.eBody = text; });
+  }
+  if (b.dataset.aiMemo !== undefined) return aiRun("memo", async () => { W.f.tmMemo = (await aiAsk("Write one short line (at most 15 words) for a time entry describing the work the consultant most likely just did on this case, based on the latest activity. Return only the line.", aiCaseContext(), { maxTokens: 80 })).split("\n")[0].replace(/^[-–\s"]+|["\s]+$/g, "").slice(0, 300); });
+  if (b.dataset.aiDev !== undefined) return aiRun("dev", async () => { W.f.dc = await aiAsk(AI_TASKS.devnote.task, aiCaseContext()); });
+});
+
+/* ---------- My day: plan my day ---------- */
+async function aiPlanDay(items) {
+  if (AI.dayBusy) return;
+  AI.dayBusy = true; AI.dayOut = ""; renderDay();
+  try {
+    const ctx = items.slice(0, 40).map((x) => `- ${x.ref}: ${x.title} · ${x.client || ""} · ${x.why}`).join("\n") + `\n\nToday: ${new Date().toDateString()}. The consultant: ${(S.me && S.me.name) || ""}.`;
+    AI.dayOut = await aiAsk("Here is the consultant's open work for today. Suggest the order to tackle it in, as a short numbered list of at most 8 items, each with a few words on why. Put clients who are waiting on us and overdue work first. Then one line on what can wait.", ctx, { maxTokens: 500 });
+  } catch (e) { AI.dayOut = "⚠ " + e.message; }
+  finally { AI.dayBusy = false; renderDay(); }
+}
+
+/* ---------- settings (administrator) ---------- */
+function renderAiSettings() {
+  const host = $("vAdmin"); if (!host || !isAdmin()) return;
+  let box = $("aiPanel");
+  if (!box) { box = document.createElement("section"); box.className = "panel"; box.id = "aiPanel"; host.prepend(box); }
+  const c = { provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", on: false, ...aiCfg() };
+  box.innerHTML = `<h2>${aiIcon()} AI assist</h2>
+    <p class="help" style="margin-top:0">Gives consultants AI buttons in each case (summary, next step, reply drafts, client updates, notes for developers, time notes) and "Plan my day". Each click sends that case's details, including client emails, to the AI service you choose here, so use a service your company has approved. Every result is a draft the consultant checks before using it.</p>
+    <label class="switch"><input type="checkbox" id="aiOn" ${c.on ? "checked" : ""}><span>AI assist ${c.on ? "on" : "off"}</span></label>
+    <div class="asgrid" style="margin-top:12px">
+      <label class="field">Service<select class="inp" id="aiProvider">${Object.entries(AI_PROVIDERS).map(([k, l]) => `<option value="${k}" ${c.provider === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${c.provider === "azure" ? `<label class="field">Azure endpoint<input class="inp" id="aiEndpoint" value="${esc(c.endpoint)}" placeholder="https://your-resource.openai.azure.com"></label><label class="field">Deployment name<input class="inp" id="aiDeployment" value="${esc(c.deployment)}" placeholder="e.g. gpt-4o"></label>`
+        : `<label class="field">Model <span class="muted" style="font-weight:400">(optional)</span><input class="inp" id="aiModel" value="${esc(c.model)}" placeholder="${esc(AI_DEFAULT_MODEL[c.provider])}"></label>`}
+      <label class="field">API key<input class="inp" id="aiKey" type="password" value="${esc(c.key)}" autocomplete="off" placeholder="Paste the key"></label>
+    </div>
+    <div class="help">The key is saved with the Hub's shared settings in DevOps, so everyone with access to the Hub can use it. Use a key made only for the Hub, with a monthly spending limit.</div>
+    <div class="wrow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" id="aiSave">Save</button><button type="button" class="btn2" id="aiTest">Test it</button><span id="aiMsg" class="muted"></span></div>`;
+}
+document.addEventListener("change", (e) => { if (e.target.id === "aiProvider") { HUB.cfg.ai = { ...aiCfg(), ...aiReadForm(), provider: e.target.value }; renderAiSettings(); } });
+function aiReadForm() {
+  const v = (id) => ($(id) ? $(id).value.trim() : undefined);
+  const o = { on: $("aiOn") ? $("aiOn").checked : false, provider: v("aiProvider") || "anthropic", key: v("aiKey") || "" };
+  if ($("aiModel")) o.model = v("aiModel"); if ($("aiEndpoint")) o.endpoint = v("aiEndpoint"); if ($("aiDeployment")) o.deployment = v("aiDeployment");
+  return o;
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.id === "aiSave") {
+    const ai = { ...aiCfg(), ...aiReadForm() };
+    if (ai.on && !ai.key) { $("aiMsg").textContent = "Paste the API key first."; return; }
+    try { const w = await saveCfg({ ...HUB.cfg, ai }, "AI assist settings"); $("aiMsg").textContent = w === "shared" ? "Saved for everyone." : "Saved."; renderAiSettings(); $("aiMsg").textContent = "Saved."; }
+    catch (x) { $("aiMsg").textContent = x.message; }
+  }
+  if (e.target.id === "aiTest") {
+    const keep = HUB.cfg.ai; HUB.cfg.ai = { ...aiCfg(), ...aiReadForm(), on: true };
+    $("aiMsg").textContent = "Testing…";
+    try { const t = await aiAsk("Reply with exactly: The AI assist is working.", "Test.", { maxTokens: 20 }); $("aiMsg").textContent = "It works: " + t.slice(0, 80); }
+    catch (x) { $("aiMsg").textContent = x.message; }
+    finally { HUB.cfg.ai = keep; }
+  }
+});
+
+/* ---------- sample mode: believable drafts without an AI service ---------- */
+async function aiDemo(task, ctx) {
+  await new Promise((r) => setTimeout(r, 400));
+  const g = (re) => { const m = re.exec(ctx); return m ? m[1].trim() : ""; };
+  const caseNr = g(/CRM case (\d+)/), client = g(/Client: ([^,\n]+)/) || "the client", contact = (g(/contact ([^\n·]+)/) || "there").split(" ")[0], me = g(/The consultant: ([^.]+)\./) || "Support";
+  const dev = g(/DevOps (\d+):/), state = g(/State: ([^·\n]+)/), plan = g(/Plan: ([^\n]+)/);
+  if (/Reply with exactly/.test(task)) return "The AI assist is working.";
+  if (/time entry/.test(task)) return `Followed up with ${client} on case ${caseNr} and updated the case`;
+  if (/order to tackle/.test(task)) return ctx.split("\n").filter((l) => l.startsWith("- ")).slice(0, 5).map((l, i) => `${i + 1}. ${l.slice(2).split(" · ")[0]} – ${/overdue|waiting/i.test(l) ? "the client is waiting" : "keeps it moving"}`).join("\n") + "\nThe rest can wait until after lunch.";
+  if (/Summarise/.test(task)) return `- ${client} needs case ${caseNr} resolved.\n- ${dev ? `DevOps ${dev} is ${state || "in progress"}${plan ? ` (${plan})` : ""}.` : "No DevOps item is linked yet."}\n- The last email came from the client and is waiting for our answer.\n- Still open: confirm the fix with the client.`;
+  if (/next 1 to 3/.test(task)) return `- Reply to ${contact} today: they are waiting for an update.\n- ${dev ? `Ask the developers on DevOps ${dev} for a date.` : "Decide whether this needs a DevOps item."}\n- Log your time on the case.`;
+  if (/developers/.test(task)) return `Client: ${client} (CRM case ${caseNr}).\nWhat happens: [describe what the client sees].\nSteps to reproduce: [steps].\nImpact: the client can't complete month-end until this is fixed.\nWhat we need: a fix date we can share with the client.`;
+  if (/Improve|shorter|formal|friendlier/i.test(task)) { const d = ctx.split("THE DRAFT TO CHANGE:\n")[1] || ""; return d.replace(/\s+\n/g, "\n").trim() + (/shorter/i.test(task) ? "" : ""); }
+  return `Hi ${contact},\n\nThank you for your patience on case ${caseNr}. ${dev ? `Our developers are working on it (DevOps ${dev}, currently ${state || "in progress"}${plan ? `, ${plan}` : ""}).` : "We're looking into it."} We'll let you know as soon as it's ready for you to test.\n\n[Anything else to add]\n\nKind regards\n${me}`;
+}
+
+/* =====================================================================
+   AHT Support Hub – My day for consultants: the one place to see and do the work.
+   - "Up next": the single most important thing, with the buttons to deal with it.
+   - Work as a list grouped by what it needs (Do first / Keep it moving / Waiting on DevOps / On track),
+     each with Open, Email the client, Log time and Start timer, without leaving My day.
+   - A work timer that keeps running across screens; Stop opens the case's time entry, filled in.
+   ===================================================================== */
+S.dayMode = store.get("sh.dayMode", "cards");
+S.qtime = "";            // the row whose "Log time" box is open
+S.qtimeMsg = {};
+S.timer = store.get("sh.timer", null);   // { caseKey, devopsId, title, start }
+
+const dayCaseOf = (r) => (r.kind === "case" ? r.key : (r.refs.cases || [])[0] || "");
+const DAY_GROUPS = [
+  { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },
+  { id: "moving", label: "Keep it moving", help: "No update for a while", test: (r) => r.rank === 4 },
+  { id: "waiting", label: "Waiting on DevOps", help: "Keep the client posted", test: (r) => r.rank === 5 },
+  { id: "ok", label: "On track", help: "", test: (r) => r.rank >= 6 },
+];
+function dayCard(r) {
+  const ck = dayCaseOf(r), key = r.kind + ":" + r.nr, open = S.qtime === key;
+  const ci = ck ? caseInfo(ck) : null, canNs = !!ci;
+  const timing = S.timer && ((ck && S.timer.caseKey === ck) || (r.kind === "do" && S.timer.devopsId === r.id));
+  const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
+  return `<article class="wkcard pri-${r.tone}" aria-label="${esc(r.title)}">
+    <div class="wkmain">
+      <div class="wkrefs">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
+      <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
+      <div class="wkmeta">${[r.client, r.product, r.status, r.age ? "updated " + ago(new Date(r.age)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> ${esc(r.why)}</div>
+    </div>
+    <div class="wkacts">
+      <button type="button" class="btn small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">${r.kind === "case" ? (r.flags.closeCase ? "Close the case" : "Open") : r.flags.closeDo ? "Close DevOps" : "Update DevOps"}</button>
+      ${canNs ? `<button type="button" class="btn2 small" data-wk-email="${esc(ck)}">Email client</button>
+      <button type="button" class="btn2 small" data-qtime="${esc(key)}" aria-expanded="${open}">Log time</button>` : ""}
+      <button type="button" class="btn2 small ${timing ? "timing" : ""}" data-wk-timer="${esc(key)}" data-case="${esc(ck)}" data-do="${r.kind === "do" ? r.id : ""}" data-title="${esc(r.title)}">${timing ? "Stop timer" : "Start timer"}</button>
+    </div>
+    ${open ? dayQuickTime(key, ck) : ""}
+  </article>`;
+}
+function dayQuickTime(key, ck) {
+  const m = S.qtimeMsg[key];
+  return `<div class="wkqt" data-qt-box="${esc(key)}">
+    <span class="wkqtl">Log time on CRM ${esc(ck)}:</span>
+    <span class="wchips">${[["15m", 15], ["30m", 30], ["45m", 45], ["1h", 60], ["2h", 120]].map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}">${l}</button>`).join("")}</span>
+    <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="1:30 or 45m" style="width:110px">
+    <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
+    <button type="button" class="btn small" data-qt-save="${esc(ck)}">Log</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
+    ${m ? `<span class="${m.ok ? "okmsg" : "errmsg"}" role="status">${esc(m.text)}</span>` : ""}
+  </div>`;
+}
+function dayCards(list, rows, loading) {
+  if (!list.length) return `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now. Nice."}</div>`;
+  const shown = list.slice(0, S.dayLimit);
+  if (S.dayTile || S.daySort.key !== "rank") return `<div class="wklist">${shown.map(dayCard).join("")}</div>`;
+  return DAY_GROUPS.map((g) => { const xs = shown.filter(g.test); return xs.length ? `<div class="wkgroup"><h3>${esc(g.label)} <span class="wcount">${xs.length}</span>${g.help ? `<span class="muted">${esc(g.help)}</span>` : ""}</h3><div class="wklist">${xs.map(dayCard).join("")}</div></div>` : ""; }).join("");
+}
+/** The one thing to do now. */
+function dayUpNext(rows, view) {
+  const r = rows[0];
+  if (!r || r.rank > 4) return "";
+  const ck = dayCaseOf(r);
+  return `<section class="upnext pri-${r.tone}" aria-labelledby="upNextH">
+    <div class="upnextl"><span class="upnextk" id="upNextH">${view.self ? "Up next" : "Their next item"}</span>
+      <span class="upnextt">${esc(r.title)}</span>
+      <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${esc(r.client)}` : ""}</span>
+      <span class="upnextw why-${r.tone}">${esc(r.why)}</span></div>
+    ${view.self ? `<div class="wkacts"><button type="button" class="btn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">Start on it</button>${ck ? `<button type="button" class="btn2" data-wk-email="${esc(ck)}">Email client</button>` : ""}</div>` : ""}
+  </section>`;
+}
+
+/* ---------- actions on My day ---------- */
+$("vDay").addEventListener("click", async (e) => {
+  const md = e.target.closest("[data-dmode]");
+  if (md) { S.dayMode = md.dataset.dmode; store.set("sh.dayMode", S.dayMode); renderDay(); return; }
+  const em = e.target.closest("[data-wk-email]");
+  if (em) { openWork({ caseKey: em.dataset.wkEmail, tab: "emails" }); W.f.compose = true; wRender(); return; }
+  const qt = e.target.closest("[data-qtime]");
+  if (qt) { S.qtime = S.qtime === qt.dataset.qtime ? "" : qt.dataset.qtime; delete S.qtimeMsg[S.qtime]; renderDay(); const i = document.querySelector("[data-qt-time]"); if (i) i.focus(); return; }
+  const qq = e.target.closest("[data-qt-quick]");
+  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = ENGINE.fmtMinutes(Number(qq.dataset.qtQuick)).replace(/\s/g, ""); box.querySelector("[data-qt-memo]").focus(); return; }
+  const sv = e.target.closest("[data-qt-save]");
+  if (sv) {
+    const box = sv.closest("[data-qt-box]"), key = box.dataset.qtBox, ck = sv.dataset.qtSave, ci = caseInfo(ck);
+    const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim();
+    if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Enter the time, like 1:30 or 45m." }; renderDay(); return; }
+    if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log time." }; renderDay(); return; }
+    sv.disabled = true; sv.textContent = "Saving…";
+    try {
+      await nsAct("logTime", { caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo });
+      S.qtime = ""; banner("info", `${ENGINE.fmtMinutes(mins)} logged on case ${esc(ck)}.`);
+    } catch (x) { S.qtimeMsg[key] = { ok: false, text: x.message }; }
+    renderDay(); return;
+  }
+  const tm = e.target.closest("[data-wk-timer]");
+  if (tm) { dayTimerToggle({ caseKey: tm.dataset.case, devopsId: tm.dataset.do ? Number(tm.dataset.do) : null, title: tm.dataset.title }); return; }
+  if (e.target.closest("#dayPlan")) { aiPlanDay(doNextRows(dayPerson()).map((r) => ({ ref: r.kind === "case" ? "CRM " + r.nr : "DevOps " + r.nr, title: r.title, client: r.client, why: r.why }))); return; }
+  if (e.target.closest("#dayAiClose")) { AI.dayOut = ""; renderDay(); }
+});
+$("vDay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest("[data-qt-box]")) { e.preventDefault(); const b = e.target.closest("[data-qt-box]").querySelector("[data-qt-save]"); if (b) b.click(); } });
+
+/* ---------- the work timer ---------- */
+function dayTimerToggle(t) {
+  if (S.timer && ((t.caseKey && S.timer.caseKey === t.caseKey) || (t.devopsId && S.timer.devopsId === t.devopsId))) return dayTimerStop();
+  if (S.timer && !confirm(`Stop the timer on "${S.timer.title}" and start one on "${t.title}"?`)) return;
+  if (S.timer) dayTimerStop(true);
+  S.timer = { ...t, start: Date.now() }; store.set("sh.timer", S.timer); dayTimerPaint(); renderDay();
+}
+function dayTimerStop(quiet) {
+  const t = S.timer; if (!t) return;
+  const mins = Math.max(1, Math.round((Date.now() - t.start) / 60000));
+  S.timer = null; store.del("sh.timer"); dayTimerPaint();
+  if (quiet) return;
+  if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = ENGINE.fmtMinutes(mins).replace(/\s/g, ""); wRender(); const m = $("wBody").querySelector('[data-wf="tmMemo"]'); if (m) m.focus(); banner("info", `Timer stopped: ${ENGINE.fmtMinutes(mins)}. Add a note and click <b>Log time</b>.`); }
+  else banner("info", `Timer stopped: ${ENGINE.fmtMinutes(mins)} on DevOps ${t.devopsId}. This item has no CRM case to log time on.`);
+  if (S.view === "day") renderDay();
+}
+function dayTimerPaint() {
+  let el = $("timerPill");
+  if (!S.timer) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("button"); el.type = "button"; el.id = "timerPill"; el.className = "timerpill"; const tr = document.querySelector(".topright"); if (tr) tr.prepend(el); else return; el.addEventListener("click", () => dayTimerStop()); }
+  const s = Math.floor((Date.now() - S.timer.start) / 1000), hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  el.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(S.timer.caseKey ? "CRM " + S.timer.caseKey : "DevOps " + S.timer.devopsId)} · ${hh ? hh + ":" : ""}${String(mm).padStart(hh ? 2 : 1, "0")}:${String(ss).padStart(2, "0")} <b>Stop</b>`;
+  el.title = `Working on: ${S.timer.title}. Click to stop and log the time.`;
+}
+setInterval(() => { if (S.timer) dayTimerPaint(); }, 1000);
+dayTimerPaint();
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */

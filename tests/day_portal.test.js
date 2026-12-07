@@ -1,0 +1,93 @@
+// End-to-end tests: consultant My day, quick time, timer, AI assist, screen access (run: node tests/day_portal.test.js)
+const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
+const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : typeof info === "string" ? info.slice(0, 400) : JSON.stringify(info).slice(0, 400)); } };
+const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
+function start(as) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    w.localStorage.setItem("sh.demoAs", JSON.stringify(as));
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
+    w.navigator.clipboard = { writeText: async () => {} };
+  } });
+  return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
+}
+const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]`); return !!b && !b.hidden; };
+(async () => {
+  // ---------- a consultant ----------
+  let t = start("staff");
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
+  ok("consultant: My day, Schedule, Cases, Enhancements only", vis(t, "day") && vis(t, "sched") && vis(t, "crmall") && vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
+  t.E('show("auto")'); await wait(100);
+  ok("consultant: admin screens can't be opened", t.E("S.view") === "day");
+  t.E('show("crmall")'); await wait(100);
+  ok("consultant: data-check tabs hidden", [...t.d.querySelectorAll('#subnav [data-view="links"], #subnav [data-view="crm"]')].every((b) => b.hidden));
+  t.E('show("day")'); await wait(200);
+  ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
+  ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
+  ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
+  // quick time
+  const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
+  t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-memo]").value = "Called the client";
+  t.d.querySelector("[data-qt-save]").click(); await wait(700);
+  ok("quick time logged without leaving My day", /30m logged on case/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
+  // timer
+  const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
+  ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.timer"));
+  t.E("S.timer.start -= 25 * 60000; store.set('sh.timer', S.timer)");
+  t.d.getElementById("timerPill").click(); await wait(300);
+  ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "25m" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
+  // AI in the case
+  t.E('W.tab = "overview"; wRender()'); await wait(600);
+  t.d.querySelector('[data-ai="summary"]').click(); await wait(900);
+  ok("AI: summary as an editable draft", /^- /.test(t.d.getElementById("aiText").value), t.d.getElementById("aiText") && t.d.getElementById("aiText").value);
+  t.d.querySelector('[data-ai="reply"]').click(); await wait(900);
+  t.d.querySelector('[data-ai-use="email"]').click(); await wait(200);
+  ok("AI: reply goes into the email box", t.E("W.tab") === "emails" && /^Hi /.test(t.d.querySelector('[data-wf="eBody"]').value));
+  const before = t.d.querySelector('[data-wf="eBody"]').value;
+  t.d.querySelector('[data-ai-mail="improve"]').click(); await wait(900);
+  ok("AI: improve my text, with undo", !!t.d.querySelector('[data-ai-mail="undo"]'));
+  t.d.querySelector('[data-ai-mail="undo"]').click(); await wait(100);
+  ok("AI: undo restores my text", t.d.querySelector('[data-wf="eBody"]').value === before);
+  t.E('W.tab = "work"; wRender()'); t.d.querySelector("[data-ai-memo]").click(); await wait(900);
+  ok("AI: time note written", /case/.test(t.E("W.f.tmMemo") || ""), t.E("W.f.tmMemo"));
+  t.d.getElementById("work").close(); t.E('show("day")'); await wait(100);
+  t.d.getElementById("dayPlan").click(); await wait(900);
+  ok("AI: plan my day", !t.d.getElementById("dayAiOut").hidden && /1\./.test(t.d.getElementById("dayAiOut").textContent));
+  // switch to the administrator
+  t.d.getElementById("demoAsBtn").click(); await wait(200);
+  ok("administrator sees every screen", vis(t, "team") && vis(t, "auto") && vis(t, "access"));
+  t.w.close();
+
+  // ---------- the administrator ----------
+  t = start("admin");
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
+  t.E('show("admin")'); await wait(200);
+  ok("AI settings for the administrator", !!t.d.getElementById("aiPanel") && !!t.d.getElementById("aiProvider"));
+  t.d.getElementById("aiOn").checked = true; t.d.getElementById("aiKey").value = "sk-test";
+  t.d.getElementById("aiSave").click(); await wait(200);
+  ok("AI settings saved", t.E("HUB.cfg.ai.on") === true && t.E("HUB.cfg.ai.key") === "sk-test" && t.E("HUB.cfg.ai.provider") === "anthropic");
+  const pick = (v) => { const s = t.d.getElementById("aiProvider"); s.value = v; s.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
+  pick("azure"); await wait(50);
+  ok("Azure asks for endpoint and deployment", !!t.d.getElementById("aiEndpoint") && !!t.d.getElementById("aiDeployment"));
+  // only one administrator
+  const roles = JSON.parse(t.E(`JSON.stringify(normaliseCfg({ people: [{ email: "anna@x.com", name: "Anna", role: "admin" }, { email: "m@x.com", name: "Michael du Plessis", role: "admin" }, { email: "s@x.com", name: "Sipho", role: "staff" }] }).people.map((p) => p.role))`));
+  ok("only Michael du Plessis is administrator", JSON.stringify(roles) === JSON.stringify(["staff", "admin", "staff"]), roles);
+  ok("owner kept once set", t.E(`normaliseCfg({ owner: "anna@x.com", people: [{ email: "anna@x.com", name: "Anna" }, { email: "m@x.com", name: "Michael du Plessis", role: "admin" }] }).people[0].role`) === "admin");
+  // real AI request shape (Anthropic)
+  t.E(`window.__req = null; window.fetch = async (u, o) => { window.__req = { u, o }; return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: "Hello **there**" }] }) }; }; S.demo = false; HUB.cfg.ai = { on: true, provider: "anthropic", key: "k1", model: "" };`);
+  const out = await t.E(`aiAsk("Say hi", "ctx")`);
+  const req = JSON.parse(t.E("JSON.stringify(window.__req)"));
+  ok("Anthropic call: browser headers, model, no markdown back", out === "Hello there" && req.u === "https://api.anthropic.com/v1/messages" && req.o.headers["anthropic-dangerous-direct-browser-access"] === "true" && req.o.headers["x-api-key"] === "k1" && JSON.parse(req.o.body).model === "claude-sonnet-5-5", req);
+  t.E(`window.fetch = async (u, o) => { window.__req = { u, o }; return { ok: false, status: 401, json: async () => ({ error: { message: "bad key" } }) }; }`);
+  let err = ""; try { await t.E(`aiAsk("x", "y")`); } catch (e) { err = e.message; }
+  ok("a wrong key is explained", /didn't accept the key/.test(err), err);
+  t.E(`window.fetch = async (u, o) => { window.__req = { u, o }; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "ok" } }] }) }; }; HUB.cfg.ai = { on: true, provider: "azure", key: "k2", endpoint: "https://r.openai.azure.com/", deployment: "gpt4o" };`);
+  await t.E(`aiAsk("x", "y")`);
+  const r2 = JSON.parse(t.E("JSON.stringify(window.__req)"));
+  ok("Azure OpenAI call", r2.u === "https://r.openai.azure.com/openai/deployments/gpt4o/chat/completions?api-version=2024-10-21" && r2.o.headers["api-key"] === "k2", r2.u);
+  t.w.close();
+  console.log(`${pass}/${pass + fail} passed`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log("FAIL crashed", e && e.stack); process.exit(1); });

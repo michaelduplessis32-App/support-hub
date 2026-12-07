@@ -18,7 +18,7 @@ function world(opts) {
     { id: 2001, fields: { "System.Title": "Payslip fix", "System.State": "Closed", "Custom.CaseNumber": "10500", "System.TeamProject": "P", "System.AssignedTo": { displayName: opts.meName, uniqueName: opts.meEmail }, "System.ChangedDate": day(1) } },
     { id: 2002, fields: { "System.Title": "Leave balance", "System.State": "Active", "Custom.CaseNumber": "", "System.TeamProject": "P", "System.AssignedTo": { displayName: opts.meName, uniqueName: opts.meEmail }, "System.ChangedDate": day(2) } },
   ];
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { w.localStorage.setItem("sh.dayMode", JSON.stringify("table"));
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
     w.confirm = () => true; w.alert = () => {}; w.open = (u) => { calls.urls.push(u); return { closed: false, close() {}, postMessage() {} }; };

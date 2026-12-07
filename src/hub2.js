@@ -9,7 +9,8 @@ const HUB = {
 };
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
-const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin"]);
+/* Screens only the administrator sees. Consultants get My day, Schedule, All cases and Enhancements. */
+const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
@@ -56,10 +57,16 @@ function normaliseCfg(c) {
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
+  // one administrator only (Michael du Plessis): everyone else is a support consultant
+  const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
+    || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
+  out.owner = own ? own.email : "";
+  out.people.forEach((p) => { p.role = p.email === out.owner ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
+  out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
   out.assign.weights = { ...ENGINE.ASSIGN_DEFAULTS.weights, ...((c && c.assign && c.assign.weights) || {}) };
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
@@ -199,12 +206,17 @@ function applyCfg() {
   }
 }
 function applyRole() {
+  if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
   document.body.classList.toggle("role-staff", HUB.role === "staff");
   const me = S.me || {};
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
-  $("whoRole").textContent = S.demo ? "Administrator (sample)" : HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "";
+  $("whoRole").innerHTML = S.demo
+    ? `${HUB.role === "staff" ? "Consultant (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a consultant"}</button>`
+    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "");
+  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (ADMIN_VIEWS.has(b.dataset.view)) b.hidden = HUB.role === "staff"; });
   if (HUB.role === "staff" && ADMIN_VIEWS.has(S.view)) show("day");
 }
+document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#demoAsBtn")) return; store.set("sh.demoAs", HUB.role === "staff" ? "admin" : "staff"); applyRole(); show(HUB.role === "staff" ? "day" : S.view); });
 
 /* ---------- navigation ---------- */
 function show(view) {
@@ -235,6 +247,7 @@ function render() {
   else if (S.view === "auto") renderAuto();
   else if (S.view === "access") renderAccess();
   else renderOld();
+  if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
   updateNsState();
 }
 function updateNsState() {
@@ -451,6 +464,10 @@ function renderDay() {
     { k: "rem", l: view.self ? "Reminders for me" : "Reminders waiting", v: rem, s: rem ? (view.self ? "Please update these" : "Not actioned yet") : "None waiting", cls: rem ? "warn" : "good" },
     ...(view.self ? [{ k: "sched", l: "Scheduled today", v: schedToday, s: schedToday ? "Callbacks and follow-ups" : "Nothing scheduled", go: "sched" }] : []),
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
+  if (typeof dayUpNext === "function") $("dayNext").innerHTML = S.dayTile ? "" : dayUpNext(rows, view);
+  $("dayPlan").hidden = !(view.self && typeof aiReady === "function" && aiReady() && rows.length);
+  if (typeof AI !== "undefined") { $("dayPlan").textContent = AI.dayBusy ? "Planning…" : "Plan my day"; $("dayPlan").disabled = AI.dayBusy;
+    $("dayAiOut").hidden = !AI.dayOut || !view.self; $("dayAiOut").innerHTML = AI.dayOut ? `<section class="panel aicard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>Suggested plan for today</h2><button type="button" class="btn2 small" id="dayAiClose">Close</button></div><div style="white-space:pre-line;line-height:1.6">${esc(AI.dayOut)}</div><span class="muted" style="font-size:12px">A suggestion from AI assist, based on your open work.</span></section>` : ""; }
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
   let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
@@ -471,6 +488,10 @@ function renderDay() {
   });
   const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["age", "Last update"]];
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
+  document.querySelectorAll("[data-dmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dmode === S.dayMode)));
+  { const lg = document.querySelector("#vDay .legend"); if (lg) lg.hidden = S.dayMode !== "table"; }
+  if (S.dayMode !== "table" && typeof dayCards === "function") $("dayList").innerHTML = dayCards(list, rows, loading);
+  else {
   $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>
     ${list.slice(0, S.dayLimit).map((r) => `<tr class="pri-${r.tone}">
@@ -485,6 +506,7 @@ function renderDay() {
       <td class="nowrap muted">${r.age ? esc(ago(new Date(r.age))) : "—"}</td>
       <td class="nowrap"><span class="acts" style="display:flex;gap:6px"><button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? (r.flags.closeCase ? "overview" : "") : "devops"}" title="${esc(r.action)}">Work on it</button>${r.url ? `<button type="button" class="btn2 small" data-open="${esc(r.url)}" title="${esc(r.action)} in ${r.kind === "case" ? "NetSuite" : "DevOps"}">${r.kind === "case" ? "Open in NetSuite" : "Open DevOps"}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span></td>
     </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
+  }
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
@@ -772,7 +794,7 @@ function renderAccess() {
 
       <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
       <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
-      <td><select class="inp" data-pi="${i}" data-k="role" aria-label="Role"><option value="staff" ${p.role !== "admin" ? "selected" : ""}>Staff</option><option value="admin" ${p.role === "admin" ? "selected" : ""}>Admin</option></select></td>
+      <td class="nowrap">${lc(p.email) === lc(HUB.cfg.owner) ? '<b>Administrator</b>' : '<span class="muted">Consultant</span>'}</td>
       <td><input type="checkbox" class="cb" data-pi="${i}" data-k="active" ${p.active !== false ? "checked" : ""} aria-label="Active"></td>
       <td><input class="inp" type="number" min="1" max="99" data-pi="${i}" data-k="max" value="${esc(p.max)}" style="width:70px" aria-label="Max open"></td>
       <td><input class="inp" data-pi="${i}" data-k="products" value="${esc(ENGINE.listOf(p.products).join(", "))}" placeholder="Payroll, Finance Cloud" aria-label="Products"></td>

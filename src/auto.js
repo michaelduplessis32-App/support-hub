@@ -198,7 +198,7 @@ async function planActions(a, kind, key, change) {
     if (x.type === "caseStatus") o.status = x.status;
     if (x.type === "devopsState") { o.state = x.state; o.ids = v.ds.map((d) => d.id); }
     if (x.type === "caseTask") { o.title = fill(x.title); o.notes = fill(x.notes || ""); o.dueDays = Number(x.dueDays) || 1; }
-    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); }
+    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); o.autoName = a.name || ""; }
     return o;
   });
 }
@@ -249,12 +249,37 @@ async function runPlan(plan, kind, key) {
         if (!o.recipients.length) throw new Error("Nobody to send it to: the owner isn't in People & access.");
         if (!msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
         const html = `<p>${esc(o.text).replace(/\r?\n/g, "<br>")}</p>`;
-        for (const p of o.recipients) await teamsSendTo(p.email, html);
-        results.push({ type: o.type, ok: true, detail: `Teams message to ${o.recipients.map((p) => p.name || p.email).join(", ")}` });
+        const tmIds = [];
+        for (const p of o.recipients) { const res = await teamsSendTo(p.email, html); tmIds.push(autoTeamsTrack(p, o, kind, key, res, html)); }
+        results.push({ type: o.type, ok: true, detail: `Teams message to ${o.recipients.map((p) => p.name || p.email).join(", ")}`, tmIds });
       }
     } catch (e) { results.push({ type: o.type, ok: false, error: e.message }); }
   }
   return results;
+}
+/** A Teams message from an automation goes on the Teams reminders list too, so the Hub sees whether the person acted on it or ignored it. */
+function autoTeamsTrack(p, o, kind, key, res, html) {
+  const { ci, ds } = subjectFacts(kind, key);
+  const d = kind === "devops" ? ds[0] : null;
+  const at = (res && res.at) || new Date().toISOString();
+  const item = kind === "devops"
+    ? { key: "do:" + key, kind: "do", nr: String(key), id: Number(key), title: d ? d.title : "DevOps " + key, reason: o.autoName ? `Automation: ${o.autoName}` : "Automation", url: d ? d.url : "", crm: ci ? ci.key : "", devopsIds: [] }
+    : { key: "crm:" + key, kind: "case", nr: String(key), title: ci ? ci.subject : "Case " + key, reason: o.autoName ? `Automation: ${o.autoName}` : "Automation", url: "", crm: String(key), devopsIds: ds.map((x) => x.id) };
+  const entry = { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), demo: !!S.demo, at, trigger: "automation", autoName: o.autoName || "", to: lc(p.email), name: p.name || p.email, from: runnerName(), html,
+    items: [item], held: 0, status: "sent", chatId: res && res.chatId, chatUrl: res && res.chatUrl, messageId: res && res.messageId };
+  S.teamsLog.push(entry); saveTeamsLog();
+  // the "did they act on it?" check: a case counts as acted on when it's updated; a DevOps item when this person changes it
+  S.remlog.push({ id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), demo: !!S.demo, itemId: kind === "devops" ? Number(key) : (ds[0] ? ds[0].id : null), title: item.title, crm: item.crm, url: item.url, caseUrl: "",
+    project: d ? d.project || "" : "", product: (ci && ci.product) || "", email: lc(p.email), name: entry.name, at, channel: `Teams (automation${o.autoName ? ": " + o.autoName : ""})`,
+    status: "waiting", actedAt: null, kind: kind === "devops" ? "" : "C", tmId: entry.id, key: item.key, reason: item.reason });
+  if (typeof saveLog === "function") saveLog();
+  return entry.id;
+}
+/** Acted on / ignored / waiting for the Teams messages of one automation run. */
+function tmOutcome(ids) {
+  const ms = S.remlog.filter((y) => (ids || []).includes(y.tmId));
+  if (!ms.length) return "";
+  return ms.map((m) => { const st = (typeof STATUS !== "undefined" && STATUS[m.status]) || { label: m.status, cls: "b-own" }; return `<span class="badge ${st.cls}" title="${esc(m.name)}">${esc(String(m.name).split(" ")[0])}: ${esc(st.label)}</span>`; }).join(" ");
 }
 async function executeFor(a, kind, key, sig, change) {
   const hk = kind + ":" + key;
@@ -357,7 +382,7 @@ function renderAutomations() {
   const acts = H.filter((h) => h.status !== "waiting" && h.status !== "seen" && (!f || h.auto === f)).slice(-200).reverse();
   $("auHistFilter").innerHTML = `<option value="">All automations</option>` + list.map((a) => `<option value="${esc(a.id)}" ${f === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("");
   $("auHist").innerHTML = acts.length ? acts.map((h) => { const L = histLabel[h.status] || [h.status, ""]; return `<tr><td class="nowrap">${fmtDT(h.at)}</td><td>${esc(h.autoName)}</td><td class="nowrap">${refsHtml(h.refs || {})}</td>
-      <td style="min-width:240px;font-size:13px">${(h.results || []).map((r) => `<div>${r.ok ? "✓" : "✗"} ${esc(r.ok ? r.detail : r.error)}</div>`).join("") || esc(h.note || "")}</td>
+      <td style="min-width:240px;font-size:13px">${(h.results || []).map((r) => `<div>${r.ok ? "✓" : "✗"} ${esc(r.ok ? r.detail : r.error)}${r.tmIds ? ` ${tmOutcome(r.tmIds)}` : ""}</div>`).join("") || esc(h.note || "")}</td>
       <td><span class="badge ${L[1]}">${L[0]}</span></td><td class="nowrap">${esc(h.by || "")}</td>
       <td>${h.status === "failed" && mine ? `<button class="btn2 small" type="button" data-au-retry="${esc(h.id)}">Try again</button>` : ""}</td></tr>`; }).join("")
     : '<tr><td colspan="7" class="empty">Nothing yet.</td></tr>';
@@ -443,6 +468,32 @@ $("vAuto").addEventListener("click", async (e) => {
 
 /* ---------- the editor ---------- */
 const evOpts = () => ENGINE.AUTO_EVENTS;
+/* ---------- "Only if": conditions as plain sentences ---------- */
+const COND_SAY = {
+  "case.status": "The CRM status", "case.client": "The client", "case.clientType": "The client type", "case.product": "The product", "case.owner": "The CRM case is assigned to",
+  "case.subject": "The case subject", "case.daysOpen": ["The case has been open for", "days"], "case.daysIdle": ["The case hasn't been updated for", "days"],
+  "do.state": "The DevOps state", "do.type": "The DevOps type", "do.project": "The DevOps project", "do.owner": "The DevOps item is assigned to", "do.priority": ["The DevOps priority is", ""],
+  "do.sprint": "The DevOps sprint", "do.tags": "The DevOps tags", "do.title": "The DevOps title", "do.daysIdle": ["The DevOps item hasn't changed for", "days"], "do.daysOpen": ["The DevOps item was created", "days ago"],
+  "do.dueInDays": ["The DevOps due date is", "days away"],
+};
+const COND_ENUM_OPS = [["oneOf", "is"], ["notOneOf", "is not"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
+const COND_TEXT_OPS = [["contains", "contains"], ["notContains", "doesn't contain"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
+const COND_NUM_OPS = [["gt", "more than"], ["gte", "at least"], ["lt", "less than"], ["lte", "at most"], ["eq", "exactly"]];
+const condVals = (c) => String(c.value || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+/** One list of everything you can check, in words. Yes/no facts appear as their two sentences. */
+function condPicker(sel, kind) {
+  const groups = kind === "devops" ? ["DevOps", "CRM case"] : ["CRM case", "DevOps"];
+  return groups.map((g) => `<optgroup label="${g === "DevOps" ? "The DevOps item" : "The CRM case"}">${ENGINE.AUTO_FIELDS.filter((f) => f.group === g).map((f) => {
+    if (f.type === "bool") return [["yes", f.yes], ["no", f.no]].map(([op, l]) => `<option value="${f.id}|${op}" ${sel === f.id + "|" + op ? "selected" : ""}>${esc(l.charAt(0).toUpperCase() + l.slice(1))}</option>`).join("");
+    const say = COND_SAY[f.id], lab = Array.isArray(say) ? `${say[0]} … ${say[1]}`.trim() : `${say || f.label} …`;
+    return `<option value="${f.id}" ${sel === f.id ? "selected" : ""}>${esc(lab)}</option>`;
+  }).join("")}</optgroup>`).join("");
+}
+function condFromPick(v) {
+  const [field, op] = String(v).split("|"); const f = ENGINE.AUTO_FIELDS.find((x) => x.id === field) || ENGINE.AUTO_FIELDS[0];
+  if (f.type === "bool") return { field: f.id, op: op === "no" ? "no" : "yes", value: "" };
+  return { field: f.id, op: f.type === "number" ? "gte" : f.type === "text" ? "contains" : "oneOf", value: "" };
+}
 function valuesFor(field) {
   hubPrepare();
   const set = new Set();
@@ -475,14 +526,32 @@ function renderAutoEditor() {
   const fieldsOpts = (sel) => ["CRM case", "DevOps"].map((g) => `<optgroup label="${g}">${ENGINE.AUTO_FIELDS.filter((f) => f.group === g).map((f) => `<option value="${f.id}" ${sel === f.id ? "selected" : ""}>${esc(f.label)}</option>`).join("")}</optgroup>`).join("");
   const condRow = (c, i) => {
     const f = ENGINE.AUTO_FIELDS.find((x) => x.id === c.field) || ENGINE.AUTO_FIELDS[0];
-    const ops = ENGINE.AUTO_OPS[f.type];
+    const join = i ? `<span class="aujoin">${(a.match || "all") === "any" ? "or" : "and"}</span>` : "";
+    const del = `<button type="button" class="iconbtn" data-au-delcond="${i}" aria-label="Remove this condition" title="Remove">✕</button>`;
+    const pick = (selVal) => `<select class="inp small aupick" data-auc-pick="${i}" aria-label="What to check">${condPicker(selVal, kind)}</select>`;
+    if (f.type === "bool") return `${join}<div class="aucond2">${pick(f.id + "|" + (c.op === "no" ? "no" : "yes"))}<span class="spacer"></span>${del}</div>`;
+    const say = COND_SAY[f.id];
+    if (f.type === "number") {
+      return `${join}<div class="aucond2">${pick(f.id)}<select class="inp small" data-auc="${i}|op" aria-label="Compare">${COND_NUM_OPS.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <input class="inp small" type="number" min="0" style="width:80px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Number">${Array.isArray(say) && say[1] ? `<span>${esc(say[1])}</span>` : ""}<span class="spacer"></span>${del}</div>`;
+    }
+    // older automations may use is / is not: show them as the friendly versions
+    if (f.type === "enum" && c.op === "is") c.op = "oneOf";
+    if (f.type === "enum" && c.op === "isNot") c.op = "notOneOf";
+    const ops = f.type === "text" ? COND_TEXT_OPS : COND_ENUM_OPS.concat(["contains", "notContains"].includes(c.op) ? COND_TEXT_OPS.slice(0, 2) : []);
     const needs = !ENGINE.NO_VALUE_OPS.has(c.op);
-    const dl = f.type === "enum" ? `aud-${i}` : "";
-    return `<div class="aucond">
-      <select class="inp small" data-auc="${i}|field" aria-label="Field">${fieldsOpts(c.field)}</select>
-      <select class="inp small" data-auc="${i}|op" aria-label="Test">${ops.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${esc(f.type === "bool" ? (k === "yes" ? f.yes : f.no) : l)}</option>`).join("")}</select>
-      ${needs ? `<input class="inp small" data-auc="${i}|value" value="${esc(c.value || "")}" ${f.type === "number" ? 'inputmode="decimal" placeholder="number"' : /oneOf/i.test(c.op) ? 'placeholder="separate with commas"' : 'placeholder="value"'} ${dl ? `list="${dl}"` : ""} aria-label="Value">${dl ? `<datalist id="${dl}">${valuesFor(f.id).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>` : ""}` : '<span></span>'}
-      <button type="button" class="iconbtn" data-au-delcond="${i}" aria-label="Remove this condition">✕</button></div>`;
+    let vals = "";
+    if (needs && f.type === "text") vals = `<input class="inp small" style="flex:1 1 200px" data-auc="${i}|value" value="${esc(c.value || "")}" placeholder="words to look for" aria-label="Words">`;
+    else if (needs && ["contains", "notContains"].includes(c.op)) vals = `<input class="inp small" style="flex:1 1 200px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Words">`;
+    else if (needs) {
+      const known = valuesFor(f.id), chosen = condVals(c), lower = new Set(chosen.map((x) => x.toLowerCase()));
+      const show = known.length <= 24 ? known : chosen;
+      const extra = chosen.filter((x) => !known.some((k) => k.toLowerCase() === x.toLowerCase()));
+      vals = `<div class="aupills" role="group" aria-label="Values">${[...new Set([...show, ...extra])].map((v) => `<button type="button" class="aupill" data-au-pill="${i}|${esc(v)}" aria-pressed="${lower.has(v.toLowerCase())}">${esc(v)}</button>`).join("")}
+        <span class="auaddval"><input class="inp small" data-auc-add="${i}" list="aud-${i}" placeholder="${known.length > 24 ? "Type to find…" : "Other…"}" aria-label="Add a value"><datalist id="aud-${i}">${known.map((v) => `<option value="${esc(v)}">`).join("")}</datalist><button type="button" class="btn2 small" data-au-addval="${i}">Add</button></span></div>
+        ${chosen.length ? "" : '<span class="muted" style="font-size:12.5px;flex-basis:100%">Pick one or more.</span>'}`;
+    }
+    return `${join}<div class="aucond2">${pick(f.id)}<select class="inp small" data-auc="${i}|op" aria-label="Test">${ops.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${l}</option>`).join("")}</select><span class="spacer"></span>${del}${vals ? `<div class="auvals">${vals}</div>` : ""}</div>`;
   };
   const varChips = (target) => `<div class="auvars"><span class="muted">Insert:</span>${ENGINE.AUTO_VARS.map(([k, l]) => `<button type="button" class="chip" data-au-var="{${k}}" data-target="${target}" title="${esc(l)}">{${k}}</button>`).join("")}</div>`;
   const caseStatuses = valuesFor("case.status"), doStates = valuesFor("do.state");
@@ -515,9 +584,10 @@ function renderAutoEditor() {
         <label class="check">at <input class="inp small" type="time" data-auf="time" value="${esc(t.time || "08:00")}" style="width:120px"></label></div>
         <div class="help">If the Hub is closed at that time, it runs when it's next opened that day.</div>`}</section>
     <section class="austep"><h4>Only if</h4>
-      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" role="group">${[["all", "All of these are true"], ["any", "Any of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>
-      <div class="auconds">${(a.conditions || []).map(condRow).join("") || '<span class="muted">No conditions: every ticket counts.</span>'}</div>
-      <div><button class="btn2 small" type="button" data-au="addCond">+ Add a condition</button></div>
+      <div class="help" style="margin-top:0">Narrow down which ${kind === "case" ? "CRM cases" : "DevOps items"} this is for. Leave it empty to include all of them.</div>
+      ${(a.conditions || []).length > 1 ? `<div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Run when</span><div class="seg" role="group" aria-label="How the conditions combine">${[["all", "all of these are true"], ["any", "any one of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>` : ""}
+      <div class="auconds">${(a.conditions || []).map(condRow).join("") || '<span class="muted">No conditions yet: every ticket counts.</span>'}</div>
+      <div><label class="sr" for="auAddCond">Add a condition</label><select class="inp small" id="auAddCond" data-auc-new-pick style="max-width:420px"><option value="">+ Add a condition…</option>${condPicker("", kind)}</select></div>
       <div class="help">Tickets someone excluded from automation are always left alone.</div></section>
     <section class="austep"><h4>Then</h4>
       <div class="auacts">${(a.actions || []).map(actRow).join("") || '<span class="muted">Nothing yet. Add what should happen.</span>'}</div>
@@ -554,10 +624,15 @@ $("auDlg").addEventListener("input", (e) => {
   if (f.dataset.auc) { const [i, k] = f.dataset.auc.split("|"); a.conditions[Number(i)][k] = f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 300); return; }
   if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 400); }
 });
+$("auDlg").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.aucAdd !== undefined) { e.preventDefault(); const b = document.querySelector(`[data-au-addval="${e.target.dataset.aucAdd}"]`); if (b) b.click(); }
+});
 $("auDlg").addEventListener("change", (e) => {
   const a = AUTO.edit; if (!a) return;
   const f = e.target;
   if (f.dataset.auf === "event") { a.trigger.event = f.value; a.trigger.from = []; a.trigger.to = []; if ((a.repeat || {}).mode === "once" && f.value !== "newCase" && f.value !== "newDevops") a.repeat = { mode: "each" }; renderAutoEditor(); return; }
+  if (f.dataset.aucNewPick !== undefined) { if (f.value) { a.conditions.push(condFromPick(f.value)); } renderAutoEditor(); return; }
+  if (f.dataset.aucPick !== undefined) { a.conditions[Number(f.dataset.aucPick)] = condFromPick(f.value); renderAutoEditor(); return; }
   if (f.dataset.auc) {
     const [i, k] = f.dataset.auc.split("|"); const c = a.conditions[Number(i)]; c[k] = f.value;
     if (k === "field") { const fd = ENGINE.AUTO_FIELDS.find((x) => x.id === f.value); c.op = ENGINE.AUTO_OPS[fd.type][0][0]; c.value = ""; }
@@ -578,6 +653,9 @@ $("auDlg").addEventListener("click", async (e) => {
   if (d.aufDay !== undefined) { const n = Number(d.aufDay), s = new Set(a.trigger.days || []); if (s.has(n)) s.delete(n); else s.add(n); a.trigger.days = [...s].sort(); b.setAttribute("aria-pressed", String(s.has(n))); renderAutoPreview(); return; }
   if (d.aufMatch) { a.match = d.aufMatch; renderAutoEditor(); return; }
   if (d.au === "addCond") { a.conditions.push({ field: a.subject === "devops" ? "do.state" : "case.status", op: "is", value: "" }); renderAutoEditor(); return; }
+  if (d.auPill !== undefined) { const [i, v] = [Number(d.auPill.split("|")[0]), d.auPill.slice(d.auPill.indexOf("|") + 1)]; const c = a.conditions[i]; const cur = condVals(c); const has = cur.some((x) => x.toLowerCase() === v.toLowerCase());
+    c.value = (has ? cur.filter((x) => x.toLowerCase() !== v.toLowerCase()) : [...cur, v]).join(", "); renderAutoEditor(); return; }
+  if (d.auAddval !== undefined) { const i = Number(d.auAddval), inp = document.querySelector(`[data-auc-add="${i}"]`), v = inp ? inp.value.trim() : ""; if (v) { const c = a.conditions[i]; const cur = condVals(c); if (!cur.some((x) => x.toLowerCase() === v.toLowerCase())) c.value = [...cur, v].join(", "); } renderAutoEditor(); const n = document.querySelector(`[data-auc-add="${i}"]`); if (n) n.focus(); return; }
   if (d.auDelcond !== undefined) { a.conditions.splice(Number(d.auDelcond), 1); renderAutoEditor(); return; }
   if (d.auAddact) {
     const def = { emailClient: { subject: "Update on your case {case}", body: "Hi {contact},\n\n\n\nKind regards\n{me}" }, devopsComment: { text: "" }, caseStatus: { status: "" }, devopsState: { state: "" }, caseTask: { title: "", dueDays: 1, notes: "" }, teamsMessage: { to: "caseOwner", text: "" } }[d.auAddact];
