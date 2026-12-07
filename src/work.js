@@ -232,7 +232,8 @@ function wRender() {
   const d0 = W.doSel ? W.dos[W.doSel] : null;
   $("wH").textContent = ci ? (n ? n.title : ci.subject) || "(no subject)" : d0 ? d0.f[DOF.title] : (doById(W.doSel) || {}).title || `DevOps ${W.doSel}`;
   const st = ci ? (n ? n.statusText : ci.status) : d0 ? d0.f[DOF.state] : (doById(W.doSel) || {}).state;
-  $("wMeta").innerHTML = [st ? `<span class="pill ${/closed|done|resolved|removed/i.test(st) ? "ok" : "warn"}">${esc(st)}</span>` : "", ci && (n ? n.assignedText : ci.assigned) ? `with ${esc(n ? n.assignedText : ci.assigned)}` : "", ci && ci.product ? esc(ci.product) : ""].filter(Boolean).join(" · ");
+  const doOwners = W.ids.map((id) => { const dd = W.dos[id]; const w = (dd && dd.f[DOF.assigned] && (dd.f[DOF.assigned].displayName || dd.f[DOF.assigned])) || doOwner(id); return w ? `DevOps ${id}: ${w}` : ""; }).filter(Boolean);
+  $("wMeta").innerHTML = [st ? `<span class="pill ${/closed|done|resolved|removed/i.test(st) ? "ok" : "warn"}">${esc(st)}</span>` : "", ci ? `Case with <b>${esc((n ? n.assignedText : ci.assigned) || "nobody")}</b>` : "", ...doOwners.map((x) => esc(x)), ci && ci.product ? esc(ci.product) : ""].filter(Boolean).join(" · ");
   const links = [
     ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open in NetSuite</button>`] : []),
     ...W.ids.map((id) => { const d = doById(id), dd = W.dos[id]; return `<button class="btn2 small" type="button" data-open="${esc((dd && dd.url) || (d && d.url) || `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">Open DevOps ${id}</button>`; }),
@@ -261,7 +262,7 @@ function wOverview() {
   const allClosed = dos.length > 0 && dos.every(isDoClosed);
   const closedStatus = W.ns && (W.ns.statuses || []).find((x) => /^closed$/i.test(x.name)) || W.ns && (W.ns.statuses || []).find((x) => /closed|resolved/i.test(x.name));
   const statusSel = W.ns && W.ns.statuses && W.ns.statuses.length ? `<select class="inp small" data-wf="status" aria-label="Case status">${W.ns.statuses.map((x) => `<option value="${esc(x.id)}" ${wf("status", n.status) === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<select class="inp small" disabled><option>${esc(ci.status || "Status")}</option></select>`;
-  const plannedRows = W.ids.map((id) => { const d = W.dos[id], it = doById(id); const p = wPlanned(id); return `<li><button type="button" class="linkbtn" data-wgo-do="${id}" style="font-weight:700;color:var(--do)">DevOps ${id}</button> · ${esc((d && d.f[DOF.state]) || (it && it.state) || "")} · ${esc((d && d.f[DOF.title]) || (it && it.title) || "")}<span class="wplan ${p.tone}">${esc(p.text)}</span></li>`; }).join("");
+  const plannedRows = W.ids.map((id) => { const d = W.dos[id], it = doById(id); const p = wPlanned(id); const own = (d && d.f[DOF.assigned] && (d.f[DOF.assigned].displayName || d.f[DOF.assigned])) || doOwner(id) || "Unassigned"; return `<li><button type="button" class="linkbtn" data-wgo-do="${id}" style="font-weight:700;color:var(--do)">DevOps ${id}</button> · ${esc((d && d.f[DOF.state]) || (it && it.state) || "")} · with <b>${esc(own)}</b> · ${esc((d && d.f[DOF.title]) || (it && it.title) || "")}<span class="wplan ${p.tone}">${esc(p.text)}</span></li>`; }).join("");
   return `
   <section class="wcard"><h3>Summary</h3>
     <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>

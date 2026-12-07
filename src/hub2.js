@@ -315,17 +315,29 @@ function refsOf({ caseKey: ck, devopsId, devopsIds } = {}) {
   [...cases].forEach((k) => { if (!k) cases.delete(k); });
   return { cases: [...cases], dos: [...dos].sort((a, b) => a - b) };
 }
+/* who each one is assigned to: the CRM case's "Assigned To" in NetSuite, the DevOps item's Assigned To ("" when the Hub doesn't have the record) */
+function caseOwner(k) { let c = null; try { c = caseInfo(String(k)); } catch (e) { c = null; } return c ? (c.assigned || "Unassigned") : ""; }
+function doOwner(id) { const d = doById(id); return d ? (d.assignedName || "Unassigned") : ""; }
 const refNum = (kind, v) => kind === "crm"
   ? `<button type="button" class="linkbtn refn crm" data-insight-case="${esc(v)}" title="Open case ${esc(v)}">${esc(v)}</button>`
   : `<button type="button" class="linkbtn refn do" data-insight-do="${Number(v)}" title="Open DevOps ${Number(v)}">${Number(v)}</button>`;
-function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => refNum("crm", k)).join(", ") : '<span class="muted">—</span>'; }
-function refDoCell(r) { return r.dos.length ? r.dos.map((id) => refNum("do", id)).join(", ") : '<span class="muted">—</span>'; }
-/* both numbers on one line, labelled: "CRM 10440 · DevOps 2201" */
-function refsHtml(o) { const r = refsOf(o); return `<span class="refs"><span class="refl">CRM</span> ${refCrmCell(r)} <span class="refsep">·</span> <span class="refl">DevOps</span> ${refDoCell(r)}</span>`; }
+const ownerSub = (who) => (who ? `<span class="owner${who === "Unassigned" ? " none" : ""}">${esc(who)}</span>` : "");
+/* table cells: the number, with who it's assigned to underneath */
+function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => `<span class="refone">${refNum("crm", k)}${ownerSub(caseOwner(k))}</span>`).join("") : '<span class="muted">—</span>'; }
+function refDoCell(r) { return r.dos.length ? r.dos.map((id) => `<span class="refone">${refNum("do", id)}${ownerSub(doOwner(id))}</span>`).join("") : '<span class="muted">—</span>'; }
+/* both on one line, labelled: "CRM 10440 (Lerato M.) · DevOps 2201 (Dev team)" */
+const ownerIn = (who) => (who ? ` <span class="ownin${who === "Unassigned" ? " none" : ""}">(${esc(who)})</span>` : "");
+function refsHtml(o) {
+  const r = refsOf(o);
+  const c = r.cases.length ? r.cases.map((k) => refNum("crm", k) + ownerIn(caseOwner(k))).join(", ") : '<span class="muted">—</span>';
+  const d = r.dos.length ? r.dos.map((id) => refNum("do", id) + ownerIn(doOwner(id))).join(", ") : '<span class="muted">—</span>';
+  return `<span class="refs"><span class="refl">CRM</span> ${c} <span class="refsep">·</span> <span class="refl">DevOps</span> ${d}</span>`;
+}
 /* the same as plain text, for messages and file exports */
 /* " · CRM 10440" after a DevOps number in a short list */
-function crmTag(id) { const r = refsOf({ devopsId: id }); return ` <span class="muted">· CRM ${r.cases.length ? r.cases.map(esc).join(", ") : "—"}</span>`; }
-function refsText(o) { const r = refsOf(o); return `CRM ${r.cases.join(", ") || "—"} · DevOps ${r.dos.join(", ") || "—"}`; }
+function crmTag(id) { const r = refsOf({ devopsId: id }); const w = doOwner(id); return ` <span class="muted">${w ? `(${esc(w)}) ` : ""}· CRM ${r.cases.length ? r.cases.map((k) => esc(k) + (caseOwner(k) ? ` (${esc(caseOwner(k))})` : "")).join(", ") : "—"}</span>`; }
+function refsText(o) { const r = refsOf(o); const w = (x) => (x ? ` (${x})` : "");
+  return `CRM ${r.cases.map((k) => k + w(caseOwner(k))).join(", ") || "—"} · DevOps ${r.dos.map((id) => id + w(doOwner(id))).join(", ") || "—"}`; }
 const meP = () => findPerson(S.me) || { name: (S.me && S.me.name) || "You", email: (S.me && S.me.email) || "", max: 10 };
 function casesOf(person) {
   const d = tabCrm(); if (!d) return [];
@@ -620,8 +632,8 @@ function renderLinks() {
   ].map((t) => `<div class="tile ${t.cls || ""}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
   const field = crmFieldList()[0] || "";
   $("lkRows").innerHTML = pr.map((p) => `<tr>
-      <td><button type="button" class="linkbtn" style="font-weight:700;color:var(--accent)" data-insight-case="${esc(p.caseKey)}">${esc(p.caseKey)}</button></td>
-      <td><button type="button" class="linkbtn" style="font-weight:700;color:var(--do)" data-insight-do="${p.devopsId}">${p.devopsId}</button></td>
+      <td class="nowrap"><span class="refone">${refNum("crm", p.caseKey)}${ownerSub(caseOwner(p.caseKey))}</span></td>
+      <td class="nowrap"><span class="refone">${refNum("do", p.devopsId)}${ownerSub(doOwner(p.devopsId))}</span></td>
       <td>${esc(p.text)}</td>
       <td class="nowrap">${p.kind === "missingOnDevops" ? (field && !S.demo ? `<button class="btn small" type="button" data-fixdo="${p.devopsId}" data-case="${esc(p.caseKey)}">Add case nr to DevOps</button>` : '<span class="muted" style="font-size:12px">No Case Number field found in DevOps</span>')
         : `<button class="btn2 small" type="button" data-open="${esc(caseUrl(caseInfo(p.caseKey)) || "")}" ${caseUrl(caseInfo(p.caseKey)) ? "" : "disabled title=\"Set the NetSuite connector link first\""}>Open case in NetSuite</button>`}</td></tr>`).join("")
