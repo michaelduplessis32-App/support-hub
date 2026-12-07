@@ -71,14 +71,25 @@ function aiCaseContext() {
     if (d && d.f[DOF.desc]) L.push(`Description: ${aiPlain(d.f[DOF.desc]).slice(0, 800)}`);
     ((d && d.comments) || []).slice(0, 4).forEach((c) => L.push(`Comment by ${(c.createdBy && c.createdBy.displayName) || c.by || "?"} on ${c.createdDate ? new Date(c.createdDate).toDateString() : ""}: ${aiPlain(c.text).slice(0, 600)}`));
   });
+  const pts = String((W.f && W.f.aiPoints) || "").trim();
+  if (pts) L.push(`\nKEY POINTS THE CONSULTANT WANTS IN THE REPLY (these are true, use them): ${pts}`);
   L.push(`\nThe consultant: ${(S.me && S.me.name) || ""}. Today: ${new Date().toDateString()}.`);
   return L.join("\n");
 }
+/** Extra rules for every email that goes to a client. */
+const AI_CLIENT_RULES = "Rules for this client email: " +
+  "(1) Accuracy: use only facts in the information given (the case, the emails, the DevOps state and plan, and the consultant's key points). Never invent causes, fixes, dates, versions or promises. Where a fact is needed but unknown, write a short [placeholder] in square brackets for the consultant to fill in. " +
+  "(2) Answer the client's latest email first and directly, then give the status and the next step, including who does what and, only if a date is given in the information, when. " +
+  "(3) Tone: professional, courteous, calm and confident; thank the client where it fits; acknowledge any inconvenience or delay sincerely without over-apologising. " +
+  "(4) Protect the team: never blame, criticise or expose the support or development team, colleagues or other clients; never say something was missed, forgotten, overlooked, deprioritised or is 'just sitting'; describe delays as work in progress (for example 'our development team is working on the fix'). " +
+  "(5) Keep internal details out: no DevOps or work item numbers, sprint names, internal comments, staff workload or system names unless the client already used them; refer to 'our development team'. Mention the case number. " +
+  "(6) Don't admit fault or liability and don't offer credits or discounts. " +
+  "(7) Short: 3 to 6 short paragraphs at most. Greet the contact by first name, sign off with 'Kind regards' and the consultant's name. Body only, no subject line.";
 const AI_TASKS = {
   summary: { label: "Summarise the case", task: "Summarise this support case for the consultant in at most 6 short lines: what the client needs, what has been done, where it stands now, and what is still open. Start each line with a dash." },
   next: { label: "What should I do next?", task: "Suggest the next 1 to 3 concrete steps the consultant should take on this case, most important first, each with one short reason. Start each line with a dash. If the client is waiting for an answer, say so first." },
-  reply: { label: "Draft a reply to the client", task: "Write an email reply from the consultant to the client's latest email on this case. Answer what they asked using only the information given. Greet the contact by first name and sign off with the consultant's name. Body only, no subject line.", use: "email" },
-  update: { label: "Client update on the DevOps progress", task: "Write a short email to the client explaining, in plain language without technical jargon, where the linked DevOps work stands and what happens next. Use the DevOps state, plan and comments. Don't promise dates that aren't given. Greet the contact by first name and sign off with the consultant's name. Body only.", use: "email" },
+  reply: { label: "Draft a reply to the client", task: "Write the consultant's email reply to the client's latest email on this case. " + AI_CLIENT_RULES, use: "email" },
+  update: { label: "Client update on the DevOps progress", task: "Write a short email to the client explaining, in plain language without technical jargon, where the work on their case stands and what happens next, based on the development team's state, plan and comments. " + AI_CLIENT_RULES, use: "email" },
   devnote: { label: "Note for the developers", task: "Write a clear note for the developers to post on the DevOps item: what the client is experiencing, steps to reproduce if known, the impact on the client, and what support needs from development. Short paragraphs or dashes.", use: "devops" },
 };
 
@@ -100,8 +111,17 @@ const aiIcon = () => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none
 /** In the email box: draft, improve, shorter, more formal. */
 function aiEmailBar() {
   if (!aiCfg().on && !S.demo) return "";
-  return `<div class="aibar"><span class="aibarl">${aiIcon()} AI</span>${[["reply", "Draft a reply"], ["improve", "Improve my text"], ["shorter", "Make it shorter"], ["formal", "More formal"], ["friendly", "Friendlier"]].map(([k, l]) => `<button type="button" class="chip" data-ai-mail="${k}" ${AI.busy ? "disabled" : ""}>${AI.busy === "mail-" + k ? "Working…" : l}</button>`).join("")}
-    ${AI.undo !== null ? '<button type="button" class="chip" data-ai-mail="undo">Undo</button>' : ""}</div>`;
+  const busy = (k) => AI.busy === "mail-" + k;
+  const hasDraft = /\S/.test(String((W.f && W.f.eBody) || "").replace(/^Hi [^,\n]*,|Kind regards[\s\S]*$/g, ""));
+  const ph = String((W.f && W.f.eBody) || "").match(/\[[^\]\n]{1,80}\]/g) || [];
+  return `<div class="aimail">
+    <div class="aimailrow"><button type="button" class="btn small" data-ai-mail="reply" ${AI.busy ? "disabled" : ""}>${aiIcon()} ${busy("reply") ? "Writing the message…" : hasDraft ? "Write a new suggested message" : "Write the message for me"}</button>
+      <label class="sr" for="aiPoints">Key points for the message (optional)</label><input class="inp small" id="aiPoints" data-wf="aiPoints" value="${esc((W.f && W.f.aiPoints) || "")}" placeholder="Optional: key points, e.g. fix is in testing, we'll confirm by Friday" style="flex:1 1 260px" maxlength="400"></div>
+    <div class="aibar"><span class="aibarl">Polish:</span>${[["improve", "Improve my text"], ["shorter", "Make it shorter"], ["formal", "More formal"], ["friendly", "Friendlier"]].map(([k, l]) => `<button type="button" class="chip" data-ai-mail="${k}" ${AI.busy || !hasDraft ? "disabled" : ""}>${busy(k) ? "Working…" : l}</button>`).join("")}
+      ${AI.undo !== null ? '<button type="button" class="chip" data-ai-mail="undo">Undo</button>' : ""}</div>
+    ${ph.length ? `<div class="aiph" role="status">Fill in before sending: ${[...new Set(ph)].map((x) => `<b>${esc(x)}</b>`).join(", ")}</div>` : ""}
+    <div class="help" style="margin:0">Suggested from the case's emails and the development team's progress. Read it and change anything before you send.</div>
+  </div>`;
 }
 function aiMemoBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-memo ${AI.busy ? "disabled" : ""}>${AI.busy === "memo" ? "Working…" : "Write it for me"}</button>`; }
 function aiDevBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-dev ${AI.busy ? "disabled" : ""}>${AI.busy === "dev" ? "Working…" : "Draft with AI"}</button>`; }
@@ -124,7 +144,7 @@ $("work").addEventListener("click", async (e) => {
   if (b.dataset.aiMail) {
     const k = b.dataset.aiMail, cur = W.f.eBody !== undefined ? W.f.eBody : (($("wBody").querySelector('[data-wf="eBody"]') || {}).value || "");
     if (k === "undo") { W.f.eBody = AI.undo; AI.undo = null; return wRender(); }
-    const how = { reply: AI_TASKS.reply.task, improve: "Improve this email draft: fix spelling and grammar, make it clear and professional, keep the meaning and the [placeholders]. Return only the improved email.",
+    const how = { reply: AI_TASKS.reply.task, improve: "Improve this email draft to a client: fix spelling and grammar, make it clear, professional and courteous, keep every fact and [placeholder], and follow these rules. " + AI_CLIENT_RULES + " Return only the improved email.",
       shorter: "Make this email draft shorter and to the point, keeping every fact and [placeholder]. Return only the email.", formal: "Rewrite this email draft in a more formal, polished tone. Keep every fact. Return only the email.",
       friendly: "Rewrite this email draft in a warmer, friendlier tone while staying professional. Keep every fact. Return only the email." }[k];
     return aiRun("mail-" + k, async () => { const text = await aiAsk(how, k === "reply" ? aiCaseContext() : `${aiCaseContext()}\n\nTHE DRAFT TO CHANGE:\n${cur}`); AI.undo = cur; W.f.eBody = text; });
@@ -198,5 +218,5 @@ async function aiDemo(task, ctx) {
   if (/next 1 to 3/.test(task)) return `- Reply to ${contact} today: they are waiting for an update.\n- ${dev ? `Ask the developers on DevOps ${dev} for a date.` : "Decide whether this needs a DevOps item."}\n- Log your time on the case.`;
   if (/developers/.test(task)) return `Client: ${client} (CRM case ${caseNr}).\nWhat happens: [describe what the client sees].\nSteps to reproduce: [steps].\nImpact: the client can't complete month-end until this is fixed.\nWhat we need: a fix date we can share with the client.`;
   if (/Improve|shorter|formal|friendlier/i.test(task)) { const d = ctx.split("THE DRAFT TO CHANGE:\n")[1] || ""; return d.replace(/\s+\n/g, "\n").trim() + (/shorter/i.test(task) ? "" : ""); }
-  return `Hi ${contact},\n\nThank you for your patience on case ${caseNr}. ${dev ? `Our developers are working on it (DevOps ${dev}, currently ${state || "in progress"}${plan ? `, ${plan}` : ""}).` : "We're looking into it."} We'll let you know as soon as it's ready for you to test.\n\n[Anything else to add]\n\nKind regards\n${me}`;
+  return `Hi ${contact},\n\nThank you for your patience on case ${caseNr}. ${dev ? `Our development team is working on the fix${plan && /\d/.test(plan) ? ` and it is planned for [confirm the date]` : ""}.` : "We're looking into it and will update you shortly."} We'll let you know as soon as it's ready for you to test.\n\n[Anything else to add]\n\nKind regards\n${me}`;
 }

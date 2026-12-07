@@ -336,3 +336,12 @@ dialog#auDlg{max-width:860px}
 .rmtable th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 .rmtable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .rmtable tr.muted td{color:var(--muted)}
+.aimail{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.aimailrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aimailrow .btn{display:inline-flex;align-items:center;gap:6px}
+.aiph{font-size:13px;color:var(--amber)}
+/* @mentions */
+.mnlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12);max-width:420px;overflow:hidden;margin-top:-4px}
+.mnopt{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:36px}
+.mnopt[aria-selected="true"],.mnopt:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}

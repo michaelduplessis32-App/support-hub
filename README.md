@@ -153,6 +153,25 @@ The AI only sees the case you're working on, and only when you click. It never s
 
 They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
 
+### Replying to a client with AI
+
+In the case's email box, **Write the message for me** drafts the reply to the client's latest email. You can type key points first, for example *fix is in testing, we'll confirm by Friday*, to steer it.
+
+The AI is told to:
+- use only facts from the case, the emails and the development team's progress (unknowns become [blanks] to fill in)
+- answer the client's question first, then give the status and the next step
+- stay professional, courteous and calm
+- never blame or expose the support or development team, never mention DevOps numbers, sprints or internal comments, and never admit fault or offer credits
+- keep it short and sign off with your name
+
+Blanks still to fill in are listed under the box, and **Send email** asks before sending a message that still has one. *Improve my text*, *Make it shorter*, *More formal* and *Friendlier* polish what you wrote, with Undo.
+
+### Tagging people in the DevOps discussion
+
+Type **@** and part of a name in *Add to the discussion*, then pick the person from the list (arrow keys and Enter work too). The list comes from people the Hub has seen on DevOps items, plus the DevOps directory.
+
+When you post, each picked name becomes a real DevOps mention, so that person gets DevOps's notification. A name typed without picking, like @Bruwer, is looked up and tagged if exactly one person matches. If nobody matches, the Hub asks before posting it untagged. The message under the box shows who will be tagged.
+
 ### Teams messages from automations
 
 A Teams message sent by an automation is listed under **Team › Teams reminders** (marked *Automation: name*). It's tracked like the other reminders:

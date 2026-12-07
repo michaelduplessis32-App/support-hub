@@ -66,8 +66,8 @@ async function doPatch(id, ops) {
   if (S.demo) return demoDoPatch(id, ops);
   return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
 }
-async function doComment(id, project, text) {
-  const html = `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+async function doComment(id, project, text, htmlIn) {
+  const html = htmlIn || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
   if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); return {}; }
   return ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });
 }
@@ -425,7 +425,8 @@ function wDevops() {
     ${f[DOF.accept] ? `<details><summary style="cursor:pointer;font-weight:600">Acceptance criteria</summary><div class="wrich">${cleanHtml(f[DOF.accept])}</div></details>` : ""}
   </section>
   <section class="wcard"><h3>Discussion</h3>
-    <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. The client confirmed it happens on every export. Please prioritise for month-end.">${esc(wf("dc"))}</textarea></label>
+    <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. @Bruwer the client confirmed it happens on every export. Please prioritise for month-end." aria-autocomplete="list" aria-expanded="false">${esc(wf("dc"))}</textarea></label>
+    <span class="muted" id="mnHint" style="font-size:12.5px">${(() => { const t = Object.keys(W.f.dcMentions || {}).filter((n) => String(wf("dc")).includes("@" + n)); return t.length ? `Will tag in DevOps: <b>${t.map(esc).join(", ")}</b>` : "Type @ and a name to tag someone. They get a DevOps notification."; })()}</span>
     ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
@@ -586,6 +587,7 @@ document.addEventListener("click", async (e) => {
       const body = wf("eBody", "").trim();
       if (!to) { W.msg.email = { ok: false, text: "Add the client's email address in To." }; wRender(); break; }
       if (!body || /^Hi [^,]*,\s*Kind regards/.test(body.replace(/\s+/g, " ").trim())) { W.msg.email = { ok: false, text: "Write your message first." }; wRender(); break; }
+      { const ph = body.match(/\[[^\]\n]{1,80}\]/g); if (ph && !confirm(`The message still has ${ph.length === 1 ? "a blank to fill in" : "blanks to fill in"}: ${[...new Set(ph)].join(", ")}\n\nSend it anyway?`)) break; }
       if (!confirm(`Send this email to ${to} now? It's saved on case ${n.number} in NetSuite.`)) break;
       await wDo("email", async () => {
         const attachments = [];
@@ -639,7 +641,9 @@ document.addEventListener("click", async (e) => {
     case "doComment": {
       const id = Number(b.dataset.id), text = wf("dc").trim(), d = W.dos[id];
       if (!text) { W.msg.dc = { ok: false, text: "Write something first." }; wRender(); break; }
-      await wDo("dc", async () => { await doComment(id, d.project, text); delete W.f.dc; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}.`);
+      const mn = typeof mnBuild === "function" ? await mnBuild(text, W.f.dcMentions || {}) : { html: null, tagged: [], unknown: [] };
+      if (mn.unknown.length && !confirm(`The Hub couldn't tell who ${mn.unknown.map((w) => "@" + w).join(", ")} ${mn.unknown.length === 1 ? "is" : "are"}, so ${mn.unknown.length === 1 ? "that name" : "those names"} won't be tagged.\n\nTip: type @ and pick the person from the list.\n\nPost anyway?`)) break;
+      await wDo("dc", async () => { await doComment(id, d.project, text, mn.html); delete W.f.dc; delete W.f.dcMentions; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
       break;
     }
     case "linkDo": {

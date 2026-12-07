@@ -505,6 +505,15 @@ dialog#auDlg{max-width:860px}
 .rmtable th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 .rmtable td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .rmtable tr.muted td{color:var(--muted)}
+.aimail{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.aimailrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aimailrow .btn{display:inline-flex;align-items:center;gap:6px}
+.aiph{font-size:13px;color:var(--amber)}
+/* @mentions */
+.mnlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12);max-width:420px;overflow:hidden;margin-top:-4px}
+.mnopt{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:36px}
+.mnopt[aria-selected="true"],.mnopt:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}
 
 /*/HUB2-CSS*/
 </style>
@@ -1680,7 +1689,7 @@ function normalize(w) {
     id: w.id, title: f["System.Title"] || "(no title)", state: f["System.State"] || "",
     type: f["System.WorkItemType"] || "", project,
     assignedName: a ? (a.displayName || String(a)) : "",
-    assignedEmail: a ? lc(a.uniqueName || "") : "",
+    assignedEmail: a ? lc(a.uniqueName || "") : "", assignedId: a && a.id ? String(a.id) : "",
     priority: f["Microsoft.VSTS.Common.Priority"] || null,
     changed, created: f["System.CreatedDate"],
     remaining: Number(f["Microsoft.VSTS.Scheduling.RemainingWork"]) || 0,
@@ -8730,8 +8739,8 @@ async function doPatch(id, ops) {
   if (S.demo) return demoDoPatch(id, ops);
   return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
 }
-async function doComment(id, project, text) {
-  const html = `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+async function doComment(id, project, text, htmlIn) {
+  const html = htmlIn || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
   if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); return {}; }
   return ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });
 }
@@ -9089,7 +9098,8 @@ function wDevops() {
     ${f[DOF.accept] ? `<details><summary style="cursor:pointer;font-weight:600">Acceptance criteria</summary><div class="wrich">${cleanHtml(f[DOF.accept])}</div></details>` : ""}
   </section>
   <section class="wcard"><h3>Discussion</h3>
-    <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. The client confirmed it happens on every export. Please prioritise for month-end.">${esc(wf("dc"))}</textarea></label>
+    <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. @Bruwer the client confirmed it happens on every export. Please prioritise for month-end." aria-autocomplete="list" aria-expanded="false">${esc(wf("dc"))}</textarea></label>
+    <span class="muted" id="mnHint" style="font-size:12.5px">${(() => { const t = Object.keys(W.f.dcMentions || {}).filter((n) => String(wf("dc")).includes("@" + n)); return t.length ? `Will tag in DevOps: <b>${t.map(esc).join(", ")}</b>` : "Type @ and a name to tag someone. They get a DevOps notification."; })()}</span>
     ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
@@ -9250,6 +9260,7 @@ document.addEventListener("click", async (e) => {
       const body = wf("eBody", "").trim();
       if (!to) { W.msg.email = { ok: false, text: "Add the client's email address in To." }; wRender(); break; }
       if (!body || /^Hi [^,]*,\s*Kind regards/.test(body.replace(/\s+/g, " ").trim())) { W.msg.email = { ok: false, text: "Write your message first." }; wRender(); break; }
+      { const ph = body.match(/\[[^\]\n]{1,80}\]/g); if (ph && !confirm(`The message still has ${ph.length === 1 ? "a blank to fill in" : "blanks to fill in"}: ${[...new Set(ph)].join(", ")}\n\nSend it anyway?`)) break; }
       if (!confirm(`Send this email to ${to} now? It's saved on case ${n.number} in NetSuite.`)) break;
       await wDo("email", async () => {
         const attachments = [];
@@ -9303,7 +9314,9 @@ document.addEventListener("click", async (e) => {
     case "doComment": {
       const id = Number(b.dataset.id), text = wf("dc").trim(), d = W.dos[id];
       if (!text) { W.msg.dc = { ok: false, text: "Write something first." }; wRender(); break; }
-      await wDo("dc", async () => { await doComment(id, d.project, text); delete W.f.dc; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}.`);
+      const mn = typeof mnBuild === "function" ? await mnBuild(text, W.f.dcMentions || {}) : { html: null, tagged: [], unknown: [] };
+      if (mn.unknown.length && !confirm(`The Hub couldn't tell who ${mn.unknown.map((w) => "@" + w).join(", ")} ${mn.unknown.length === 1 ? "is" : "are"}, so ${mn.unknown.length === 1 ? "that name" : "those names"} won't be tagged.\n\nTip: type @ and pick the person from the list.\n\nPost anyway?`)) break;
+      await wDo("dc", async () => { await doComment(id, d.project, text, mn.html); delete W.f.dc; delete W.f.dcMentions; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
       break;
     }
     case "linkDo": {
@@ -10575,14 +10588,25 @@ function aiCaseContext() {
     if (d && d.f[DOF.desc]) L.push(`Description: ${aiPlain(d.f[DOF.desc]).slice(0, 800)}`);
     ((d && d.comments) || []).slice(0, 4).forEach((c) => L.push(`Comment by ${(c.createdBy && c.createdBy.displayName) || c.by || "?"} on ${c.createdDate ? new Date(c.createdDate).toDateString() : ""}: ${aiPlain(c.text).slice(0, 600)}`));
   });
+  const pts = String((W.f && W.f.aiPoints) || "").trim();
+  if (pts) L.push(`\nKEY POINTS THE CONSULTANT WANTS IN THE REPLY (these are true, use them): ${pts}`);
   L.push(`\nThe consultant: ${(S.me && S.me.name) || ""}. Today: ${new Date().toDateString()}.`);
   return L.join("\n");
 }
+/** Extra rules for every email that goes to a client. */
+const AI_CLIENT_RULES = "Rules for this client email: " +
+  "(1) Accuracy: use only facts in the information given (the case, the emails, the DevOps state and plan, and the consultant's key points). Never invent causes, fixes, dates, versions or promises. Where a fact is needed but unknown, write a short [placeholder] in square brackets for the consultant to fill in. " +
+  "(2) Answer the client's latest email first and directly, then give the status and the next step, including who does what and, only if a date is given in the information, when. " +
+  "(3) Tone: professional, courteous, calm and confident; thank the client where it fits; acknowledge any inconvenience or delay sincerely without over-apologising. " +
+  "(4) Protect the team: never blame, criticise or expose the support or development team, colleagues or other clients; never say something was missed, forgotten, overlooked, deprioritised or is 'just sitting'; describe delays as work in progress (for example 'our development team is working on the fix'). " +
+  "(5) Keep internal details out: no DevOps or work item numbers, sprint names, internal comments, staff workload or system names unless the client already used them; refer to 'our development team'. Mention the case number. " +
+  "(6) Don't admit fault or liability and don't offer credits or discounts. " +
+  "(7) Short: 3 to 6 short paragraphs at most. Greet the contact by first name, sign off with 'Kind regards' and the consultant's name. Body only, no subject line.";
 const AI_TASKS = {
   summary: { label: "Summarise the case", task: "Summarise this support case for the consultant in at most 6 short lines: what the client needs, what has been done, where it stands now, and what is still open. Start each line with a dash." },
   next: { label: "What should I do next?", task: "Suggest the next 1 to 3 concrete steps the consultant should take on this case, most important first, each with one short reason. Start each line with a dash. If the client is waiting for an answer, say so first." },
-  reply: { label: "Draft a reply to the client", task: "Write an email reply from the consultant to the client's latest email on this case. Answer what they asked using only the information given. Greet the contact by first name and sign off with the consultant's name. Body only, no subject line.", use: "email" },
-  update: { label: "Client update on the DevOps progress", task: "Write a short email to the client explaining, in plain language without technical jargon, where the linked DevOps work stands and what happens next. Use the DevOps state, plan and comments. Don't promise dates that aren't given. Greet the contact by first name and sign off with the consultant's name. Body only.", use: "email" },
+  reply: { label: "Draft a reply to the client", task: "Write the consultant's email reply to the client's latest email on this case. " + AI_CLIENT_RULES, use: "email" },
+  update: { label: "Client update on the DevOps progress", task: "Write a short email to the client explaining, in plain language without technical jargon, where the work on their case stands and what happens next, based on the development team's state, plan and comments. " + AI_CLIENT_RULES, use: "email" },
   devnote: { label: "Note for the developers", task: "Write a clear note for the developers to post on the DevOps item: what the client is experiencing, steps to reproduce if known, the impact on the client, and what support needs from development. Short paragraphs or dashes.", use: "devops" },
 };
 
@@ -10604,8 +10628,17 @@ const aiIcon = () => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none
 /** In the email box: draft, improve, shorter, more formal. */
 function aiEmailBar() {
   if (!aiCfg().on && !S.demo) return "";
-  return `<div class="aibar"><span class="aibarl">${aiIcon()} AI</span>${[["reply", "Draft a reply"], ["improve", "Improve my text"], ["shorter", "Make it shorter"], ["formal", "More formal"], ["friendly", "Friendlier"]].map(([k, l]) => `<button type="button" class="chip" data-ai-mail="${k}" ${AI.busy ? "disabled" : ""}>${AI.busy === "mail-" + k ? "Working…" : l}</button>`).join("")}
-    ${AI.undo !== null ? '<button type="button" class="chip" data-ai-mail="undo">Undo</button>' : ""}</div>`;
+  const busy = (k) => AI.busy === "mail-" + k;
+  const hasDraft = /\S/.test(String((W.f && W.f.eBody) || "").replace(/^Hi [^,\n]*,|Kind regards[\s\S]*$/g, ""));
+  const ph = String((W.f && W.f.eBody) || "").match(/\[[^\]\n]{1,80}\]/g) || [];
+  return `<div class="aimail">
+    <div class="aimailrow"><button type="button" class="btn small" data-ai-mail="reply" ${AI.busy ? "disabled" : ""}>${aiIcon()} ${busy("reply") ? "Writing the message…" : hasDraft ? "Write a new suggested message" : "Write the message for me"}</button>
+      <label class="sr" for="aiPoints">Key points for the message (optional)</label><input class="inp small" id="aiPoints" data-wf="aiPoints" value="${esc((W.f && W.f.aiPoints) || "")}" placeholder="Optional: key points, e.g. fix is in testing, we'll confirm by Friday" style="flex:1 1 260px" maxlength="400"></div>
+    <div class="aibar"><span class="aibarl">Polish:</span>${[["improve", "Improve my text"], ["shorter", "Make it shorter"], ["formal", "More formal"], ["friendly", "Friendlier"]].map(([k, l]) => `<button type="button" class="chip" data-ai-mail="${k}" ${AI.busy || !hasDraft ? "disabled" : ""}>${busy(k) ? "Working…" : l}</button>`).join("")}
+      ${AI.undo !== null ? '<button type="button" class="chip" data-ai-mail="undo">Undo</button>' : ""}</div>
+    ${ph.length ? `<div class="aiph" role="status">Fill in before sending: ${[...new Set(ph)].map((x) => `<b>${esc(x)}</b>`).join(", ")}</div>` : ""}
+    <div class="help" style="margin:0">Suggested from the case's emails and the development team's progress. Read it and change anything before you send.</div>
+  </div>`;
 }
 function aiMemoBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-memo ${AI.busy ? "disabled" : ""}>${AI.busy === "memo" ? "Working…" : "Write it for me"}</button>`; }
 function aiDevBtn() { return !aiCfg().on && !S.demo ? "" : `<button type="button" class="chip" data-ai-dev ${AI.busy ? "disabled" : ""}>${AI.busy === "dev" ? "Working…" : "Draft with AI"}</button>`; }
@@ -10628,7 +10661,7 @@ $("work").addEventListener("click", async (e) => {
   if (b.dataset.aiMail) {
     const k = b.dataset.aiMail, cur = W.f.eBody !== undefined ? W.f.eBody : (($("wBody").querySelector('[data-wf="eBody"]') || {}).value || "");
     if (k === "undo") { W.f.eBody = AI.undo; AI.undo = null; return wRender(); }
-    const how = { reply: AI_TASKS.reply.task, improve: "Improve this email draft: fix spelling and grammar, make it clear and professional, keep the meaning and the [placeholders]. Return only the improved email.",
+    const how = { reply: AI_TASKS.reply.task, improve: "Improve this email draft to a client: fix spelling and grammar, make it clear, professional and courteous, keep every fact and [placeholder], and follow these rules. " + AI_CLIENT_RULES + " Return only the improved email.",
       shorter: "Make this email draft shorter and to the point, keeping every fact and [placeholder]. Return only the email.", formal: "Rewrite this email draft in a more formal, polished tone. Keep every fact. Return only the email.",
       friendly: "Rewrite this email draft in a warmer, friendlier tone while staying professional. Keep every fact. Return only the email." }[k];
     return aiRun("mail-" + k, async () => { const text = await aiAsk(how, k === "reply" ? aiCaseContext() : `${aiCaseContext()}\n\nTHE DRAFT TO CHANGE:\n${cur}`); AI.undo = cur; W.f.eBody = text; });
@@ -10702,7 +10735,7 @@ async function aiDemo(task, ctx) {
   if (/next 1 to 3/.test(task)) return `- Reply to ${contact} today: they are waiting for an update.\n- ${dev ? `Ask the developers on DevOps ${dev} for a date.` : "Decide whether this needs a DevOps item."}\n- Log your time on the case.`;
   if (/developers/.test(task)) return `Client: ${client} (CRM case ${caseNr}).\nWhat happens: [describe what the client sees].\nSteps to reproduce: [steps].\nImpact: the client can't complete month-end until this is fixed.\nWhat we need: a fix date we can share with the client.`;
   if (/Improve|shorter|formal|friendlier/i.test(task)) { const d = ctx.split("THE DRAFT TO CHANGE:\n")[1] || ""; return d.replace(/\s+\n/g, "\n").trim() + (/shorter/i.test(task) ? "" : ""); }
-  return `Hi ${contact},\n\nThank you for your patience on case ${caseNr}. ${dev ? `Our developers are working on it (DevOps ${dev}, currently ${state || "in progress"}${plan ? `, ${plan}` : ""}).` : "We're looking into it."} We'll let you know as soon as it's ready for you to test.\n\n[Anything else to add]\n\nKind regards\n${me}`;
+  return `Hi ${contact},\n\nThank you for your patience on case ${caseNr}. ${dev ? `Our development team is working on the fix${plan && /\d/.test(plan) ? ` and it is planned for [confirm the date]` : ""}.` : "We're looking into it and will update you shortly."} We'll let you know as soon as it's ready for you to test.\n\n[Anything else to add]\n\nKind regards\n${me}`;
 }
 
 /* =====================================================================
@@ -10924,6 +10957,103 @@ $("vFollow").addEventListener("click", async (e) => {
 /* draw the panel every time the Teams reminders screen is drawn */
 const _renderFollowBase = renderFollow;
 renderFollow = function () { const r = _renderFollowBase.apply(this, arguments); try { renderRemindPanel(); } catch (e) { console.error(e); } return r; };
+
+/* =====================================================================
+   AHT Support Hub – @mentions in the DevOps discussion.
+   Type @ and a name: pick the person from the list, and the comment is posted with a real DevOps
+   mention (they get DevOps's notification). A name typed without picking is looked up when you post.
+   ===================================================================== */
+const MENTION = { dir: new Map(), searched: {}, list: [], idx: 0, q: "" };   // dir: id -> { id, name, email }
+const mnAdd = (o) => { if (!o || typeof o !== "object") return; const id = o.id || o.originId; const name = o.displayName || o.providerDisplayName || o.name; if (!id || !name || /^\[/.test(name)) return;
+  MENTION.dir.set(String(id), { id: String(id), name: String(name).replace(/\s*<[^>]*>\s*$/, ""), email: lc(o.uniqueName || o.email || (o.properties && o.properties.Mail && o.properties.Mail.$value) || "") }); };
+/** Everyone the Hub has seen in DevOps with an identity: assignees, creators, commenters. */
+function mnCollect() {
+  Object.values(W.dos || {}).forEach((d) => { if (!d || !d.f) return; ["System.AssignedTo", "System.CreatedBy", "System.ChangedBy"].forEach((k) => mnAdd(d.f[k])); (d.comments || []).forEach((c) => mnAdd(c.createdBy)); });
+  [...(S.items || []), ...(S.team || [])].forEach((i) => { if (i.assignedId) mnAdd({ id: i.assignedId, displayName: i.assignedName, uniqueName: i.assignedEmail }); });
+  if (S.demo) people().forEach((p, n) => mnAdd({ id: "demo-" + n, displayName: p.name, uniqueName: p.email }));
+}
+/** Ask DevOps for people matching what was typed (organisation directory). */
+async function mnSearch(q) {
+  q = String(q || "").trim(); if (q.length < 2 || S.demo || MENTION.searched[lc(q)]) return;
+  MENTION.searched[lc(q)] = true;
+  try {
+    const r = await fetch(`https://vssps.dev.azure.com/${encodeURIComponent(S.org)}/_apis/identities?searchFilter=General&filterValue=${encodeURIComponent(q)}&queryMembership=None&api-version=7.1`,
+      { headers: { Authorization: "Basic " + btoa(":" + S.pat), Accept: "application/json" } });
+    if (!r.ok) return;
+    const j = await r.json(); (j.value || []).filter((x) => x.isActive !== false).slice(0, 20).forEach(mnAdd);
+  } catch (e) { /* the list from loaded items still works */ }
+}
+function mnMatches(q) {
+  const s = lc(q).trim(); if (!s) return [];
+  return [...MENTION.dir.values()].filter((p) => lc(p.name).split(/\s+/).some((w) => w.startsWith(s)) || lc(p.name).startsWith(s) || (p.email && p.email.startsWith(s)))
+    .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 7);
+}
+const mnBox = () => document.getElementById("mnList");
+function mnClose() { const b = mnBox(); if (b) b.remove(); MENTION.list = []; const t = $("dc"); if (t) t.setAttribute("aria-expanded", "false"); }
+function mnShow(ta) {
+  const pre = ta.value.slice(0, ta.selectionStart), m = /(^|\s)@([^\s@]{1,40})$/.exec(pre);
+  if (!m) return mnClose();
+  MENTION.q = m[2]; mnCollect();
+  MENTION.list = mnMatches(m[2]); MENTION.idx = 0;
+  if (!MENTION.searched[lc(m[2])]) mnSearch(m[2]).then(() => { if (MENTION.q === m[2] && document.activeElement === ta) { MENTION.list = mnMatches(m[2]); mnPaint(ta); } });
+  mnPaint(ta);
+}
+function mnPaint(ta) {
+  let b = mnBox();
+  if (!MENTION.list.length) { if (b) b.innerHTML = `<div class="mnempty">No one called “${esc(MENTION.q)}” found yet…</div>`; else return; return; }
+  if (!b) { b = document.createElement("div"); b.id = "mnList"; b.className = "mnlist"; b.setAttribute("role", "listbox"); b.setAttribute("aria-label", "People to tag"); ta.closest("label").after(b); }
+  ta.setAttribute("aria-expanded", "true"); ta.setAttribute("aria-controls", "mnList");
+  b.innerHTML = MENTION.list.map((p, i) => `<button type="button" role="option" class="mnopt" aria-selected="${i === MENTION.idx}" data-mn="${esc(p.id)}"><b>${esc(p.name)}</b>${p.email ? `<span class="muted"> ${esc(p.email)}</span>` : ""}</button>`).join("");
+}
+function mnPick(ta, p) {
+  const pos = ta.selectionStart, pre = ta.value.slice(0, pos).replace(/@([^\s@]{1,40})$/, "@" + p.name + " ");
+  ta.value = pre + ta.value.slice(pos); ta.setSelectionRange(pre.length, pre.length);
+  W.f.dc = ta.value; W.f.dcMentions = { ...(W.f.dcMentions || {}), [p.name]: p };
+  mnClose(); ta.focus(); mnHint();
+}
+function mnHint() {
+  const h = document.getElementById("mnHint"); if (!h) return;
+  const tagged = Object.keys(W.f.dcMentions || {}).filter((n) => String(W.f.dc || "").includes("@" + n));
+  h.innerHTML = tagged.length ? `Will tag in DevOps: <b>${tagged.map(esc).join(", ")}</b>` : "Type @ and a name to tag someone. They get a DevOps notification.";
+}
+document.addEventListener("input", (e) => { if (e.target.id === "dc") { mnShow(e.target); mnHint(); } });
+document.addEventListener("keydown", (e) => {
+  if (e.target.id !== "dc" || !MENTION.list.length || !mnBox()) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); MENTION.idx = (MENTION.idx + (e.key === "ArrowDown" ? 1 : MENTION.list.length - 1)) % MENTION.list.length; mnPaint(e.target); }
+  else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); mnPick(e.target, MENTION.list[MENTION.idx]); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); mnClose(); }
+}, true);
+document.addEventListener("mousedown", (e) => { const o = e.target.closest("[data-mn]"); if (!o) return; e.preventDefault(); const p = MENTION.dir.get(o.dataset.mn); if (p && $("dc")) mnPick($("dc"), p); });
+document.addEventListener("click", (e) => { if (!e.target.closest("#mnList") && e.target.id !== "dc") mnClose(); });
+
+/**
+ * Turn the typed comment into DevOps HTML with real mentions.
+ * Picked names are tagged; any other @word is looked up and tagged if exactly one person matches.
+ * Returns { html, tagged:[names], unknown:[words] }.
+ */
+async function mnBuild(text, picked = {}) {
+  mnCollect();
+  const map = { ...picked };
+  const words = [...new Set((String(text).match(/(^|\s)@([^\s@,.;:!?]{2,40})/g) || []).map((w) => w.trim().slice(1)))]
+    .filter((w) => !Object.keys(map).some((n) => n.toLowerCase().startsWith(w.toLowerCase()) && String(text).includes("@" + n)));
+  const unknown = [];
+  for (const w of words) {
+    let hits = mnMatches(w);
+    if (hits.length !== 1) { await mnSearch(w); hits = mnMatches(w); }
+    const exact = hits.filter((p) => lc(p.name) === lc(w) || lc(p.name).split(/\s+/).includes(lc(w)));
+    const one = hits.length === 1 ? hits[0] : exact.length === 1 ? exact[0] : null;
+    if (one) map["\u0000" + w] = { ...one, typed: w }; else unknown.push(w);
+  }
+  let html = esc(text);
+  const tagged = [];
+  Object.entries(map).sort((a, b) => (b[1].typed || b[0]).length - (a[1].typed || a[0]).length).forEach(([k, p]) => {
+    const shown = p.typed || k, needle = "@" + esc(shown);
+    if (!html.includes(needle)) return;
+    html = html.split(needle).join(`<a href="#" data-vss-mention="version:2.0,${esc(p.id)}">@${esc(p.name)}</a>`);
+    tagged.push(p.name);
+  });
+  return { html: `<div>${html.replace(/\r?\n/g, "<br>")}</div>`, tagged: [...new Set(tagged)], unknown };
+}
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */
