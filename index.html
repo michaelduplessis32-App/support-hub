@@ -516,6 +516,11 @@ dialog#auDlg{max-width:860px}
 .mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}
 .wchips{display:inline-flex;flex-wrap:wrap;gap:6px}
 .wchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.fuwho{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin-left:auto}
+.fuwho .inp{min-width:200px}
+#vFollow .sechead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#vFollow section.fumin>:not(.sechead){display:none !important}
+#vFollow .sechead{justify-content:flex-start}#vFollow .sechead>:last-child:not(h2):not([data-fu-min]){margin-left:auto}
 
 /*/HUB2-CSS*/
 </style>
@@ -10907,7 +10912,7 @@ function renderRemindPanel() {
   const sec = $("fuLH") && $("fuLH").closest("section"); if (!sec) return;
   // the consultant filter, next to the list's heading
   const head = sec.querySelector(".sechead");
-  if (!$("fuWho")) head.insertAdjacentHTML("beforeend", `<label class="field" style="margin-left:auto;min-width:220px;font-size:13px">Consultant<select class="inp" id="fuWho"></select></label>`);
+  if (!$("fuWho")) head.insertAdjacentHTML("beforeend", `<label class="fuwho">Show reminders for <select class="inp small" id="fuWho"></select></label>`);
   const staff = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   $("fuWho").innerHTML = `<option value="">All consultants</option>` + staff.map((p) => `<option value="${esc(lc(p.email))}" ${lc(p.email) === S.followPerson ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
   let box = $("fuRemind");
@@ -10980,6 +10985,34 @@ $("vFollow").addEventListener("click", async (e) => {
 /* draw the panel every time the Teams reminders screen is drawn */
 const _renderFollowBase = renderFollow;
 renderFollow = function () { const r = _renderFollowBase.apply(this, arguments); try { renderRemindPanel(); } catch (e) { console.error(e); } return r; };
+
+/* ---------- keep the long lists on this screen short: 5 rows, "Show all", and a Minimise switch ---------- */
+const FU_SECTIONS = [["fuActioned", "fuAH"], ["fuPeople", "fuPH"], ["fuList", "fuLH"]];
+S.fuMin = store.get("sh.fuMin", { fuActioned: true, fuPeople: false, fuList: false });
+S.fuAll = {};
+function fuCompact() {
+  FU_SECTIONS.forEach(([body, h]) => {
+    const tb = $(body), hd = $(h); if (!tb || !hd) return;
+    const sec = hd.closest("section"), head = hd.closest(".sechead") || hd.parentElement, min = !!S.fuMin[body];
+    let tg = sec.querySelector(`[data-fu-min="${body}"]`);
+    if (!tg) { tg = document.createElement("button"); tg.type = "button"; tg.className = "btn2 small"; tg.dataset.fuMin = body; hd.after(tg); }
+    tg.textContent = min ? "Show" : "Minimise"; tg.setAttribute("aria-expanded", String(!min));
+    sec.classList.toggle("fumin", min);
+    const rows = [...tb.children].filter((r) => !r.querySelector(".empty"));
+    rows.forEach((r, i) => { r.hidden = !S.fuAll[body] && i >= 5; });
+    let more = sec.querySelector(`[data-fu-more="${body}"]`);
+    if (rows.length > 5 && !min) {
+      if (!more) { more = document.createElement("button"); more.type = "button"; more.className = "btn2 small"; more.dataset.fuMore = body; more.style.alignSelf = "flex-start"; tb.closest(".tablebox").after(more); }
+      more.hidden = false; more.textContent = S.fuAll[body] ? "Show fewer" : `Show all ${rows.length}`;
+    } else if (more) more.hidden = true;
+  });
+}
+document.addEventListener("click", (e) => {
+  const m = e.target.closest("[data-fu-min]"); if (m) { S.fuMin = { ...S.fuMin, [m.dataset.fuMin]: !S.fuMin[m.dataset.fuMin] }; store.set("sh.fuMin", S.fuMin); fuCompact(); return; }
+  const a = e.target.closest("[data-fu-more]"); if (a) { S.fuAll[a.dataset.fuMore] = !S.fuAll[a.dataset.fuMore]; fuCompact(); }
+});
+const _renderFollowRm = renderFollow;
+renderFollow = function () { const r = _renderFollowRm.apply(this, arguments); try { fuCompact(); } catch (e) { console.error(e); } return r; };
 
 /* =====================================================================
    AHT Support Hub – @mentions in the DevOps discussion.

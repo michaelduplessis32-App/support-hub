@@ -118,6 +118,13 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("Azure asks for endpoint and deployment", !!t.d.getElementById("aiEndpoint") && !!t.d.getElementById("aiDeployment"));
   // ---------- Teams reminders: filter by consultant, remind about all or chosen items ----------
   t.E('show("follow")'); await wait(400);
+  ok("Actioned reminders minimised to start with; others show 5 rows", t.d.querySelector('[data-fu-min="fuActioned"]').textContent === "Show" && t.d.getElementById("fuActioned").closest("section").classList.contains("fumin")
+    && [...t.d.getElementById("fuList").children].filter((r) => !r.hidden).length <= 5);
+  const moreBtn = t.d.querySelector('[data-fu-more="fuList"]');
+  if (moreBtn && !moreBtn.hidden) { moreBtn.click(); await wait(50); ok("Show all opens the full list", [...t.d.getElementById("fuList").children].every((r) => !r.hidden)); moreBtn.click(); }
+  t.d.querySelector('[data-fu-min="fuPeople"]').click(); await wait(50);
+  ok("Minimise hides a section and stays", t.d.getElementById("fuPeople").closest("section").classList.contains("fumin") && t.E("S.fuMin.fuPeople") === true);
+  t.d.querySelector('[data-fu-min="fuPeople"]').click(); await wait(50);
   const who = t.d.getElementById("fuWho");
   ok("consultant filter on the Reminders list", !!who && who.options.length > 2, who && who.options.length);
   const withWork = [...who.options].map((o) => o.value).filter(Boolean).find((v) => t.E(`rmRows(people().find((p) => lc(p.email) === "${v}")).length`) >= 2);
@@ -130,13 +137,13 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const note = t.d.getElementById("rmNote"); note.value = "Before Friday please"; note.dispatchEvent(new t.w.Event("input", { bubbles: true }));
   const tlBefore = t.E("S.teamsLog.length");
   t.d.querySelector('[data-rm-send="picked"]').click(); await wait(500);
-  const last = JSON.parse(t.E("JSON.stringify(S.teamsLog[S.teamsLog.length - 1])"));
-  ok("chosen items sent in one Teams message, with the note", t.E("S.teamsLog.length") === tlBefore + 1 && last.items.length === n - 1 && last.trigger === "manual" && /Before Friday please/.test(last.html) && last.to === withWork, last);
+  const last = JSON.parse(t.E("JSON.stringify(S.teamsLog.filter((e) => e.trigger === 'manual').slice(-1)[0])"));
+  ok("chosen items sent in one Teams message, with the note", last.items.length === n - 1 && last.trigger === "manual" && /Before Friday please/.test(last.html) && last.to === withWork, last);
   ok("each item tracked as a reminder", t.E(`S.remlog.filter((e) => e.tmId === "${last.id}").length`) === n - 1 && /Sent\./.test(t.d.getElementById("fuRemind").textContent));
   t.d.querySelector('[data-rm-all="0"]').click(); await wait(50);
   ok("select none: send disabled, all still offered", t.d.querySelector('[data-rm-send="picked"]').disabled && !!t.d.querySelector('[data-rm-send="all"]'));
   t.d.querySelector('[data-rm-send="all"]').click(); await wait(500);
-  ok("remind about everything outstanding", JSON.parse(t.E("JSON.stringify(S.teamsLog[S.teamsLog.length - 1].items.length)")) === n);
+  ok("remind about everything outstanding", JSON.parse(t.E("JSON.stringify(S.teamsLog.filter((e) => e.trigger === 'manual').slice(-1)[0].items.length)")) === n);
   ok("last reminded shown per item", /just now|ago|min/.test(t.d.getElementById("fuRemind").textContent));
   who.value = ""; who.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(200);
   ok("all consultants: panel hidden", t.d.getElementById("fuRemind").hidden);

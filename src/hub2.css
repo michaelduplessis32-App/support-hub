@@ -347,3 +347,8 @@ dialog#auDlg{max-width:860px}
 .mnempty{padding:8px 12px;font-size:13px;color:var(--muted)}
 .wchips{display:inline-flex;flex-wrap:wrap;gap:6px}
 .wchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.fuwho{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin-left:auto}
+.fuwho .inp{min-width:200px}
+#vFollow .sechead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#vFollow section.fumin>:not(.sechead){display:none !important}
+#vFollow .sechead{justify-content:flex-start}#vFollow .sechead>:last-child:not(h2):not([data-fu-min]){margin-left:auto}
