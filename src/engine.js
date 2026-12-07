@@ -564,16 +564,17 @@ const ENGINE = (() => {
      3) a score from what the administrator says matters most. */
   const ASSIGN_DEFAULTS = {
     mode: "suggest", notifyTeams: false, queueNames: "Unassigned, Support Queue",
-    weights: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 5 },
+    weights: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 },
+    fairCap: true, fairDays: 14,
     continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,
     effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
     defaultDifficulty: "Medium", difficultyRules: [],
     requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
   };
   const ASSIGN_PRESETS = {
-    balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 5 } },
+    balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
     continuity: { label: "Keep clients with the same consultant", w: { continuity: 60, product: 20, category: 10, seniority: 10, strategic: 10, workload: 10, finish: 20, pace: 5, fairness: 0 } },
-    even: { label: "Spread work evenly", w: { continuity: 10, product: 15, category: 10, seniority: 10, strategic: 5, workload: 45, finish: 20, pace: 0, fairness: 25 } },
+    even: { label: "Spread work evenly", w: { continuity: 10, product: 15, category: 10, seniority: 10, strategic: 5, workload: 40, finish: 20, pace: 0, fairness: 45 } },
     fastest: { label: "Fastest resolution", w: { continuity: 15, product: 30, category: 20, seniority: 15, strategic: 5, workload: 15, finish: 50, pace: 30, fairness: 0 } },
     juniors: { label: "Develop juniors", w: { continuity: 15, product: 15, category: 10, seniority: 40, strategic: 10, workload: 20, finish: 15, pace: 0, fairness: 10 } },
   };
@@ -586,7 +587,7 @@ const ENGINE = (() => {
     ["workload", "Has the least work", "Fewest hours of open work, counting how long their cases take."],
     ["finish", "Can finish within the target", "Expected finish date, with leave, appointments and pace. Counts more as the case gets older."],
     ["pace", "Works fast", "Consultants who resolve cases quicker than the team."],
-    ["fairness", "Fair share today", "Spreads new cases out during the day."],
+    ["fairness", "Fair share of new work", "Who has received less new work than their share over the last two weeks, in hours and allowing for leave and part-time."],
   ];
   const LEVELS = ["Easy", "Medium", "Hard"];
   /** Difficulty from the administrator's rules: the first rule that matches wins. */
@@ -704,7 +705,12 @@ const ENGINE = (() => {
       part.workload = Math.max(0, 1 - ((ctx.backlog && ctx.backlog[k]) || 0) / maxBacklog);
       part.finish = canMeetTarget ? 1 - (daysToFinish / targetD) * 0.3 : Math.max(0, 1 - (daysToFinish - targetD) / targetD);
       part.pace = Math.max(0, Math.min(1, 1.5 - pf));
-      part.fairness = Math.max(0, 1 - ((ctx.today && ctx.today[k]) || 0) / 4);
+      const fs = ctx.fair && ctx.fair[k], todayN = (ctx.today && ctx.today[k]) || 0;
+      const shareScore = fs ? Math.max(0, Math.min(1, 1.5 - fs.ratio)) : 0.5;
+      part.fairness = shareScore * 0.7 + Math.max(0, 1 - todayN / 4) * 0.3;
+      r.fairRatio = fs ? fs.ratio : null;
+      if (fs && fs.expected > 0 && fs.ratio < 0.8) r.reasons.push("Has had less new work than their share lately");
+      if (fs && fs.expected > 0 && fs.ratio > 1.3) r.warnings.push(`Already had ${Math.round(fs.ratio * 100)}% of their share of new work`);
       // older cases: finishing soon counts more
       const urgency = 1 + Math.min(ageD, 10) / 10;
       let total = 0, max2 = 0;
@@ -724,6 +730,8 @@ const ENGINE = (() => {
     out.forEach((x) => {
       if (x.excluded) return;
       if (x.full && ok.length) { x.excluded = true; return; }
+      const fx = ctx.fair && ctx.fair[low(x.email)], wellOver = fx && fx.ratio > 1.5 && fx.received - fx.expected >= 2 * (Number(s.effort.Medium) || 6);
+      if (s.fairCap && wellOver && ok.some((y) => y !== x && !(y.fairRatio > 1.5) && y.daysToFinish <= targetD && (y.parts.product || 0) >= (x.parts.product || 0) && (y.parts.seniority || 0) >= Math.min(0.6, x.parts.seniority || 0))) { x.excluded = true; x.why = `Has had ${Math.round(x.fairRatio * 100)}% of their fair share of new work`; }
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
     });
     const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
@@ -732,15 +740,44 @@ const ENGINE = (() => {
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
   /** Assign several cases at once, oldest first; each assignment adds to that person's backlog before the next. */
   function assignBatch(cases, people, ctx, settings, now = Date.now()) {
-    const c2 = { ...ctx, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
+    const c2 = { ...ctx, received: ctx && ctx.received ? { ...ctx.received } : null, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
     return (cases || []).slice().sort((a, b) => new Date(a.created || now) - new Date(b.created || now)).map((c) => {
       const res = rankConsultants(c, people, c2, settings, now);
       const pick = res.ranked.find((x) => !x.excluded) || null;
-      if (pick) { const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.today[k] = (c2.today[k] || 0) + 1; }
+      if (pick) {
+        const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.today[k] = (c2.today[k] || 0) + 1;
+        if (c2.received) { c2.received = { ...c2.received, [k]: (c2.received[k] || 0) + pick.effortH / (pick.pace || 1) }; c2.fair = fairShare(people, c2.received, settings, now).people; }
+      }
       return { c, pick, ...res };
     });
   }
 
+  /** Working hours someone had available between two dates (weekdays, not on leave). */
+  function availableHours(p, s, from, to) {
+    const perDay = Math.max(1, Number(p.hoursPerDay) || Number(s.hoursPerDay) || 6);
+    const d = new Date(from); d.setHours(0, 0, 0, 0);
+    let h = 0;
+    for (let i = 0; i < 400 && d <= to; i++, d.setDate(d.getDate() + 1)) if (d.getDay() !== 0 && d.getDay() !== 6 && !leaveOn(p, d)) h += perDay;
+    return h;
+  }
+  /**
+   * Fair share of new work: each person's share of the hours handed out over the last `days`,
+   * against their share of the hours the team had available. ratio 1 = exactly their share.
+   */
+  function fairShare(people, received, settings = {}, now = Date.now()) {
+    const s = { ...ASSIGN_DEFAULTS, ...settings };
+    const days = Math.max(3, Number(s.fairDays) || 14), from = new Date(now - days * DAY), to = new Date(now);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const avail = {}; let totA = 0, totR = 0;
+    pool.forEach((p) => { const k = low(p.email); avail[k] = availableHours(p, s, from, to); totA += avail[k]; totR += Number(received[k]) || 0; });
+    const out = {};
+    pool.forEach((p) => {
+      const k = low(p.email), r = Number(received[k]) || 0;
+      const expected = totA && totR ? (avail[k] / totA) * totR : 0;
+      out[k] = { received: Math.round(r * 10) / 10, expected: Math.round(expected * 10) / 10, available: avail[k], ratio: expected > 0 ? Math.round((r / expected) * 100) / 100 : (r > 0 ? 2 : 1) };
+    });
+    return { days, people: out, total: Math.round(totR * 10) / 10 };
+  }
   /** Hours of work left on one open item, for the backlog. Older cases usually have less left. */
   function hoursLeft(item, settings = {}, pace = 1) {
     const s = { ...ASSIGN_DEFAULTS, ...settings, effort: { ...ASSIGN_DEFAULTS.effort, ...((settings && settings.effort) || {}) }, targetDays: { ...ASSIGN_DEFAULTS.targetDays, ...((settings && settings.targetDays) || {}) } };
@@ -752,7 +789,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { hoursLeft, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+  return { hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

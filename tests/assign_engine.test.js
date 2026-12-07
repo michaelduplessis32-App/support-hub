@@ -89,6 +89,23 @@ ok("hours left: older case less", E.hoursLeft({ kind: "case", ageDays: 5 }) === 
 ok("hours left: waiting on DevOps / ready to close", E.hoursLeft({ kind: "case", waitingDevops: true }) === 1.5 && E.hoursLeft({ kind: "case", readyToClose: true }) === 0.5);
 ok("hours left: DevOps remaining or 2h", E.hoursLeft({ kind: "devops", remaining: 5 }) === 5 && E.hoursLeft({ kind: "devops" }) === 2);
 ok("hours left: slow worker + hard rule", E.hoursLeft({ kind: "case", category: "Data migration" }, { difficultyRules: rules }, 1.35) === 21.6);
+// fair share over two weeks
+const FP = [{ email: "a@x", name: "A" }, { email: "b@x", name: "B" }, { email: "c@x", name: "C", hoursPerDay: 3 }];
+let fsh = E.fairShare(FP, { "a@x": 30, "b@x": 10, "c@x": 10 }, {}, NOW);
+ok("fair share: expected allows part-time", fsh.people["c@x"].expected * 2 === fsh.people["a@x"].expected && fsh.total === 50, fsh);
+ok("fair share: over and under", fsh.people["a@x"].ratio > 1.3 && fsh.people["b@x"].ratio < 0.8, fsh.people);
+fsh = E.fairShare([{ email: "a@x" }, { email: "b@x", leaveFrom: ymd(-14), leaveTo: ymd(-8) }], { "a@x": 20, "b@x": 10 }, {}, NOW);
+ok("fair share: leave lowers what was expected", fsh.people["b@x"].expected < fsh.people["a@x"].expected * 0.6 && Math.abs(fsh.people["b@x"].ratio - 1) < 0.1 && fsh.people["b@x"].available < fsh.people["a@x"].available, fsh.people);
+const FP2 = [{ email: "a@x", name: "A", products: ["Payroll"] }, { email: "b@x", name: "B", products: ["Payroll"] }];
+const fair = E.fairShare(FP2, { "a@x": 40, "b@x": 4 }, {}, NOW).people;
+r = E.rankConsultants({ ...caseA, category: "" }, FP2, { fair }, {}, NOW);
+ok("fairness: the one with less new work first", r.ranked[0].name === "B" && r.ranked[0].reasons.some((x) => /less new work/.test(x)), r.ranked.map((x) => [x.name, x.score, x.why]));
+ok("fairness cap: way over their share is skipped", r.ranked.find((x) => x.name === "A").excluded && /fair share/.test(r.ranked.find((x) => x.name === "A").why));
+r = E.rankConsultants({ ...caseA, category: "" }, FP2, { fair }, { fairCap: false }, NOW);
+ok("fairness cap can be switched off", !r.ranked.find((x) => x.name === "A").excluded);
+const b2 = E.assignBatch([1, 2, 3, 4, 5, 6].map((i) => ({ key: String(i), client: "C" + i, product: "Payroll", created: ago(i) })), FP2, { received: { "a@x": 0, "b@x": 0 }, fair: E.fairShare(FP2, {}, {}, NOW).people }, {}, NOW);
+const cnt = b2.reduce((m, x) => ((m[x.pick.name] = (m[x.pick.name] || 0) + 1), m), {});
+ok("batch: shared out evenly", cnt.A === 3 && cnt.B === 3, cnt);
 ok("presets exist", Object.keys(E.ASSIGN_PRESETS).length === 5 && E.ASSIGN_FACTORS.length === 9);
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

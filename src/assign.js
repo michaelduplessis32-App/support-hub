@@ -37,8 +37,9 @@ function loadTeamScheds() {
 /** Everything the ranking needs, in one go. */
 function assignCtx(settings) {
   const s = settings || asCfg(), ps = asPeople();
-  const backlog = {}, open = {}, history = {}, appts = {}, today = {}, closedDays = {};
-  const since = Date.now() - 180 * 864e5;
+  const backlog = {}, open = {}, history = {}, appts = {}, today = {}, closedDays = {}, received = {}, speed = {};
+  const since = Date.now() - 180 * 864e5, fairFrom = Date.now() - (Number(s.fairDays) || 14) * 864e5;
+  const med = (a) => { const x = a.slice().sort((p, q) => p - q), m = Math.floor(x.length / 2); return x.length ? Math.round((x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) * 10) / 10 : null; };
   ps.forEach((p) => { closedDays[lc(p.email)] = casesOf(p).filter((c) => c.closed && c.created && c.closedAt && new Date(c.closedAt) >= since).map((c) => (new Date(c.closedAt) - new Date(c.created)) / 864e5); });
   const pace = ENGINE.measurePace(closedDays);
   ps.forEach((p) => {
@@ -54,11 +55,19 @@ function assignCtx(settings) {
     open[k] = openCases.length;
     history[k] = mine.filter((c) => c.client).map((c) => ({ client: c.client, at: c.modified || c.closedAt || c.created || new Date(0).toISOString() }));
     appts[k] = apptsOf(p);
+    // new work received lately, in hours (whoever assigned it: the Hub, NetSuite or by hand)
+    received[k] = Math.round(mine.filter((c) => c.created && new Date(c.created) >= fairFrom).reduce((a, c) => a + (Number(s.effort[ENGINE.caseDifficulty(c, s.difficultyRules, s.defaultDifficulty).level]) || 6), 0) * 10) / 10;
+    // speed: days to close, last 90 days against the 90 before
+    const closed = mine.filter((c) => c.closed && c.created && c.closedAt);
+    const dd = (c) => (new Date(c.closedAt) - new Date(c.created)) / 864e5, inWin = (c, a, b) => { const t = Date.now() - new Date(c.closedAt); return t >= a * 864e5 && t < b * 864e5; };
+    speed[k] = { closed30: closed.filter((c) => inWin(c, 0, 30)).length, med90: med(closed.filter((c) => inWin(c, 0, 90)).map(dd)), medPrev: med(closed.filter((c) => inWin(c, 90, 180)).map(dd)),
+      new30: mine.filter((c) => c.created && Date.now() - new Date(c.created) < 30 * 864e5).length };
   });
   (HUB.cfg.allocations || []).forEach((a) => { const k = lc(a.to); if (a.client) (history[k] = history[k] || []).push({ client: a.client, at: a.at }); });
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   (HUB.cfg.allocations || []).filter((a) => new Date(a.at) >= t0).forEach((a) => { today[lc(a.to)] = (today[lc(a.to)] || 0) + 1; });
-  return { backlog, open, history, appts, today, pace: pace.people, teamMedian: pace.team };
+  const fair = ENGINE.fairShare(ps, received, s);
+  return { backlog, open, history, appts, today, received, fair: fair.people, fairDays: fair.days, speed, pace: pace.people, teamMedian: pace.team };
 }
 /** Suggestions for every new case, oldest first; each pick counts towards the next. */
 function assignPlan(settings) {
@@ -145,7 +154,7 @@ function renderAssign() {
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
           <span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span>
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
-        <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 4).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
+        <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
           ${done ? `<span style="display:block;color:var(--green)">${done.done ? "Assigned" : "Sent to NetSuite for"} ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}
           <button type="button" class="linkbtn" data-as-why="${esc(c.key)}" aria-expanded="${AS.why.has(c.key)}">${AS.why.has(c.key) ? "Hide the comparison" : "Why? Compare everyone"}</button></span>
         <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? ` – ${esc(r.why || "busy")}` : ` – ${r.score}`}</option>`).join("")}</select>
@@ -168,17 +177,29 @@ function whyTable(x, s) {
 }
 function renderCapacity(s) {
   const ctx = assignCtx(s);
+  const fairTag = (f) => !f || !f.expected ? '<span class="muted">—</span>' : `<span class="pill ${f.ratio > 1.3 ? "warn" : f.ratio < 0.7 ? "blue" : "ok"}" title="${f.received}h received, ${f.expected}h would be their share">${Math.round(f.ratio * 100)}%</span>`;
   const rows = asPeople().filter((p) => p.assignable !== false).map((p) => {
     const k = lc(p.email), pace = ctx.pace[k] || {}, pf = ({ fast: 0.75, normal: 1, slow: 1.35 }[lc(p.pace)] || (pace.measured ? pace.factor : 1));
     const plan = ENGINE.finishPlan(p, ctx.backlog[k] || 0, 1, s, ctx.appts[k] || []);
     const leave = onLeaveNow(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave ${dK(p.leaveFrom)}${p.leaveTo ? " – " + dK(p.leaveTo) : ""}` : "";
     const wk = (ctx.appts[k] || []).filter((a) => new Date(a) < Date.now() + 7 * 864e5).length;
-    return `<tr><td class="nowrap"><b>${esc(p.name)}</b></td><td>${esc(p.seniority || "Mid")}</td>
-      <td>${pf < 0.95 ? "Fast" : pf > 1.1 ? "Slower" : "Normal"} <span class="muted">${p.pace && p.pace !== "auto" ? "(set)" : pace.measured ? `(measured, ${pace.n} cases)` : "(not enough history)"}</span></td>
-      <td>${ctx.open[k] || 0}${p.max ? ` / ${p.max}` : ""}</td><td>${ctx.backlog[k] || 0}h <span class="muted">(${plan.backlogDays} days)</span></td>
-      <td>${wk}</td><td class="nowrap">${plan.start ? dK(plan.start) : "—"}</td><td>${esc(leave)}</td><td>${ctx.today[k] || 0}</td></tr>`;
+    const sp = ctx.speed[k] || {}, f = ctx.fair[k];
+    const trend = sp.med90 != null && sp.medPrev != null ? (sp.med90 < sp.medPrev * 0.9 ? ' <span style="color:var(--green)" title="Faster than the 3 months before">▲ faster</span>' : sp.med90 > sp.medPrev * 1.1 ? ' <span style="color:var(--amber)" title="Slower than the 3 months before">▼ slower</span>' : ' <span class="muted">steady</span>') : "";
+    return `<tr><td class="nowrap"><b>${esc(p.name)}</b> <span class="muted">${esc(p.seniority || "Mid")}</span></td>
+      <td>${ctx.open[k] || 0}${p.max ? ` / ${p.max}` : ""}</td><td class="nowrap">${ctx.backlog[k] || 0}h <span class="muted">(${plan.backlogDays} days)</span></td>
+      <td class="nowrap">${plan.start ? dK(plan.start) : "—"}</td>
+      <td class="nowrap">${f ? `${f.received}h` : "—"} ${fairTag(f)}</td>
+      <td class="nowrap">${sp.new30 || 0} new · ${sp.closed30 || 0} closed</td>
+      <td class="nowrap">${sp.med90 != null ? `${sp.med90} days` : '<span class="muted">—</span>'}${trend}</td>
+      <td class="nowrap">${pf < 0.95 ? "Fast" : pf > 1.1 ? "Slower" : "Normal"} <span class="muted">${p.pace ? "(set)" : pace.measured ? `(measured)` : "(not enough history)"}</span></td>
+      <td>${wk}</td><td>${esc(leave)}</td></tr>`;
   });
-  $("asCap").innerHTML = rows.join("") || '<tr><td colspan="9" class="empty">Nobody can be assigned cases yet. Add people under Settings › People &amp; access.</td></tr>';
+  $("asCap").innerHTML = rows.join("") || '<tr><td colspan="10" class="empty">Nobody can be assigned cases yet. Add people under Settings › People &amp; access.</td></tr>';
+  const fs = Object.values(ctx.fair).filter((f) => f.expected > 0);
+  const over = asPeople().filter((p) => ctx.fair[lc(p.email)] && ctx.fair[lc(p.email)].expected > 0 && ctx.fair[lc(p.email)].ratio > 1.3).map((p) => p.name);
+  const under = asPeople().filter((p) => ctx.fair[lc(p.email)] && ctx.fair[lc(p.email)].expected > 0 && ctx.fair[lc(p.email)].ratio < 0.7).map((p) => p.name);
+  $("asCapSum").innerHTML = !fs.length ? `No new cases in the last ${ctx.fairDays} days yet.`
+    : `Last ${ctx.fairDays} days: ${over.length || under.length ? [over.length ? `<b>${esc(over.join(", "))}</b> got more than their share` : "", under.length ? `<b>${esc(under.join(", "))}</b> got less` : ""].filter(Boolean).join("; ") + ". New cases lean towards whoever is under their share." : "new work was shared out fairly."}${ctx.teamMedian != null ? ` Team median time to close: <b>${Math.round(ctx.teamMedian * 10) / 10} days</b>.` : ""}`;
 }
 const onLeaveNow = (p) => { const t = new Date().toISOString().slice(0, 10); return (p.leaveFrom || p.leaveTo) && (!p.leaveFrom || t >= p.leaveFrom) && (!p.leaveTo || t <= p.leaveTo); };
 
@@ -212,6 +233,8 @@ function renderAssignSetup() {
       ${chk("requireProduct", "Only to people who know the product", "Otherwise product knowledge is a preference.")}
       ${chk("strategicTrustedOnly", "Strategic clients only to trusted staff", "People ticked as Strategic in the team table.")}
       ${chk("notifyTeams", "Tell the consultant in Teams", "A short Teams message with the case and why they got it.")}
+      ${chk("fairCap", "Keep it fair", "Skip anyone who has had 50% more than their share of new work, unless nobody else can finish in time.")}
+      <label class="asnum"><b>Fair share is measured over</b><input class="inp small" type="number" min="3" max="60" data-as-s="fairDays" value="${Number(s.fairDays) || 14}"><span class="muted">days</span></label>
       <label class="asnum"><b>Max new cases per person per day</b><input class="inp small" type="number" min="0" max="50" data-as-s="maxPerDay" value="${Number(s.maxPerDay) || 0}"><span class="muted">0 = no limit</span></label>
       <label class="asnum"><b>"Helped recently" means within</b><input class="inp small" type="number" min="7" max="365" data-as-s="continuityDays" value="${Number(s.continuityDays) || 90}"><span class="muted">days</span></label>
       <label class="asnum"><b>Automatic: wait before assigning</b><input class="inp small" type="number" min="0" max="240" data-as-s="graceMinutes" value="${Number(s.graceMinutes) || 0}"><span class="muted">minutes (time to pick it up by hand)</span></label>

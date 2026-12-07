@@ -105,9 +105,11 @@ const TEAM = JSON.stringify([
   click(t, '[data-as-why="10700"]'); await wait(100);
   ok("Why? compares everyone", t.d.querySelectorAll(".asrow .astable tbody tr").length === 4 && /On leave today/.test(t.d.querySelector(".asrow .astable").textContent));
   ok("capacity table lists the team", /Sipho Ndlovu/.test(t.d.getElementById("asCap").textContent) && /On leave now/.test(t.d.getElementById("asCap").textContent) && /Michael du Plessis/.test(t.d.getElementById("asCap").textContent));
+  ok("workload and speed tracked per person", /New work vs fair share/.test(t.d.getElementById("vAssign").textContent) && /Michael du Plessis/.test(t.d.getElementById("asCap").textContent) && /6h/.test(t.d.getElementById("asCap").textContent) && /Last 14 days/.test(t.d.getElementById("asCapSum").textContent), t.d.getElementById("asCapSum").textContent);
+  ok("fair share reason shown", /less new work than their share/.test(row.textContent));
   // ---------- setup ----------
   click(t, "#asSetupBtn"); await wait(100);
-  ok("setup opens with presets, sliders and team table", !t.d.getElementById("asSetup").hidden && t.d.querySelectorAll("[data-as-preset]").length === 5 && t.d.querySelectorAll("[data-as-w]").length === 9 && t.d.querySelectorAll('[data-as-p][data-k="seniority"]').length === 4);
+  ok("setup opens with presets, sliders and team table", !t.d.getElementById("asSetup").hidden && t.d.querySelectorAll("[data-as-preset]").length === 5 && t.d.querySelectorAll("[data-as-w]").length === 9 && !!t.d.querySelector('[data-as-s="fairCap"]') && t.d.querySelectorAll('[data-as-p][data-k="seniority"]').length === 4);
   click(t, '[data-as-preset="continuity"]'); await wait(50);
   ok("preset sets the sliders", Number(t.d.querySelector('[data-as-w="continuity"]').value) === 60 && t.d.querySelector('[data-as-preset="continuity"]').getAttribute("aria-pressed") === "true");
   click(t, "[data-as-radd]"); await wait(50);

@@ -118,7 +118,7 @@ How it stays safe:
    - they have the least work
    - they can finish within the target (this counts more as the case gets older)
    - they work fast
-   - they've had a fair share of new cases today
+   - they've had less than their fair share of new work over the last two weeks (and today)
 4. **Rules that always apply.** The Hub never assigns a case to someone who:
    - is on leave today
    - already has their maximum of open cases, or of new cases today (unless everyone does)
@@ -134,7 +134,16 @@ How it stays safe:
 - **Presets:** Balanced, Keep clients with the same consultant, Spread work evenly, Fastest resolution, Develop juniors. Start with one, then adjust the sliders.
 - The team table holds each person's seniority, pace, case hours per day, maximum open cases, products, categories, strategic flag and leave.
 - **Why? Compare everyone** on a case shows every consultant's score per factor, start and finish dates, and why anyone was left out.
-- **Team capacity** shows each person's open work in hours, their appointments, their leave, and when they could start something new.
+- **Workload and speed** tracks each consultant:
+  - open cases and open work in hours, and when they could start something new
+  - **new work against their fair share** over the last 14 days (in hours, allowing for leave and part-time hours; 100% = exactly their share)
+  - cases received and closed in the last 30 days
+  - median time to close over the last 3 months, with a trend against the 3 months before
+  - pace, appointments and leave
+
+  A line at the top says who got more or less than their share.
+
+**Fair distribution.** The *Fair share of new work* slider favours whoever is under their share. **Keep it fair** (on by default) skips anyone who is well over their share (more than 150% and at least two medium cases' worth) when someone else who knows the product can finish in time. When several cases are assigned at once, each assignment is counted before the next case is placed.
 
 ### Automations: built by the administrator
 
