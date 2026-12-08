@@ -46,6 +46,16 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E("S.workTimer.start -= 25 * 60000; store.set('sh.timer', S.workTimer)");
   t.d.getElementById("timerPill").click(); await wait(300);
   ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "25m" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
+  // time goes inside a task
+  await wait(500);
+  t.E('W.f.tmMemo = "Checked the export settings"; wRender()');
+  ok("log time: a new task by default, or one of the case's tasks", t.d.querySelector('[data-wf="tmTask"]').value === "" && t.d.querySelectorAll('[data-wf="tmTask"] option').length >= 2 && !!t.d.querySelector('[data-wf="tmTaskTitle"]'));
+  t.d.querySelector('[data-w="logTime"]').click(); await wait(900);
+  ok("log time: saved inside a new task", /logged in a new task/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.tasks[0].title") === "Checked the export settings" && t.E("W.ns.time[0].task") === "Checked the export settings", t.E("JSON.stringify(W.ns.time[0])"));
+  const existing = t.E("W.ns.tasks.find((x) => x.title !== 'Checked the export settings').id");
+  t.E(`W.f.tmTime = "15min"; W.f.tmTask = "${existing}"; wRender()`);
+  t.d.querySelector('[data-w="logTime"]').click(); await wait(900);
+  ok("log time: inside an existing task", /logged in the task/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Task<\/th>/.test(t.d.getElementById("wBody").innerHTML));
   // AI in the case
   ok("case panel: same 12 time buttons, picked one shown, label kept", t.d.querySelectorAll('[data-w="tmQuick"]').length === 12 && (t.d.querySelector('[data-w="tmQuick"][data-v="90"]').click(), t.E("W.f.tmTime")) === "1h30min" && t.d.querySelector('[data-w="tmQuick"][data-v="90"]').getAttribute("aria-pressed") === "true");
   t.E('W.tab = "overview"; wRender()'); await wait(600);

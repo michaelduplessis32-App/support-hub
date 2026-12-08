@@ -1,5 +1,6 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet). Version 6.
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 7.
+ *   v7: time is logged inside a task (activity) on the case, not on the case itself.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -136,7 +137,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 6;
+  const VERSION = 7;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
@@ -234,14 +235,18 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       ]).forEach((r) => out.tasks.push({ id: String(r.getValue('internalid')), title: r.getValue('title') || '', status: r.getValue('status') || '', statusText: r.getText('status') || '',
         due: toIso(r.getValue('duedate')), assigned: r.getText('assigned') || '', priority: r.getText('priority') || '', notes: textOf(r.getValue('message')).slice(0, 2000), completed: toIso(r.getValue('completeddate')) }));
     } catch (e) { out.errors.push('tasks: ' + e.name); }
-    // time logged on the case
+    // time logged in the case's tasks (and any older entries made on the case itself)
     out.time = [];
     try {
-      search.create({ type: search.Type.TIME_BILL, filters: [['casetaskevent', 'anyof', id]], columns: [search.createColumn({ name: 'date', sort: search.Sort.DESC }), 'employee', 'hours', 'memo'] })
+      const taskTitle = {}; out.tasks.forEach((t) => { taskTitle[t.id] = t.title; });
+      const on = [id].concat(out.tasks.map((t) => t.id)).slice(0, 200);
+      search.create({ type: search.Type.TIME_BILL, filters: [['casetaskevent', 'anyof', on]], columns: [search.createColumn({ name: 'date', sort: search.Sort.DESC }), 'employee', 'hours', 'memo', 'casetaskevent'] })
         .run().getRange({ start: 0, end: 300 }).forEach((r) => {
           const h = String(r.getValue('hours') || '');
           const m = /^(\d+):(\d{2})$/.exec(h);
-          out.time.push({ date: toIso(r.getValue('date')), who: r.getText('employee') || '', minutes: m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(h || 0) * 60), memo: r.getValue('memo') || '' });
+          const at = String(r.getValue('casetaskevent') || '');
+          out.time.push({ date: toIso(r.getValue('date')), who: r.getText('employee') || '', minutes: m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(h || 0) * 60), memo: r.getValue('memo') || '',
+            taskId: at && at !== id ? at : '', task: at && at !== id ? (taskTitle[at] || r.getText('casetaskevent') || '') : '' });
         });
     } catch (e) { out.errors.push('time: ' + e.name); }
     return out;
@@ -292,20 +297,42 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });
       return { ok: true };
     },
+    /* Time goes inside a task (activity) on the case: the task chosen in the Hub, or a new task made for it. */
     logTime: (p) => {
       const id = id12(p.caseId), minutes = Math.round(Number(p.minutes));
       if (!(minutes > 0 && minutes <= 24 * 60)) throw Object.assign(new Error('Enter the time spent, more than 0 and at most 24 hours.'), { name: 'AHT_BAD_TIME' });
       const user = runtime.getCurrentUser();
+      let taskId = p.taskId ? id12(p.taskId) : '', newTask = false;
+      let company = '';
+      try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) company = co.value; } catch (e) { /* optional */ }
+      if (taskId) {
+        // the task must belong to this case
+        let ok = false;
+        try { const t = search.lookupFields({ type: search.Type.TASK, id: taskId, columns: ['supportcase'] }); const sc = t.supportcase && t.supportcase[0]; ok = !sc || String(sc.value) === id; } catch (e) { ok = false; }
+        if (!ok) throw Object.assign(new Error('That task is not on this case.'), { name: 'AHT_BAD_TASK' });
+      } else {
+        const t = record.create({ type: record.Type.TASK, isDynamic: true });
+        const memo = String(p.memo || '').trim();
+        t.setValue({ fieldId: 'title', value: String(p.taskTitle || memo || 'Support work').trim().slice(0, 200) });
+        try { t.setValue({ fieldId: 'assigned', value: user.id }); } catch (e) { /* default */ }
+        try { t.setValue({ fieldId: 'supportcase', value: id }); } catch (e) { /* older accounts */ }
+        if (company) { try { t.setValue({ fieldId: 'company', value: company }); } catch (e) { /* optional */ } }
+        const day = p.date ? ymd(p.date) : new Date();
+        try { t.setValue({ fieldId: 'startdate', value: day }); } catch (e) { /* optional */ }
+        if (memo) { try { t.setValue({ fieldId: 'message', value: memo.slice(0, 4000) }); } catch (e) { /* optional */ } }
+        if (p.done !== false) { try { t.setValue({ fieldId: 'status', value: 'COMPLETE' }); } catch (e) { /* stays open */ } }
+        taskId = String(t.save({ ignoreMandatoryFields: true })); newTask = true;
+      }
       const tb = record.create({ type: record.Type.TIME_BILL, isDynamic: true });
       tb.setValue({ fieldId: 'employee', value: user.id });
-      try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) tb.setValue({ fieldId: 'customer', value: co.value }); } catch (e) { /* optional */ }
+      try { if (company) tb.setValue({ fieldId: 'customer', value: company }); } catch (e) { /* optional */ }
       tb.setValue({ fieldId: 'trandate', value: p.date ? ymd(p.date) : new Date() });
       const hhmm = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
       try { tb.setText({ fieldId: 'hours', text: hhmm }); } catch (e) { tb.setValue({ fieldId: 'hours', value: Math.round(minutes / 60 * 100) / 100 }); }
-      try { tb.setValue({ fieldId: 'casetaskevent', value: id }); } catch (e) { /* field name differs in some accounts */ }
+      tb.setValue({ fieldId: 'casetaskevent', value: taskId });     // the time sits inside the task
       const item = param('custscript_aht_shc_time_item'); if (item) tb.setValue({ fieldId: 'item', value: item });
       if (p.memo) tb.setValue({ fieldId: 'memo', value: String(p.memo).slice(0, 999) });
-      return { ok: true, id: String(tb.save({ ignoreMandatoryFields: false })) };
+      return { ok: true, id: String(tb.save({ ignoreMandatoryFields: false })), taskId, newTask };
     },
     sendEmail: (p) => {
       const id = id12(p.caseId);

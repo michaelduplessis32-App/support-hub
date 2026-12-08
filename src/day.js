@@ -45,7 +45,7 @@ function dayCard(r) {
 function dayQuickTime(key, ck) {
   const m = S.qtimeMsg[key];
   return `<div class="wkqt" data-qt-box="${esc(key)}">
-    <span class="wkqtl">Log time on CRM ${esc(ck)}:</span>
+    <span class="wkqtl">Log time on CRM ${esc(ck)} <span class="muted" style="font-weight:400">(saved in a new task)</span>:</span>
     <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}" data-label="${l}">${l}</button>`).join("")}</span>
     <label class="sr" for="qt-${esc(key)}">Time spent</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="or type, e.g. 1:15" style="width:150px">
     <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
@@ -91,8 +91,8 @@ $("vDay").addEventListener("click", async (e) => {
     if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log time." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {
-      await nsAct("logTime", { caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo });
-      S.qtime = ""; banner("info", `${ENGINE.fmtMinutes(mins)} logged on case ${esc(ck)}.`);
+      await nsAct("logTime", { caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, taskTitle: memo || "Support work", done: true });
+      S.qtime = ""; banner("info", `${ENGINE.fmtMinutes(mins)} logged on case ${esc(ck)}, in a new task${memo ? ` “${esc(memo.slice(0, 60))}”` : ""}.`);
     } catch (x) { S.qtimeMsg[key] = { ok: false, text: x.message }; }
     renderDay(); return;
   }

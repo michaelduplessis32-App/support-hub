@@ -105,8 +105,13 @@ ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.subm
 // time
 w = world({ custscript_aht_shc_time_item: '42' });
 r = w.post('logTime', { caseId: '123', date: '2026-12-07', minutes: 75, memo: 'Call with client' });
-const tb = w.calls.created[0];
-ok('time logged', r.data.ok && tb.type === 'timebill' && tb.txt.hours === '1:15' && tb.vals.employee === 7 && tb.vals.casetaskevent === '123' && tb.vals.customer === '55' && tb.vals.item === '42' && tb.vals.memo === 'Call with client');
+const nt = w.calls.created[0], tb = w.calls.created[1];
+ok('time: a new task on the case holds it', nt.type === 'task' && nt.vals.title === 'Call with client' && nt.vals.supportcase === '123' && nt.vals.assigned === 7 && nt.vals.status === 'COMPLETE' && r.data.newTask === true && r.data.taskId === '901', [nt, r.data]);
+ok('time logged inside the task', r.data.ok && tb.type === 'timebill' && tb.txt.hours === '1:15' && tb.vals.employee === 7 && tb.vals.casetaskevent === '901' && tb.vals.customer === '55' && tb.vals.item === '42' && tb.vals.memo === 'Call with client');
+{ const w2 = world(); const r2 = w2.post('logTime', { caseId: '123', minutes: 30, memo: 'Follow-up', taskId: '555' });
+  ok('time on an existing task of the case', r2.data && r2.data.taskId === '555' && !r2.data.newTask && w2.calls.created.length === 1 && w2.calls.created[0].vals.casetaskevent === '555', r2);
+  const r3 = w2.post('logTime', { caseId: '123', minutes: 30, taskId: '12x' });
+  ok('bad task id refused', !!r3.error, r3); }
 ok('time must be > 0', /more than 0/.test(w.post('logTime', { caseId: '123', minutes: 0 }).error));
 // email
 w = world({ custscript_aht_shc_reply_to: 'cases@aht.co.za' });
@@ -133,7 +138,7 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   let mod2; const srch = { load: () => ({ columns: [{ label: 'Number' }], runPaged: () => ({ count: 1, pageRanges: [0], fetch: () => ({ data: [{ id: 1, getText: () => null, getValue: () => '10440' }] }) }) }) };
   new Function('define', src)((deps, f) => { mod2 = f(...deps.map((d) => ({ 'N/search': srch, 'N/log': { audit() {}, error() {} }, 'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => ({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }[name]) }), getCurrentUser: () => ({ id: 7, name: 'L' }) }, 'N/file': {}, 'N/format': {}, 'N/record': {}, 'N/email': {}, 'N/cache': {}, 'N/encode': {} }[d]))); });
   mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://hub.example.com', live: '1' } }, response: { write: (h) => (out += h), setHeader() {} } });
-  ok('live page says version 6 and lists its actions', out.includes('"version":6') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
+  ok('live page says version 7 and lists its actions', out.includes('"version":7') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
   ok('live page forwards actions as POST with the Hub header', /method: 'POST'/.test(out) && /'X-AHT-Hub': '1'/.test(out) && /actions.indexOf\(m.action\) < 0/.test(out));
   ok('live page never updates during a change', /if \(pending > 0 \|\| busy\) \{ timer = setTimeout\(update, 3000\)/.test(out));
   ok('live page updates quietly as data, not by reloading', /format=json&action=cases/.test(out) && /quiet: true/.test(out) && /m.type === 'refresh'/.test(out));

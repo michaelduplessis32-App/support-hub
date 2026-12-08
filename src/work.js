@@ -391,7 +391,7 @@ function wWork() {
   </section>
   <section class="wcard"><h3>Time</h3>
     <div class="muted">${time.length ? `${ENGINE.fmtMinutes(totalMin)} logged on this case${mine && mine !== totalMin ? `, ${ENGINE.fmtMinutes(mine)} by you` : ""}.` : "No time logged on this case yet."}</div>
-    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(ENGINE.fmtMinutes(t.minutes))}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
+    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time</th><th>Task</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(ENGINE.fmtMinutes(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
     ${wMsg("time")}
     <div class="wform"><h4>Log time</h4>
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
@@ -402,7 +402,11 @@ function wWork() {
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
       ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
-      <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry on this case in NetSuite.</span></div>
+      ${(() => { const ts = tasks, sel = wf("tmTask", "");
+        return `<div class="wrow" style="flex-wrap:wrap;align-items:flex-end"><label class="field" style="flex:1 1 260px">Log it in<select class="inp small" data-wf="tmTask"><option value="" ${sel === "" ? "selected" : ""}>A new task on this case</option>${ts.map((t) => `<option value="${esc(t.id)}" ${sel === String(t.id) ? "selected" : ""}>Task: ${esc(t.title)}${t.statusText ? ` (${esc(t.statusText)})` : ""}</option>`).join("")}</select></label>
+        ${sel === "" ? `<label class="field" style="flex:1 1 260px">New task title<input class="inp small" data-wf="tmTaskTitle" value="${esc(wf("tmTaskTitle"))}" placeholder="${esc(wf("tmMemo") ? String(wf("tmMemo")).slice(0, 80) : "Same as what you did")}" maxlength="200"></label><label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="tmKeepOpen" ${wf("tmKeepOpen") ? "checked" : ""}> Keep the new task open</label>` : ""}</div>`; })()}
+      ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && NSCAP.version < 7 ? `<div class="help" style="color:var(--amber)">Your NetSuite connector is version ${esc(String(NSCAP.version))}, which logs time on the case itself. Upload connector version 7 to log time inside a task.</div>` : ""}
+      <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry inside the task in NetSuite.</span></div>
     </div>
   </section>`;
 }
@@ -652,7 +656,8 @@ document.addEventListener("click", async (e) => {
       if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent, like 1:30 or 45m." }; wRender(); break; }
       if (mins > 12 * 60 && !confirm(`Log ${ENGINE.fmtMinutes(mins)}? That's more than 12 hours.`)) break;
       const date = wf("tmDate", dateIso(new Date()));
-      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo") }); ["tmTime", "tmMemo", "tmDate"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${ENGINE.fmtMinutes(mins)} logged for ${dfmt(date)}.`);
+      const taskId = wf("tmTask", ""), task = taskId ? ((W.ns && W.ns.tasks) || []).find((t) => String(t.id) === String(taskId)) : null;
+      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo"), ...(taskId ? { taskId } : { taskTitle: wf("tmTaskTitle") || wf("tmMemo") || "Support work", done: !wf("tmKeepOpen") }) }); ["tmTime", "tmMemo", "tmDate", "tmTask", "tmTaskTitle", "tmKeepOpen"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${ENGINE.fmtMinutes(mins)} logged ${task ? `in the task “${task.title}”` : "in a new task"} for ${dfmt(date)}.`);
       break;
     }
     case "reassignCase": {
@@ -779,7 +784,13 @@ async function demoNs(action, p) {
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: "NOTSTART", statusText: "Not Started", due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
-    case "logTime": c.time.unshift({ date: new Date(p.date).toISOString(), who: (S.me && S.me.name) || "You", minutes: p.minutes, memo: p.memo || "" }); return { ok: true };
+    case "logTime": {
+      let t = p.taskId ? c.tasks.find((y) => String(y.id) === String(p.taskId)) : null;
+      if (p.taskId && !t) throw new Error("That task is not on this case.");
+      if (!t) { t = { id: "t" + Date.now(), title: p.taskTitle || p.memo || "Support work", status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", due: "", assigned: "You", priority: "Medium", notes: p.memo || "", completed: p.done === false ? "" : new Date().toISOString() }; c.tasks.unshift(t); }
+      c.time.unshift({ date: new Date(p.date).toISOString(), who: (S.me && S.me.name) || "You", minutes: p.minutes, memo: p.memo || "", taskId: t.id, task: t.title });
+      return { ok: true, taskId: t.id, newTask: !p.taskId };
+    }
     case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body, incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
       if (p.status) { const s = c.statuses.find((x) => x.id === p.status); if (s) { c.case.status = s.id; c.case.statusText = s.name; } } return { ok: true };
     case "file": return { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") };

@@ -66,7 +66,7 @@ Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day
 
 NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
 
-### Updating the NetSuite connector (version 6: Case workspace, auto-assign, quiet updates)
+### Updating the NetSuite connector (version 7: Case workspace, auto-assign, quiet updates)
 
 A NetSuite administrator does this once:
 
@@ -166,6 +166,12 @@ To save space, *Actioned reminders*, *By consultant* and *Reminders* show 5 rows
 They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
 
 ### Replying to a client with AI
+
+**Time goes inside a task (connector version 7).** Log time saves the time entry inside a task (activity) on the case, never on the case itself:
+- In the case, **Log it in** picks one of the case's tasks, or *A new task on this case* (the default). A new task gets a title (your note, unless you type one) and is created as completed, unless you tick *Keep the new task open*.
+- **Log time** on My day always creates a new task with your note as its title.
+- The Time list in the case shows which task each entry sits in.
+- With connector version 6 or older, NetSuite still puts the time on the case itself, and the Hub warns about this.
 
 **Time buttons:** Log time (on the card and in the case) has 1min, 5min, 8min, 10min, 15min, 20min, 25min, 30min, 45min, 1h, 1h30min and 2h. Any other time can be typed, like 1:15, 35min or 1h15min.
 
