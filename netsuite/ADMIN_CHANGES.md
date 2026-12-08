@@ -1,0 +1,39 @@
+# NetSuite changes waiting for the CRM administrator
+
+Michael collects the NetSuite changes the Hub needs here and sends them to the CRM administrator together, so the administrator isn't asked for each change separately.
+
+**How this list works**
+- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version (now **version 7**), so one file upload covers all of them.
+- When Michael sends the list, the batch moves to *Sent* with the date. When the administrator confirms, it moves to *Done*.
+- The detailed how-to for each kind of change is in the administrator steps doc: https://claude.ai/artifact/16TDVXGCntNcKwCMCJ5SKY
+
+## Waiting (not sent yet)
+
+### 1. Upload connector version 7: time is logged inside a task
+- **Why:** time logged from the Hub must sit inside a task (activity) on the case, not on the case itself.
+- **What to do:**
+  1. Save a copy of the current `aht_support_hub_connector_sl.js` (Documents › Files › File Cabinet, download it).
+  2. Click **Edit** next to the file, choose the version 7 file in **Select File**, keep the same name and folder, and click **Save**.
+  3. Open the file again. Its first line must say **Version 7**. Nothing needs to be redeployed.
+- **Check:** in the Hub, log 15 minutes on a test case. In NetSuite, the case's Activities show a new completed task with a 0:15 time entry inside it, under the consultant's name.
+- **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 7). It also contains everything from versions 4 to 6, so it replaces version 6 if that wasn't uploaded yet.
+
+## Check with the administrator: may still be open from before 8 December
+
+These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.
+
+- **Employees: View** on the role(s) that assign cases (Setup › Users/Roles › Manage Roles › Permissions › Lists). The Hub needs it to assign and reassign cases.
+- **Consultants' email addresses** on their NetSuite employee records match the Hub's People & access.
+- **The new saved search can be read by the connector.** It's `customsearch_aht_case_alert_ss_4_2_2__72`, and the error was *YOUR_SEARCH_CONTAINS_A_REFERENCE_TO_JOIN_FOR_WHICH_YOU_DO_NOT_HAVE_A_PERMISSION*. To fix it:
+  - Check the connector's Execution Log to see which record the join is to.
+  - Then either replace "Record : Field" columns and criteria with the case's own fields, or give the consultants' role View on that record, plus **Perform Search**.
+- **Escalated To** added as a column on that saved search (Results subtab).
+- **Saved search criteria** return the 137 cases from the list view. Filters on the results page don't count: the conditions must be on the **Criteria** subtab. Ideally the criteria also include cases closed in the last 6 months.
+
+## Sent
+
+(nothing yet)
+
+## Done
+
+- Connector deployment Parameters set: Saved search ID, Dashboard address, DevOps number field (`custevent34`), Case reply-to address. Seen on 8 December.

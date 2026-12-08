@@ -66,6 +66,8 @@ Click a case or DevOps number anywhere in the Hub, or **Work on it** on a My day
 
 NetSuite changes go through the NetSuite connector under the consultant's **own NetSuite login and role**, so NetSuite's permissions apply and every change is recorded under their name. DevOps changes use the consultant's own DevOps token. With **Try with sample data**, everything can be tried without touching NetSuite or DevOps.
 
+**NetSuite changes still to be done** are collected in [`netsuite/ADMIN_CHANGES.md`](netsuite/ADMIN_CHANGES.md) and sent to the CRM administrator in batches.
+
 ### Updating the NetSuite connector (version 7: Case workspace, auto-assign, quiet updates)
 
 A NetSuite administrator does this once:
