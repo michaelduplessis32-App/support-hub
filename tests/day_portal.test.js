@@ -72,6 +72,19 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.d.querySelector('[data-w="sendEmail"]').click(); await wait(400);
   ok("send with a blank: asks first, and doesn't send when you say no", /blank to fill in/.test(asked) && t.E("(W.ns.messages || []).length") === sentBefore, asked);
   t.w.confirm = () => true;
+  // reassign the case and the DevOps item
+  t.E('W.tab = "overview"; wRender()'); await wait(300);
+  const rc = t.d.getElementById("wReCase"); const target = [...rc.options].find((o) => o.value && !/on leave/.test(o.textContent));
+  rc.value = target.value; rc.dispatchEvent(new t.w.Event("change", { bubbles: true }));
+  t.d.querySelector('[data-w="reassignCase"]').click(); await wait(700);
+  ok("reassign the CRM case from the case", /Case reassigned to/.test(t.d.getElementById("wBody").textContent) && t.E(`tabCrm().rows[W.caseKey].assigned`) === target.textContent.trim(), t.d.getElementById("wBody").textContent.match(/Case reassigned[^.]*\./));
+  t.E('W.tab = "devops"; wRender()'); await wait(500);
+  const rd = t.d.getElementById("wReDo"); rd.value = "Johan V."; rd.dispatchEvent(new t.w.Event("input", { bubbles: true }));
+  t.d.querySelector('[data-w="reassignDo"]').click(); await wait(800);
+  ok("reassign the DevOps item by name", /reassigned to Johan V\./.test(t.d.getElementById("wBody").textContent) && t.E("W.dos[W.doSel].f[DOF.assigned].displayName") === "Johan V.", t.d.getElementById("wBody").textContent.match(/DevOps \d+ [^.]*\./));
+  rd.value = "nobody-like-this"; t.d.getElementById("wReDo").value = "nobody-like-this"; t.d.getElementById("wReDo").dispatchEvent(new t.w.Event("input", { bubbles: true }));
+  t.d.querySelector('[data-w="reassignDo"]').click(); await wait(200);
+  ok("reassign: unknown person explained", /Type or pick the person/.test(t.d.getElementById("wBody").textContent));
   // @mentions in the DevOps discussion
   t.E('W.tab = "devops"; wRender()'); await wait(400);
   const dc = t.d.getElementById("dc"); dc.focus(); dc.value = "Hi @Ler"; dc.setSelectionRange(7, 7); dc.dispatchEvent(new t.w.Event("input", { bubbles: true })); await wait(100);

@@ -8895,6 +8895,21 @@ async function wLoadHistory() {
 const TIME_CHIPS = [["1min", 1], ["5min", 5], ["8min", 8], ["10min", 10], ["15min", 15], ["20min", 20], ["25min", 25], ["30min", 30], ["45min", 45], ["1h", 60], ["1h30min", 90], ["2h", 120]];
 const wf = (k, d = "") => (W.f[k] !== undefined ? W.f[k] : d);
 const wBusy = (k) => !!W.busy[k];
+/* ---------- reassigning: the case to a consultant, a DevOps item to anyone in DevOps ---------- */
+/** People to hand a DevOps item to: the Hub's team plus everyone seen in DevOps (developers too). */
+function wDoPeople() {
+  if (typeof mnCollect === "function") mnCollect();
+  const m = new Map();
+  people().filter((p) => p.active !== false && p.email).forEach((p) => m.set(lc(p.email), { name: p.name || p.email, email: lc(p.email) }));
+  if (typeof MENTION !== "undefined") MENTION.dir.forEach((p) => { if (p.email && /@/.test(p.email) && !m.has(p.email)) m.set(p.email, { name: p.name, email: p.email }); });
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+const wResolvePerson = (v, list) => { const s = lc(String(v || "").trim()); if (!s) return null; return list.find((p) => p.email === s || lc(p.name) === s || lc(`${p.name} <${p.email}>`) === s) || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? { name: s, email: s } : null); };
+const wTeamsTick = (k) => (typeof msSignedIn === "function" && msSignedIn() ? `<label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="${k}" ${wf(k, "1") ? "checked" : ""}> Let them know in Teams</label>` : "");
+async function wTellReassigned(email, what, ref) {
+  if (!email || typeof msSignedIn !== "function" || !msSignedIn() || (S.me && lc(email) === lc(S.me.email))) return;
+  try { await teamsSendTo(email, `<p>Hi, ${esc((S.me && S.me.name) || "a colleague")} has passed ${esc(what)} to you in the AHT Support Hub.</p><p><b>${ref}</b></p>`); } catch (e) { /* the reassignment itself worked */ }
+}
 const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
 const dateIso = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
@@ -8979,6 +8994,10 @@ function wOverview() {
       ["Opened", dfmt((n && n.created) || ci.created)], ["Last update", (n && n.modified) || ci.modified ? ago(new Date((n && n.modified) || ci.modified)) : ""],
       ["Origin", n && n.origin], ["Category", n && n.category],
     ])}
+    ${(() => { const canNs = S.demo || (nsLiveNow() && nsCan("assignCase")); const ps = people().filter((p) => p.active !== false && p.email);
+      return `<div class="wrow" style="flex-wrap:wrap"><label class="wlabel" for="wReCase">Reassign the case to</label><select class="inp small" id="wReCase" data-wf="reCase"><option value="">Choose a consultant…</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${wf("reCase") === lc(p.email) ? "selected" : ""}>${esc(p.name || p.email)}${typeof ENGINE !== "undefined" && ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</select>
+        <button class="btn2 small" type="button" data-w="reassignCase" ${wBusy("reCase") || !canNs ? "disabled" : ""}>${wBusy("reCase") ? "Saving…" : "Reassign"}</button>${wTeamsTick("reCaseTeams")}
+        ${canNs ? "" : '<span class="muted" style="font-size:12.5px">Needs NetSuite connected and connector version 4 or later.</span>'}</div>${wMsg("reCase")}`; })()}
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
   <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
@@ -9108,6 +9127,8 @@ function wDevops() {
     ])}
     <div class="wrow"><label class="wlabel">Change the state</label><select class="inp small" data-wf="doState${sel}">${states.map((s) => `<option ${wf("doState" + sel, f[DOF.state]) === s.name ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button class="btn small" type="button" data-w="doState" data-id="${sel}" ${wBusy("doState") ? "disabled" : ""}>${wBusy("doState") ? "Saving…" : "Save"}</button></div>
     ${wMsg("doState")}
+    ${(() => { const ps = wDoPeople(); return `<div class="wrow" style="flex-wrap:wrap"><label class="wlabel" for="wReDo">Reassign to</label><input class="inp small" id="wReDo" data-wf="reDo${sel}" list="wReDoList" value="${esc(wf("reDo" + sel))}" placeholder="Type a name or email" style="min-width:240px" autocomplete="off"><datalist id="wReDoList">${ps.map((p) => `<option value="${esc(p.name)} <${esc(p.email)}>">`).join("")}</datalist>
+      <button class="btn2 small" type="button" data-w="reassignDo" data-id="${sel}" ${wBusy("reDo") ? "disabled" : ""}>${wBusy("reDo") ? "Saving…" : "Reassign"}</button>${f[DOF.assigned] ? `<button class="linkbtn" type="button" data-w="unassignDo" data-id="${sel}" style="font-size:12.5px;color:var(--accent)">Unassign</button>` : ""}${wTeamsTick("reDoTeams")}</div>${wMsg("reDo")}`; })()}
     ${desc ? `<details ${desc.length < 1200 ? "open" : ""}><summary style="cursor:pointer;font-weight:600">${f[DOF.repro] ? "Steps to reproduce" : "Description"}</summary><div class="wrich">${cleanHtml(desc)}</div></details>` : ""}
     ${f[DOF.accept] ? `<details><summary style="cursor:pointer;font-weight:600">Acceptance criteria</summary><div class="wrich">${cleanHtml(f[DOF.accept])}</div></details>` : ""}
   </section>
@@ -9206,12 +9227,13 @@ async function wSetCaseNrOnDevops(id) {
 }
 document.addEventListener("input", (e) => {
   const el = e.target.closest("#work [data-wf]"); if (!el) return;
-  W.f[el.dataset.wf] = el.value;
+  W.f[el.dataset.wf] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
   if (el.dataset.wf === "tmTime") wRender();
 });
 document.addEventListener("change", async (e) => {
   const el = e.target.closest("#work [data-wf]");
   if (el && el.tagName === "SELECT") { W.f[el.dataset.wf] = el.value; if (el.dataset.wf === "cProj") wRender(); return; }
+  if (el && el.type === "checkbox") { W.f[el.dataset.wf] = el.checked ? "1" : ""; return; }
   if (e.target.id === "wEFiles") { W.f.eFiles = [...(W.f.eFiles || []), ...e.target.files]; wRender(); return; }
   if (e.target.id === "wDoFile" && e.target.files[0]) {
     const id = Number(e.target.dataset.id), file = e.target.files[0], d = W.dos[id];
@@ -9316,6 +9338,34 @@ document.addEventListener("click", async (e) => {
       if (mins > 12 * 60 && !confirm(`Log ${ENGINE.fmtMinutes(mins)}? That's more than 12 hours.`)) break;
       const date = wf("tmDate", dateIso(new Date()));
       await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo") }); ["tmTime", "tmMemo", "tmDate"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${ENGINE.fmtMinutes(mins)} logged for ${dfmt(date)}.`);
+      break;
+    }
+    case "reassignCase": {
+      const email = wf("reCase"); const who = people().find((p) => lc(p.email) === email);
+      if (!who) { W.msg.reCase = { ok: false, text: "Choose who should take the case." }; wRender(); break; }
+      const ci = wCase();
+      await wDo("reCase", async () => {
+        const r = await nsAct("assignCase", { caseId: wNsId(), email: who.email });
+        const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].assigned = (r && r.name) || who.name;
+        if (W.ns && W.ns.case) W.ns.case.assignedText = (r && r.name) || who.name;
+        hubLog("allocate", `Case ${W.caseKey} reassigned to ${who.name} by ${(S.me && S.me.name) || ""}`);
+        if (wf("reCaseTeams", "1")) await wTellReassigned(who.email, "a CRM case", `Case ${esc(W.caseKey)} · ${esc((ci && ci.subject) || "")}${ci && ci.client ? ` (${esc(ci.client)})` : ""}`);
+        delete W.f.reCase; setTimeout(nsRefreshSoon, 1500);
+      }, `Case reassigned to ${String(who.name).replace(/\.$/, "")}.`);
+      break;
+    }
+    case "reassignDo": case "unassignDo": {
+      const id = Number(b.dataset.id), d = W.dos[id];
+      const who = a === "unassignDo" ? null : wResolvePerson(wf("reDo" + id), wDoPeople());
+      if (a === "reassignDo" && !who) { W.msg.reDo = { ok: false, text: "Type or pick the person's name or email." }; wRender(); break; }
+      await wDo("reDo", async () => {
+        await doPatch(id, [{ op: "test", path: "/rev", value: d.rev }, who ? { op: "add", path: "/fields/System.AssignedTo", value: who.email } : { op: "remove", path: "/fields/System.AssignedTo" }].filter((o) => o.op !== "test" || o.value !== undefined));
+        const it = doById(id); if (it) { it.assignedName = who ? who.name : ""; it.assignedEmail = who ? who.email : ""; }
+        if (who && wf("reDoTeams", "1")) await wTellReassigned(who.email, "a DevOps item", `DevOps ${id} · ${esc(d.f[DOF.title] || "")}`);
+        delete W.f["reDo" + id]; await wLoadDo(id); setTimeout(() => refresh(), 500);
+      }, who ? `DevOps ${id} reassigned to ${String(who.name).replace(/\.$/, "")}.` : `DevOps ${id} is now unassigned.`);
+      if (W.msg.reDo && !W.msg.reDo.ok && /rev|conflict|changed/i.test(W.msg.reDo.text)) { W.msg.reDo.text = "Someone changed this item in the meantime. It has been reloaded, so check it and try again."; wLoadDo(id); }
+      else if (W.msg.reDo && !W.msg.reDo.ok && /identity|AssignedTo|unknown/i.test(W.msg.reDo.text)) W.msg.reDo.text = "DevOps doesn't know that person. Check the email address, or ask them to sign in to DevOps once.";
       break;
     }
     case "doState": {
@@ -9439,6 +9489,7 @@ function demoDo(id) {
 }
 function demoDoPatch(id, ops) {
   const d = demoDo(id);
+  ops = ops.map((o) => (o.path === "/fields/System.AssignedTo" && o.value ? { ...o, value: { displayName: ((people().find((p) => lc(p.email) === lc(o.value)) || {}).name) || o.value, uniqueName: o.value } } : o));
   ops.forEach((o) => { if (o.path === "/fields/System.State") { d.f[DOF.state] = o.value; const it = doById(id); if (it) it.state = o.value; } else if (o.path.startsWith("/fields/")) d.f[o.path.slice(8)] = o.value; });
   d.rev++; return {};
 }

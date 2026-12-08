@@ -177,6 +177,15 @@ The AI is told to:
 
 Blanks still to fill in are listed under the box, and **Send email** asks before sending a message that still has one. *Improve my text*, *Make it shorter*, *More formal* and *Friendlier* polish what you wrote, with Undo.
 
+### Reassigning while you work
+
+- **CRM case:** on the case's Overview, under Details, choose a consultant in **Reassign the case to** and click **Reassign**.
+  - The Hub changes Assigned To in NetSuite under your own login, so it needs connector version 4 or later.
+- **DevOps item:** in the DevOps tab, under the state, type or pick a name or email in **Reassign to** and click **Reassign**.
+  - The list holds the Hub's team and everyone seen in DevOps, developers included.
+  - **Unassign** clears the assignee.
+- **Let them know in Teams** (ticked by default when you're signed in to Teams) sends the new owner a short message.
+
 ### Tagging people in the DevOps discussion
 
 Type **@** and part of a name in *Add to the discussion*, then pick the person from the list (arrow keys and Enter work too). The list comes from people the Hub has seen on DevOps items, plus the DevOps directory.
