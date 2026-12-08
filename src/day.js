@@ -166,6 +166,7 @@ function dayUnassigned(view) {
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
           <div class="wkmeta">${[c.client, c.product, c.category, c.status, c.created ? "opened " + ago(new Date(c.created)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
         <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>
           <button type="button" class="btn small" data-du-go="${esc(k)}" ${busy ? "disabled" : ""}>${busy ? "Assigning…" : "Assign"}</button>

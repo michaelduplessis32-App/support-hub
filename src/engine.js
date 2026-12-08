@@ -569,7 +569,7 @@ const ENGINE = (() => {
     continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,
     effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
     defaultDifficulty: "Medium", difficultyRules: [],
-    requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
+    preferDevopsCreator: true, requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
   };
   const ASSIGN_PRESETS = {
     balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
@@ -699,7 +699,7 @@ const ENGINE = (() => {
       const sen = low(r.seniority);
       const fit = { Hard: { senior: 1, mid: 0.5, junior: 0 }, Medium: { senior: 0.6, mid: 1, junior: 0.6 }, Easy: { senior: s.easyToJuniors ? 0.2 : 0.8, mid: 0.7, junior: 1 } }[diff.level];
       part.seniority = fit[sen] !== undefined ? fit[sen] : 0.6;
-      if (part.seniority >= 1) r.reasons.push(`${r.seniority} for a ${diff.level.toLowerCase()} case`);
+      if (part.seniority >= 1) r.reasons.push(`${r.seniority} for ${diff.level === "Easy" ? "an" : "a"} ${diff.level.toLowerCase()} case`);
       if (c.strategic) { part.strategic = p.strategic ? 1 : 0; if (p.strategic) r.reasons.push("Trusted with strategic clients"); }
       else part.strategic = 0.5;
       part.workload = Math.max(0, 1 - ((ctx.backlog && ctx.backlog[k]) || 0) / maxBacklog);
@@ -720,6 +720,8 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
+      const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
+      if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
       if (!canMeetTarget) r.warnings.push(`Would take ${daysToFinish} working days (target ${targetD})`);
       return r;
@@ -734,7 +736,9 @@ const ENGINE = (() => {
       if (s.fairCap && wellOver && ok.some((y) => y !== x && !(y.fairRatio > 1.5) && y.daysToFinish <= targetD && (y.parts.product || 0) >= (x.parts.product || 0) && (y.parts.seniority || 0) >= Math.min(0.6, x.parts.seniority || 0))) { x.excluded = true; x.why = `Has had ${Math.round(x.fairRatio * 100)}% of their fair share of new work`; }
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
     });
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    out.forEach((x) => { if (x.excluded && (c.devopsCreated || []).some((d) => d.email && low(d.email) === low(x.email))) x.why = `Created the DevOps item, but: ${x.why || "not available"}`; });
+    const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
     return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");

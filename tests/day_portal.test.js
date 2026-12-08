@@ -129,6 +129,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const du = () => t.d.getElementById("dayUnassigned");
   const nDu = du().querySelectorAll(".wkcard").length;
   ok("administrator: unassigned cases on My day, with a suggestion", nDu >= 3 && /Not assigned yet/.test(du().textContent) && /Suggested:/.test(du().textContent), du().textContent.slice(0, 300));
+  const cardDo = [...du().querySelectorAll(".wkcard")].find((c) => /created by/.test(c.textContent));
+  const maker = cardDo && (cardDo.textContent.match(/created by ([^·\n]+?)\s*(Suggested|$)/) || [])[1];
+  ok("unassigned: who created the linked DevOps item, and they're suggested", !!cardDo && !!maker && new RegExp("Suggested: " + maker.trim().replace(".", "\\.")).test(cardDo.textContent) && /Created DevOps \d+ for this case/.test(cardDo.textContent), cardDo && cardDo.textContent.replace(/\s+/g, " ").slice(0, 300));
   const firstKey = du().querySelector("[data-du-go]").dataset.duGo;
   du().querySelector("[data-du-go]").click(); await wait(700);
   ok("administrator: Assign from My day", t.E(`HUB.cfg.allocations.some((a) => a.caseKey === "${firstKey}")`) && !du().querySelector(`[data-du-go="${firstKey}"]`) && /assigned to/.test(t.d.getElementById("banner").textContent));

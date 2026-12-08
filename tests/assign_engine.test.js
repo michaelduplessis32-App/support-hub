@@ -106,6 +106,14 @@ ok("fairness cap can be switched off", !r.ranked.find((x) => x.name === "A").exc
 const b2 = E.assignBatch([1, 2, 3, 4, 5, 6].map((i) => ({ key: String(i), client: "C" + i, product: "Payroll", created: ago(i) })), FP2, { received: { "a@x": 0, "b@x": 0 }, fair: E.fairShare(FP2, {}, {}, NOW).people }, {}, NOW);
 const cnt = b2.reduce((m, x) => ((m[x.pick.name] = (m[x.pick.name] || 0) + 1), m), {});
 ok("batch: shared out evenly", cnt.A === 3 && cnt.B === 3, cnt);
+// whoever created the linked DevOps item gets the case
+const withDo = { ...caseA, devopsCreated: [{ id: 2281, email: "ayesha@x", name: "Ayesha" }] };
+r = E.rankConsultants(withDo, P, { history: { "johan@x": [{ client: "Hopelands", at: ago(5) }] } }, {}, NOW);
+ok("DevOps creator suggested first", r.ranked[0].name === "Ayesha" && /Created DevOps 2281 for this case/.test(r.ranked[0].reasons[0]), r.ranked.map((y) => [y.name, y.score]));
+r = E.rankConsultants(withDo, P, { history: { "johan@x": [{ client: "Hopelands", at: ago(5) }] } }, { preferDevopsCreator: false }, NOW);
+ok("can be switched off", r.ranked[0].name === "Johan");
+r = E.rankConsultants({ ...caseA, devopsCreated: [{ id: 2281, email: "sipho@x" }] }, P, {}, {}, NOW);
+ok("creator on leave: explained, someone else suggested", r.ranked[0].name !== "Sipho" && /Created the DevOps item, but: On leave today/.test(r.ranked.find((y) => y.name === "Sipho").why));
 ok("presets exist", Object.keys(E.ASSIGN_PRESETS).length === 5 && E.ASSIGN_FACTORS.length === 9);
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

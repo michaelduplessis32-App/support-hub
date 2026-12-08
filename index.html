@@ -1550,7 +1550,7 @@ const CLOSED = ["Closed", "Done", "Removed", "Resolved", "Completed", "Cut"];
 const BASE_FIELDS = ["System.Id","System.Title","System.State","System.WorkItemType","System.TeamProject","System.AssignedTo",
   "Microsoft.VSTS.Common.Priority","System.ChangedDate","System.CreatedDate",
   "Microsoft.VSTS.Scheduling.RemainingWork","Microsoft.VSTS.Scheduling.DueDate",
-  "Microsoft.VSTS.Scheduling.TargetDate","System.Tags","System.IterationPath","System.CommentCount"];
+  "Microsoft.VSTS.Scheduling.TargetDate","System.Tags","System.IterationPath","System.CommentCount","System.CreatedBy"];
 
 const S = {
   org: store.get("sh.org", ""),
@@ -1701,6 +1701,7 @@ function normalize(w) {
     type: f["System.WorkItemType"] || "", project,
     assignedName: a ? (a.displayName || String(a)) : "",
     assignedEmail: a ? lc(a.uniqueName || "") : "", assignedId: a && a.id ? String(a.id) : "",
+    createdByName: f["System.CreatedBy"] ? String(f["System.CreatedBy"].displayName || f["System.CreatedBy"]).replace(/\s*<[^>]*>\s*$/, "") : "", createdByEmail: f["System.CreatedBy"] && f["System.CreatedBy"].uniqueName ? lc(f["System.CreatedBy"].uniqueName) : "",
     priority: f["Microsoft.VSTS.Common.Priority"] || null,
     changed, created: f["System.CreatedDate"],
     remaining: Number(f["Microsoft.VSTS.Scheduling.RemainingWork"]) || 0,
@@ -1843,6 +1844,7 @@ function demoData() {
     const demoCrm = DEMO_CRM[crm] || {};
     return applyCrm({ id, crm, type, title, project, priority, state, due, changed, created: assignedAt, assignedAt: who ? assignedAt : null, remaining, tags: "",
       assignedEmail: who || "", assignedName: p ? p.name : (who ? "You" : ""), demoStatus: demoCrm.status || "", demoClient: demoCrm.client || "", demoProduct: demoProductOf(title),
+      ...(() => { const c = p || S.demoStaff.filter((s) => !s.leave)[id % S.demoStaff.filter((s) => !s.leave).length]; return { createdByEmail: c ? c.email : "", createdByName: c ? c.name : "" }; })(),
       url: "https://dev.azure.com/sample/" + encodeURIComponent(project) + "/_workitems/edit/" + id });
   };
   const me = "you@example.com";
@@ -6379,7 +6381,7 @@ const ENGINE = (() => {
     continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,
     effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
     defaultDifficulty: "Medium", difficultyRules: [],
-    requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
+    preferDevopsCreator: true, requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
   };
   const ASSIGN_PRESETS = {
     balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
@@ -6509,7 +6511,7 @@ const ENGINE = (() => {
       const sen = low(r.seniority);
       const fit = { Hard: { senior: 1, mid: 0.5, junior: 0 }, Medium: { senior: 0.6, mid: 1, junior: 0.6 }, Easy: { senior: s.easyToJuniors ? 0.2 : 0.8, mid: 0.7, junior: 1 } }[diff.level];
       part.seniority = fit[sen] !== undefined ? fit[sen] : 0.6;
-      if (part.seniority >= 1) r.reasons.push(`${r.seniority} for a ${diff.level.toLowerCase()} case`);
+      if (part.seniority >= 1) r.reasons.push(`${r.seniority} for ${diff.level === "Easy" ? "an" : "a"} ${diff.level.toLowerCase()} case`);
       if (c.strategic) { part.strategic = p.strategic ? 1 : 0; if (p.strategic) r.reasons.push("Trusted with strategic clients"); }
       else part.strategic = 0.5;
       part.workload = Math.max(0, 1 - ((ctx.backlog && ctx.backlog[k]) || 0) / maxBacklog);
@@ -6530,6 +6532,8 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
+      const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
+      if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
       if (!canMeetTarget) r.warnings.push(`Would take ${daysToFinish} working days (target ${targetD})`);
       return r;
@@ -6544,7 +6548,9 @@ const ENGINE = (() => {
       if (s.fairCap && wellOver && ok.some((y) => y !== x && !(y.fairRatio > 1.5) && y.daysToFinish <= targetD && (y.parts.product || 0) >= (x.parts.product || 0) && (y.parts.seniority || 0) >= Math.min(0.6, x.parts.seniority || 0))) { x.excluded = true; x.why = `Has had ${Math.round(x.fairRatio * 100)}% of their fair share of new work`; }
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
     });
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    out.forEach((x) => { if (x.excluded && (c.devopsCreated || []).some((d) => d.email && low(d.email) === low(x.email))) x.why = `Created the DevOps item, but: ${x.why || "not available"}`; });
+    const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
     return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
@@ -10237,7 +10243,12 @@ function unassignedCases() {
   const justDone = new Set((HUB.cfg.allocations || []).filter((a) => a.done && Date.now() - new Date(a.at) < 2 * 3600000).map((a) => String(a.caseKey)));
   return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
 }
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client) });
+/** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client),
+  devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
+    const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
+    return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+const devopsCreatedLine = (c) => (c.devopsCreated || []).length ? `DevOps ${c.devopsCreated.map((d) => `${d.id} created by <b>${esc(d.name || d.email || "?")}</b>`).join(", ")}` : "";
 /** Appointments that take time out of a consultant's day (callbacks, follow-ups, meetings). */
 function apptsOf(p) {
   const mine = S.me && lc(p.email) === lc(S.me.email);
@@ -10370,6 +10381,7 @@ function renderAssign() {
         <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
           <span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+          ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
           ${done ? `<span style="display:block;color:var(--green)">${done.done ? "Assigned" : "Sent to NetSuite for"} ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}
@@ -10445,6 +10457,7 @@ function renderAssignSetup() {
   </div>
   <div class="asstep"><h3>2. Rules that always apply</h3>
     <div class="asgrid">
+      ${chk("preferDevopsCreator", "Whoever created the linked DevOps item gets the case", "As long as they're available and can finish in time.")}
       ${chk("hardSeniorOnly", "Hard cases never go to juniors")}
       ${chk("easyToJuniors", "Easy cases go to juniors first", "Keeps seniors free for harder work.")}
       ${chk("requireProduct", "Only to people who know the product", "Otherwise product knowledge is a preference.")}
@@ -10971,6 +10984,7 @@ function dayUnassigned(view) {
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
           <div class="wkmeta">${[c.client, c.product, c.category, c.status, c.created ? "opened " + ago(new Date(c.created)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
         <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>
           <button type="button" class="btn small" data-du-go="${esc(k)}" ${busy ? "disabled" : ""}>${busy ? "Assigning…" : "Assign"}</button>

@@ -20,7 +20,12 @@ function unassignedCases() {
   const justDone = new Set((HUB.cfg.allocations || []).filter((a) => a.done && Date.now() - new Date(a.at) < 2 * 3600000).map((a) => String(a.caseKey)));
   return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
 }
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client) });
+/** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client),
+  devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
+    const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
+    return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+const devopsCreatedLine = (c) => (c.devopsCreated || []).length ? `DevOps ${c.devopsCreated.map((d) => `${d.id} created by <b>${esc(d.name || d.email || "?")}</b>`).join(", ")}` : "";
 /** Appointments that take time out of a consultant's day (callbacks, follow-ups, meetings). */
 function apptsOf(p) {
   const mine = S.me && lc(p.email) === lc(S.me.email);
@@ -153,6 +158,7 @@ function renderAssign() {
         <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
           <span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+          ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
           ${done ? `<span style="display:block;color:var(--green)">${done.done ? "Assigned" : "Sent to NetSuite for"} ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}
@@ -228,6 +234,7 @@ function renderAssignSetup() {
   </div>
   <div class="asstep"><h3>2. Rules that always apply</h3>
     <div class="asgrid">
+      ${chk("preferDevopsCreator", "Whoever created the linked DevOps item gets the case", "As long as they're available and can finish in time.")}
       ${chk("hardSeniorOnly", "Hard cases never go to juniors")}
       ${chk("easyToJuniors", "Easy cases go to juniors first", "Keeps seniors free for harder work.")}
       ${chk("requireProduct", "Only to people who know the product", "Otherwise product knowledge is a preference.")}
