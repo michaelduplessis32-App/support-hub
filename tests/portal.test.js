@@ -147,9 +147,10 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   t.d.querySelector('[data-fixdo="2002"]').click(); await wait(300);
   ok("admin: fix writes the case nr to DevOps", t.calls.patches.length === 1 && t.calls.patches[0].body[0].path === "/fields/Custom.CaseNumber" && t.calls.patches[0].body[0].value === "10501");
   t.E("show('access')"); await wait(100);
-  ok("admin: people table", t.d.querySelectorAll("#acRows tr").length === 2);
+  ok("admin: people cards", t.d.querySelectorAll("#acCards .pcard").length === 2);
   t.d.getElementById("acAdd").click();
-  const rows = t.d.querySelectorAll("#acRows tr"), last = rows[rows.length - 1];
+  const rows = t.d.querySelectorAll("#acCards .pcard"), last = rows[rows.length - 1];
+  ok("admin: a new person opens ready to fill in", !!last.querySelector(".pbody") && !!last.querySelector('[data-k="seniority"]') && !!last.querySelector("[data-wd]"));
   const setv = (k, v) => { const el = last.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); };
   setv("name", "Sipho N."); setv("email", "Sipho@X.com"); setv("products", "Procure, Payroll");
   t.d.getElementById("acSave").click(); await wait(300);

@@ -538,6 +538,36 @@ dialog#auDlg{max-width:860px}
 .rchip button:hover{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink)}
 .rcin{flex:1 1 160px;border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);min-width:120px;padding:4px}
 .rcsel{max-width:260px}
+/* People & access */
+.accards{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pcard{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.pcard.off{opacity:.75}
+.pcardh{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.pcardh:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.pav{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.pname{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}.pname .muted{font-size:13px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 300px;justify-content:flex-end}
+.pchip{font-size:12px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--muted) 12%,transparent)}
+.pchev{color:var(--muted);width:16px}
+.pbody{padding:6px 16px 16px;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line)}
+.pbody h4{margin:10px 0 8px;font-size:14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}
+.prow{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:8px}
+.pdays{display:flex;flex-wrap:wrap;gap:6px}
+.pday{display:inline-flex;gap:4px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer}
+.krule{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;padding:10px 0;border-bottom:1px solid var(--line)}
+.savebar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 -4px 16px rgba(0,0,0,.06);z-index:5}
+/* Case details you can change / DevOps create */
+.cegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;align-items:end}
+.ceh{margin:18px 0 8px;font-size:14px}
+.cerow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ceco{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.celist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.celist li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.celist li:last-child{border-bottom:0}
+.dofrom{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);margin-left:4px}
+.req{color:var(--red,#c0392b)}
+.dolab{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
 
 /*/HUB2-CSS*/
 </style>
@@ -763,28 +793,37 @@ dialog#auDlg{max-width:860px}
   <section id="vAccess" aria-label="People and access" style="display:flex;flex-direction:column;gap:20px" hidden data-admin>
     <section class="panel" id="cfgPanel"></section>
     <section class="panel">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
-        <h2>People &amp; access</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" type="button" id="acAdd">Add person</button><button class="btn2" type="button" id="acImport">Copy from staff list</button><button class="btn" type="button" id="acSave">Save</button></div>
+      <div class="sechead" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+        <h2 style="margin:0">Team members</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="sr" for="acSearch">Find a person</label><input class="inp small" id="acSearch" placeholder="Find a person…" style="width:200px">
+          <div class="seg" role="group" aria-label="Show"><button type="button" data-acf="all" aria-pressed="true">Everyone</button><button type="button" data-acf="active" aria-pressed="false">Active</button><button type="button" data-acf="off" aria-pressed="false">Inactive</button></div>
+          <button class="btn2" type="button" id="acImport">Copy from staff list</button><button class="btn" type="button" id="acAdd">+ Add person</button>
+        </div>
       </div>
-      <div class="help">Only people listed here, and set to <b>Active</b>, can sign in. <b>Admin</b> sees everything; <b>Staff</b> see their own work and scorecard. Products and client types drive auto-allocation. Separate several with commas.</div>
-      <div class="tablebox"><table class="ptable" style="min-width:1180px"><thead><tr><th>Name</th><th>DevOps sign-in email</th><th>Role</th><th>Active</th><th>Max open</th><th>Products</th><th>Client types</th><th>Strategic clients</th><th>Leave from</th><th>Leave to</th><th></th></tr></thead><tbody id="acRows"></tbody></table></div>
+      <div class="help">Only active people listed here can sign in. Click a person to see and change everything about them: what they work on, when they're available, the clients they look after, and their own targets.</div>
+      <div id="acCards" class="accards"></div>
     </section>
     <section class="panel">
       <h2>KPI targets</h2>
-      <div class="help">Everyone's scorecard is measured against these.</div>
-      <div class="tiles" id="acTargets"></div>
+      <div class="help">Choose what to measure on everyone's scorecard (My day and Team › Performance), and the target for each. A person can have their own target, set on their card above.</div>
+      <div id="acKpis"></div>
     </section>
     <section class="panel">
-      <h2>Clients</h2>
-      <div class="help">Client types used by auto-allocation, one per line, like <b>Clover = Strategic</b> or <b>Hopelands = Dealer</b>. Strategic clients come from the Enhancements rules.</div>
-      <label class="sr" for="acClients">Client types</label><textarea class="inp" id="acClients" rows="6" style="font-family:inherit"></textarea>
+      <h2>Key clients</h2>
+      <div class="help">Clients who should always go to the same consultants. Auto-assign gives their new cases to the first available consultant in the list, then the backups. With <b>Always</b>, only those people can get the case; with <b>Prefer</b>, others can take it when those people are away or full.</div>
+      <div id="acKey"></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Client types (advanced)</summary>
+        <div class="help">Client types used by auto-assign, one per line, like <b>Clover = Strategic</b> or <b>Hopelands = Dealer</b>.</div>
+        <label class="sr" for="acClients">Client types</label><textarea class="inp" id="acClients" rows="5" style="font-family:inherit"></textarea>
+      </details>
     </section>
     <section class="panel">
       <h2>NetSuite and AI</h2>
       <label class="field">AHT Support Hub Connector link (shared with everyone)<input class="inp" id="acNs" placeholder="https://<account>.app.netsuite.com/app/site/hosting/scriptlet.nl?script=…&deploy=1"></label>
-      <div class="help"><b>AI summaries (Claude):</b> off. The Hub currently writes its own automatic summaries from the facts. Switching on AI needs a company Claude API key kept on a server, and a decision on which client details may be sent (POPIA). Until then, nothing leaves DevOps, NetSuite and your browser.</div>
+      <div class="help" hidden><b>AI summaries (Claude):</b> off. The Hub currently writes its own automatic summaries from the facts. Switching on AI needs a company Claude API key kept on a server, and a decision on which client details may be sent (POPIA). Until then, nothing leaves DevOps, NetSuite and your browser.</div>
     </section>
+    <div class="savebar"><button class="btn" type="button" id="acSave">Save changes</button><span class="muted" id="acDirty">Changes on this page are only kept after you click Save.</span></div>
   </section>
 
 <!--/HUB2-VIEWS-->
@@ -5950,6 +5989,61 @@ const ENGINE = (() => {
     { k: "avgAge", l: "Average case age", s: "Days open (open cases)", better: "low", t: "maxAvgAge", unit: "d" },
     { k: "reminderPct", l: "Reminders actioned", s: "Last 30 days", better: "high", t: "reminderPct", unit: "%" },
   ];
+  /* Everything the administrator can measure. `days` = the period/limit the measurement uses (editable). */
+  const KPI_CATALOG = [
+    { k: "open", l: "Open work", s: "Cases and DevOps items not closed", better: "low", unit: "", def: 10, note: "Target = most open items one person should have" },
+    { k: "overdue", l: "Overdue DevOps items", s: "Past their due date", better: "low", def: 0 },
+    { k: "stale", l: "No recent update", s: "Cases and DevOps items not updated within the number of days", better: "low", def: 2, days: 3 },
+    { k: "readyToClose", l: "Ready to close", s: "DevOps closed, case still open", better: "low", def: 0 },
+    { k: "closedWeek", l: "Cases closed", s: "Closed within the number of days", better: "high", def: 5, days: 7 },
+    { k: "avgAge", l: "Average age of open cases", s: "Days open", better: "low", def: 21, unit: "d" },
+    { k: "oldCases", l: "Old open cases", s: "Open cases older than the number of days", better: "low", def: 0, days: 30 },
+    { k: "closeDays", l: "Time to close", s: "Median days from opened to closed (last 90 days)", better: "low", def: 5, unit: "d" },
+    { k: "escalated", l: "Escalated cases", s: "Open cases with an Escalated status", better: "low", def: 3 },
+    { k: "newCases", l: "New cases received", s: "Opened within the number of days (workload, for information)", better: "info", def: 0, days: 7 },
+    { k: "reminderPct", l: "Reminders actioned", s: "Acted on, last 30 days", better: "high", def: 90, unit: "%" },
+  ];
+  const DEFAULT_KPIS = [["open"], ["overdue"], ["stale"], ["readyToClose"], ["closedWeek"], ["avgAge"], ["reminderPct"]].map(([k]) => { const d = KPI_CATALOG.find((c) => c.k === k); return { k, on: true, target: d.def, days: d.days || null }; });
+  /** Turn the old fixed targets into the new KPI list (so existing settings carry over). */
+  function kpisFromTargets(t = {}) {
+    const m = { overdue: "maxOverdue", stale: "maxStale", readyToClose: "maxReadyToClose", closedWeek: "closePerWeek", avgAge: "maxAvgAge", reminderPct: "reminderPct" };
+    return DEFAULT_KPIS.map((x) => ({ ...x, target: m[x.k] && t[m[x.k]] !== undefined ? Number(t[m[x.k]]) : x.target, days: x.k === "stale" && t.updateDays ? Number(t.updateDays) : x.days }));
+  }
+  /** KPIs as the administrator set them up; a person's own target wins over the team's. */
+  function computeKpisCfg(d, person, kpis, now = Date.now()) {
+    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && KPI_CATALOG.some((c) => c.k === x.k));
+    const openDo = (d.devops || []).filter((x) => !x.closed), cases = d.cases || [], openCases = cases.filter((x) => !x.closed);
+    const val = (x) => {
+      const days = Number(x.days) || 0;
+      switch (x.k) {
+        case "open": return openDo.length + openCases.length;
+        case "overdue": return openDo.filter((y) => y.due && new Date(y.due).setHours(23, 59, 59) < now).length;
+        case "stale": { const cut = now - (days || 3) * DAY; return openDo.filter((y) => y.changed && new Date(y.changed) < cut).length + openCases.filter((c) => c.modified && new Date(c.modified) < cut).length; }
+        case "readyToClose": return openCases.filter((c) => c.readyToClose).length;
+        case "closedWeek": return d.closedKnown === false ? null : cases.filter((c) => c.closed && c.closedAt && now - new Date(c.closedAt) <= (days || 7) * DAY).length;
+        case "avgAge": { const a = openCases.map((c) => (c.created ? (now - new Date(c.created)) / DAY : null)).filter((y) => y !== null && !isNaN(y)); return a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length) : null; }
+        case "oldCases": return openCases.filter((c) => c.created && now - new Date(c.created) > (days || 30) * DAY).length;
+        case "closeDays": { const a = cases.filter((c) => c.closed && c.created && c.closedAt && now - new Date(c.closedAt) <= 90 * DAY).map((c) => (new Date(c.closedAt) - new Date(c.created)) / DAY).sort((p, q) => p - q); if (!a.length) return null; const m = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; return Math.round(m * 10) / 10; }
+        case "escalated": return openCases.filter((c) => /escalat/i.test(c.status || "")).length;
+        case "newCases": return cases.filter((c) => c.created && now - new Date(c.created) <= (days || 7) * DAY).length;
+        case "reminderPct": { const r = (d.reminders || []).filter((y) => y.at && now - new Date(y.at) <= 30 * DAY && y.status !== "gone"); const dec = r.filter((y) => y.status !== "waiting").length; return dec ? Math.round((r.filter((y) => y.status === "acted" || y.status === "late").length / dec) * 100) : null; }
+      }
+      return null;
+    };
+    const rows = list.map((x) => {
+      const c = KPI_CATALOG.find((y) => y.k === x.k), value = val(x);
+      const own = person && person.kpiTargets && person.kpiTargets[x.k] !== undefined && person.kpiTargets[x.k] !== "" ? Number(person.kpiTargets[x.k]) : null;
+      const target = own !== null ? own : x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
+      let status = "none";
+      if (value === null || value === undefined || c.better === "info") status = "none";
+      else if (c.better === "low") status = value <= target ? "ok" : value <= target + Math.max(1, Math.ceil(target * 0.5)) ? "warn" : "bad";
+      else status = value >= target ? "ok" : value >= target * 0.7 ? "warn" : "bad";
+      const s = c.days ? c.s.replace("the number of days", `${x.days || c.days} days`) : c.s;
+      return { k: x.k, l: x.label || c.l, s, better: c.better, unit: c.unit || "", value, target: c.better === "info" ? null : target, own: own !== null, status };
+    });
+    const bad = rows.filter((r) => r.status === "bad").length, warn = rows.filter((r) => r.status === "warn").length;
+    return { values: Object.fromEntries(rows.map((r) => [r.k, r.value])), rows, overall: bad >= 2 ? "Off track" : bad === 1 || warn >= 2 ? "Needs attention" : "On track" };
+  }
   /**
    * @param {Object} d  {devops:[{state,due,changed,closed}], cases:[{closed,created,modified,closedAt,readyToClose}], reminders:[{status,at}]}
    * @param {Object} person {max}
@@ -6463,7 +6557,8 @@ const ENGINE = (() => {
     let used = 0;
     for (let i = 0; i < 60 && finish === null; i++) {
       const d = new Date(n); d.setDate(n.getDate() + i); d.setHours(0, 0, 0, 0);
-      const wd = d.getDay() !== 0 && d.getDay() !== 6;
+      const wds = listOf(p.workDays).map(String);
+      const wd = wds.length ? wds.includes(String(d.getDay())) : d.getDay() !== 0 && d.getDay() !== 6;
       if (wd && leaveOn(p, d) && !leaveSoon && i > 0) leaveSoon = dayKey(d);
       if (!wd || leaveOn(p, d)) continue;
       let h = perDay - (apptsByDay[dayKey(d)] || 0) * (Number(s.meetingMinutes) || 45) / 60;
@@ -6548,6 +6643,8 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
+      const kr = c.keyRule, kpos = kr ? (kr.people || []).map(low).indexOf(k) : -1;
+      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`Key client: ${kpos === 0 ? "first choice" : kpos === 1 ? "backup" : "second backup"} for ${c.client}`); }
       const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
       if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
@@ -6565,8 +6662,16 @@ const ENGINE = (() => {
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
     });
     out.forEach((x) => { if (x.excluded && (c.devopsCreated || []).some((d) => d.email && low(d.email) === low(x.email))) x.why = `Created the DevOps item, but: ${x.why || "not available"}`; });
+    // key clients: their consultants first; with "always", nobody else unless none of them can take it
+    if (c.keyRule && (c.keyRule.people || []).length) {
+      const keyOk = out.filter((x) => !x.excluded && x.keyPos !== undefined);
+      out.forEach((x) => { if (x.excluded && x.keyPos !== undefined) x.why = `Key client consultant, but: ${x.why || "not available"}`; });
+      if (c.keyRule.mode !== "prefer" && keyOk.length) out.forEach((x) => { if (!x.excluded && x.keyPos === undefined) { x.excluded = true; x.why = `Key client: ${c.client} goes to its own consultants`; } });
+      if (!keyOk.length) out.forEach((x) => { if (!x.excluded) x.warnings.push(`${c.client}'s own consultants aren't available`); });
+    }
     const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    const key = (x) => (x.keyPos === undefined || x.excluded ? 99 : x.keyPos);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
     return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
@@ -6621,7 +6726,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
@@ -6694,6 +6799,8 @@ function normaliseCfg(c) {
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
+  out.kpis = Array.isArray(c && c.kpis) && c.kpis.length ? c.kpis : ENGINE.kpisFromTargets(out.targets || {});
+  out.clientRules = Array.isArray(c && c.clientRules) ? c.clientRules : [];
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
   // unassigned = nobody, Corporate Support or Dealer Support (both always count, whatever else is listed)
@@ -6995,7 +7102,7 @@ function personData(p) {
   const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
   return {
     devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed })),
-    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c) })),
+    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status })),
     reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
   };
@@ -7142,7 +7249,7 @@ function renderDay() {
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
-  const k = ENGINE.computeKpis(personData(me), me, HUB.cfg && HUB.cfg.targets);
+  const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
   // to-dos
@@ -7191,16 +7298,16 @@ document.addEventListener("click", (e) => {
 /* ---------- Performance (admin) ---------- */
 function renderPerf() {
   const list = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length + personData(p).devops.length > 0));
-  const res = list.map((p) => ({ p, k: ENGINE.computeKpis(personData(p), p, HUB.cfg.targets) }));
+  const res = list.map((p) => ({ p, k: ENGINE.computeKpisCfg(personData(p), p, HUB.cfg.kpis) }));
   const n = (s) => res.filter((r) => r.k.overall === s).length;
   $("pfTiles").innerHTML = [
     { l: "On track", v: n("On track"), s: "Meeting their targets", cls: "good" },
     { l: "Needs attention", v: n("Needs attention"), s: "Close to missing targets", cls: n("Needs attention") ? "warn" : "" },
     { l: "Off track", v: n("Off track"), s: "Missing two or more targets", cls: n("Off track") ? "bad" : "" },
-    { l: "Team open work", v: res.reduce((a, r) => a + r.k.values.open, 0), s: "Cases + DevOps items" },
+    { l: "Team open work", v: res.reduce((a, r) => a + (Number(r.k.values.open) || 0), 0), s: "Cases + DevOps items" },
   ].map((t) => `<div class="tile ${t.cls}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
   $("pfLive").textContent = `Live · ${S.nsLive ? "NetSuite live" : S.crmData ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data"} · DevOps ${S.demo ? "sample" : "refreshes automatically"}`;
-  const defs = ENGINE.KPI_DEFS;
+  const defs = (res[0] && res[0].k.rows) || [];
   $("pfHead").innerHTML = `<tr><th>Consultant</th><th>Overall</th>${defs.map((d) => `<th title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th></th></tr>`;
   const order = { "Off track": 0, "Needs attention": 1, "On track": 2 };
   $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k }) => `<tr>
@@ -7403,7 +7510,7 @@ $("auSave").addEventListener("click", async () => {
 const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
 function renderAccess() {
   const c = HUB.cfg;
-  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
+  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
   const where = HUB.src ? `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json` : "";
   $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
@@ -7422,27 +7529,14 @@ function renderAccess() {
   if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
     ? `<div class="help" style="margin-top:6px"><b>Shared schedules: on.</b> Each consultant's schedule is saved to ${esc(HUB.dataSrc.project)} › Repos › ${esc(HUB.dataSrc.repoName)}, so you can see it under Schedule › Show schedule for.</div>`
     : `<div class="help" style="margin-top:6px"><b>Shared schedules: off.</b> Schedules are kept on each person's computer, so you can't see them. To switch on: in the same project create another Git repository named exactly <b>aht-support-hub-data</b> (tick Add a README). In its Security, set your support team's group <b>Contribute</b> = Allow. Each consultant's token then needs <b>Code: Read &amp; write</b>. Schedules may contain client contact details, so keep this repository limited to the support team (POPIA).</div>`;
-  $("acRows").innerHTML = D.people.map((p, i) => `<tr>
-
-      <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
-      <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
-      <td class="nowrap">${lc(p.email) === lc(HUB.cfg.owner) ? '<b>Administrator</b>' : '<span class="muted">Consultant</span>'}</td>
-      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="active" ${p.active !== false ? "checked" : ""} aria-label="Active"></td>
-      <td><input class="inp" type="number" min="1" max="99" data-pi="${i}" data-k="max" value="${esc(p.max)}" style="width:70px" aria-label="Max open"></td>
-      <td><input class="inp" data-pi="${i}" data-k="products" value="${esc(ENGINE.listOf(p.products).join(", "))}" placeholder="Payroll, Finance Cloud" aria-label="Products"></td>
-      <td><input class="inp" data-pi="${i}" data-k="clientTypes" value="${esc(ENGINE.listOf(p.clientTypes).join(", "))}" placeholder="Dealer, Corporate" aria-label="Client types"></td>
-      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Handles strategic clients"></td>
-      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom || "")}" aria-label="Leave from"></td>
-      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveTo" value="${esc(p.leaveTo || "")}" aria-label="Leave to"></td>
-      <td><button class="btn2 small" type="button" data-pdel="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`).join("");
-  $("acTargets").innerHTML = Object.keys(TARGET_LABEL).map((k) => `<label class="field" style="font-size:13px">${esc(TARGET_LABEL[k][0])}<input class="inp" type="number" min="0" data-tk="${k}" value="${esc(D.targets[k])}"><span class="muted" style="font-size:12px">${esc(TARGET_LABEL[k][1])}</span></label>`).join("");
+  renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
 }
 $("vAccess").addEventListener("input", (e) => {
   const D = HUB.draft; if (!D) return;
   const f = e.target.closest("[data-pi]");
-  if (f) { const p = D.people[Number(f.dataset.pi)], k = f.dataset.k; p[k] = f.type === "checkbox" ? f.checked : k === "max" ? Number(f.value) : (k === "products" || k === "clientTypes") ? ENGINE.listOf(f.value) : f.value; return; }
+  if (f) { const p = D.people[Number(f.dataset.pi)], k = f.dataset.k; p[k] = f.type === "checkbox" ? f.checked : k === "max" || k === "hoursPerDay" ? (f.value === "" ? "" : Number(f.value)) : (k === "products" || k === "clientTypes" || k === "categories") ? ENGINE.listOf(f.value) : f.value; return; }
   const t = e.target.closest("[data-tk]"); if (t) { D.targets[t.dataset.tk] = Number(t.value); return; }
   if (e.target.id === "acClients") { const m = {}; e.target.value.split(/\n/).forEach((l) => { const [n, ...r] = l.split("="); if (n && r.length && n.trim() && r.join("=").trim()) m[n.trim()] = r.join("=").trim(); }); D.clientTypes = m; }
   if (e.target.id === "acNs") D.ns = e.target.value.trim();
@@ -7461,7 +7555,7 @@ $("vAccess").addEventListener("click", async (e) => {
     catch (x) { HUB.mode = "nofile"; banner("err", esc(x.message)); }
   }
 });
-$("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }); renderAccess(); });
+$("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", seniority: "Mid" }); PA.open.add(HUB.draft.people.length - 1); PA.show = "all"; PA.q = ""; if ($("acSearch")) $("acSearch").value = ""; renderAccess(); const n = document.querySelectorAll('[data-k="name"]'); if (n.length) n[n.length - 1].focus(); });
 $("acImport").addEventListener("click", () => {
   const have = new Set(HUB.draft.people.map((p) => lc(p.email)));
   (S.demo ? S.demoStaff : store.get("sh.staff", [])).filter((p) => p.email && !have.has(lc(p.email))).forEach((p) => HUB.draft.people.push({ name: p.name, email: lc(p.email), role: "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
@@ -7475,7 +7569,10 @@ $("acSave").addEventListener("click", async () => {
   if (!D.people.some((p) => p.role === "admin" && p.active !== false)) { banner("err", "Keep at least one active administrator."); return; }
   if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.role === "admin" && p.active !== false) && !confirm("You're removing your own administrator access. Continue?")) return;
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
-  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: D.targets, clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
+  const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
+  if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }
+  const stale = (D.kpis || []).find((x) => x.k === "stale");
+  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, clientRules: (D.clientRules || []).filter((r) => String(r.client || "").trim()).map((r) => ({ client: String(r.client).trim(), people: (r.people || []).filter(Boolean).map(lc), mode: r.mode === "prefer" ? "prefer" : "always" })), clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
   try {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
@@ -8788,10 +8885,10 @@ async function doAttach(id, project, fileObj) {
   await doPatch(id, [{ op: "add", path: "/relations/-", value: { rel: "AttachedFile", url: a.url, attributes: { comment: "Added from the AHT Support Hub" } } }]);
 }
 async function doTypes(project) {
-  if (S.demo) return ["Bug", "Task", "User Story"];
+  if (S.demo) return ["Support Request", "Bug", "Task", "User Story"];
   if (!W_CACHE.types[project]) W_CACHE.types[project] = ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes?api-version=${API}`).then((r) => {
     const names = (r.value || []).filter((t) => !t.isDisabled).map((t) => t.name);
-    const pref = ["Bug", "Task", "Issue", "User Story", "Product Backlog Item", "Requirement"];
+    const pref = ["Support Request", "Support request", "Bug", "Task", "Issue", "User Story", "Product Backlog Item", "Requirement"];
     return pref.filter((n) => names.includes(n)).concat(names.filter((n) => !pref.includes(n) && !/^(Test |Shared |Code Review|Feedback|Epic|Feature)/.test(n)));
   }).catch(() => ["Bug", "Task"]);
   return W_CACHE.types[project];
@@ -9002,7 +9099,7 @@ function wRcptAdd(k, v) {
   const cur = wAddrs(wf(k)); add.forEach((e) => { if (!cur.includes(e)) cur.push(e); });
   W.f[k] = cur.join(", "); return true;
 }
-const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
+const wMsg = (k) => (W.msg[k] && W.msg[k].text ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
 const dateIso = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
 const facts = (rows) => `<dl class="wfacts">${rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== "").map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>`;
@@ -9092,6 +9189,7 @@ function wOverview() {
 </div>${canNs ? "" : `<div class="help" style="margin-top:4px">${typeof assignWhyNot === "function" ? assignWhyNot().replace("<b>Assign</b> only opens the case in NetSuite", "reassigning only works in NetSuite") : "Needs NetSuite connected and connector version 4 or later."}</div>`}${wMsg("reCase")}`; })()}
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
+  ${typeof wCaseEdit === "function" ? wCaseEdit() : ""}
   <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
 }
 function wPlanned(id) {
@@ -9245,24 +9343,7 @@ function wDevops() {
     ${wMsg("doAttach")}
   </section>` + link;
 }
-function wCreateForm() {
-  const ci = wCase(), n = W.ns && W.ns.case;
-  const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-  const proj = wf("cProj", projects[0] || "");
-  const lastIn = W.ns && (W.ns.messages || []).find((m) => m.incoming);
-  const descDefault = [`Raised from case ${ci.key}${ci.client ? " for " + ci.client : ""}.`, n && n.contactText ? `Client contact: ${n.contactText}` : "", ci.product ? `Product: ${ci.product}` : "", "", "What the client reported:", lastIn ? lastIn.body.slice(0, 1500) : "", "", "Steps to reproduce:", "", "Expected:", ""].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
-  if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; wRender(); }); }
-  return `<div class="wform"><h4>New DevOps item</h4>
-    <div class="wrow" style="flex-wrap:wrap">
-      <label class="field" style="flex:1 1 180px">Project<select class="inp small" data-wf="cProj">${projects.map((p) => `<option ${p === proj ? "selected" : ""}>${esc(p)}</option>`).join("") || "<option value=\"\">No projects found</option>"}</select></label>
-      <label class="field" style="flex:1 1 150px">Type<select class="inp small" data-wf="cType">${(W.f.cTypes || ["Bug"]).map((t) => `<option ${wf("cType", "Bug") === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <label class="field" style="flex:0 1 120px">Priority<select class="inp small" data-wf="cPri">${[1, 2, 3, 4].map((x) => `<option value="${x}" ${String(wf("cPri", "2")) === String(x) ? "selected" : ""}>${x}${x === 1 ? " (highest)" : ""}</option>`).join("")}</select></label></div>
-    <label class="field">Title<input class="inp" data-wf="cTitle" value="${esc(wf("cTitle", (n && n.title) || ci.subject || ""))}" maxlength="250"></label>
-    <label class="field">Description<textarea class="inp" data-wf="cDesc" rows="8" style="font-family:inherit">${esc(wf("cDesc", descDefault))}</textarea></label>
-    <div class="wrow"><button class="btn" type="button" data-w="doCreate" ${wBusy("create") || !proj ? "disabled" : ""}>${wBusy("create") ? "Creating…" : "Create and link to the case"}</button><button class="btn2" type="button" data-w="createCancel">Cancel</button></div>
-    ${wMsg("create")}
-  </div>`;
-}
+/* wCreateForm: see docreate.js */
 
 /* ---------- Files ---------- */
 function wFiles() {
@@ -9504,14 +9585,14 @@ document.addEventListener("click", async (e) => {
     case "createCancel": W.f.create = false; wRender(); break;
     case "doCreate": {
       const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-      const title = wf("cTitle", (n && n.title) || ci.subject || "").trim();
-      if (!title) { W.msg.create = { ok: false, text: "Give it a title." }; wRender(); break; }
-      const desc = $("wBody").querySelector('[data-wf="cDesc"]').value;
+      if (!String(wf("cTitle", "")).trim()) { W.msg.create = { ok: false, text: "Give it a subject." }; wRender(); break; }
+      const proj = wf("cProj", projects[0]), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
       await wDo("create", async () => {
-        const r = await doCreate({ project: wf("cProj", projects[0]), type: wf("cType", (W.f.cTypes || ["Bug"])[0]), title, description: desc, priority: wf("cPri", "2"), caseKey: ci.key });
+        const r = await doCreateItem(proj, type);
         const id = Number(r.id);
         if (wNsId()) await wSetDevopsOnCase([id]);
-        W.ids.push(id); W.doSel = id; W.f.create = false; ["cTitle", "cDesc", "cType", "cPri"].forEach((k) => delete W.f[k]);
+        hubLog("devops", `${type} ${id} created from case ${ci.key} by ${(S.me && S.me.name) || ""}`);
+        W.ids.push(id); W.doSel = id; W.f.create = false; Object.keys(W.f).filter((k) => /^c[A-Z]|^cf:/.test(k)).forEach((k) => delete W.f[k]);
         await wLoadDo(id); await wAfterNs(); setTimeout(() => refresh(), 800);
       }, `Created DevOps item and linked it to case ${ci.key}.`);
       break;
@@ -9545,7 +9626,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
@@ -9553,13 +9634,17 @@ function demoCase(id) {
       { id: "m1", date: h(24 * 9), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: ci.subject, body: "Good day,\n\nWhen we run the export the tax line is missing. Please see the attached file.\n\nRegards\nThandi", incoming: true, attachments: [{ id: "f1", name: "export-sample.csv", size: 4200 }] },
     ],
     files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
-    contacts: [{ name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager" }, { name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director" }, { name: "Grace Mokoena", email: "grace@client.co.za", title: "IT" }],
+    contacts: [{ id: "77", name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager", phone: "011 555 0101" }, { id: "78", name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director", phone: "" }, { id: "79", name: "Grace Mokoena", email: "grace@client.co.za", title: "IT", phone: "082 555 0199" }, { id: "80", name: "Reception", email: "", title: "", phone: "011 555 0100" }],
+    categories: DEMO_CATS.map(([id, name]) => ({ id, name })), subcategories: DEMO_SUBS["3"],
     sender: { shared: true, name: "AHT Support" },
     tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
     errors: [],
   });
 }
+const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
+const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
+const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];
 async function demoNs(action, p) {
   await new Promise((r) => setTimeout(r, 250));
   const c = p.caseId ? demoCase(p.caseId) : null;
@@ -9580,6 +9665,15 @@ async function demoNs(action, p) {
     case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body, incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
       if (p.status) { const s = c.statuses.find((x) => x.id === p.status); if (s) { c.case.status = s.id; c.case.statusText = s.name; } } return { ok: true };
     case "file": return { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") };
+    case "subcats": return { field: "custevent_sub_category", options: DEMO_SUBS[p.category] || [] };
+    case "setCategory": { if (p.category !== undefined) { const k = DEMO_CATS.find(([id]) => id === p.category); c.case.categoryId = p.category; c.case.category = k ? k[1] : ""; c.subcategories = DEMO_SUBS[p.category] || []; }
+      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; } return { ok: true }; }
+    case "searchCompany": { const q = lc(p.q); return { results: DEMO_COMPANIES.filter((x) => lc(`${x.name} ${x.code} ${x.practice}`).includes(q)) }; }
+    case "setCompany": { const co = DEMO_COMPANIES.find((x) => x.id === p.companyId) || { id: p.companyId, name: c.case.companyText };
+      if (co.id !== c.case.company) { c.case.company = co.id; c.case.companyText = co.name; c.case.companyCode = co.code; c.case.practice = co.practice; c.contacts = co.id === "56" ? [{ id: "90", name: "Pieter Venter", email: "pieter@clover.co.za", title: "Payroll", phone: "" }] : []; }
+      const ct = c.contacts.find((x) => x.id === p.contactId); c.case.contact = ct ? ct.id : ""; c.case.contactText = ct ? ct.name : ""; c.case.contactEmail = ct ? ct.email : ""; return { ok: true }; }
+    case "addContact": { const id = "c" + Date.now(); const name = [p.firstName, p.lastName].filter(Boolean).join(" "); c.contacts.push({ id, name, email: p.email || "", title: p.title || "", phone: p.phone || "" });
+      if (p.setOnCase) { c.case.contact = id; c.case.contactText = name; c.case.contactEmail = p.email || ""; } return { ok: true, id }; }
   }
   throw new Error("Unknown action");
 }
@@ -10356,7 +10450,9 @@ function unassignedCases() {
   return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && isUnassignedOwner(c.assigned, queues.map(norm)));
 }
 /** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client),
+/** The key-client rule for this client (first match: the rule's text appears in the client's name). */
+const keyRuleFor = (client) => { const n = lc(client); if (!n) return null; return ((HUB.cfg && HUB.cfg.clientRules) || []).find((r) => r.client && (n === lc(r.client) || n.includes(lc(r.client)))) || null; };
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client), keyRule: keyRuleFor(c.client),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
@@ -11382,6 +11478,487 @@ async function mnBuild(text, picked = {}) {
   });
   return { html: `<div>${html.replace(/\r?\n/g, "<br>")}</div>`, tagged: [...new Set(tagged)], unknown };
 }
+
+/* =====================================================================
+   AHT Support Hub – Settings › People & access: one card per person, KPI targets, key clients.
+   Everything edits HUB.draft; nothing is saved until "Save changes".
+   ===================================================================== */
+const PA = { open: new Set(), q: "", show: "all" };
+const DAYS = [["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["0", "Sun"]];
+const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "?";
+const kpiOn = (D) => (D.kpis || []).filter((x) => x.on !== false);
+
+function renderPeopleCards(D) {
+  const q = lc(PA.q);
+  const list = D.people.map((p, i) => ({ p, i })).filter(({ p }) => (PA.show === "all" || (PA.show === "active" ? p.active !== false : p.active === false)) && (!q || lc(`${p.name} ${p.email} ${ENGINE.listOf(p.products).join(" ")}`).includes(q)));
+  const owner = lc(HUB.cfg && HUB.cfg.owner);
+  const rules = D.clientRules || [];
+  $("acCards").innerHTML = list.map(({ p, i }) => {
+    const open = PA.open.has(i) || !p.email;
+    const isAdmin = lc(p.email) === owner;
+    const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
+    const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
+    const chips = [isAdmin ? "Administrator" : "Consultant", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
+    const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
+    const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+    const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
+    const wd = ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"];
+    return `<article class="pcard ${p.active === false ? "off" : ""}">
+      <button type="button" class="pcardh" data-pa-open="${i}" aria-expanded="${open}">
+        <span class="pav" aria-hidden="true">${esc(initials(p.name))}</span>
+        <span class="pname"><b>${esc(p.name || "New person")}</b><span class="muted">${esc(p.email || "Add their DevOps sign-in email")}</span></span>
+        <span class="pchips">${chips.map((c) => `<span class="pchip">${esc(c)}</span>`).join("")}</span>
+        <span class="pchev" aria-hidden="true">${open ? "▴" : "▾"}</span>
+      </button>
+      ${open ? `<div class="pbody">
+        <section><h4>Who they are</h4><div class="pgrid">
+          ${inp("name", "Full name", 'placeholder="Name and surname"')}
+          ${inp("email", "DevOps sign-in email", 'type="email" placeholder="name@altron.com"')}
+          ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
+          ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
+          ${inp("phone", "Phone", 'type="tel"')}
+          <div class="field"><span>Role</span><span style="padding:8px 0">${isAdmin ? "<b>Administrator</b> (sees every screen)" : "Consultant (My day, Schedule, CRM Cases)"}</span></div>
+        </div>
+        <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
+        <section><h4>How they work</h4><div class="pgrid">
+          ${sel("seniority", "Seniority", [["Junior", "Junior"], ["Mid", "Mid"], ["Senior", "Senior"]], p.seniority || "Mid")}
+          ${sel("pace", "Pace", [["", "Measure it from their cases"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], p.pace || "")}
+          ${inp("hoursPerDay", "Hours a day on cases", 'type="number" min="0" max="12" step="0.5" placeholder="6"')}
+          ${inp("max", "Most open cases at once", 'type="number" min="1" max="200"')}
+        </div>
+        <div class="field"><span>Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
+        <div class="prow">${chk("assignable", "Gets new cases from auto-assign", p.assignable !== false)}${chk("strategic", "Trusted with strategic clients", !!p.strategic)}</div></section>
+        <section><h4>What they know</h4><div class="pgrid">
+          ${inp("products", "Products", 'placeholder="Payroll, Finance Cloud"', ENGINE.listOf(p.products).join(", "))}
+          ${inp("categories", "Case categories", 'placeholder="Payslips, Tax"', ENGINE.listOf(p.categories).join(", "))}
+          ${inp("clientTypes", "Client types", 'placeholder="Dealer, Corporate"', ENGINE.listOf(p.clientTypes).join(", "))}
+        </div>
+        <div class="help" style="margin:0">Key clients: ${myClients.length ? myClients.map(esc).join(", ") : "none"} <span class="muted">(set under Key clients below)</span></div></section>
+        <section><h4>Away</h4><div class="pgrid">
+          ${inp("leaveFrom", "Leave from", 'type="date"')}
+          ${inp("leaveTo", "Leave to", 'type="date"')}
+          ${inp("leaveNote", "Note", 'placeholder="e.g. Annual leave"')}
+        </div></section>
+        <section><h4>Their own targets</h4><div class="help" style="margin-top:0">Leave empty to use the team target.</div><div class="pgrid">
+          ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
+            return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
+        </div></section>
+        <div class="prow" style="justify-content:space-between">${isAdmin ? '<span class="muted" style="font-size:12.5px">The administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
+      </div>` : ""}
+    </article>`;
+  }).join("") || '<div class="empty">Nobody matches.</div>';
+  document.querySelectorAll("[data-acf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.acf === PA.show)));
+}
+
+function renderKpiSetup(D) {
+  const k = D.kpis || [];
+  const row = (c) => { const x = k.find((y) => y.k === c.k) || { k: c.k, on: false, target: c.def, days: c.days || null };
+    return `<tr class="${x.on !== false && k.some((y) => y.k === c.k) ? "" : "muted"}"><td><input type="checkbox" class="cb" data-kon="${c.k}" ${x.on !== false && k.some((y) => y.k === c.k) ? "checked" : ""} aria-label="Measure ${esc(c.l)}"></td>
+      <td><b>${esc(c.l)}</b><span class="muted" style="display:block;font-size:12.5px">${esc(c.s)}</span></td>
+      <td>${c.better === "info" ? '<span class="muted">For information</span>' : `${c.better === "low" ? "At most" : "At least"} <input class="inp small" type="number" min="0" data-kt="${c.k}" value="${esc(x.target === null || x.target === undefined ? "" : x.target)}" style="width:80px" aria-label="Target for ${esc(c.l)}">${c.unit ? ` ${esc(c.unit === "d" ? "days" : c.unit)}` : ""}${c.k === "open" ? '<span class="muted" style="display:block;font-size:12px">Empty = each person\'s own maximum</span>' : ""}`}</td>
+      <td>${c.days ? `<input class="inp small" type="number" min="1" max="365" data-kd="${c.k}" value="${esc(x.days || c.days)}" style="width:70px" aria-label="Days for ${esc(c.l)}"> days` : ""}</td></tr>`; };
+  $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
+}
+
+function renderKeyClients(D) {
+  const ps = D.people.filter((p) => p.active !== false && p.email);
+  const clients = [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.client).filter(Boolean))].sort().slice(0, 2000);
+  const rules = D.clientRules || [];
+  $("acKey").innerHTML = `<datalist id="acClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+    ${rules.map((r, i) => `<div class="krule">
+      <label class="field" style="flex:2 1 260px">Client (name, or part of it)<input class="inp small" list="acClientList" data-kr="${i}" data-k="client" value="${esc(r.client || "")}" placeholder="e.g. Clover or M_21179"></label>
+      ${[0, 1, 2].map((n) => `<label class="field" style="flex:1 1 160px">${n === 0 ? "First choice" : n === 1 ? "Backup" : "Second backup"}<select class="inp small" data-kr="${i}" data-kp="${n}"><option value="">${n ? "(none)" : "Choose…"}</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${lc((r.people || [])[n] || "") === lc(p.email) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}
+      <label class="field" style="flex:0 1 150px">Rule<select class="inp small" data-kr="${i}" data-k="mode"><option value="always" ${r.mode !== "prefer" ? "selected" : ""}>Always</option><option value="prefer" ${r.mode === "prefer" ? "selected" : ""}>Prefer</option></select></label>
+      <button type="button" class="btn2 small" data-kdel="${i}" aria-label="Remove this client rule" style="align-self:flex-end">Remove</button>
+    </div>`).join("") || '<div class="muted" style="margin-bottom:8px">No key clients yet.</div>'}
+    <button type="button" class="btn2 small" data-kadd>+ Add a key client</button>`;
+}
+
+/* ---------- editing ---------- */
+$("vAccess").addEventListener("click", (e) => {
+  const D = HUB.draft; if (!D) return;
+  const o = e.target.closest("[data-pa-open]"); if (o) { const i = Number(o.dataset.paOpen); PA.open.has(i) ? PA.open.delete(i) : PA.open.add(i); renderPeopleCards(D); return; }
+  const f = e.target.closest("[data-acf]"); if (f) { PA.show = f.dataset.acf; renderPeopleCards(D); return; }
+  if (e.target.closest("[data-kadd]")) { (D.clientRules = D.clientRules || []).push({ client: "", people: [], mode: "always" }); renderKeyClients(D); const all = document.querySelectorAll('[data-k="client"][data-kr]'); if (all.length) all[all.length - 1].focus(); return; }
+  const kd = e.target.closest("[data-kdel]"); if (kd) { D.clientRules.splice(Number(kd.dataset.kdel), 1); renderKeyClients(D); return; }
+});
+$("vAccess").addEventListener("input", (e) => {
+  const D = HUB.draft; if (!D) return; const t = e.target;
+  if (t.id === "acSearch") { PA.q = t.value; renderPeopleCards(D); const s = $("acSearch"); s.focus(); return; }
+  if (t.dataset.pk) { const [i, k] = t.dataset.pk.split("|"); const p = D.people[Number(i)]; p.kpiTargets = { ...(p.kpiTargets || {}) }; if (t.value === "") delete p.kpiTargets[k]; else p.kpiTargets[k] = Number(t.value); return; }
+  if (t.dataset.kt) { kpiEdit(D, t.dataset.kt, { target: t.value === "" ? "" : Number(t.value) }); return; }
+  if (t.dataset.kd) { kpiEdit(D, t.dataset.kd, { days: Number(t.value) || null }); return; }
+  if (t.dataset.kr !== undefined && t.dataset.k) { D.clientRules[Number(t.dataset.kr)][t.dataset.k] = t.value; return; }
+});
+$("vAccess").addEventListener("change", (e) => {
+  const D = HUB.draft; if (!D) return; const t = e.target;
+  if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
+  if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
+  if (t.dataset.kp !== undefined) { const r = D.clientRules[Number(t.dataset.kr)]; r.people = [...(r.people || [])]; r.people[Number(t.dataset.kp)] = t.value; r.people = r.people.map((x) => x || ""); return; }
+  if (t.dataset.kr !== undefined && t.dataset.k === "mode") { D.clientRules[Number(t.dataset.kr)].mode = t.value; return; }
+  if (t.matches("[data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
+});
+function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }
+
+/* =====================================================================
+   AHT Support Hub – create a DevOps Support request from a CRM case.
+   Reads the work item type's fields from DevOps (which are required, their allowed values and the
+   description template), fills in what the case already tells us, and drafts the subject and description.
+   ===================================================================== */
+const DOC = { fields: {}, types: {} };
+const DOC_SKIP = new Set(["System.Title", "System.Description", "System.State", "System.Reason", "System.WorkItemType", "System.TeamProject", "System.Id", "System.Rev", "System.CreatedBy", "System.CreatedDate", "System.ChangedBy", "System.ChangedDate", "System.AuthorizedAs", "System.AuthorizedDate", "System.RevisedDate", "System.Watermark", "System.NodeName", "System.BoardColumn", "System.BoardColumnDone", "System.BoardLane", "System.History", "System.Tags", "System.CommentCount", "System.AreaId", "System.IterationId", "System.TeamProject", "System.ExternalLinkCount", "System.HyperLinkCount", "System.AttachedFileCount", "System.RelatedLinkCount", "System.RemoteLinkCount", "System.PersonId", "System.Parent", "Microsoft.VSTS.TCM.ReproSteps"]);
+const isSupportType = (t) => /support\s*-?\s*req/i.test(t || "");
+
+/** The type's fields: [{ref, name, required, allowed[], def, type}] */
+async function docFields(project, type) {
+  const key = project + "|" + type;
+  if (DOC.fields[key]) return DOC.fields[key];
+  if (S.demo) return (DOC.fields[key] = demoDocFields(type));
+  const [tf, all] = await Promise.all([
+    ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes/${encodeURIComponent(type)}/fields?$expand=all&api-version=${API}`).catch(() => ({ value: [] })),
+    DOC.types[project] || (DOC.types[project] = ado(`${encodeURIComponent(project)}/_apis/wit/fields?api-version=${API}`).catch(() => ({ value: [] }))),
+  ]);
+  const kind = {}; ((all && all.value) || []).forEach((f) => { kind[f.referenceName] = { type: f.type, identity: !!f.isIdentity, readOnly: !!f.readOnly }; });
+  return (DOC.fields[key] = ((tf && tf.value) || []).map((f) => ({ ref: f.referenceName, name: f.name, required: !!f.alwaysRequired, allowed: (f.allowedValues || []).map(String), def: f.defaultValue === null || f.defaultValue === undefined ? "" : String(f.defaultValue), help: f.helpText || "",
+    type: (kind[f.referenceName] || {}).type || (f.referenceName === "System.Description" ? "html" : "string"), identity: (kind[f.referenceName] || {}).identity || /AssignedTo$/.test(f.referenceName), readOnly: (kind[f.referenceName] || {}).readOnly })));
+}
+
+/* ---------- what the case tells us ---------- */
+const docStripRe = (s) => String(s || "").replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/gi, "").replace(/\[?\s*case\s*(#|no\.?|nr\.?|number)?\s*\d{3,}\s*\]?\s*[:\-–]?\s*/gi, "").replace(/\s+/g, " ").trim();
+function docClean(body) {
+  const lines = String(body || "").replace(/\r/g, "").split("\n");
+  const out = [];
+  for (const l of lines) {
+    if (/^\s*(kind\s+)?regards|^\s*thank(s| you)\s*[,.!]?\s*$|^\s*-{2,}\s*$|^\s*(sent from|from:|on .* wrote:)/i.test(l)) break;
+    if (/^\s*(hi|hello|dear|good\s*(day|morning|afternoon))\b[^.]{0,40}[,!]?\s*$/i.test(l)) continue;
+    out.push(l.trimEnd());
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function docFacts() {
+  const ci = wCase() || {}, n = (W.ns && W.ns.case) || {};
+  const msgs = ((W.ns && W.ns.messages) || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  const ins = msgs.filter((m) => m.incoming || (m.incoming === null && m.authorEmail && !wInternal(m.authorEmail)));
+  const first = ins[0], last = ins[ins.length - 1];
+  return { caseNr: ci.key || n.number || "", client: n.companyText || ci.client || "", code: n.practice || n.companyCode || "", contact: n.contactText || "", email: n.contactEmail || n.email || "", phone: n.phone || "",
+    product: ci.product || "", category: n.category || ci.category || "", subcategory: n.subcategory || "", priority: n.priorityText || ci.priority || "", title: docStripRe(n.title || ci.subject || ""),
+    first, last: last && last !== first ? last : null, files: msgs.flatMap((m) => (m.attachments || []).map((a) => a.name)), url: typeof caseUrl === "function" && wCase() ? caseUrl(wCase()) : "" };
+}
+/** A short subject that says what's wrong: the case title, or the first sentence of the client's email. */
+function docTitle(F) {
+  let issue = F.title;
+  if (!issue || issue.length < 8 || /^(support|query|help|request|issue|problem|urgent|question)s?$/i.test(issue)) {
+    const b = docClean(F.first && F.first.body);
+    issue = (b.split(/(?<=[.!?])\s|\n/).find((s) => s.trim().length > 10) || issue || "Support request").trim();
+  }
+  issue = issue.replace(/[.\s]+$/, "");
+  const short = String(F.client || "").replace(/\s*\((pty|pvt)\)\s*(ltd)?\.?|\s+(pty|ltd|inc|cc)\.?$/gi, "").trim();
+  const t = short && !lc(issue).includes(lc(short)) ? `${short}: ${issue}` : issue;
+  return t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, "") + "…" : t;
+}
+/** A value for a DevOps field from the case, by the field's name (only one of its allowed values, if it has a list). */
+function docAuto(f, F) {
+  const n = lc(f.name + " " + f.ref);
+  const crm = crmFieldList();
+  let v = "";
+  if (crm.includes(f.ref) || /case\s*(nr|no|num|#|id)|crm/.test(n)) v = F.caseNr;
+  else if (/practice/.test(n)) v = F.code;
+  else if (/sub\s*-?\s*categ/.test(n)) v = F.subcategory;
+  else if (/categ/.test(n)) v = F.category;
+  else if (/contact.*mail|e-?mail/.test(n)) v = F.email;
+  else if (/phone|tel(ephone)?\b|cell|mobile/.test(n)) v = F.phone;
+  else if (/contact|reported\s*by|requester|caller/.test(n)) v = F.contact;
+  else if (/client|customer|company|account\s*name/.test(n)) v = F.client;
+  else if (/product|module|application/.test(n)) v = F.product;
+  else if (/priority/.test(n)) v = /high|urgent|critical/i.test(F.priority) ? "1" : /low/i.test(F.priority) ? "3" : F.priority ? "2" : "";
+  else if (/severity/.test(n)) v = /critical|urgent/i.test(F.priority) ? "1" : /high/i.test(F.priority) ? "2" : /low/i.test(F.priority) ? "4" : F.priority ? "3" : "";
+  if (!v) return "";
+  if (f.allowed.length) {
+    const lv = lc(v);
+    return f.allowed.find((a) => lc(a) === lv) || f.allowed.find((a) => lc(a).startsWith(lv + " ") || lc(a).startsWith(lv + "-") || lc(a).startsWith(lv + " -")) || f.allowed.find((a) => lv.length > 2 && (lc(a).includes(lv) || lv.includes(lc(a)))) || "";
+  }
+  return String(v);
+}
+const docIssue = (F) => docClean(F.first && F.first.body).slice(0, 1500) || "[What the client reported]";
+/** Our own layout, written for a developer who has never seen the case. */
+function docHubDraft(F) {
+  const L = [
+    `Client: ${F.client || "[client]"}${F.code ? ` (${F.code})` : ""}`,
+    `CRM case: ${F.caseNr}${F.url ? ` – ${F.url}` : ""}`,
+    `Contact: ${[F.contact, F.email, F.phone].filter(Boolean).join(" · ") || "[name, email, phone]"}`,
+    F.product ? `Product: ${F.product}` : "",
+    F.category ? `Category: ${F.category}${F.subcategory ? ` / ${F.subcategory}` : ""}` : "",
+    F.priority ? `Priority on the case: ${F.priority}` : "",
+    "",
+    "Issue reported:",
+    docIssue(F),
+    ...(F.last ? ["", `Latest from the client (${dfmt(F.last.date)}):`, docClean(F.last.body).slice(0, 800)] : []),
+    "",
+    "Steps to reproduce:",
+    "1. ",
+    "",
+    "Expected result:",
+    "",
+    "Actual result:",
+    "",
+    "Impact on the client:",
+    /month[- ]?end|payroll run|deadline|urgent|asap|today|tomorrow/i.test(`${F.first ? F.first.body : ""} ${F.last ? F.last.body : ""}`) ? "The client has a deadline (see the emails above)." : "[Who is affected and how badly]",
+    "",
+    "What support has already checked:",
+    "",
+    ...(F.files.length ? ["", "Client's attachments (on the CRM case):", ...[...new Set(F.files)].map((x) => "- " + x)] : []),
+  ];
+  return L.filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n").trim();
+}
+/** DevOps's own description template, with the labels we can answer filled in. */
+function docTemplateDraft(tpl, F) {
+  const text = aiPlain(String(tpl).replace(/<\/(div|li|h\d|tr)>/gi, "$&\n").replace(/<li[^>]*>/gi, "- "));
+  if (!text.trim()) return "";
+  let usedIssue = false;
+  const lines = text.split("\n").map((l) => {
+    const m = /^(\s*[^:\n]{2,60}?):\s*(.*)$/.exec(l);
+    if (!m || m[2].trim() && !/^\[.*\]$|^_+$|^-+$|^\.{3,}$/.test(m[2].trim())) return l;
+    const lab = lc(m[1]);
+    const v = /descr|issue|problem|detail|summary|query|request/.test(lab) ? (usedIssue = true, "\n" + docIssue(F))
+      : docAuto({ name: m[1], ref: "", allowed: [] }, F) || (/case/.test(lab) ? F.caseNr : "");
+    return v ? `${m[1]}:${v.startsWith("\n") ? v : " " + v}` : l;
+  });
+  let out = lines.join("\n");
+  if (!usedIssue) out += `\n\nIssue reported:\n${docIssue(F)}`;
+  if (!new RegExp(`\\b${F.caseNr}\\b`).test(out) && F.caseNr) out = `CRM case: ${F.caseNr}\n` + out;
+  return out.trim();
+}
+/** Plain text → simple DevOps HTML (labels in bold). */
+const docHtml = (t) => "<div>" + String(t || "").split("\n").map((l) => { const m = /^([^:\n<>]{2,50}):(\s.*|)$/.exec(l); return m && !/^https?$/i.test(m[1]) ? `<b>${esc(m[1])}:</b>${esc(m[2])}` : esc(l); }).join("<br>") + "</div>";
+
+/* ---------- the form ---------- */
+function wCreateForm() {
+  const ci = wCase();
+  const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
+  const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : projects[0]) || "");
+  if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; if (!W.f.cType || !t.includes(W.f.cType)) W.f.cType = t.find(isSupportType) || t[0]; wRender(); }); }
+  const types = W.f.cTypes || [];
+  const type = wf("cType", types.find(isSupportType) || types[0] || "");
+  const key = proj + "|" + type;
+  if (proj && type && !DOC.fields[key] && W.f.cFieldsFor !== key) { W.f.cFieldsFor = key; docFields(proj, type).then(() => wRender()).catch(() => wRender()); }
+  const fields = DOC.fields[key];
+  const F = docFacts();
+  const descF = fields && fields.find((f) => f.ref === "System.Description");
+  const tpl = descF && descF.def ? descF.def : "";
+  const layout = wf("cLayout", tpl ? "template" : "hub");
+  if (W.f.cDesc === undefined || W.f.cDescFor !== key + layout) { if (!W.f.cDescEdited) { W.f.cDesc = layout === "template" && tpl ? docTemplateDraft(tpl, F) : docHubDraft(F); W.f.cDescFor = key + layout; } }
+  if (W.f.cTitle === undefined) W.f.cTitle = docTitle(F);
+  const show = (fields || []).filter((f) => !DOC_SKIP.has(f.ref) && !f.readOnly && (f.required || docAuto(f, F) || /Priority$|Severity$|AssignedTo$/.test(f.ref) || crmFieldList().includes(f.ref)));
+  const people = (typeof wDoPeople === "function" ? wDoPeople() : []);
+  const fieldHtml = (f) => {
+    const k = "cf:" + f.ref, auto = docAuto(f, F), v = wf(k, auto || f.def || (f.ref === "System.AreaPath" || f.ref === "System.IterationPath" ? proj : ""));
+    const from = auto && String(v) === String(auto) ? '<span class="dofrom">From the case</span>' : "";
+    const label = `<span class="dolab">${esc(f.name)}${f.required ? ' <span class="req" aria-label="required">*</span>' : ""} ${from}</span>`;
+    const t = f.allowed.length ? `<select class="inp small" data-wf="${esc(k)}" ${f.required ? "required" : ""}><option value="">Choose…</option>${f.allowed.map((a) => `<option ${String(v) === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>`
+      : f.type === "html" || f.type === "plainText" ? `<textarea class="inp small" rows="3" data-wf="${esc(k)}" style="font-family:inherit">${esc(aiPlain(v))}</textarea>`
+      : `<input class="inp small" data-wf="${esc(k)}" value="${esc(v)}" ${f.type === "integer" || f.type === "double" ? 'type="number"' : f.type === "dateTime" ? 'type="date"' : ""} ${f.identity ? 'list="docPeople" placeholder="Name or email"' : ""}>`;
+    return `<label class="field" title="${esc(f.help)}">${label}${t}</label>`;
+  };
+  const missing = docMissing(fields || [], show, F, proj);
+  return `<div class="wform"><h4>New DevOps ${esc(type || "item")}</h4>
+    <div class="help" style="margin-top:0">Filled in from case ${esc(ci ? ci.key : "")}. Check it, change anything you like, and create it. It's linked to the case straight away.</div>
+    <datalist id="docPeople">${people.map((p) => `<option value="${esc(p.email || p.name)}">${esc(p.name)}</option>`).join("")}</datalist>
+    <div class="wrow" style="flex-wrap:wrap">
+      <label class="field" style="flex:1 1 180px">Project<select class="inp small" data-wf="cProj">${projects.map((p) => `<option ${p === proj ? "selected" : ""}>${esc(p)}</option>`).join("") || "<option value=\"\">No projects found</option>"}</select></label>
+      <label class="field" style="flex:1 1 180px">Type<select class="inp small" data-wf="cType">${(types.length ? types : [type || "Loading…"]).map((t) => `<option ${type === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+    </div>
+    ${type && !isSupportType(type) && types.some(isSupportType) ? `<div class="help">Support cases are normally logged as a <b>${esc(types.find(isSupportType))}</b>.</div>` : ""}
+    <label class="field"><span class="dolab">Subject <span class="req" aria-label="required">*</span><span class="muted" style="font-weight:400;font-size:12.5px"> · in short, what the client reported</span></span><input class="inp" data-wf="cTitle" value="${esc(wf("cTitle"))}" maxlength="250"></label>
+    ${!fields ? '<div class="muted">Reading the fields DevOps needs…</div>' : show.length ? `<div class="pgrid">${show.map(fieldHtml).join("")}</div>` : ""}
+    <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
+      <span class="dolab" style="flex:1 1 auto;font-weight:600">Description <span class="muted" style="font-weight:400;font-size:12.5px">· a draft to help you; change anything</span></span>
+      ${tpl ? `<label class="field" style="flex:0 1 230px;margin:0">Layout<select class="inp small" data-wf="cLayout"><option value="template" ${layout === "template" ? "selected" : ""}>DevOps template, filled in</option><option value="hub" ${layout === "hub" ? "selected" : ""}>Support Hub layout</option></select></label>` : ""}
+      ${typeof aiCfg === "function" && (aiCfg().on || S.demo) ? `<button type="button" class="chip" data-doc-ai ${AI.busy ? "disabled" : ""}>${AI.busy === "doc" ? "Working…" : "Improve with AI"}</button>` : ""}
+      <button type="button" class="linkbtn" data-doc-redraft style="color:var(--accent);font-size:12.5px">Start the draft again</button>
+    </div>
+    <textarea class="inp" data-wf="cDesc" rows="14" style="font-family:inherit" aria-label="Description">${esc(wf("cDesc"))}</textarea>
+    ${missing.length ? `<div class="help" style="color:var(--amber, #a15c00)">Still to fill in: ${missing.map(esc).join(", ")}.</div>` : ""}
+    <div class="wrow"><button class="btn" type="button" data-w="doCreate" ${wBusy("create") || !proj || !type ? "disabled" : ""}>${wBusy("create") ? "Creating…" : `Create the ${esc(type || "item")} and link it`}</button><button class="btn2" type="button" data-w="createCancel">Cancel</button></div>
+    ${wMsg("create")}
+  </div>`;
+}
+function docMissing(fields, show, F, proj) {
+  const miss = [];
+  if (!String(wf("cTitle", "")).trim()) miss.push("Subject");
+  show.filter((f) => f.required).forEach((f) => { const v = wf("cf:" + f.ref, docAuto(f, F) || f.def || (f.ref === "System.AreaPath" || f.ref === "System.IterationPath" ? proj : "")); if (!String(v).trim()) miss.push(f.name); });
+  return miss;
+}
+/** The JSON-patch for the new item. */
+function docOps(proj, type) {
+  const fields = DOC.fields[proj + "|" + type] || [], F = docFacts();
+  const show = fields.filter((f) => !DOC_SKIP.has(f.ref) && !f.readOnly && (f.required || docAuto(f, F) || /Priority$|Severity$|AssignedTo$/.test(f.ref) || crmFieldList().includes(f.ref)));
+  const desc = wf("cDesc", "");
+  const hasDesc = !fields.length || fields.some((f) => f.ref === "System.Description");
+  const hasRepro = fields.some((f) => f.ref === "Microsoft.VSTS.TCM.ReproSteps");
+  const ops = [{ op: "add", path: "/fields/System.Title", value: String(wf("cTitle", "")).trim() }];
+  if (hasDesc) ops.push({ op: "add", path: "/fields/System.Description", value: docHtml(desc) });
+  if (hasRepro && !hasDesc) ops.push({ op: "add", path: "/fields/Microsoft.VSTS.TCM.ReproSteps", value: docHtml(desc) });
+  const done = new Set(["System.Title", "System.Description"]);
+  show.forEach((f) => {
+    const v = wf("cf:" + f.ref, docAuto(f, F) || f.def || (f.ref === "System.AreaPath" || f.ref === "System.IterationPath" ? proj : ""));
+    if (String(v).trim() === "") return;
+    done.add(f.ref);
+    ops.push({ op: "add", path: "/fields/" + f.ref, value: f.type === "integer" ? Number(v) : f.type === "double" ? Number(v) : f.type === "html" ? docHtml(v) : String(v).trim() });
+  });
+  const field = crmFieldList()[0];
+  if (field && !done.has(field) && F.caseNr && (!fields.length || fields.some((f) => f.ref === field))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
+  ops.push({ op: "add", path: "/fields/System.Tags", value: "Support Hub" });
+  if (F.url) ops.push({ op: "add", path: "/relations/-", value: { rel: "Hyperlink", url: F.url, attributes: { comment: `CRM case ${F.caseNr}` } } });
+  return { ops, missing: docMissing(fields, show, F, proj) };
+}
+async function doCreateItem(project, type) {
+  const { ops, missing } = docOps(project, type);
+  if (missing.length) throw new Error(`Fill in ${missing.join(", ")} first.`);
+  if (S.demo) {
+    const id = 2300 + Math.floor(Math.random() * 600), g = (r) => (ops.find((o) => o.path === "/fields/" + r) || {}).value;
+    DEMO_W.do[id] = { id, project, url: "", f: { [DOF.title]: g("System.Title"), [DOF.type]: type, [DOF.state]: "New", [DOF.priority]: Number(g("Microsoft.VSTS.Common.Priority")) || 2, [DOF.desc]: g("System.Description"), [DOF.created]: new Date().toISOString() }, comments: [], attachments: [], states: demoStates(), iter: null, ops };
+    return { id };
+  }
+  return ado(`${encodeURIComponent(project)}/_apis/wit/workitems/$${encodeURIComponent(type)}?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
+}
+function demoDocFields(type) {
+  const base = [{ ref: "System.Title", name: "Title", required: true, allowed: [], def: "", type: "string" }, { ref: "System.AreaPath", name: "Area Path", required: false, allowed: [], def: "", type: "treePath" }, { ref: "System.AssignedTo", name: "Assigned To", required: false, allowed: [], def: "", type: "string", identity: true }];
+  if (!isSupportType(type)) return base.concat([{ ref: "System.Description", name: "Description", required: false, allowed: [], def: "", type: "html" }, { ref: "Microsoft.VSTS.Common.Priority", name: "Priority", required: false, allowed: ["1", "2", "3", "4"], def: "2", type: "integer" }, { ref: "Custom.CaseNumber", name: "Case Number", required: false, allowed: [], def: "", type: "string" }]);
+  return base.concat([
+    { ref: "System.Description", name: "Description", required: false, allowed: [], type: "html", def: "<div><b>Client:</b> </div><div><b>Case Number:</b> </div><div><b>Contact person:</b> </div><div><b>Problem description:</b> </div><div><b>Steps to reproduce:</b> </div><div><b>Expected result:</b> </div>" },
+    { ref: "Microsoft.VSTS.Common.Priority", name: "Priority", required: true, allowed: ["1", "2", "3", "4"], def: "2", type: "integer" },
+    { ref: "Custom.CaseNumber", name: "Case Number", required: true, allowed: [], def: "", type: "string" },
+    { ref: "Custom.ClientName", name: "Client Name", required: true, allowed: [], def: "", type: "string" },
+    { ref: "Custom.Product", name: "Product", required: true, allowed: ["Payroll", "Finance Cloud", "Procure", "HR"], def: "", type: "string" },
+    { ref: "Custom.Severity", name: "Severity", required: true, allowed: ["1 - Critical", "2 - High", "3 - Medium", "4 - Low"], def: "3 - Medium", type: "string" },
+    { ref: "Custom.Environment", name: "Environment", required: true, allowed: ["Production", "Test"], def: "", type: "string" },
+  ]);
+}
+$("work").addEventListener("click", (e) => {
+  if (e.target.closest("[data-doc-redraft]")) { delete W.f.cDesc; delete W.f.cDescEdited; delete W.f.cDescFor; delete W.f.cTitle; wRender(); return; }
+  if (e.target.closest("[data-doc-ai]")) {
+    return aiRun("doc", async () => {
+      const t = await aiAsk("Improve this DevOps support request written by a support consultant for the developers. Return the SUBJECT on the first line as 'SUBJECT: ' followed by at most 12 words that say what is wrong (no greeting, no case number), then a line '---', then the description. Keep the same headings and every fact, client name, case number and contact detail; remove greetings, signatures and email noise; keep [placeholders] for anything unknown; do not invent facts. Plain text only.",
+        `${aiCaseContext()}\n\nTHE DRAFT:\nSUBJECT: ${wf("cTitle", "")}\n---\n${wf("cDesc", "")}`, { maxTokens: 1200 });
+      const m = /^\s*SUBJECT:\s*(.+)\n-{3,}\n([\s\S]+)$/i.exec(t);
+      if (m) { W.f.cTitle = m[1].trim().slice(0, 250); W.f.cDesc = m[2].trim(); } else W.f.cDesc = t;
+      W.f.cDescEdited = "1";
+    });
+  }
+});
+document.addEventListener("input", (e) => { const el = e.target.closest && e.target.closest('#work [data-wf="cDesc"]'); if (el) W.f.cDescEdited = "1"; });
+document.addEventListener("change", (e) => { const el = e.target.closest && e.target.closest('#work [data-wf="cType"], #work [data-wf="cLayout"]'); if (el) setTimeout(() => wRender(), 0); });
+
+/* =====================================================================
+   AHT Support Hub – change the case itself: category and sub category, the company (found by practice
+   number or name), and the company's contacts (see them, add one, make one the case contact).
+   Needs connector version 7; every change is made under the consultant's own NetSuite login.
+   ===================================================================== */
+const CE = { res: null, subs: null, subsFor: "" };
+const ceCan = (a) => S.demo || (typeof nsLiveNow === "function" && nsLiveNow() && nsCan(a));
+const ceOld = () => '<div class="help" style="margin:4px 0 0">This needs the newer NetSuite connector (version 7). It\'s on the list for the CRM administrator.</div>';
+
+function wCaseEdit() {
+  const n = W.ns && W.ns.case;
+  if (!n) return "";
+  const cats = W.ns.categories || [], canCat = ceCan("setCategory");
+  const cat = wf("ceCat", n.categoryId || "");
+  const subs = CE.subsFor && CE.subsFor === cat ? CE.subs || [] : W.ns.subcategories || [];
+  const sub = wf("ceSub", cat === (n.categoryId || "") ? n.subcategoryId || "" : "");
+  const contacts = W.ns.contacts || [];
+  const adding = W.f.ceAdding;
+  const res = CE.res;
+  return `<section class="wcard" id="wCaseEdit"><h3>Case details you can change</h3>
+    <div class="cegrid">
+      <label class="field">Category${cats.length ? `<select class="inp small" data-wf="ceCat" ${canCat ? "" : "disabled"}><option value="">(none)</option>${cats.map((c) => `<option value="${esc(c.id)}" ${cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<input class="inp small" value="${esc(n.category || "")}" disabled>`}</label>
+      <label class="field">Sub category${n.subcategoryField || subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat ? "" : "disabled"}><option value="">(none)</option>${subs.map((c) => `<option value="${esc(c.id)}" ${sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : '<input class="inp small" value="Not found on the case form" disabled>'}</label>
+      <div style="align-self:flex-end"><button class="btn small" type="button" data-ce="saveCat" ${canCat && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
+    </div>
+    ${canCat ? "" : ceOld()}${wMsg("ceCat")}
+    <h4 class="ceh">Company</h4>
+    <div class="cerow"><div><b>${esc(n.companyText || "No company")}</b>${n.practice || n.companyCode ? ` <span class="muted">· ${esc([n.practice ? "Practice " + n.practice : "", n.companyCode].filter(Boolean).join(" · "))}</span>` : ""}</div>
+      ${W.f.ceCoOpen ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>
+    ${W.f.ceCoOpen ? `<div class="ceco">
+      <div class="wrow" style="flex-wrap:wrap"><label class="field" style="flex:1 1 260px;margin:0">Find by practice number or name<input class="inp small" data-wf="ceCoQ" id="ceCoQ" value="${esc(wf("ceCoQ"))}" placeholder="e.g. 0123456 or Clover" autocomplete="off"></label>
+        <button class="btn small" type="button" data-ce="coFind" ${wBusy("ceFind") ? "disabled" : ""}>${wBusy("ceFind") ? "Searching…" : "Search"}</button><button class="btn2 small" type="button" data-ce="coClose">Cancel</button></div>
+      ${res ? res.length ? `<ul class="celist">${res.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.practice ? "Practice " + r.practice : "", r.code, r.phone].filter(Boolean).join(" · "))}</span></span>${String(r.id) === String(n.company) ? '<span class="pill">On the case now</span>' : `<button class="btn2 small" type="button" data-ce="coUse" data-i="${i}" ${wBusy("ceCo") ? "disabled" : ""}>Link to the case</button>`}</li>`).join("")}</ul>` : '<div class="muted">No company matches. Try fewer letters or the practice number.</div>' : ""}
+      <div class="help">Moving the case to another company clears the case's contact (it belongs to the old company). Choose the new contact under Contacts afterwards.</div>
+    </div>` : ""}
+    ${ceCan("setCompany") ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}
+    <h4 class="ceh">Contacts at ${esc(n.companyText || "the company")} <span class="muted" style="font-weight:400">(${contacts.length})</span></h4>
+    ${contacts.length ? `<ul class="celist">${contacts.map((c) => { const onCase = (c.id && String(c.id) === String(n.contact)) || (!c.id && lc(c.email) && lc(c.email) === lc(n.contactEmail));
+      return `<li><span><b>${esc(c.name || "(no name)")}</b>${c.title ? ` <span class="muted">· ${esc(c.title)}</span>` : ""}<span class="muted" style="display:block;font-size:12.5px">${esc([c.email, c.phone].filter(Boolean).join(" · ") || "No email or phone")}</span></span>
+        ${onCase ? '<span class="pill ok">Case contact</span>' : c.id && ceCan("setCompany") ? `<button class="btn2 small" type="button" data-ce="mkContact" data-id="${esc(c.id)}" ${wBusy("ceCt") ? "disabled" : ""}>Make case contact</button>` : ""}</li>`; }).join("")}</ul>` : '<div class="muted">No contacts on the company yet.</div>'}
+    ${wMsg("ceCt")}
+    ${adding ? `<div class="ceco"><div class="cegrid">
+      <label class="field">First name<input class="inp small" data-wf="ceFirst" value="${esc(wf("ceFirst"))}" autocomplete="off"></label>
+      <label class="field">Last name<input class="inp small" data-wf="ceLast" value="${esc(wf("ceLast"))}" autocomplete="off"></label>
+      <label class="field">Email<input class="inp small" type="email" data-wf="ceMail" value="${esc(wf("ceMail"))}" autocomplete="off"></label>
+      <label class="field">Phone<input class="inp small" type="tel" data-wf="cePhone" value="${esc(wf("cePhone"))}" autocomplete="off"></label>
+      <label class="field">Job title<input class="inp small" data-wf="ceTitle" value="${esc(wf("ceTitle"))}" autocomplete="off"></label></div>
+      <label class="wcheck"><input type="checkbox" data-wf="ceOnCase" ${wf("ceOnCase", "1") ? "checked" : ""}> <span>Make them the case contact</span></label>
+      <div class="wrow"><button class="btn small" type="button" data-ce="addContact" ${wBusy("ceAdd") ? "disabled" : ""}>${wBusy("ceAdd") ? "Saving…" : "Add the contact"}</button><button class="btn2 small" type="button" data-ce="addCancel">Cancel</button></div>
+    </div>` : `<div class="wrow"><button class="btn2 small" type="button" data-ce="addOpen" ${ceCan("addContact") && n.company ? "" : "disabled"}>+ Add a contact</button></div>`}
+    ${ceCan("addContact") ? "" : ceOld()}${wMsg("ceAdd")}
+  </section>`;
+}
+
+const ceReload = async () => { if (typeof wLoadNs === "function") await wLoadNs(); };
+$("work").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ce]"); if (!b) return;
+  const n = W.ns && W.ns.case; if (!n) return;
+  const a = b.dataset.ce;
+  if (a === "coOpen") { W.f.ceCoOpen = "1"; CE.res = null; wRender(); const q = $("ceCoQ"); if (q) q.focus(); return; }
+  if (a === "coClose") { W.f.ceCoOpen = ""; CE.res = null; wRender(); return; }
+  if (a === "addOpen") { W.f.ceAdding = "1"; wRender(); const f = $("wBody").querySelector('[data-wf="ceFirst"]'); if (f) f.focus(); return; }
+  if (a === "addCancel") { W.f.ceAdding = ""; wRender(); return; }
+  if (a === "saveCat") {
+    const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", n.subcategoryId || "");
+    const p = { caseId: wNsId(), category: cat };
+    if (n.subcategoryField || (CE.subs || []).length) p.subcategory = sub;
+    return wDo("ceCat", async () => { await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; await ceReload(); }, "Category saved on the case.");
+  }
+  if (a === "coFind") {
+    const q = String(wf("ceCoQ", "")).trim();
+    if (q.length < 2) { W.msg.ceFind = { ok: false, text: "Type at least 2 letters or digits." }; wRender(); return; }
+    return wDo("ceFind", async () => { const r = await nsAct("searchCompany", { q }); CE.res = (r && r.results) || []; });
+  }
+  if (a === "coUse") {
+    const r = CE.res && CE.res[Number(b.dataset.i)]; if (!r) return;
+    if (!confirm(`Move case ${W.caseKey} from ${n.companyText || "its company"} to ${r.name}?`)) return;
+    return wDo("ceCo", async () => {
+      await nsAct("setCompany", { caseId: wNsId(), companyId: r.id });
+      const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].client = r.name;
+      hubLog("case", `Case ${W.caseKey} moved from ${n.companyText || "?"} to ${r.name} by ${(S.me && S.me.name) || ""}`);
+      W.f.ceCoOpen = ""; CE.res = null; await ceReload();
+    }, `The case is now linked to ${r.name}. Choose the contact below.`);
+  }
+  if (a === "mkContact") {
+    const c = (W.ns.contacts || []).find((x) => String(x.id) === b.dataset.id); if (!c) return;
+    return wDo("ceCt", async () => { await nsAct("setCompany", { caseId: wNsId(), companyId: n.company, contactId: c.id }); await ceReload(); }, `${c.name} is now the case contact.`);
+  }
+  if (a === "addContact") {
+    const first = String(wf("ceFirst", "")).trim(), last = String(wf("ceLast", "")).trim(), mail = String(wf("ceMail", "")).trim();
+    if (!first && !last) { W.msg.ceAdd = { ok: false, text: "Give the contact a name." }; wRender(); return; }
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { W.msg.ceAdd = { ok: false, text: "That email address doesn't look right." }; wRender(); return; }
+    if (mail && (W.ns.contacts || []).some((c) => lc(c.email) === lc(mail))) { W.msg.ceAdd = { ok: false, text: `${mail} is already a contact at ${n.companyText}.` }; wRender(); return; }
+    return wDo("ceAdd", async () => {
+      await nsAct("addContact", { caseId: wNsId(), firstName: first, lastName: last, email: mail, phone: wf("cePhone", ""), title: wf("ceTitle", ""), setOnCase: !!wf("ceOnCase", "1") });
+      ["ceFirst", "ceLast", "ceMail", "cePhone", "ceTitle", "ceOnCase"].forEach((k) => delete W.f[k]); W.f.ceAdding = "";
+      await ceReload();
+    }, `${[first, last].filter(Boolean).join(" ")} is added to ${n.companyText}.`);
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ceCoQ") { e.preventDefault(); const b = $("wBody").querySelector('[data-ce="coFind"]'); if (b) b.click(); } });
+document.addEventListener("change", async (e) => {
+  const el = e.target.closest && e.target.closest('#work [data-wf="ceCat"]'); if (!el) return;
+  const n = W.ns && W.ns.case; if (!n) return;
+  W.f.ceSub = "";
+  if (el.value === (n.categoryId || "")) { CE.subsFor = ""; wRender(); return; }
+  if (!n.subcategoryField) { wRender(); return; }
+  CE.subsFor = el.value; CE.subs = null; wRender();
+  try { const r = await nsAct("subcats", { caseId: wNsId(), category: el.value }); if (CE.subsFor === el.value) { CE.subs = (r && r.options) || []; wRender(); } } catch (x) { CE.subs = []; wRender(); }
+});
 
 /*/HUB2-JS*/
 /* ---------- start ---------- */

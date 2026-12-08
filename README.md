@@ -274,6 +274,56 @@ The automation's activity list shows the same outcome next to the message.
 
 **Fair distribution.** The *Fair share of new work* slider favours whoever is under their share. **Keep it fair** (on by default) skips anyone who is well over their share (more than 150% and at least two medium cases' worth) when someone else who knows the product can finish in time. When several cases are assigned at once, each assignment is counted before the next case is placed.
 
+### Settings › People & access
+Each person is a card. Click a card to open it. The settings are grouped as follows:
+- **Who they are:** name, DevOps sign-in email, NetSuite email if different, job title and phone.
+- **How they work:**
+  - seniority, pace and hours a day on cases;
+  - the most open cases at once;
+  - **working days** (auto-assign only plans on these days);
+  - whether they get new cases from auto-assign.
+- **What they know:** products, case categories and client types.
+- **Away:** leave dates.
+- **Their own targets:** per-person KPI targets. Empty means the team target.
+
+Search and the All / Active / Inactive filter help find people. Nothing is saved until **Save changes** in the bar at the bottom.
+
+**KPI targets.** The administrator chooses which measurements the Hub shows and sets each target. The available measurements:
+- open, overdue and stale cases;
+- cases ready to close and cases closed per period;
+- average age and old cases;
+- median time to close;
+- escalated cases and new cases;
+- share of reminders actioned.
+
+The Performance screen and each person's scorecard use these measurements.
+
+**Key clients.** For each important client, choose a first-choice consultant and up to two backups:
+- **Always:** the client's cases go only to those consultants. Someone else gets the case only if none of them can take it, and the case then carries a warning.
+- **Prefer:** they come first, but others are still possible.
+
+The client is matched on its name or part of it (for example *Clover*).
+
+### Creating a DevOps Support request from a case
+On a case, go to **DevOps › Link or create**. The Hub chooses the **Support Request** type and reads from DevOps which fields that type requires, with their allowed values. It then fills in everything the case tells it:
+- case number, client, practice number;
+- contact, email and phone;
+- product, category and priority.
+
+Fields it filled in are marked *From the case*.
+- The **Subject** says in short what was reported, for example *Hopelands: Invoice export missing tax line*.
+- The **Description** is a draft. By default it is DevOps's own Support request template with its labels filled in. The alternative is the Support Hub layout: client and contact details, the issue the client reported, the latest email, and space for steps, expected and actual results, impact and what support already checked. *Improve with AI* tidies the draft.
+
+The Hub lists any required field that's still empty before it creates the item. The new item gets the case number and a link back to the NetSuite case, and is linked on the case.
+
+### Changing the case itself
+The case's Overview has **Case details you can change**:
+- the **Category** and **Sub category**. The list of sub categories follows the chosen category.
+- **Change company:** find the right company by practice number, customer ID or name, and link the case to it. The old contact is cleared, because the contact belongs to the old company.
+- **Contacts:** all the company's contacts, including those without an email address. You can make one the case contact, or add a new contact and optionally make them the case contact right away. New contacts also appear in the email To and Cc lists.
+
+This needs connector version 7 and item 3 on the administrator's list (`netsuite/ADMIN_CHANGES.md`).
+
 ### Automations: built by the administrator
 
 **Only if** reads as sentences. Pick a condition from one list, such as *The CRM case is open* or *The CRM status …*. Lists of values (statuses, clients, products, people) are buttons you tick, and you can add one that isn't listed. Numbers read as *The case hasn't been updated for at least 7 days*. With two or more conditions, choose whether all or any must be true.

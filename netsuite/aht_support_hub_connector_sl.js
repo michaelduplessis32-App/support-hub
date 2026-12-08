@@ -1,6 +1,8 @@
 /**
  * AHT Support Hub – NetSuite connector (Suitelet). Version 7.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
+ *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
+ *       and move the case to another company found by practice number or name.
  *       The client's contacts are read for the email address book. Emails can be sent from a shared support
  *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
  *
@@ -40,6 +42,8 @@
  *   custscript_aht_shc_time_item – service item for time entries, if your account requires one
  *   custscript_aht_shc_from_emp  – internal ID of a shared support employee (e.g. "AHT Support") whose
  *                                  name and address clients see on emails sent from the Hub
+ *   custscript_aht_shc_subcat    – case field for the sub category (empty: the field whose label has "sub" and "categor")
+ *   custscript_aht_shc_practice  – customer field for the practice number (empty: the customer's ID and account number are searched)
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -142,8 +146,8 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 7;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase'];
-  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
   const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
@@ -166,6 +170,30 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     } catch (e) { /* not found */ }
     return '';
   };
+  const subcatFieldOf = (rec) => {
+    const p = param('custscript_aht_shc_subcat');
+    if (p) return String(p);
+    try {
+      const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
+      for (const f of ids) { const fl = rec.getField({ fieldId: f }); if (fl && /sub\s*-?\s*categor/i.test(fl.label || '')) return f; }
+    } catch (e) { /* not found */ }
+    return '';
+  };
+  const bad = (msg) => Object.assign(new Error(msg), { name: 'AHT_BAD_VALUE' });
+  const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  /** The client's contacts (all active ones), for the case's Contacts panel and the email address book. */
+  const contactsOf = (company) => {
+    const list = [];
+    tryRun([
+      () => search.create({ type: search.Type.CONTACT, filters: [['company', 'anyof', company], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid', 'firstname', 'lastname', 'email', 'title', 'phone', 'mobilephone'] }).run().getRange({ start: 0, end: 200 }),
+      () => search.create({ type: search.Type.CONTACT, filters: [['company', 'anyof', company], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid', 'firstname', 'lastname', 'email', 'title', 'phone'] }).run().getRange({ start: 0, end: 200 }),
+    ]).forEach((r) => {
+      const g = (n) => { try { return r.getValue(n) || ''; } catch (e) { return ''; } };
+      const name = [g('firstname'), g('lastname')].filter(Boolean).join(' ') || g('entityid');
+      list.push({ id: String(r.id || g('internalid') || ''), name: String(name), email: String(g('email')), title: String(g('title')), phone: String(g('phone') || g('mobilephone')) });
+    });
+    return list;
+  };
   const optionsOf = (rec, fieldId) => { try { const f = rec.getField({ fieldId }); return (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id); } catch (e) { return []; } };
 
   const loadCase = (caseId) => record.load({ type: record.Type.SUPPORT_CASE, id: id12(caseId), isDynamic: true });
@@ -180,22 +208,23 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     out.case = { id, number: String(v('casenumber') || ''), title: String(v('title') || ''), status: String(v('status') || ''), statusText: t('status'),
       priority: String(v('priority') || ''), priorityText: t('priority'), company: String(v('company') || ''), companyText: t('company'),
       contact: String(v('contact') || ''), contactText: t('contact'), email: String(v('email') || ''), phone: String(v('phone') || ''),
-      assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t('category'),
+      assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t('category'), categoryId: String(v('category') || ''),
       created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
       devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '' };
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');
+    out.categories = optionsOf(rec, 'category');
+    const scf = subcatFieldOf(rec);
+    out.case.subcategoryField = scf; out.case.subcategoryId = scf ? String(v(scf) || '') : ''; out.case.subcategory = scf ? t(scf) : '';
+    out.subcategories = scf ? optionsOf(rec, scf) : [];
     // the client's contacts (for the email address book) and the customer's own email address
     out.contacts = [];
     if (out.case.company) {
-      try {
-        search.create({ type: search.Type.CONTACT, filters: [['company', 'anyof', out.case.company], 'AND', ['isinactive', 'is', 'F'], 'AND', ['email', 'isnotempty', '']], columns: ['entityid', 'firstname', 'lastname', 'email', 'title'] })
-          .run().getRange({ start: 0, end: 100 }).forEach((r) => {
-            const name = [r.getValue('firstname'), r.getValue('lastname')].filter(Boolean).join(' ') || r.getValue('entityid') || '';
-            out.contacts.push({ name: String(name), email: String(r.getValue('email') || ''), title: String(r.getValue('title') || '') });
-          });
-      } catch (e) { out.errors.push('contacts: ' + e.name); }
+      try { out.contacts = contactsOf(out.case.company); } catch (e) { out.errors.push('contacts: ' + e.name); }
+      try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: ['entityid', 'phone'] }); out.case.companyCode = String(cu.entityid || ''); out.case.companyPhone = String(cu.phone || ''); } catch (e) { /* optional */ }
+      const pf = param('custscript_aht_shc_practice');
+      if (pf) { try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: [String(pf)] }); const pv = cu[String(pf)]; out.case.practice = String(Array.isArray(pv) ? (pv[0] && pv[0].text) || '' : pv || ''); } catch (e) { /* optional */ } }
       try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: ['email'] }); out.case.companyEmail = cu.email || ''; } catch (e) { out.case.companyEmail = ''; }
     }
     // who clients see as the sender of Hub emails
@@ -314,6 +343,66 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${email}.`), { name: 'AHT_NO_EMPLOYEE' });
       record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { assigned: emp.id }, options: { ignoreMandatoryFields: true } });
       return { ok: true, employeeId: emp.id, name: emp.name };
+    },
+    /* sub categories that belong with a category (read only; nothing is saved) */
+    subcats: (p) => {
+      const rec = loadCase(p.caseId), scf = subcatFieldOf(rec);
+      if (!scf) return { field: '', options: [] };
+      if (p.category) rec.setValue({ fieldId: 'category', value: id12(p.category) });
+      return { field: scf, options: optionsOf(rec, scf) };
+    },
+    setCategory: (p) => {
+      const rec = loadCase(p.caseId);
+      if (p.category !== undefined) rec.setValue({ fieldId: 'category', value: p.category ? id12(p.category) : '' });
+      const scf = subcatFieldOf(rec);
+      if (p.subcategory !== undefined) {
+        if (!scf) throw Object.assign(new Error('No sub category field was found on the case. Set it on the connector deployment (custscript_aht_shc_subcat).'), { name: 'AHT_NO_FIELD' });
+        rec.setValue({ fieldId: scf, value: p.subcategory ? id12(p.subcategory) : '' });
+      }
+      rec.save({ ignoreMandatoryFields: true });
+      return { ok: true };
+    },
+    /* find a company by practice number, customer ID or name */
+    searchCompany: (p) => {
+      const q = clean(p.q, 60);
+      if (q.length < 2) throw bad('Type at least 2 letters or digits.');
+      const pf = param('custscript_aht_shc_practice');
+      const or = [['entityid', 'contains', q], 'OR', ['companyname', 'contains', q], 'OR', ['accountnumber', 'contains', q]];
+      if (pf) or.push('OR', [String(pf), 'contains', q]);
+      const cols = ['internalid', 'entityid', 'companyname', 'phone', 'email'].concat(pf ? [String(pf)] : []);
+      const rows = tryRun([
+        () => search.create({ type: search.Type.CUSTOMER, filters: [['isinactive', 'is', 'F'], 'AND', or], columns: cols }).run().getRange({ start: 0, end: 25 }),
+        () => search.create({ type: search.Type.CUSTOMER, filters: [['isinactive', 'is', 'F'], 'AND', [['entityid', 'contains', q], 'OR', ['companyname', 'contains', q]]], columns: ['internalid', 'entityid', 'companyname'] }).run().getRange({ start: 0, end: 25 }),
+      ]);
+      return { results: rows.map((r) => { const g = (n) => { try { return r.getText(n) || r.getValue(n) || ''; } catch (e) { return ''; } };
+        return { id: String(r.id), code: String(g('entityid')), name: String(g('companyname') || g('entityid')), phone: String(g('phone')), email: String(g('email')), practice: pf ? String(g(String(pf))) : '' }; }) };
+    },
+    setCompany: (p) => {
+      const id = id12(p.caseId), company = id12(p.companyId);
+      const values = { company };
+      values.contact = p.contactId ? id12(p.contactId) : '';     // the old contact belongs to the old company
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values, options: { ignoreMandatoryFields: true } });
+      return { ok: true };
+    },
+    addContact: (p) => {
+      const id = id12(p.caseId);
+      const first = clean(p.firstName, 32), last = clean(p.lastName, 32), mail = clean(p.email, 254).toLowerCase();
+      if (!first && !last) throw bad('Give the contact a name.');
+      if (mail && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(mail)) throw bad('That email address doesn\'t look right.');
+      const cs = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] });
+      const co = (cs.company && cs.company[0] && cs.company[0].value) || '';
+      if (!co) throw bad('The case has no company yet. Link the company first.');
+      const c = record.create({ type: record.Type.CONTACT, isDynamic: true });
+      c.setValue({ fieldId: 'company', value: co });
+      if (first) c.setValue({ fieldId: 'firstname', value: first });
+      if (last) c.setValue({ fieldId: 'lastname', value: last });
+      try { c.setValue({ fieldId: 'entityid', value: [first, last].filter(Boolean).join(' ') }); } catch (e) { /* auto-numbered */ }
+      if (mail) c.setValue({ fieldId: 'email', value: mail });
+      if (p.phone) c.setValue({ fieldId: 'phone', value: clean(p.phone, 30) });
+      if (p.title) c.setValue({ fieldId: 'title', value: clean(p.title, 60) });
+      const cid = String(c.save({ ignoreMandatoryFields: true }));
+      if (p.setOnCase) record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { contact: cid }, options: { ignoreMandatoryFields: true } });
+      return { ok: true, id: cid };
     },
     completeTask: (p) => {
       record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });

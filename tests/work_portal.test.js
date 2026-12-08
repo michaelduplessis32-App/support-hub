@@ -173,7 +173,7 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   ok("DevOps attachment downloaded with the token", t.calls.ado.some((c) => c.url.startsWith("https://dev.azure.com/contoso/_apis/wit/attachments/abc?download=true")));
   // create
   click(t, '[data-w="create"]'); await wait(300);
-  ok("create form prefilled from the case", t.d.querySelector('[data-wf="cTitle"]').value === "Invoice export missing tax line" && /Raised from case 10440/.test(t.d.querySelector('[data-wf="cDesc"]').value) && /month-end is Friday/.test(t.d.querySelector('[data-wf="cDesc"]').value));
+  ok("create form prefilled from the case", t.d.querySelector('[data-wf="cTitle"]').value === "Hopelands: Invoice export missing tax line" && /CRM case: 10440/.test(t.d.querySelector('[data-wf="cDesc"]').value) && /month-end is Friday/.test(t.d.querySelector('[data-wf="cDesc"]').value));
   ok("only useful types offered", !/Epic/.test(t.d.querySelector('[data-wf="cType"]').innerHTML));
   click(t, '[data-w="doCreate"]'); await wait(800);
   const cr = t.calls.ado.find((c) => /workitems\/\$Bug/.test(c.url));

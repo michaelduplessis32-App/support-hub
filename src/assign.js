@@ -27,7 +27,9 @@ function unassignedCases() {
   return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && isUnassignedOwner(c.assigned, queues.map(norm)));
 }
 /** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client),
+/** The key-client rule for this client (first match: the rule's text appears in the client's name). */
+const keyRuleFor = (client) => { const n = lc(client); if (!n) return null; return ((HUB.cfg && HUB.cfg.clientRules) || []).find((r) => r.client && (n === lc(r.client) || n.includes(lc(r.client)))) || null; };
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client), keyRule: keyRuleFor(c.client),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });

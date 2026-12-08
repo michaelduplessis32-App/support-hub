@@ -114,6 +114,27 @@ r = E.rankConsultants(withDo, P, { history: { "johan@x": [{ client: "Hopelands",
 ok("can be switched off", r.ranked[0].name === "Johan");
 r = E.rankConsultants({ ...caseA, devopsCreated: [{ id: 2281, email: "sipho@x" }] }, P, {}, {}, NOW);
 ok("creator on leave: explained, someone else suggested", r.ranked[0].name !== "Sipho" && /Created the DevOps item, but: On leave today/.test(r.ranked.find((y) => y.name === "Sipho").why));
+// key clients
+const keyC = { ...caseA, client: "Clover Industries", keyRule: { client: "Clover", people: ["ayesha@x", "johan@x"], mode: "always" } };
+r = E.rankConsultants(keyC, P, { history: { "lerato@x": [{ client: "Clover Industries", at: ago(1) }] } }, {}, NOW);
+ok("key client: first choice gets it", r.ranked[0].name === "Ayesha" && /Key client: first choice/.test(r.ranked[0].reasons[0]), r.ranked.map((y) => [y.name, y.excluded, y.why]));
+ok("key client always: others can't", r.ranked.find((y) => y.name === "Lerato").excluded && /goes to its own consultants/.test(r.ranked.find((y) => y.name === "Lerato").why));
+r = E.rankConsultants({ ...keyC, keyRule: { ...keyC.keyRule, people: ["sipho@x"] } }, P, {}, {}, NOW);
+ok("key client always, but their consultant is away: someone else, with a warning", !r.ranked[0].excluded && r.ranked[0].name !== "Sipho" && r.ranked[0].warnings.some((w) => /own consultants aren't available/.test(w)));
+r = E.rankConsultants({ ...keyC, keyRule: { ...keyC.keyRule, mode: "prefer", people: ["johan@x"] } }, P, {}, {}, NOW);
+ok("key client prefer: first, others still possible", r.ranked[0].name === "Johan" && r.ranked.filter((y) => !y.excluded).length >= 2);
+// working days
+f = E.finishPlan({ email: "a", workDays: ["1", "3"] }, 0, 12, { hoursPerDay: 6 }, [], NOW);
+ok("working days: only Mon and Wed count (Mon part-day + Wed, then next Mon)", f.finish === ymd(7), f);
+f = E.finishPlan({ email: "a", workDays: ["1", "3"] }, 0, 8, { hoursPerDay: 6 }, [], NOW);
+ok("working days: skips Tuesday", f.finish === ymd(2), f);
+// configurable KPIs
+const kd = { devops: [{ closed: false, due: ago(2), changed: ago(10) }], cases: [{ closed: false, created: ago(40), modified: ago(1), status: "Escalated" }, { closed: true, created: ago(20), closedAt: ago(10) }, { closed: true, created: ago(9), closedAt: ago(6) }], reminders: [] };
+const kr = E.computeKpisCfg(kd, { max: 10, kpiTargets: { oldCases: 1 } }, [{ k: "oldCases", on: true, target: 0, days: 30 }, { k: "escalated", on: true, target: 0 }, { k: "closeDays", on: true, target: 5 }, { k: "closedWeek", on: true, target: 1, days: 14 }, { k: "stale", on: false }], NOW);
+ok("KPIs: only the ones switched on", kr.rows.map((y) => y.k).join() === "oldCases,escalated,closeDays,closedWeek");
+ok("KPIs: own target wins", kr.rows[0].value === 1 && kr.rows[0].target === 1 && kr.rows[0].own && kr.rows[0].status === "ok");
+ok("KPIs: escalated, time to close, closed in 14 days", kr.rows[1].value === 1 && kr.rows[1].status !== "ok" && kr.rows[2].value === 6.5 && kr.rows[3].value === 2 && /14 days/.test(kr.rows[3].s), kr.rows);
+ok("KPIs: old targets carry over", E.kpisFromTargets({ closePerWeek: 8, updateDays: 5 }).find((y) => y.k === "closedWeek").target === 8 && E.kpisFromTargets({ updateDays: 5 }).find((y) => y.k === "stale").days === 5);
 ok("presets exist", Object.keys(E.ASSIGN_PRESETS).length === 5 && E.ASSIGN_FACTORS.length === 9);
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

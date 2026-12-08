@@ -16,7 +16,7 @@ function world(params = {}) {
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
       getFields: () => Object.keys(caseFields),
-      getField: ({ fieldId }) => ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      getField: ({ fieldId }) => ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
@@ -36,6 +36,7 @@ function world(params = {}) {
         return rows([{ getValue: (c) => ({ internalid: 't1', title: 'Call client', status: 'NOTSTART', duedate: '2026-12-08', message: '<p>Ask about month-end</p>' }[c.name || c]), getText: (c) => ({ status: 'Not Started', assigned: 'Lerato M', priority: 'Medium' }[c.name || c] || '') }]); }
       if (o.type === 'employee') { calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
       if (o.type === 'contact') return rows([{ getValue: (c) => ({ entityid: 'Thandi Nkosi', firstname: 'Thandi', lastname: 'Nkosi', email: 'thandi@client.co.za', title: 'Finance' }[c]) }, { getValue: (c) => ({ entityid: 'Sam B', firstname: 'Sam', lastname: 'Botha', email: 'sam@client.co.za', title: '' }[c]) }]);
+      if (o.type === 'customer') { calls.custSearch = o.filters; return rows([{ id: 56, getValue: (c) => ({ entityid: 'C2087', companyname: 'Clover Industries', phone: '012', email: '', custentity_practice: '0456789' }[c]), getText: () => '' }]); }
       if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
       return rows([]);
     },
@@ -48,7 +49,7 @@ function world(params = {}) {
     'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => o,
       load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', getContents: () => 'iVBORw0KGgo=' }) },
     'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value) },
-    'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
+    'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
       create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
     'N/email': { send: (o) => calls.email.push(o) },
     'N/cache': { Scope: { PRIVATE: 'P' }, getCache: () => ({ get: ({ key }) => store[key] || null, put: ({ key, value }) => { store[key] = value; } }) },
@@ -174,6 +175,28 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   w2.post('sendEmail', { caseId: '123', to: 'thandi@client.co.za', subject: 'Re: export', body: 'Hi Thandi' });
   ok('email: without the setting, from the consultant as before', w2.calls.email[0] && w2.calls.email[0].author === 7);
   ok('case: no shared sender set', w2.post('case', { caseId: '123' }).data.sender.shared === false);
+}
+{ // v7: category, company, contacts
+  const w = world({ custscript_aht_shc_subcat: 'custevent_subcat', custscript_aht_shc_practice: 'custentity_practice' });
+  const c = w.post('case', { caseId: '123' });
+  ok('case: categories and sub categories read', c.data && c.data.categories.length === 2 && c.data.subcategories[0].name === 'Exports' && c.data.case.subcategoryField === 'custevent_subcat', c.data && { cats: c.data.categories, sub: c.data.subcategories, err: c.data.errors });
+  const sc = w.post('setCategory', { caseId: '123', category: '4', subcategory: '' }, 'C1');
+  const saved = w.calls.created.find((x) => x.type === 'supportcase');
+  ok('setCategory: saves category and sub category', sc.data && sc.data.ok && saved && saved.vals.category === '4' && saved.vals.custevent_subcat === '', { sc, saved });
+  const bad = w.post('setCategory', { caseId: '123', category: 'x; drop' });
+  ok('setCategory: refuses a bad value', /not valid/.test(bad.error || ''), bad);
+  const f = w.post('searchCompany', { q: '0456789' });
+  ok('searchCompany: searches name, ID, account and practice number', f.data && f.data.results[0].name === 'Clover Industries' && f.data.results[0].practice === '0456789' && JSON.stringify(w.calls.custSearch).includes('custentity_practice') && JSON.stringify(w.calls.custSearch).includes('companyname'), f);
+  ok('searchCompany: needs 2 characters', /at least 2/.test(w.post('searchCompany', { q: 'x' }).error || ''));
+  w.post('setCompany', { caseId: '123', companyId: '56' }, 'S1');
+  ok('setCompany: new company, contact cleared', w.calls.submit.some((x) => x.id === '123' && x.values.company === '56' && x.values.contact === ''));
+  w.post('setCompany', { caseId: '123', companyId: '56', contactId: '90' }, 'S2');
+  ok('setCompany: can set the contact', w.calls.submit.some((x) => x.values.contact === '90'));
+  const ac = w.post('addContact', { caseId: '123', firstName: 'Nomsa', lastName: 'Dlamini', email: 'Nomsa@Client.co.za', phone: '082', setOnCase: true }, 'N1');
+  const con = w.calls.created.find((x) => x.type === 'contact');
+  ok('addContact: created on the case\'s company and set on the case', ac.data && ac.data.ok && con && con.vals.firstname === 'Nomsa' && con.vals.email === 'nomsa@client.co.za' && con.vals.company && w.calls.submit.some((x) => x.values.contact === '901'), { ac, con });
+  ok('addContact: checks the email', /doesn't look right/.test(w.post('addContact', { caseId: '123', firstName: 'X', email: 'nope' }).error || ''));
+  ok('v7: new writes need the Hub header', w.post('addContact', { caseId: '123', firstName: 'Y' }, 'H1', {}).error);
 }
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

@@ -122,6 +122,61 @@ const ENGINE = (() => {
     { k: "avgAge", l: "Average case age", s: "Days open (open cases)", better: "low", t: "maxAvgAge", unit: "d" },
     { k: "reminderPct", l: "Reminders actioned", s: "Last 30 days", better: "high", t: "reminderPct", unit: "%" },
   ];
+  /* Everything the administrator can measure. `days` = the period/limit the measurement uses (editable). */
+  const KPI_CATALOG = [
+    { k: "open", l: "Open work", s: "Cases and DevOps items not closed", better: "low", unit: "", def: 10, note: "Target = most open items one person should have" },
+    { k: "overdue", l: "Overdue DevOps items", s: "Past their due date", better: "low", def: 0 },
+    { k: "stale", l: "No recent update", s: "Cases and DevOps items not updated within the number of days", better: "low", def: 2, days: 3 },
+    { k: "readyToClose", l: "Ready to close", s: "DevOps closed, case still open", better: "low", def: 0 },
+    { k: "closedWeek", l: "Cases closed", s: "Closed within the number of days", better: "high", def: 5, days: 7 },
+    { k: "avgAge", l: "Average age of open cases", s: "Days open", better: "low", def: 21, unit: "d" },
+    { k: "oldCases", l: "Old open cases", s: "Open cases older than the number of days", better: "low", def: 0, days: 30 },
+    { k: "closeDays", l: "Time to close", s: "Median days from opened to closed (last 90 days)", better: "low", def: 5, unit: "d" },
+    { k: "escalated", l: "Escalated cases", s: "Open cases with an Escalated status", better: "low", def: 3 },
+    { k: "newCases", l: "New cases received", s: "Opened within the number of days (workload, for information)", better: "info", def: 0, days: 7 },
+    { k: "reminderPct", l: "Reminders actioned", s: "Acted on, last 30 days", better: "high", def: 90, unit: "%" },
+  ];
+  const DEFAULT_KPIS = [["open"], ["overdue"], ["stale"], ["readyToClose"], ["closedWeek"], ["avgAge"], ["reminderPct"]].map(([k]) => { const d = KPI_CATALOG.find((c) => c.k === k); return { k, on: true, target: d.def, days: d.days || null }; });
+  /** Turn the old fixed targets into the new KPI list (so existing settings carry over). */
+  function kpisFromTargets(t = {}) {
+    const m = { overdue: "maxOverdue", stale: "maxStale", readyToClose: "maxReadyToClose", closedWeek: "closePerWeek", avgAge: "maxAvgAge", reminderPct: "reminderPct" };
+    return DEFAULT_KPIS.map((x) => ({ ...x, target: m[x.k] && t[m[x.k]] !== undefined ? Number(t[m[x.k]]) : x.target, days: x.k === "stale" && t.updateDays ? Number(t.updateDays) : x.days }));
+  }
+  /** KPIs as the administrator set them up; a person's own target wins over the team's. */
+  function computeKpisCfg(d, person, kpis, now = Date.now()) {
+    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && KPI_CATALOG.some((c) => c.k === x.k));
+    const openDo = (d.devops || []).filter((x) => !x.closed), cases = d.cases || [], openCases = cases.filter((x) => !x.closed);
+    const val = (x) => {
+      const days = Number(x.days) || 0;
+      switch (x.k) {
+        case "open": return openDo.length + openCases.length;
+        case "overdue": return openDo.filter((y) => y.due && new Date(y.due).setHours(23, 59, 59) < now).length;
+        case "stale": { const cut = now - (days || 3) * DAY; return openDo.filter((y) => y.changed && new Date(y.changed) < cut).length + openCases.filter((c) => c.modified && new Date(c.modified) < cut).length; }
+        case "readyToClose": return openCases.filter((c) => c.readyToClose).length;
+        case "closedWeek": return d.closedKnown === false ? null : cases.filter((c) => c.closed && c.closedAt && now - new Date(c.closedAt) <= (days || 7) * DAY).length;
+        case "avgAge": { const a = openCases.map((c) => (c.created ? (now - new Date(c.created)) / DAY : null)).filter((y) => y !== null && !isNaN(y)); return a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length) : null; }
+        case "oldCases": return openCases.filter((c) => c.created && now - new Date(c.created) > (days || 30) * DAY).length;
+        case "closeDays": { const a = cases.filter((c) => c.closed && c.created && c.closedAt && now - new Date(c.closedAt) <= 90 * DAY).map((c) => (new Date(c.closedAt) - new Date(c.created)) / DAY).sort((p, q) => p - q); if (!a.length) return null; const m = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; return Math.round(m * 10) / 10; }
+        case "escalated": return openCases.filter((c) => /escalat/i.test(c.status || "")).length;
+        case "newCases": return cases.filter((c) => c.created && now - new Date(c.created) <= (days || 7) * DAY).length;
+        case "reminderPct": { const r = (d.reminders || []).filter((y) => y.at && now - new Date(y.at) <= 30 * DAY && y.status !== "gone"); const dec = r.filter((y) => y.status !== "waiting").length; return dec ? Math.round((r.filter((y) => y.status === "acted" || y.status === "late").length / dec) * 100) : null; }
+      }
+      return null;
+    };
+    const rows = list.map((x) => {
+      const c = KPI_CATALOG.find((y) => y.k === x.k), value = val(x);
+      const own = person && person.kpiTargets && person.kpiTargets[x.k] !== undefined && person.kpiTargets[x.k] !== "" ? Number(person.kpiTargets[x.k]) : null;
+      const target = own !== null ? own : x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
+      let status = "none";
+      if (value === null || value === undefined || c.better === "info") status = "none";
+      else if (c.better === "low") status = value <= target ? "ok" : value <= target + Math.max(1, Math.ceil(target * 0.5)) ? "warn" : "bad";
+      else status = value >= target ? "ok" : value >= target * 0.7 ? "warn" : "bad";
+      const s = c.days ? c.s.replace("the number of days", `${x.days || c.days} days`) : c.s;
+      return { k: x.k, l: x.label || c.l, s, better: c.better, unit: c.unit || "", value, target: c.better === "info" ? null : target, own: own !== null, status };
+    });
+    const bad = rows.filter((r) => r.status === "bad").length, warn = rows.filter((r) => r.status === "warn").length;
+    return { values: Object.fromEntries(rows.map((r) => [r.k, r.value])), rows, overall: bad >= 2 ? "Off track" : bad === 1 || warn >= 2 ? "Needs attention" : "On track" };
+  }
   /**
    * @param {Object} d  {devops:[{state,due,changed,closed}], cases:[{closed,created,modified,closedAt,readyToClose}], reminders:[{status,at}]}
    * @param {Object} person {max}
@@ -635,7 +690,8 @@ const ENGINE = (() => {
     let used = 0;
     for (let i = 0; i < 60 && finish === null; i++) {
       const d = new Date(n); d.setDate(n.getDate() + i); d.setHours(0, 0, 0, 0);
-      const wd = d.getDay() !== 0 && d.getDay() !== 6;
+      const wds = listOf(p.workDays).map(String);
+      const wd = wds.length ? wds.includes(String(d.getDay())) : d.getDay() !== 0 && d.getDay() !== 6;
       if (wd && leaveOn(p, d) && !leaveSoon && i > 0) leaveSoon = dayKey(d);
       if (!wd || leaveOn(p, d)) continue;
       let h = perDay - (apptsByDay[dayKey(d)] || 0) * (Number(s.meetingMinutes) || 45) / 60;
@@ -720,6 +776,8 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
+      const kr = c.keyRule, kpos = kr ? (kr.people || []).map(low).indexOf(k) : -1;
+      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`Key client: ${kpos === 0 ? "first choice" : kpos === 1 ? "backup" : "second backup"} for ${c.client}`); }
       const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
       if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
@@ -737,8 +795,16 @@ const ENGINE = (() => {
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
     });
     out.forEach((x) => { if (x.excluded && (c.devopsCreated || []).some((d) => d.email && low(d.email) === low(x.email))) x.why = `Created the DevOps item, but: ${x.why || "not available"}`; });
+    // key clients: their consultants first; with "always", nobody else unless none of them can take it
+    if (c.keyRule && (c.keyRule.people || []).length) {
+      const keyOk = out.filter((x) => !x.excluded && x.keyPos !== undefined);
+      out.forEach((x) => { if (x.excluded && x.keyPos !== undefined) x.why = `Key client consultant, but: ${x.why || "not available"}`; });
+      if (c.keyRule.mode !== "prefer" && keyOk.length) out.forEach((x) => { if (!x.excluded && x.keyPos === undefined) { x.excluded = true; x.why = `Key client: ${c.client} goes to its own consultants`; } });
+      if (!keyOk.length) out.forEach((x) => { if (!x.excluded) x.warnings.push(`${c.client}'s own consultants aren't available`); });
+    }
     const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    const key = (x) => (x.keyPos === undefined || x.excluded ? 99 : x.keyPos);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
     return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
@@ -793,7 +859,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

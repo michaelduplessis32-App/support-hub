@@ -1,0 +1,129 @@
+// End-to-end tests: People & access cards, KPI setup, key clients, DevOps Support request from a case, case edits (run: node tests/people_case.test.js)
+const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
+const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : typeof info === "string" ? info.slice(0, 500) : JSON.stringify(info).slice(0, 500)); } };
+const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
+function start(as) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    w.localStorage.setItem("sh.demoAs", JSON.stringify(as));
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
+    w.navigator.clipboard = { writeText: async () => {} };
+  } });
+  return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
+}
+const fire = (t, el, ev = "input") => el.dispatchEvent(new t.w.Event(ev, { bubbles: true }));
+const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName === "SELECT" ? "change" : "input")); };
+(async () => {
+  const t = start("admin");
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
+  t.E('show("access")'); await wait(200);
+  const cards = () => [...t.d.querySelectorAll("#acCards .pcard")];
+  ok("people: one card per person, closed by default", cards().length >= 3 && !t.d.querySelector("#acCards .pbody"), cards().length);
+  ok("people: header shows role and seniority", /Administrator/.test(cards().map((c) => c.textContent).join(" ")) && /Consultant/.test(cards()[1].textContent));
+  // open someone
+  const who = cards()[1]; const name = who.querySelector(".pname b").textContent;
+  who.querySelector("[data-pa-open]").click(); await wait(50);
+  const open = cards()[1];
+  ok("people: card opens with sections", ["Who they are", "How they work", "What they know", "Away", "Their own targets"].every((h) => open.textContent.includes(h)));
+  setv(t, open.querySelector('[data-k="hoursPerDay"]'), "5");
+  setv(t, open.querySelector('[data-k="seniority"]'), "Senior");
+  await wait(20);
+  const open2 = cards()[1];
+  const sat = open2.querySelector('[data-wd][value="6"]'); sat.checked = true; fire(t, sat, "change");
+  const kpiOwn = open2.querySelector('[data-pk$="|overdue"]');
+  ok("people: own targets show the team target", !!kpiOwn && /Team:/.test(kpiOwn.placeholder));
+  setv(t, kpiOwn, "1");
+  // search and filter
+  setv(t, t.d.getElementById("acSearch"), name.slice(0, 4));
+  ok("people: search narrows the list", cards().length >= 1 && cards().every((c) => c.textContent.includes(name.slice(0, 4)) || /@/.test(c.textContent)));
+  setv(t, t.d.getElementById("acSearch"), "");
+  // KPIs
+  const kOn = t.d.querySelector('[data-kon="escalated"]');
+  ok("KPIs: catalogue with switches", t.d.querySelectorAll("#acKpis [data-kon]").length >= 10 && !!kOn);
+  kOn.checked = true; fire(t, kOn, "change"); await wait(20);
+  setv(t, t.d.querySelector('[data-kt="escalated"]'), "2");
+  const oc = t.d.querySelector('[data-kon="oldCases"]'); oc.checked = true; fire(t, oc, "change"); await wait(20);
+  setv(t, t.d.querySelector('[data-kd="oldCases"]'), "45");
+  // key clients
+  t.d.querySelector("[data-kadd]").click(); await wait(20);
+  setv(t, t.d.querySelector('[data-kr="0"][data-k="client"]'), "Clover");
+  const firstSel = t.d.querySelector('[data-kr="0"][data-kp="0"]');
+  const email = firstSel.options[2].value; setv(t, firstSel, email, "change");
+  setv(t, t.d.querySelector('[data-kr="0"][data-k="mode"]'), "always", "change");
+  t.d.getElementById("acSave").click(); await wait(600);
+  const cfg = JSON.parse(t.E("JSON.stringify(HUB.cfg)"));
+  const p = cfg.people.find((x) => x.name === name);
+  ok("save: person settings kept", p && p.hoursPerDay === 5 && p.seniority === "Senior" && p.workDays.includes("6") && p.kpiTargets.overdue === 1, p);
+  ok("save: KPIs kept", cfg.kpis.find((x) => x.k === "escalated").on !== false && cfg.kpis.find((x) => x.k === "escalated").target === 2 && cfg.kpis.find((x) => x.k === "oldCases").days === 45);
+  ok("save: key client rule kept", cfg.clientRules.length === 1 && cfg.clientRules[0].client === "Clover" && cfg.clientRules[0].people[0] === email && cfg.clientRules[0].mode === "always", cfg.clientRules);
+  ok("key client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));
+  // a key client rule without a consultant is refused
+  t.d.querySelector("[data-kadd]").click(); await wait(20);
+  setv(t, t.d.querySelector('[data-kr="1"][data-k="client"]'), "Nobody Ltd");
+  t.d.getElementById("acSave").click(); await wait(300);
+  ok("save: key client needs a consultant", /Choose at least one consultant/.test(t.d.getElementById("banner").textContent));
+  t.d.querySelector('[data-kdel="1"]').click(); await wait(20);
+  // performance uses the admin's KPIs
+  t.E('show("team")'); await wait(300);
+  ok("performance: escalated KPI appears", /Escalated cases/.test(t.d.body.textContent));
+
+  // ---------- a case: DevOps Support request ----------
+  const key = t.E("Object.keys(tabCrm().rows)[0]");
+  t.E(`openWork({ caseKey: "${key}", tab: "devops" })`); await wait(1200);
+  t.d.querySelector('[data-w="create"]').click(); await wait(900);
+  const q = (s) => t.d.querySelector("#wBody " + s);
+  ok("create: Support Request chosen", q('[data-wf="cType"]').value === "Support Request", q('[data-wf="cType"]').value);
+  ok("create: required DevOps fields shown", ["Client Name", "Product", "Severity", "Environment", "Case Number", "Priority"].every((n) => q(".wform").textContent.includes(n)));
+  ok("create: filled in from the case", q('[data-wf="cf:Custom.CaseNumber"]').value === key && !!q('[data-wf="cf:Custom.ClientName"]').value && q(".wform").querySelectorAll(".dofrom").length >= 3);
+  ok("create: short subject", q('[data-wf="cTitle"]').value.length > 8 && q('[data-wf="cTitle"]').value.length <= 120);
+  const desc = q('[data-wf="cDesc"]').value;
+  ok("create: description uses the DevOps template, filled in", /Client: \S/.test(desc) && new RegExp(`Case Number: ${key}`).test(desc) && /Problem description:\s*\n\S/.test(desc) && /Contact person: Thandi/.test(desc), desc);
+  ok("create: tells what's still missing", /Still to fill in:[^.]*Environment/.test(q(".wform").textContent));
+  setv(t, q('[data-wf="cLayout"]'), "hub", "change"); await wait(50);
+  ok("create: Support Hub layout available", /Issue reported:/.test(q('[data-wf="cDesc"]').value) && /Steps to reproduce:/.test(q('[data-wf="cDesc"]').value));
+  t.d.querySelector('[data-w="doCreate"]').click(); await wait(400);
+  ok("create: refuses with a required field empty", /Fill in [^.]*Environment/.test(q(".wform").textContent));
+  setv(t, q('[data-wf="cf:Custom.Environment"]'), "Production", "change");
+  if (q('[data-wf="cf:Custom.Product"]').value === "") setv(t, q('[data-wf="cf:Custom.Product"]'), "Payroll", "change");
+  t.d.querySelector('[data-w="doCreate"]').click(); await wait(1200);
+  const made = JSON.parse(t.E("JSON.stringify(Object.values(DEMO_W.do).find((d) => d.ops))"));
+  const g = (r) => (made.ops.find((o) => o.path === "/fields/" + r) || {}).value;
+  ok("create: Support Request made with every field", made && made.f["System.WorkItemType"] === "Support Request" && g("Custom.Environment") === "Production" && g("Custom.CaseNumber") === key && g("Microsoft.VSTS.Common.Priority") > 0 && /<b>Issue reported:<\/b>/.test(g("System.Description")), made && made.ops);
+  ok("create: linked to the case", t.E("W.ids.length") >= 1 && /linked to case/.test(t.d.getElementById("wBody").textContent + t.d.body.textContent));
+
+  // ---------- case edits ----------
+  t.E('W.tab = "overview"; wRender()'); await wait(100);
+  ok("case: editable details card", !!q("#wCaseEdit") && q('[data-wf="ceCat"]').value === "3" && q('[data-wf="ceSub"]').value === "31");
+  setv(t, q('[data-wf="ceCat"]'), "1", "change"); await wait(500);
+  ok("case: sub categories follow the category", [...q('[data-wf="ceSub"]').options].map((o) => o.textContent).join() === "(none),How to,Licensing");
+  setv(t, q('[data-wf="ceSub"]'), "12", "change");
+  q('[data-ce="saveCat"]').click(); await wait(1200);
+  ok("case: category saved", t.E("W.ns.case.category") === "Question" && t.E("W.ns.case.subcategory") === "Licensing", t.E("W.ns.case.category"));
+  ok("case: all the company's contacts, also without email", q("#wCaseEdit").textContent.includes("Reception") && /Case contact/.test(q("#wCaseEdit").textContent));
+  q('[data-ce="addOpen"]').click(); await wait(50);
+  setv(t, q('[data-wf="ceFirst"]'), "Nomsa"); setv(t, q('[data-wf="ceLast"]'), "Dlamini"); setv(t, q('[data-wf="ceMail"]'), "not-an-email");
+  q('[data-ce="addContact"]').click(); await wait(100);
+  ok("case: checks the email", /doesn't look right/.test(q("#wCaseEdit").textContent));
+  setv(t, q('[data-wf="ceMail"]'), "nomsa@client.co.za");
+  q('[data-ce="addContact"]').click(); await wait(1200);
+  ok("case: contact added and made the case contact", t.E("W.ns.case.contactText") === "Nomsa Dlamini" && t.E("W.ns.contacts.some((c) => c.email === 'nomsa@client.co.za')"));
+  ok("case: new contact in the email address book", t.E("wAddressBook().some((b) => b.email === 'nomsa@client.co.za')"));
+  q('[data-ce="coOpen"]').click(); await wait(50);
+  setv(t, q('[data-wf="ceCoQ"]'), "0456789");
+  q('[data-ce="coFind"]').click(); await wait(800);
+  ok("case: company found by practice number", /Clover Industries/.test(q("#wCaseEdit").textContent) && !/Cloverleaf/.test(q("#wCaseEdit").textContent));
+  setv(t, q('[data-wf="ceCoQ"]'), "clover"); q('[data-ce="coFind"]').click(); await wait(800);
+  ok("case: company found by name", /Cloverleaf Dental/.test(q("#wCaseEdit").textContent));
+  q('[data-ce="coUse"][data-i="0"]').click(); await wait(1500);
+  ok("case: moved to the new company, contact cleared", t.E("W.ns.case.companyText") === "Clover Industries" && !t.E("W.ns.case.contact") && t.E(`tabCrm().rows["${key}"].client`) === "Clover Industries");
+  q('[data-ce="mkContact"]').click(); await wait(1200);
+  ok("case: new company's contact made the case contact", t.E("W.ns.case.contactText") === "Pieter Venter");
+
+  // ---------- a consultant sees no People & access ----------
+  const s = start("staff"); await wait(800); s.d.getElementById("demoBtn").click(); await wait(1200);
+  s.E('show("access")'); await wait(100);
+  ok("consultants can't open People & access", s.E("S.view") !== "access");
+  console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
+})();

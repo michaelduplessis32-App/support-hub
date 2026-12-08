@@ -34,6 +34,28 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 - **Check:** in the Hub, open a case, click Email the client, and send a test email to your own address. It arrives from *AHT Support* with the support address, signed with the consultant's name. In NetSuite, it shows on the case's Communication › Messages.
 - **Note:** this is part of the same connector file as item 1 (version 7), so there's still only one upload.
 
+### 3. Let consultants change the case's category, company and contacts from the Hub
+- **Why:** on a case, consultants can now change the **Category** and **Sub Category**, see all of the company's contacts and add a new one, and move the case to the right company (found by practice number or name). They do this under their own NetSuite login, so NetSuite's permissions apply and the change is recorded under their name.
+- **What to do:**
+  1. **Two new connector parameters.** On the connector **script** record (Customization › Scripting › Scripts › AHT Support Hub Connector › Edit › Parameters › New Parameter), add both. Each is Type **Free-Form Text**, Preference empty:
+     - Label **Sub category field**, ID `_aht_shc_subcat`
+     - Label **Practice number field**, ID `_aht_shc_practice`
+
+     Save the script.
+  2. **Fill them in on the deployment** (Script Deployments › Edit › Parameters):
+     - **Sub category field:** the case field ID for Sub Category, e.g. `custevent_sub_category`. Find it in Customization › Lists, Records & Fields › CRM Fields, in the ID column. If it's left empty, the connector looks for a case field whose label contains "Sub Category".
+     - **Practice number field:** the customer field ID that holds the practice number, e.g. `custentity_practice_no`. Find it in Entity Fields. If it's left empty, the search covers the customer ID, company name and account number only.
+  3. **Role permissions** for the consultants' role (Setup › Users/Roles › Manage Roles):
+     - **Lists › Contacts: Create**. Edit isn't needed; the Hub never changes or deletes an existing contact.
+     - **Lists › Customers: View**, so companies can be found.
+     - **Transactions/Lists › Cases: Edit.** They likely have this already, because they change statuses.
+     - The Sub Category field must not be hidden or read-only on the consultants' case form.
+- **Check:** in the Hub, open a test case:
+  - Change the category and sub category, then Save. The case in NetSuite shows the new values.
+  - Add a contact. It appears on the customer's Contacts subtab.
+  - Search a practice number and link the case to that company. The case's Company changes.
+- **Note:** this is part of the same connector file as items 1 and 2 (version 7), so there's still only one upload.
+
 ## Check with the administrator: may still be open from before 8 December
 
 These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.

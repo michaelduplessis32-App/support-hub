@@ -78,10 +78,10 @@ async function doAttach(id, project, fileObj) {
   await doPatch(id, [{ op: "add", path: "/relations/-", value: { rel: "AttachedFile", url: a.url, attributes: { comment: "Added from the AHT Support Hub" } } }]);
 }
 async function doTypes(project) {
-  if (S.demo) return ["Bug", "Task", "User Story"];
+  if (S.demo) return ["Support Request", "Bug", "Task", "User Story"];
   if (!W_CACHE.types[project]) W_CACHE.types[project] = ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes?api-version=${API}`).then((r) => {
     const names = (r.value || []).filter((t) => !t.isDisabled).map((t) => t.name);
-    const pref = ["Bug", "Task", "Issue", "User Story", "Product Backlog Item", "Requirement"];
+    const pref = ["Support Request", "Support request", "Bug", "Task", "Issue", "User Story", "Product Backlog Item", "Requirement"];
     return pref.filter((n) => names.includes(n)).concat(names.filter((n) => !pref.includes(n) && !/^(Test |Shared |Code Review|Feedback|Epic|Feature)/.test(n)));
   }).catch(() => ["Bug", "Task"]);
   return W_CACHE.types[project];
@@ -292,7 +292,7 @@ function wRcptAdd(k, v) {
   const cur = wAddrs(wf(k)); add.forEach((e) => { if (!cur.includes(e)) cur.push(e); });
   W.f[k] = cur.join(", "); return true;
 }
-const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
+const wMsg = (k) => (W.msg[k] && W.msg[k].text ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
 const dateIso = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
 const facts = (rows) => `<dl class="wfacts">${rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== "").map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>`;
@@ -382,6 +382,7 @@ function wOverview() {
 </div>${canNs ? "" : `<div class="help" style="margin-top:4px">${typeof assignWhyNot === "function" ? assignWhyNot().replace("<b>Assign</b> only opens the case in NetSuite", "reassigning only works in NetSuite") : "Needs NetSuite connected and connector version 4 or later."}</div>`}${wMsg("reCase")}`; })()}
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
+  ${typeof wCaseEdit === "function" ? wCaseEdit() : ""}
   <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
 }
 function wPlanned(id) {
@@ -535,24 +536,7 @@ function wDevops() {
     ${wMsg("doAttach")}
   </section>` + link;
 }
-function wCreateForm() {
-  const ci = wCase(), n = W.ns && W.ns.case;
-  const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-  const proj = wf("cProj", projects[0] || "");
-  const lastIn = W.ns && (W.ns.messages || []).find((m) => m.incoming);
-  const descDefault = [`Raised from case ${ci.key}${ci.client ? " for " + ci.client : ""}.`, n && n.contactText ? `Client contact: ${n.contactText}` : "", ci.product ? `Product: ${ci.product}` : "", "", "What the client reported:", lastIn ? lastIn.body.slice(0, 1500) : "", "", "Steps to reproduce:", "", "Expected:", ""].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
-  if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; wRender(); }); }
-  return `<div class="wform"><h4>New DevOps item</h4>
-    <div class="wrow" style="flex-wrap:wrap">
-      <label class="field" style="flex:1 1 180px">Project<select class="inp small" data-wf="cProj">${projects.map((p) => `<option ${p === proj ? "selected" : ""}>${esc(p)}</option>`).join("") || "<option value=\"\">No projects found</option>"}</select></label>
-      <label class="field" style="flex:1 1 150px">Type<select class="inp small" data-wf="cType">${(W.f.cTypes || ["Bug"]).map((t) => `<option ${wf("cType", "Bug") === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <label class="field" style="flex:0 1 120px">Priority<select class="inp small" data-wf="cPri">${[1, 2, 3, 4].map((x) => `<option value="${x}" ${String(wf("cPri", "2")) === String(x) ? "selected" : ""}>${x}${x === 1 ? " (highest)" : ""}</option>`).join("")}</select></label></div>
-    <label class="field">Title<input class="inp" data-wf="cTitle" value="${esc(wf("cTitle", (n && n.title) || ci.subject || ""))}" maxlength="250"></label>
-    <label class="field">Description<textarea class="inp" data-wf="cDesc" rows="8" style="font-family:inherit">${esc(wf("cDesc", descDefault))}</textarea></label>
-    <div class="wrow"><button class="btn" type="button" data-w="doCreate" ${wBusy("create") || !proj ? "disabled" : ""}>${wBusy("create") ? "Creating…" : "Create and link to the case"}</button><button class="btn2" type="button" data-w="createCancel">Cancel</button></div>
-    ${wMsg("create")}
-  </div>`;
-}
+/* wCreateForm: see docreate.js */
 
 /* ---------- Files ---------- */
 function wFiles() {
@@ -794,14 +778,14 @@ document.addEventListener("click", async (e) => {
     case "createCancel": W.f.create = false; wRender(); break;
     case "doCreate": {
       const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-      const title = wf("cTitle", (n && n.title) || ci.subject || "").trim();
-      if (!title) { W.msg.create = { ok: false, text: "Give it a title." }; wRender(); break; }
-      const desc = $("wBody").querySelector('[data-wf="cDesc"]').value;
+      if (!String(wf("cTitle", "")).trim()) { W.msg.create = { ok: false, text: "Give it a subject." }; wRender(); break; }
+      const proj = wf("cProj", projects[0]), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
       await wDo("create", async () => {
-        const r = await doCreate({ project: wf("cProj", projects[0]), type: wf("cType", (W.f.cTypes || ["Bug"])[0]), title, description: desc, priority: wf("cPri", "2"), caseKey: ci.key });
+        const r = await doCreateItem(proj, type);
         const id = Number(r.id);
         if (wNsId()) await wSetDevopsOnCase([id]);
-        W.ids.push(id); W.doSel = id; W.f.create = false; ["cTitle", "cDesc", "cType", "cPri"].forEach((k) => delete W.f[k]);
+        hubLog("devops", `${type} ${id} created from case ${ci.key} by ${(S.me && S.me.name) || ""}`);
+        W.ids.push(id); W.doSel = id; W.f.create = false; Object.keys(W.f).filter((k) => /^c[A-Z]|^cf:/.test(k)).forEach((k) => delete W.f[k]);
         await wLoadDo(id); await wAfterNs(); setTimeout(() => refresh(), 800);
       }, `Created DevOps item and linked it to case ${ci.key}.`);
       break;
@@ -835,7 +819,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
@@ -843,13 +827,17 @@ function demoCase(id) {
       { id: "m1", date: h(24 * 9), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: ci.subject, body: "Good day,\n\nWhen we run the export the tax line is missing. Please see the attached file.\n\nRegards\nThandi", incoming: true, attachments: [{ id: "f1", name: "export-sample.csv", size: 4200 }] },
     ],
     files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
-    contacts: [{ name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager" }, { name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director" }, { name: "Grace Mokoena", email: "grace@client.co.za", title: "IT" }],
+    contacts: [{ id: "77", name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager", phone: "011 555 0101" }, { id: "78", name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director", phone: "" }, { id: "79", name: "Grace Mokoena", email: "grace@client.co.za", title: "IT", phone: "082 555 0199" }, { id: "80", name: "Reception", email: "", title: "", phone: "011 555 0100" }],
+    categories: DEMO_CATS.map(([id, name]) => ({ id, name })), subcategories: DEMO_SUBS["3"],
     sender: { shared: true, name: "AHT Support" },
     tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
     errors: [],
   });
 }
+const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
+const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
+const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];
 async function demoNs(action, p) {
   await new Promise((r) => setTimeout(r, 250));
   const c = p.caseId ? demoCase(p.caseId) : null;
@@ -870,6 +858,15 @@ async function demoNs(action, p) {
     case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body, incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
       if (p.status) { const s = c.statuses.find((x) => x.id === p.status); if (s) { c.case.status = s.id; c.case.statusText = s.name; } } return { ok: true };
     case "file": return { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") };
+    case "subcats": return { field: "custevent_sub_category", options: DEMO_SUBS[p.category] || [] };
+    case "setCategory": { if (p.category !== undefined) { const k = DEMO_CATS.find(([id]) => id === p.category); c.case.categoryId = p.category; c.case.category = k ? k[1] : ""; c.subcategories = DEMO_SUBS[p.category] || []; }
+      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; } return { ok: true }; }
+    case "searchCompany": { const q = lc(p.q); return { results: DEMO_COMPANIES.filter((x) => lc(`${x.name} ${x.code} ${x.practice}`).includes(q)) }; }
+    case "setCompany": { const co = DEMO_COMPANIES.find((x) => x.id === p.companyId) || { id: p.companyId, name: c.case.companyText };
+      if (co.id !== c.case.company) { c.case.company = co.id; c.case.companyText = co.name; c.case.companyCode = co.code; c.case.practice = co.practice; c.contacts = co.id === "56" ? [{ id: "90", name: "Pieter Venter", email: "pieter@clover.co.za", title: "Payroll", phone: "" }] : []; }
+      const ct = c.contacts.find((x) => x.id === p.contactId); c.case.contact = ct ? ct.id : ""; c.case.contactText = ct ? ct.name : ""; c.case.contactEmail = ct ? ct.email : ""; return { ok: true }; }
+    case "addContact": { const id = "c" + Date.now(); const name = [p.firstName, p.lastName].filter(Boolean).join(" "); c.contacts.push({ id, name, email: p.email || "", title: p.title || "", phone: p.phone || "" });
+      if (p.setOnCase) { c.case.contact = id; c.case.contactText = name; c.case.contactEmail = p.email || ""; } return { ok: true, id }; }
   }
   throw new Error("Unknown action");
 }

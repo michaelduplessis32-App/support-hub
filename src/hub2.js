@@ -66,6 +66,8 @@ function normaliseCfg(c) {
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
+  out.kpis = Array.isArray(c && c.kpis) && c.kpis.length ? c.kpis : ENGINE.kpisFromTargets(out.targets || {});
+  out.clientRules = Array.isArray(c && c.clientRules) ? c.clientRules : [];
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
   // unassigned = nobody, Corporate Support or Dealer Support (both always count, whatever else is listed)
@@ -367,7 +369,7 @@ function personData(p) {
   const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
   return {
     devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed })),
-    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c) })),
+    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status })),
     reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
   };
@@ -514,7 +516,7 @@ function renderDay() {
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
-  const k = ENGINE.computeKpis(personData(me), me, HUB.cfg && HUB.cfg.targets);
+  const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
   // to-dos
@@ -563,16 +565,16 @@ document.addEventListener("click", (e) => {
 /* ---------- Performance (admin) ---------- */
 function renderPerf() {
   const list = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length + personData(p).devops.length > 0));
-  const res = list.map((p) => ({ p, k: ENGINE.computeKpis(personData(p), p, HUB.cfg.targets) }));
+  const res = list.map((p) => ({ p, k: ENGINE.computeKpisCfg(personData(p), p, HUB.cfg.kpis) }));
   const n = (s) => res.filter((r) => r.k.overall === s).length;
   $("pfTiles").innerHTML = [
     { l: "On track", v: n("On track"), s: "Meeting their targets", cls: "good" },
     { l: "Needs attention", v: n("Needs attention"), s: "Close to missing targets", cls: n("Needs attention") ? "warn" : "" },
     { l: "Off track", v: n("Off track"), s: "Missing two or more targets", cls: n("Off track") ? "bad" : "" },
-    { l: "Team open work", v: res.reduce((a, r) => a + r.k.values.open, 0), s: "Cases + DevOps items" },
+    { l: "Team open work", v: res.reduce((a, r) => a + (Number(r.k.values.open) || 0), 0), s: "Cases + DevOps items" },
   ].map((t) => `<div class="tile ${t.cls}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
   $("pfLive").textContent = `Live · ${S.nsLive ? "NetSuite live" : S.crmData ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data"} · DevOps ${S.demo ? "sample" : "refreshes automatically"}`;
-  const defs = ENGINE.KPI_DEFS;
+  const defs = (res[0] && res[0].k.rows) || [];
   $("pfHead").innerHTML = `<tr><th>Consultant</th><th>Overall</th>${defs.map((d) => `<th title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th></th></tr>`;
   const order = { "Off track": 0, "Needs attention": 1, "On track": 2 };
   $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k }) => `<tr>
@@ -775,7 +777,7 @@ $("auSave").addEventListener("click", async () => {
 const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
 function renderAccess() {
   const c = HUB.cfg;
-  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
+  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
   const where = HUB.src ? `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json` : "";
   $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
@@ -794,27 +796,14 @@ function renderAccess() {
   if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
     ? `<div class="help" style="margin-top:6px"><b>Shared schedules: on.</b> Each consultant's schedule is saved to ${esc(HUB.dataSrc.project)} › Repos › ${esc(HUB.dataSrc.repoName)}, so you can see it under Schedule › Show schedule for.</div>`
     : `<div class="help" style="margin-top:6px"><b>Shared schedules: off.</b> Schedules are kept on each person's computer, so you can't see them. To switch on: in the same project create another Git repository named exactly <b>aht-support-hub-data</b> (tick Add a README). In its Security, set your support team's group <b>Contribute</b> = Allow. Each consultant's token then needs <b>Code: Read &amp; write</b>. Schedules may contain client contact details, so keep this repository limited to the support team (POPIA).</div>`;
-  $("acRows").innerHTML = D.people.map((p, i) => `<tr>
-
-      <td><input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
-      <td><input class="inp" data-pi="${i}" data-k="email" value="${esc(p.email)}" aria-label="Email" style="min-width:200px"></td>
-      <td class="nowrap">${lc(p.email) === lc(HUB.cfg.owner) ? '<b>Administrator</b>' : '<span class="muted">Consultant</span>'}</td>
-      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="active" ${p.active !== false ? "checked" : ""} aria-label="Active"></td>
-      <td><input class="inp" type="number" min="1" max="99" data-pi="${i}" data-k="max" value="${esc(p.max)}" style="width:70px" aria-label="Max open"></td>
-      <td><input class="inp" data-pi="${i}" data-k="products" value="${esc(ENGINE.listOf(p.products).join(", "))}" placeholder="Payroll, Finance Cloud" aria-label="Products"></td>
-      <td><input class="inp" data-pi="${i}" data-k="clientTypes" value="${esc(ENGINE.listOf(p.clientTypes).join(", "))}" placeholder="Dealer, Corporate" aria-label="Client types"></td>
-      <td><input type="checkbox" class="cb" data-pi="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Handles strategic clients"></td>
-      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom || "")}" aria-label="Leave from"></td>
-      <td><input class="inp" type="date" data-pi="${i}" data-k="leaveTo" value="${esc(p.leaveTo || "")}" aria-label="Leave to"></td>
-      <td><button class="btn2 small" type="button" data-pdel="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`).join("");
-  $("acTargets").innerHTML = Object.keys(TARGET_LABEL).map((k) => `<label class="field" style="font-size:13px">${esc(TARGET_LABEL[k][0])}<input class="inp" type="number" min="0" data-tk="${k}" value="${esc(D.targets[k])}"><span class="muted" style="font-size:12px">${esc(TARGET_LABEL[k][1])}</span></label>`).join("");
+  renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
 }
 $("vAccess").addEventListener("input", (e) => {
   const D = HUB.draft; if (!D) return;
   const f = e.target.closest("[data-pi]");
-  if (f) { const p = D.people[Number(f.dataset.pi)], k = f.dataset.k; p[k] = f.type === "checkbox" ? f.checked : k === "max" ? Number(f.value) : (k === "products" || k === "clientTypes") ? ENGINE.listOf(f.value) : f.value; return; }
+  if (f) { const p = D.people[Number(f.dataset.pi)], k = f.dataset.k; p[k] = f.type === "checkbox" ? f.checked : k === "max" || k === "hoursPerDay" ? (f.value === "" ? "" : Number(f.value)) : (k === "products" || k === "clientTypes" || k === "categories") ? ENGINE.listOf(f.value) : f.value; return; }
   const t = e.target.closest("[data-tk]"); if (t) { D.targets[t.dataset.tk] = Number(t.value); return; }
   if (e.target.id === "acClients") { const m = {}; e.target.value.split(/\n/).forEach((l) => { const [n, ...r] = l.split("="); if (n && r.length && n.trim() && r.join("=").trim()) m[n.trim()] = r.join("=").trim(); }); D.clientTypes = m; }
   if (e.target.id === "acNs") D.ns = e.target.value.trim();
@@ -833,7 +822,7 @@ $("vAccess").addEventListener("click", async (e) => {
     catch (x) { HUB.mode = "nofile"; banner("err", esc(x.message)); }
   }
 });
-$("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }); renderAccess(); });
+$("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", seniority: "Mid" }); PA.open.add(HUB.draft.people.length - 1); PA.show = "all"; PA.q = ""; if ($("acSearch")) $("acSearch").value = ""; renderAccess(); const n = document.querySelectorAll('[data-k="name"]'); if (n.length) n[n.length - 1].focus(); });
 $("acImport").addEventListener("click", () => {
   const have = new Set(HUB.draft.people.map((p) => lc(p.email)));
   (S.demo ? S.demoStaff : store.get("sh.staff", [])).filter((p) => p.email && !have.has(lc(p.email))).forEach((p) => HUB.draft.people.push({ name: p.name, email: lc(p.email), role: "staff", active: true, max: Number(p.max) || 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "" }));
@@ -847,7 +836,10 @@ $("acSave").addEventListener("click", async () => {
   if (!D.people.some((p) => p.role === "admin" && p.active !== false)) { banner("err", "Keep at least one active administrator."); return; }
   if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.role === "admin" && p.active !== false) && !confirm("You're removing your own administrator access. Continue?")) return;
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
-  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: D.targets, clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
+  const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
+  if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }
+  const stale = (D.kpis || []).find((x) => x.k === "stale");
+  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, clientRules: (D.clientRules || []).filter((r) => String(r.client || "").trim()).map((r) => ({ client: String(r.client).trim(), people: (r.people || []).filter(Boolean).map(lc), mode: r.mode === "prefer" ? "prefer" : "always" })), clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
   try {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
