@@ -731,7 +731,7 @@ document.addEventListener("click", async (e) => {
 });
 /* open the small NetSuite window straight from the click (browsers allow windows only on a click) */
 function wConnectNs() {
-  if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>Cases</b> and click <b>Go live</b>."); return; }
+  if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>CRM Cases</b> and click <b>Go live</b>."); return; }
   if (!(S.nsWin && !S.nsWin.closed)) {
     const win = openNsWindow();
     if (!win) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for the Hub and try again."); return; }

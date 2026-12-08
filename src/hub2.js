@@ -13,7 +13,7 @@ const CFG_PATH = "/hub-config.json";
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
-const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
 function hubRules() {
@@ -671,7 +671,7 @@ async function openInsight({ caseKey: k, devopsId }) {
           (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
           if (h.error) notes.push("Some NetSuite history couldn't be read (" + h.error + ").");
         } catch (x) { notes.push(x.message === "timeout" ? "NetSuite didn't answer in time. Try again." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here."); }
-      } else notes.push(ci.nsId ? "Open the live NetSuite window (Cases › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
+      } else notes.push(ci.nsId ? "Open the live NetSuite window (CRM Cases › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
     }
   }
   if (seq !== inSeq) return;

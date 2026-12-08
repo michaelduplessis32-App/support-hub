@@ -38,7 +38,7 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 
 ## AHT Support Hub portal (December 2026)
 
-**Sections** (left menu): My day · Schedule · Cases · Team (admin) · Enhancements (admin) · Automation (admin) · Settings (admin).
+**Sections** (left menu): My day · Schedule · CRM Cases · Team (admin) · Enhancements (admin) · Automation (admin) · Settings (admin).
 
 - **Sign-in and access.** People sign in with their DevOps token. The Hub reads the access list from a shared settings file (`hub-config.json`) in a DevOps Git repository named `aht-support-hub-config`. Only listed, active people get in; **Admin** sees everything, **Staff** see My day, Cases and Enhancements. DevOps repository permissions decide who can change the settings. Until that repository exists, the Hub works as before (single user, settings on this computer).
 - **My day.** Cases and DevOps items in one list, most urgent first, each with a reason and one action. My scorecard and to-dos (own, reminders, automatic).
@@ -105,7 +105,7 @@ How it stays safe:
 - **Support consultants** see three screens:
   - **My day**
   - **Schedule**
-  - **Cases** (All cases)
+  - **CRM Cases** (All cases)
 
   Enhancements, Team, Assign cases, Performance, Teams reminders, Automation, Settings and the data checks (Out of step, Link check) are for the administrator only.
 - In sample mode, **See it as a consultant** (bottom left) shows the Hub as a consultant sees it.
