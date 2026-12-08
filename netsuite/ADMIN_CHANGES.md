@@ -18,6 +18,22 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 - **Check:** in the Hub, log 15 minutes on a test case. In NetSuite, the case's Activities show a new completed task with a 0:15 time entry inside it, under the consultant's name.
 - **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 7). It also contains everything from versions 4 to 6, so it replaces version 6 if that wasn't uploaded yet.
 
+### 2. Shared support sender for emails from the Hub (and the client's contacts)
+- **Why:** when a consultant emails a client from the Hub, the client must see the consultant's name only, never their own email address. Otherwise clients start emailing support staff directly. The Hub signs each email with the consultant's name. The sender address must be a shared support address.
+- **What to do:**
+  1. Choose or create an employee record for the shared sender, for example **AHT Support**. Give it the support email address clients should see, and that replies should go to (the address that forwards to NetSuite's case capture). It needs no login access.
+  2. Note its **Internal ID** (a number). Switch on Home › Set Preferences › General › Defaults › Show Internal IDs if the column isn't shown.
+  3. On the connector **script** record (Customization › Scripting › Scripts › AHT Support Hub Connector › Edit › Parameters › New Parameter), add:
+     - Label: **Email sender (employee ID)**
+     - ID: `_aht_shc_from_emp` (NetSuite adds `custscript`)
+     - Type: **Free-Form Text**
+     - Preference: leave empty
+     Save the parameter, then save the script.
+  4. On the connector **deployment** (Customization › Scripting › Script Deployments › Edit › Parameters), fill in **Email sender (employee ID)** with that internal ID, then save.
+  5. Check that the consultants' role can see **Contacts** (View) and **Customers** (View) (Setup › Users/Roles › Manage Roles › Permissions › Lists). The Hub lists the client's contacts in the To and Cc dropdowns.
+- **Check:** in the Hub, open a case, click Email the client, and send a test email to your own address. It arrives from *AHT Support* with the support address, signed with the consultant's name. In NetSuite, it shows on the case's Communication › Messages.
+- **Note:** this is part of the same connector file as item 1 (version 7), so there's still only one upload.
+
 ## Check with the administrator: may still be open from before 8 December
 
 These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.

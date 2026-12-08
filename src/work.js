@@ -227,6 +227,71 @@ async function wTellReassigned(email, what, ref) {
   if (!email || typeof msSignedIn !== "function" || !msSignedIn() || (S.me && lc(email) === lc(S.me.email))) return;
   try { await teamsSendTo(email, `<p>Hi, ${esc((S.me && S.me.name) || "a colleague")} has passed ${esc(what)} to you in the AHT Support Hub.</p><p><b>${ref}</b></p>`); } catch (e) { /* the reassignment itself worked */ }
 }
+/* ---------- email: who to send to, and how to greet them ---------- */
+document.addEventListener("keydown", (e) => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.rcptType) return;
+  if (e.key === "Enter" || e.key === "," || e.key === ";" || e.key === "Tab") { if (t.value.trim()) { e.preventDefault(); const k = t.dataset.rcptType; if (wRcptAdd(k, t.value)) { wRender(); const n = document.getElementById("rc-" + k); if (n) n.focus(); } } }
+  else if (e.key === "Backspace" && !t.value) { const k = t.dataset.rcptType, cur = wAddrs(wf(k)); if (cur.length) { cur.pop(); W.f[k] = cur.join(", "); wRender(); const n = document.getElementById("rc-" + k); if (n) n.focus(); } }
+});
+const MAIL_RE = /[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const GENERIC_BOX = /^(info|office|admin|accounts?|finance|support|help|helpdesk|it|sales|reception|enquiries|inquiries|noreply|no-reply|mail|hello|contact|billing|payroll|hr)$/i;
+/** Our own addresses never go to the client lists: the team's domains and NetSuite's case-capture addresses. */
+function wInternal(email) {
+  const e = lc(email); if (!e) return true;
+  if (/netsuite\.com$/.test(e)) return true;
+  const doms = new Set(people().map((p) => lc(String(p.email || "").split("@")[1] || "")).concat(S.me && S.me.email ? [lc(S.me.email.split("@")[1])] : []).filter((d) => d && !/^(gmail|outlook|hotmail|yahoo|icloud)\./.test(d)));
+  return doms.has(e.split("@")[1]) || (S.me && lc(S.me.email) === e) || e === "support@aht.co.za";
+}
+const wAddrs = (s) => [...new Set((String(s || "").match(MAIL_RE) || []).map(lc))];
+/** Everyone the consultant may want to email: the email trail and the client's contacts in NetSuite. */
+function wAddressBook() {
+  const n = W.ns && W.ns.case, book = new Map();
+  const add = (email, name, src) => { const e = lc(email); if (!e || wInternal(e)) return; const x = book.get(e) || { email: e, name: "", src: new Set() }; if (name && !x.name && !/^\S+@\S+$/.test(name)) x.name = name; x.src.add(src); book.set(e, x); };
+  ((W.ns && W.ns.messages) || []).forEach((m) => { add(m.authorEmail, m.author, "trail"); wAddrs(m.to).forEach((e) => add(e, "", "trail")); wAddrs(m.cc).forEach((e) => add(e, "", "trail")); });
+  if (n) { add(n.contactEmail, n.contactText, "contact"); add(n.email, "", "case"); add(n.companyEmail, n.companyText, "customer"); }
+  ((W.ns && W.ns.contacts) || []).forEach((c) => add(c.email, c.name, "contact"));
+  return [...book.values()];
+}
+const wLastIn = () => ((W.ns && W.ns.messages) || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date)).find((m) => m.incoming || (m.incoming === null && m.authorEmail && !wInternal(m.authorEmail)));
+/** Reply to whoever sent the last email; copy everyone else who was on it. */
+function wReplyDefaults() {
+  const n = (W.ns && W.ns.case) || {}, last = wLastIn();
+  let to = [];
+  if (last && last.authorEmail && !wInternal(last.authorEmail)) to = [lc(last.authorEmail)];
+  else if (n.contactEmail || n.email || n.companyEmail) to = [lc(n.contactEmail || n.email || n.companyEmail)];
+  const cc = last ? wAddrs(`${last.to || ""}, ${last.cc || ""}`).filter((e) => !wInternal(e) && !to.includes(e)) : [];
+  return { to, cc, last };
+}
+/** First name of the person we're answering: their name on the last email, else their contact record, else their address. */
+function wGreetName() {
+  const n = (W.ns && W.ns.case) || {}, last = wLastIn();
+  const person = (s) => { s = String(s || "").trim(); return s && !/[\d_@]/.test(s) && s.split(/\s+/).length <= 4 && lc(s) !== lc(n.companyText || "") ? s.split(/\s+/)[0] : ""; };
+  if (last) {
+    const a = person(last.author); if (a) return a;
+    const c = ((W.ns && W.ns.contacts) || []).find((x) => lc(x.email) === lc(last.authorEmail)); if (c && person(c.name)) return person(c.name);
+    if (lc(n.contactEmail) === lc(last.authorEmail) && person(n.contactText)) return person(n.contactText);
+    const local = lc(last.authorEmail || "").split("@")[0].split(/[._-]/)[0];
+    if (local && !GENERIC_BOX.test(local) && /^[a-z]{2,}$/.test(local)) return local[0].toUpperCase() + local.slice(1);
+    return "";
+  }
+  return person(n.contactText);
+}
+function wRcptField(k, label) {
+  const list = wAddrs(wf(k)), book = wAddressBook(), name = (e) => (book.find((b) => b.email === e) || {}).name;
+  const left = book.filter((b) => !list.includes(b.email));
+  const trail = left.filter((b) => b.src.has("trail")), contacts = left.filter((b) => !b.src.has("trail"));
+  const opt = (b) => `<option value="${esc(b.email)}">${esc(b.name ? `${b.name} <${b.email}>` : b.email)}</option>`;
+  return `<div class="field"><span>${label}</span><div class="rcpt" data-rcpt="${k}">
+    ${list.map((e) => `<span class="rchip" title="${esc(e)}">${esc(name(e) ? `${name(e)} <${e}>` : e)}<button type="button" data-w="rmRcpt" data-k="${k}" data-v="${esc(e)}" aria-label="Remove ${esc(e)}">✕</button></span>`).join("")}
+    <label class="sr" for="rc-${k}">Add someone to ${label}</label><input class="rcin" id="rc-${k}" data-rcpt-type="${k}" placeholder="${list.length ? "Add…" : "Type an email address"}" autocomplete="off">
+    ${left.length ? `<select class="inp small rcsel" data-rcpt-add="${k}" aria-label="Add from the email trail or the client's contacts"><option value="">+ Add from the case…</option>${trail.length ? `<optgroup label="In the email trail">${trail.map(opt).join("")}</optgroup>` : ""}${contacts.length ? `<optgroup label="Client contacts in NetSuite">${contacts.map(opt).join("")}</optgroup>` : ""}</select>` : ""}
+  </div></div>`;
+}
+function wRcptAdd(k, v) {
+  const add = wAddrs(v); if (!add.length) return false;
+  const cur = wAddrs(wf(k)); add.forEach((e) => { if (!cur.includes(e)) cur.push(e); });
+  W.f[k] = cur.join(", "); return true;
+}
 const wMsg = (k) => (W.msg[k] ? `<div class="wmsg ${W.msg[k].ok ? "ok" : "err"}" role="status">${esc(W.msg[k].text)}</div>` : "");
 const dateIso = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "—");
@@ -330,9 +395,10 @@ function wEmails() {
   const n = W.ns && W.ns.case;
   if (!nsReady()) return W.nsLoading ? '<div class="muted">Loading emails from NetSuite…</div>' : '<div class="muted">The emails come from NetSuite. Connect NetSuite to see and send them here.</div>';
   const msgs = W.ns.messages || [];
-  const lastIn = msgs.find((m) => m.incoming);
-  const first = String(n.contactText || "").trim().split(/\s+/)[0];
-  const to = wf("eTo", n.contactEmail || n.email || (lastIn && lastIn.authorEmail) || "");
+  const lastIn = wLastIn();
+  if (W.f.compose && W.f.eTo === undefined) { const d = wReplyDefaults(); W.f.eTo = d.to.join(", "); W.f.eCc = d.cc.join(", "); }
+  const first = wGreetName();
+  const to = wf("eTo", "");
   const subj = wf("eSubj", lastIn && lastIn.subject ? (/^re:/i.test(lastIn.subject) ? lastIn.subject : "Re: " + lastIn.subject) : `Case ${n.number}: ${n.title}`);
   const body = wf("eBody", `Hi ${first || "there"},\n\n\n\nKind regards\n${(S.me && S.me.name) || ""}`);
   const files = W.f.eFiles || [];
@@ -340,8 +406,9 @@ function wEmails() {
   const compose = W.f.compose ? `
   <section class="wcard wcompose" aria-label="Email the client">
     <h3>Email the client</h3>
-    <label class="field">To<input class="inp" data-wf="eTo" value="${esc(to)}" placeholder="client@company.co.za" autocomplete="off"></label>
-    <label class="field">Cc <span class="muted" style="font-weight:400">(optional)</span><input class="inp" data-wf="eCc" value="${esc(wf("eCc"))}" autocomplete="off"></label>
+    ${wRcptField("eTo", "To")}
+    ${wRcptField("eCc", "Cc")}
+    ${lastIn ? `<div class="help" style="margin:-4px 0 0">Replying to ${esc(lastIn.author || lastIn.authorEmail)}'s email of ${esc(dfmt(lastIn.date))}. Everyone else on it is in Cc.</div>` : ""}
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
     <label class="field">Message<textarea class="inp" data-wf="eBody" rows="9" style="font-family:inherit">${esc(body)}</textarea></label>
     ${typeof aiEmailBar === "function" ? aiEmailBar() : ""}
@@ -349,8 +416,9 @@ function wEmails() {
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
       ${total > 5 * 1048576 ? '<span style="color:var(--red);font-weight:600">Over 5 MB in total. Remove a file.</span>' : files.length ? `<span class="muted">${kb(total)} of 5 MB</span>` : ""}</div>
     <div class="wrow"><label class="wlabel">After sending, set the status to</label><select class="inp small" data-wf="eStatus"><option value="">Keep it as ${esc(n.statusText || "it is")}</option>${(W.ns.statuses || []).filter((x) => x.id !== n.status).map((x) => `<option value="${esc(x.id)}" ${wf("eStatus") === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
-    <div class="help">Sent from your own NetSuite account and saved on case ${esc(n.number)}, just like sending it from NetSuite.</div>
+    <div class="help">Saved on case ${esc(n.number)} in NetSuite, just like sending it from NetSuite.</div>
     ${wMsg("email")}
+    ${(() => { const sd = (W.ns && W.ns.sender) || {}; return sd.shared ? `<div class="help">The client sees this email as coming from <b>${esc(sd.name || "the support team")}</b>, signed with your name. Your own email address isn't shown.</div>` : S.demo ? "" : `<div class="help" style="color:var(--amber)">The client will see your own email address as the sender until the NetSuite administrator sets up the shared support sender.</div>`; })()}
     <div class="wrow"><button class="btn" type="button" data-w="sendEmail" ${wBusy("email") || total > 5 * 1048576 ? "disabled" : ""}>${wBusy("email") ? "Sending…" : "Send email"}</button><button class="btn2" type="button" data-w="cancelEmail">Cancel</button></div>
   </section>` : `<div class="wrow"><button class="btn" type="button" data-w="compose">Email the client</button>${wMsg("email")}</div>`;
   const list = msgs.map((m) => {
@@ -555,6 +623,8 @@ document.addEventListener("change", async (e) => {
   const el = e.target.closest("#work [data-wf]");
   if (el && el.tagName === "SELECT") { W.f[el.dataset.wf] = el.value; if (el.dataset.wf === "cProj") wRender(); return; }
   if (el && el.type === "checkbox") { W.f[el.dataset.wf] = el.checked ? "1" : ""; return; }
+  if (e.target.dataset && e.target.dataset.rcptAdd && e.target.value) { wRcptAdd(e.target.dataset.rcptAdd, e.target.value); wRender(); return; }
+  if (e.target.dataset && e.target.dataset.rcptType && e.target.value.trim()) { if (wRcptAdd(e.target.dataset.rcptType, e.target.value)) wRender(); return; }
   if (el && el.dataset.wf === "tmTime") { const m = ENGINE.parseDuration(el.value); if (m) { W.f.tmTime = fmtHM(m); wRender(); } return; }
   if (e.target.id === "wEFiles") { W.f.eFiles = [...(W.f.eFiles || []), ...e.target.files]; wRender(); return; }
   if (e.target.id === "wDoFile" && e.target.files[0]) {
@@ -611,19 +681,20 @@ document.addEventListener("click", async (e) => {
     }
     case "cancelEmail": W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]); wRender(); break;
     case "eUnattach": W.f.eFiles.splice(Number(b.dataset.i), 1); wRender(); break;
+    case "rmRcpt": { const k = b.dataset.k; W.f[k] = wAddrs(wf(k)).filter((e) => e !== b.dataset.v).join(", "); wRender(); break; }
     case "sendEmail": {
       const lastIn = (W.ns.messages || []).find((m) => m.incoming);
-      const to = wf("eTo", n.contactEmail || n.email || (lastIn && lastIn.authorEmail) || "").trim();
+      const to = wAddrs(wf("eTo", "")).join(", ");
       const subject = wf("eSubj", lastIn && lastIn.subject ? (/^re:/i.test(lastIn.subject) ? lastIn.subject : "Re: " + lastIn.subject) : `Case ${n.number}: ${n.title}`).trim();
       const body = wf("eBody", "").trim();
       if (!to) { W.msg.email = { ok: false, text: "Add the client's email address in To." }; wRender(); break; }
       if (!body || /^Hi [^,]*,\s*Kind regards/.test(body.replace(/\s+/g, " ").trim())) { W.msg.email = { ok: false, text: "Write your message first." }; wRender(); break; }
       { const ph = body.match(/\[[^\]\n]{1,80}\]/g); if (ph && !confirm(`The message still has ${ph.length === 1 ? "a blank to fill in" : "blanks to fill in"}: ${[...new Set(ph)].join(", ")}\n\nSend it anyway?`)) break; }
-      if (!confirm(`Send this email to ${to} now? It's saved on case ${n.number} in NetSuite.`)) break;
+      if (!confirm(`Send this email to ${to}${wAddrs(wf("eCc")).length ? ` (Cc ${wAddrs(wf("eCc")).join(", ")})` : ""} now? It's saved on case ${n.number} in NetSuite.`)) break;
       await wDo("email", async () => {
         const attachments = [];
         for (const f of W.f.eFiles || []) attachments.push({ name: f.name, base64: await fileToB64(f) });
-        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wf("eCc"), subject, body, attachments, status: wf("eStatus") || "" });
+        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wAddrs(wf("eCc")).join(", "), subject, body, attachments, status: wf("eStatus") || "" });
         W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]);
         await wAfterNs();
       }, `Email sent to ${to} and saved on the case.`);
@@ -767,11 +838,13 @@ function demoCase(id) {
     case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
-      { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
+      { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
       { id: "m2", date: h(24 * 8), author: (S.me && S.me.name) || "You", authorEmail: "", to: "thandi@client.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi Thandi,\n\nThanks for reporting this. We've logged it with our developers and will keep you updated.\n\nKind regards", incoming: false, attachments: [] },
       { id: "m1", date: h(24 * 9), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: ci.subject, body: "Good day,\n\nWhen we run the export the tax line is missing. Please see the attached file.\n\nRegards\nThandi", incoming: true, attachments: [{ id: "f1", name: "export-sample.csv", size: 4200 }] },
     ],
     files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
+    contacts: [{ name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager" }, { name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director" }, { name: "Grace Mokoena", email: "grace@client.co.za", title: "IT" }],
+    sender: { shared: true, name: "AHT Support" },
     tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
     errors: [],

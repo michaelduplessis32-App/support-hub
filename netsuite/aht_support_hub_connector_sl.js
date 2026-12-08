@@ -1,6 +1,8 @@
 /**
  * AHT Support Hub – NetSuite connector (Suitelet). Version 7.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
+ *       The client's contacts are read for the email address book. Emails can be sent from a shared support
+ *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -36,6 +38,8 @@
  *                                  (empty: the field whose label contains "DevOps" is used)
  *   custscript_aht_shc_reply_to  – case-capture email address, so the client's reply lands on the case
  *   custscript_aht_shc_time_item – service item for time entries, if your account requires one
+ *   custscript_aht_shc_from_emp  – internal ID of a shared support employee (e.g. "AHT Support") whose
+ *                                  name and address clients see on emails sent from the Hub
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -182,6 +186,24 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');
+    // the client's contacts (for the email address book) and the customer's own email address
+    out.contacts = [];
+    if (out.case.company) {
+      try {
+        search.create({ type: search.Type.CONTACT, filters: [['company', 'anyof', out.case.company], 'AND', ['isinactive', 'is', 'F'], 'AND', ['email', 'isnotempty', '']], columns: ['entityid', 'firstname', 'lastname', 'email', 'title'] })
+          .run().getRange({ start: 0, end: 100 }).forEach((r) => {
+            const name = [r.getValue('firstname'), r.getValue('lastname')].filter(Boolean).join(' ') || r.getValue('entityid') || '';
+            out.contacts.push({ name: String(name), email: String(r.getValue('email') || ''), title: String(r.getValue('title') || '') });
+          });
+      } catch (e) { out.errors.push('contacts: ' + e.name); }
+      try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: ['email'] }); out.case.companyEmail = cu.email || ''; } catch (e) { out.case.companyEmail = ''; }
+    }
+    // who clients see as the sender of Hub emails
+    out.sender = { shared: false, name: '' };
+    const fromEmp = param('custscript_aht_shc_from_emp');
+    if (fromEmp && /^\d{1,12}$/.test(String(fromEmp))) {
+      try { const em = search.lookupFields({ type: search.Type.EMPLOYEE, id: String(fromEmp), columns: ['entityid', 'email'] }); out.sender = { shared: true, name: String(em.entityid || ''), hasEmail: !!em.email }; } catch (e) { out.sender = { shared: true, name: '' }; }
+    }
     // emails: full text, newest first
     out.messages = [];
     const filters = [['internalid', 'anyof', id]];
@@ -356,7 +378,10 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       });
       if (total > MAX_FILE) throw Object.assign(new Error('Attachments can be at most 5 MB in total.'), { name: 'AHT_TOO_BIG' });
       const user = runtime.getCurrentUser();
-      const opts = { author: user.id, recipients: to, subject, body: htmlOf(body), relatedRecords: { activityId: Number(id) } };
+      // send from the shared support sender when one is set, so the client never sees the consultant's own address
+      const fromEmp = param('custscript_aht_shc_from_emp');
+      const author = fromEmp && /^\d{1,12}$/.test(String(fromEmp)) ? Number(fromEmp) : user.id;
+      const opts = { author, recipients: to, subject, body: htmlOf(body), relatedRecords: { activityId: Number(id) } };
       if (cc.length) opts.cc = cc;
       if (files.length) opts.attachments = files;
       const replyTo = param('custscript_aht_shc_reply_to'); if (replyTo && EMAIL.test(replyTo)) opts.replyTo = replyTo;

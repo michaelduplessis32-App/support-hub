@@ -23,9 +23,9 @@ function world(params = {}) {
   const rows = (list) => ({ run: () => ({ getRange: () => list }) });
   const msgRow = (id, inc) => ({ getValue: (c) => ({ messagedate: '2026-12-04T08:00:00Z', internalid: id, authoremail: 'thandi@client.co.za', recipientemail: 'lerato@aht.co.za', subject: 'Any news?', message: '<p>Hi,</p><p>Our month-end is <b>Friday</b>.<br>Thanks</p><script>x</script>', isincoming: inc ? 'T' : 'F', cc: '' }[c.name]), getText: (c) => (c.name === 'author' ? 'Thandi N' : '') });
   const search = {
-    Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee' }, Sort: { DESC: 'DESC' },
+    Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee', CUSTOMER: 'customer' }, Sort: { DESC: 'DESC' },
     createColumn: (o) => o,
-    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
+    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : type === 'customer' ? { email: 'accounts@client.co.za' } : type === 'employee' ? { entityid: 'AHT Support', email: 'support@aht.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
     load: () => { throw new Error('not used'); },
     create: (o) => {
       const join = o.columns[0] && o.columns[0].join;
@@ -35,6 +35,7 @@ function world(params = {}) {
       if (o.type === 'task') { if (JSON.stringify(o.filters).includes('case.internalid')) throw Object.assign(new Error('bad filter'), { name: 'SSS_INVALID_SRCH_FILTER' });
         return rows([{ getValue: (c) => ({ internalid: 't1', title: 'Call client', status: 'NOTSTART', duedate: '2026-12-08', message: '<p>Ask about month-end</p>' }[c.name || c]), getText: (c) => ({ status: 'Not Started', assigned: 'Lerato M', priority: 'Medium' }[c.name || c] || '') }]); }
       if (o.type === 'employee') { calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
+      if (o.type === 'contact') return rows([{ getValue: (c) => ({ entityid: 'Thandi Nkosi', firstname: 'Thandi', lastname: 'Nkosi', email: 'thandi@client.co.za', title: 'Finance' }[c]) }, { getValue: (c) => ({ entityid: 'Sam B', firstname: 'Sam', lastname: 'Botha', email: 'sam@client.co.za', title: '' }[c]) }]);
       if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
       return rows([]);
     },
@@ -161,6 +162,18 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   ok('assignCase: bad email refused', /email/.test(b.error || ''), b);
   const bad = w.post('assignCase', { caseId: '12x', email: 'johan@aht.co.za' });
   ok('assignCase: bad case id refused', !!bad.error && w.calls.submit.length === 1, bad);
+}
+{ // email address book and the shared sender
+  const w1 = world({ custscript_aht_shc_from_emp: '77' });
+  const c1 = w1.post('case', { caseId: '123' });
+  ok('case: the client\'s contacts and customer email for the address book', c1.data && c1.data.contacts.length === 2 && c1.data.contacts[0].name === 'Thandi Nkosi' && c1.data.contacts[1].email === 'sam@client.co.za' && c1.data.case.companyEmail === 'accounts@client.co.za', c1.data && { contacts: c1.data.contacts, ce: c1.data.case.companyEmail, err: c1.data.errors });
+  ok('case: says emails go from the shared sender', c1.data && c1.data.sender.shared === true && c1.data.sender.name === 'AHT Support');
+  w1.post('sendEmail', { caseId: '123', to: 'thandi@client.co.za', subject: 'Re: export', body: 'Hi Thandi' });
+  ok('email: sent from the shared sender, not the consultant', w1.calls.email[0] && w1.calls.email[0].author === 77, w1.calls.email[0]);
+  const w2 = world();
+  w2.post('sendEmail', { caseId: '123', to: 'thandi@client.co.za', subject: 'Re: export', body: 'Hi Thandi' });
+  ok('email: without the setting, from the consultant as before', w2.calls.email[0] && w2.calls.email[0].author === 7);
+  ok('case: no shared sender set', w2.post('case', { caseId: '123' }).data.sender.shared === false);
 }
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

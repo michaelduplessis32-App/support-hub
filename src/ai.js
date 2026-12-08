@@ -71,6 +71,7 @@ function aiCaseContext() {
     if (d && d.f[DOF.desc]) L.push(`Description: ${aiPlain(d.f[DOF.desc]).slice(0, 800)}`);
     ((d && d.comments) || []).slice(0, 4).forEach((c) => L.push(`Comment by ${(c.createdBy && c.createdBy.displayName) || c.by || "?"} on ${c.createdDate ? new Date(c.createdDate).toDateString() : ""}: ${aiPlain(c.text).slice(0, 600)}`));
   });
+  if (typeof wGreetName === "function") { const g = wGreetName(), last = wLastIn(); L.push(`\nTHE REPLY GOES TO: ${g || "(name unknown: greet with 'Hi there')"}${last ? ` (who sent the last email${last.authorEmail ? ", " + last.authorEmail : ""})` : ""}`); }
   const pts = String((W.f && W.f.aiPoints) || "").trim();
   if (pts) L.push(`\nKEY POINTS THE CONSULTANT WANTS IN THE REPLY (these are true, use them): ${pts}`);
   L.push(`\nThe consultant: ${(S.me && S.me.name) || ""}. Today: ${new Date().toDateString()}.`);
@@ -84,7 +85,7 @@ const AI_CLIENT_RULES = "Rules for this client email: " +
   "(4) Protect the team: never blame, criticise or expose the support or development team, colleagues or other clients; never say something was missed, forgotten, overlooked, deprioritised or is 'just sitting'; describe delays as work in progress (for example 'our development team is working on the fix'). " +
   "(5) Keep internal details out: no DevOps or work item numbers, sprint names, internal comments, staff workload or system names unless the client already used them; refer to 'our development team'. Mention the case number. " +
   "(6) Don't admit fault or liability and don't offer credits or discounts. " +
-  "(7) Short: 3 to 6 short paragraphs at most. Greet the contact by first name, sign off with 'Kind regards' and the consultant's name. Body only, no subject line.";
+  "(7) Short: 3 to 6 short paragraphs at most. Greet the person named under THE REPLY GOES TO by first name, sign off with 'Kind regards' and the consultant's first name and surname only (never an email address or phone number). Body only, no subject line.";
 const AI_TASKS = {
   summary: { label: "Summarise the case", task: "Summarise this support case for the consultant in at most 6 short lines: what the client needs, what has been done, where it stands now, and what is still open. Start each line with a dash." },
   next: { label: "What should I do next?", task: "Suggest the next 1 to 3 concrete steps the consultant should take on this case, most important first, each with one short reason. Start each line with a dash. If the client is waiting for an answer, say so first." },
@@ -209,7 +210,7 @@ document.addEventListener("click", async (e) => {
 async function aiDemo(task, ctx) {
   await new Promise((r) => setTimeout(r, 400));
   const g = (re) => { const m = re.exec(ctx); return m ? m[1].trim() : ""; };
-  const caseNr = g(/CRM case (\d+)/), client = g(/Client: ([^,\n]+)/) || "the client", contact = (g(/contact ([^\n·]+)/) || "there").split(" ")[0], me = g(/The consultant: ([^.]+)\./) || "Support";
+  const caseNr = g(/CRM case (\d+)/), client = g(/Client: ([^,\n]+)/) || "the client", contact = (g(/THE REPLY GOES TO: ([A-Za-z'-]+)/) || g(/contact ([^\n·]+)/) || "there").split(" ")[0], me = g(/The consultant: ([^.]+)\./) || "Support";
   const dev = g(/DevOps (\d+):/), state = g(/State: ([^·\n]+)/), plan = g(/Plan: ([^\n]+)/);
   if (/Reply with exactly/.test(task)) return "The AI assist is working.";
   if (/time entry/.test(task)) return `Followed up with ${client} on case ${caseNr} and updated the case`;

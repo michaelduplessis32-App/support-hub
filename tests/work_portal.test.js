@@ -125,7 +125,7 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   ok("email thread shown", /Any news\?/.test(body(t).textContent) && /From the client/.test(body(t).textContent));
   ok("email text never runs as code", !t.w.__pwned3 && body(t).innerHTML.includes("&lt;script&gt;"));
   click(t, '[data-w="reply"]'); await wait(50);
-  ok("reply fills To and Subject", t.d.querySelector('[data-wf="eTo"]').value === "thandi@hopelands.co.za" && t.d.querySelector('[data-wf="eSubj"]').value === "Re: Any news?");
+  ok("reply fills To and Subject", t.E("W.f.eTo") === "thandi@hopelands.co.za" && /thandi@hopelands\.co\.za/.test(t.d.querySelector('[data-rcpt="eTo"]').textContent) && t.d.querySelector('[data-wf="eSubj"]').value === "Re: Any news?", t.E("W.f.eTo"));
   type(t, '[data-wf="eBody"]', "Hi Thandi,\n\nThe fix is in testing.\n\nKind regards");
   pick(t, '[data-wf="eStatus"]', "1");
   click(t, '[data-w="sendEmail"]'); await wait(500);

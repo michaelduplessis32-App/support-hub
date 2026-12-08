@@ -85,6 +85,22 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.d.querySelector('[data-w="sendEmail"]').click(); await wait(400);
   ok("send with a blank: asks first, and doesn't send when you say no", /blank to fill in/.test(asked) && t.E("(W.ns.messages || []).length") === sentBefore, asked);
   t.w.confirm = () => true;
+  // email: To = last sender, Cc = everyone else on it, greeting, address book, sender
+  t.E('W.tab = "emails"; W.f = {}; W.f.compose = true; wRender()'); await wait(200);
+  ok("email: To is whoever sent the last email", t.E("W.f.eTo") === "thandi@client.co.za", t.E("W.f.eTo"));
+  ok("email: Cc keeps everyone else from that email (not our own addresses)", t.E("W.f.eCc") === "sam.botha@client.co.za, finance@client.co.za", t.E("W.f.eCc"));
+  ok("email: greets the last sender by first name", /^Hi Thandi,/.test(t.d.querySelector('[data-wf="eBody"]').value));
+  const sel = t.d.querySelector('[data-rcpt-add="eCc"]');
+  ok("email: address book has the trail and the client's NetSuite contacts", !!sel && /Client contacts in NetSuite/.test(sel.innerHTML) && /Grace Mokoena/.test(sel.innerHTML));
+  sel.value = "grace@client.co.za"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(50);
+  ok("email: pick someone from the list", /grace@client\.co\.za/.test(t.E("W.f.eCc")));
+  t.d.querySelector('[data-w="rmRcpt"][data-k="eCc"][data-v="finance@client.co.za"]').click(); await wait(50);
+  ok("email: remove someone", !/finance@/.test(t.E("W.f.eCc")));
+  const rin = t.d.getElementById("rc-eTo"); rin.value = "new.person@client.co.za"; rin.dispatchEvent(new t.w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await wait(50);
+  ok("email: type a new address", t.E("W.f.eTo") === "thandi@client.co.za, new.person@client.co.za");
+  ok("email: the client sees the shared sender, not the consultant's address", /coming from AHT Support/.test(t.d.getElementById("wBody").textContent) && /isn't shown/.test(t.d.getElementById("wBody").textContent));
+  ok("email: generic mailbox isn't used as a name", t.E(`(() => { const keep = W.ns.messages; W.ns.messages = [{ date: new Date().toISOString(), author: "", authorEmail: "office@middleton.co.za", incoming: true, to: "", cc: "" }]; const g = wGreetName(); W.ns.messages = [{ date: new Date().toISOString(), author: "M_21179 Dr Philip Middleton", authorEmail: "philip.middleton@middleton.co.za", incoming: true }]; const g2 = wGreetName(); W.ns.messages = keep; return g + "|" + g2; })()`) === "|Philip");
+  t.E('W.f = {}; W.tab = "overview"; wRender()');
   // reassign the case and the DevOps item
   t.E('W.tab = "overview"; wRender()'); await wait(300);
   const rc = t.d.getElementById("wReCase"); const target = [...rc.options].find((o) => o.value && !/on leave/.test(o.textContent));

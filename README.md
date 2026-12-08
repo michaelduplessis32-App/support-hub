@@ -167,6 +167,14 @@ To save space, *Actioned reminders*, *By consultant* and *Reminders* show 5 rows
 
 They get one Teams message from your account with the list. Each item is tracked in the Reminders list like any other reminder.
 
+### Emailing a client: who it goes to, and who it's from
+
+- **To:** whoever sent the last email on the case.
+- **Cc:** everyone else who was on that email. The team's own addresses and NetSuite's case-capture addresses are always left out.
+- **Changing the list:** recipients show as chips you can remove with ✕. **+ Add from the case…** lists everyone in the email trail and the client's contacts in NetSuite. You can also type any address and press Enter.
+- **Greeting:** the message opens with "Hi" and the first name of the person who sent the last email. That comes from the name on that email, their contact record, or their address (like philip.middleton@). Generic mailboxes like office@ get no name. AI drafts greet the same person.
+- **Sender:** with the shared support sender set in NetSuite (connector version 7, `custscript_aht_shc_from_emp`), the client sees the email as coming from *AHT Support*, signed with the consultant's name only. The consultant's own address is never shown. Until it's set, the Hub warns that the consultant's own address is visible.
+
 ### Replying to a client with AI
 
 **Time goes inside a task (connector version 7).** Log time saves the time entry inside a task (activity) on the case, never on the case itself:

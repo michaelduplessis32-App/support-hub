@@ -361,3 +361,11 @@ dialog#auDlg{max-width:860px}
 .agepill.green{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
 .escpill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink);margin-right:6px}
 #work .wchips .chip[aria-pressed="true"],#vDay .wchips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* email recipients */
+.rcpt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:6px 8px;background:var(--surface);min-height:42px}
+.rcpt:focus-within{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.rchip{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
+.rchip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;width:22px;height:22px;border-radius:50%}
+.rchip button:hover{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink)}
+.rcin{flex:1 1 160px;border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);min-width:120px;padding:4px}
+.rcsel{max-width:260px}
