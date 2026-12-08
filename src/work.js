@@ -207,7 +207,9 @@ async function wLoadHistory() {
 
 /* small view helpers */
 /** Quick time buttons, used in the case panel and on My day. Any other time can be typed. */
-const TIME_CHIPS = [["1min", 1], ["5min", 5], ["8min", 8], ["10min", 10], ["15min", 15], ["20min", 20], ["25min", 25], ["30min", 30], ["45min", 45], ["1h", 60], ["1h30min", 90], ["2h", 120]];
+const TIME_CHIPS = [["3min", 3], ["6min", 6], ["9min", 9], ["12min", 12], ["15min", 15], ["18min", 18], ["21min", 21], ["24min", 24], ["27min", 27], ["30min", 30], ["45min", 45], ["1h", 60], ["1h15min", 75], ["1h30min", 90], ["2h", 120]];
+/** Time spent is always shown as h:mm, e.g. 0:03, 1:15. */
+const fmtHM = (m) => { m = Math.max(0, Math.round(Number(m) || 0)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 const wf = (k, d = "") => (W.f[k] !== undefined ? W.f[k] : d);
 const wBusy = (k) => !!W.busy[k];
 /* ---------- reassigning: the case to a consultant, a DevOps item to anyone in DevOps ---------- */
@@ -390,16 +392,16 @@ function wWork() {
     </div>
   </section>
   <section class="wcard"><h3>Time</h3>
-    <div class="muted">${time.length ? `${ENGINE.fmtMinutes(totalMin)} logged on this case${mine && mine !== totalMin ? `, ${ENGINE.fmtMinutes(mine)} by you` : ""}.` : "No time logged on this case yet."}</div>
-    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time</th><th>Task</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(ENGINE.fmtMinutes(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
+    <div class="muted">${time.length ? `${fmtHM(totalMin)} (h:mm) logged on this case${mine && mine !== totalMin ? `, ${fmtHM(mine)} by you` : ""}.` : "No time logged on this case yet."}</div>
+    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time (h:mm)</th><th>Task</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(fmtHM(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
     ${wMsg("time")}
     <div class="wform"><h4>Log time</h4>
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
         <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="tmDate" value="${esc(wf("tmDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
-        <label class="field" style="flex:0 1 170px">Time spent<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="or type it, e.g. 1:15 or 35min" inputmode="text"></label>
+        <label class="field" style="flex:0 1 170px">Time spent (h:mm)<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="0:00" inputmode="numeric" style="font-variant-numeric:tabular-nums"></label>
         <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}" aria-pressed="${ENGINE.parseDuration(wf("tmTime")) === v}">${l}</button>`).join("")}</span>
       </div>
-      <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${ENGINE.fmtMinutes(mins)}</b>.` : '<b style="color:var(--red)">Type the time like 1:30, 1.5h or 45m.</b>') : "Hours and minutes, like 1:30, or minutes, like 45m."}</span>
+      <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${fmtHM(mins)}</b> (h:mm).` : '<b style="color:var(--red)">Type the time as h:mm, for example 0:45 or 1:15.</b>') : "Pick a time, or type it as h:mm, for example 0:45 or 1:15."}</span>
       <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
       ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
       ${(() => { const ts = tasks, sel = wf("tmTask", "");
@@ -553,6 +555,7 @@ document.addEventListener("change", async (e) => {
   const el = e.target.closest("#work [data-wf]");
   if (el && el.tagName === "SELECT") { W.f[el.dataset.wf] = el.value; if (el.dataset.wf === "cProj") wRender(); return; }
   if (el && el.type === "checkbox") { W.f[el.dataset.wf] = el.checked ? "1" : ""; return; }
+  if (el && el.dataset.wf === "tmTime") { const m = ENGINE.parseDuration(el.value); if (m) { W.f.tmTime = fmtHM(m); wRender(); } return; }
   if (e.target.id === "wEFiles") { W.f.eFiles = [...(W.f.eFiles || []), ...e.target.files]; wRender(); return; }
   if (e.target.id === "wDoFile" && e.target.files[0]) {
     const id = Number(e.target.dataset.id), file = e.target.files[0], d = W.dos[id];
@@ -650,14 +653,14 @@ document.addEventListener("click", async (e) => {
       W.msg.task = W.msg["task" + id] && !W.msg["task" + id].ok ? W.msg["task" + id] : { ok: true, text: `Done: ${t ? t.title : "task"}.` }; delete W.msg["task" + id]; wRender();
       break;
     }
-    case "tmQuick": W.f.tmTime = (TIME_CHIPS.find(([, v]) => v === Number(b.dataset.v)) || [ENGINE.fmtMinutes(Number(b.dataset.v)).replace(/\s/g, "")])[0]; wRender(); break;
+    case "tmQuick": W.f.tmTime = fmtHM(Number(b.dataset.v)); wRender(); break;
     case "logTime": {
       const mins = ENGINE.parseDuration(wf("tmTime"));
-      if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent, like 1:30 or 45m." }; wRender(); break; }
-      if (mins > 12 * 60 && !confirm(`Log ${ENGINE.fmtMinutes(mins)}? That's more than 12 hours.`)) break;
+      if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent as h:mm, for example 0:45 or 1:15." }; wRender(); break; }
+      if (mins > 12 * 60 && !confirm(`Log ${fmtHM(mins)}? That's more than 12 hours.`)) break;
       const date = wf("tmDate", dateIso(new Date()));
       const taskId = wf("tmTask", ""), task = taskId ? ((W.ns && W.ns.tasks) || []).find((t) => String(t.id) === String(taskId)) : null;
-      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo"), ...(taskId ? { taskId } : { taskTitle: wf("tmTaskTitle") || wf("tmMemo") || "Support work", done: !wf("tmKeepOpen") }) }); ["tmTime", "tmMemo", "tmDate", "tmTask", "tmTaskTitle", "tmKeepOpen"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${ENGINE.fmtMinutes(mins)} logged ${task ? `in the task “${task.title}”` : "in a new task"} for ${dfmt(date)}.`);
+      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo"), ...(taskId ? { taskId } : { taskTitle: wf("tmTaskTitle") || wf("tmMemo") || "Support work", done: !wf("tmKeepOpen") }) }); ["tmTime", "tmMemo", "tmDate", "tmTask", "tmTaskTitle", "tmKeepOpen"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${fmtHM(mins)} logged ${task ? `in the task “${task.title}”` : "in a new task"} for ${dfmt(date)}.`);
       break;
     }
     case "reassignCase": {

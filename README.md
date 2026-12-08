@@ -175,7 +175,7 @@ They get one Teams message from your account with the list. Each item is tracked
 - The Time list in the case shows which task each entry sits in.
 - With connector version 6 or older, NetSuite still puts the time on the case itself, and the Hub warns about this.
 
-**Time buttons:** Log time (on the card and in the case) has 1min, 5min, 8min, 10min, 15min, 20min, 25min, 30min, 45min, 1h, 1h30min and 2h. Any other time can be typed, like 1:15, 35min or 1h15min.
+**Time spent is h:mm.** The box shows time as h:mm (0:00), for example 0:03 or 1:15. Pick one of 3min, 6min, 9min, 12min, 15min, 18min, 21min, 24min, 27min, 30min, 45min, 1h, 1h15min, 1h30min or 2h, or type the time. What you type (1:15, 75, 1h15min) is tidied to h:mm when you leave the box, and the time list and totals use h:mm too.
 
 In the case's email box, **Write the message for me** drafts the reply to the client's latest email. You can type key points first, for example *fix is in testing, we'll confirm by Friday*, to steer it.
 

@@ -33,19 +33,20 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
   // quick time
   const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
-  ok("quick time: 12 buttons from 1min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "1min,5min,8min,10min,15min,20min,25min,30min,45min,1h,1h30min,2h");
+  ok("quick time: 15 buttons from 3min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "3min,6min,9min,12min,15min,18min,21min,24min,27min,30min,45min,1h,1h15min,1h30min,2h");
   t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-memo]").value = "Called the client";
   t.d.querySelector("[data-qt-save]").click(); await wait(700);
-  ok("quick time logged without leaving My day", /30m logged on case/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
+  ok("quick time logged without leaving My day", /0:30 logged on case/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
   t.d.querySelector("[data-qtime]").click(); await wait(100);
   t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
-  ok("quick time: typed time works", /1h 15m logged on case/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
+  ok("quick time: a picked time shows as h:mm", (() => { t.d.querySelector("[data-qtime]").click(); t.d.querySelector('[data-qt-quick="3"]').click(); const v = t.d.querySelector("[data-qt-time]").value; t.d.querySelector("[data-qtime]").click(); return v === "0:03"; })());
+  ok("quick time: typed time works", /1:15 logged on case/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
   // timer
   const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
   ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.workTimer"));
   t.E("S.workTimer.start -= 25 * 60000; store.set('sh.timer', S.workTimer)");
   t.d.getElementById("timerPill").click(); await wait(300);
-  ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "25m" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
+  ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "0:25" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
   // time goes inside a task
   await wait(500);
   t.E('W.f.tmMemo = "Checked the export settings"; wRender()');
@@ -57,7 +58,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.d.querySelector('[data-w="logTime"]').click(); await wait(900);
   ok("log time: inside an existing task", /logged in the task/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Task<\/th>/.test(t.d.getElementById("wBody").innerHTML));
   // AI in the case
-  ok("case panel: same 12 time buttons, picked one shown, label kept", t.d.querySelectorAll('[data-w="tmQuick"]').length === 12 && (t.d.querySelector('[data-w="tmQuick"][data-v="90"]').click(), t.E("W.f.tmTime")) === "1h30min" && t.d.querySelector('[data-w="tmQuick"][data-v="90"]').getAttribute("aria-pressed") === "true");
+  { const tt = t.d.getElementById("tmTime"); tt.value = "1h15min"; tt.dispatchEvent(new t.w.Event("input", { bubbles: true })); t.d.getElementById("tmTime").dispatchEvent(new t.w.Event("change", { bubbles: true }));
+    ok("case panel: typed time is tidied to h:mm", t.E("W.f.tmTime") === "1:15" && t.d.getElementById("tmTime").value === "1:15" && /Time spent \(h:mm\)/.test(t.d.getElementById("wBody").textContent), t.E("W.f.tmTime")); }
+  ok("case panel: same 15 time buttons, shown as h:mm, picked one shown, label kept", t.d.querySelectorAll('[data-w="tmQuick"]').length === 15 && (t.d.querySelector('[data-w="tmQuick"][data-v="90"]').click(), t.E("W.f.tmTime")) === "1:30" && t.d.querySelector('[data-w="tmQuick"][data-v="90"]').getAttribute("aria-pressed") === "true");
   t.E('W.tab = "overview"; wRender()'); await wait(600);
   t.d.querySelector('[data-ai="summary"]').click(); await wait(900);
   ok("AI: summary as an editable draft", /^- /.test(t.d.getElementById("aiText").value), t.d.getElementById("aiText") && t.d.getElementById("aiText").value);
