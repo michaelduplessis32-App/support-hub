@@ -108,7 +108,7 @@ function renderActivity() {
       <td>${actFmt(s.today)}${s.todayFirst ? `<span class="muted" style="display:block;font-size:12px">from ${esc(s.todayFirst)}</span>` : ""}</td><td>${actFmt(s.week)}</td><td>${actFmt(s.month)}<span class="muted" style="display:block;font-size:12px">${s.days30} day${s.days30 === 1 ? "" : "s"}</span></td><td>${actFmt(s.avg)}</td>
       <td>${f && f.err ? `<span class="muted">Couldn't read</span>` : esc(lastTxt(s))}</td><td><span class="actspark" aria-label="Minutes a day, last 14 days">${s.spark.map(bar).join("")}</span></td></tr>`).join("")}
     </tbody></table></div>
-    ${!S.demo && !HUB.dataSrc ? '<div class="help">Times are only shared once the Hub\'s shared data repository is set up (the same one the schedules use).</div>' : ""}
+    ${!S.demo && !HUB.dataSrc ? '<div class="help">Times are only shared once shared settings are set up under Settings › People &amp; access.</div>' : ""}
     <div class="wrow"><button type="button" class="btn2 small" data-act-refresh>Refresh</button><span class="muted" style="font-size:12.5px">Each computer saves its time about every 15 minutes, so the latest minutes can take a while to show.</span></div>`;
 }
 $("vPerf").addEventListener("click", (e) => {

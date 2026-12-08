@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 38 · 2026-12-08 16:05
+- Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)
+- One-time setup under Settings › People & access: pick the project; the Hub makes the "Support Hub settings" and "Support Hub data" areas (if allowed) and the settings work item
+- Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told
+- The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists
+- A DevOps repository still works if you have one
+
 ## Build 37 · 2026-12-08 15:20
 - Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size
 - Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)

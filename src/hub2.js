@@ -83,16 +83,27 @@ function normaliseCfg(c) {
   return out;
 }
 const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
+/* Where the shared settings live: a DevOps repository (aht-support-hub-config), or Boards work items (wistore.js),
+   which also work for Stakeholders. null = not set up yet; throws if it couldn't be checked. */
 async function findCfgRepo() {
-  const r = await ado(`_apis/git/repositories?api-version=${API}`);
-  const dr = (r.value || []).find((x) => DATA_REPO.test(x.name || ""));
+  let r = null, repoErr = null;
+  try { r = await ado(`_apis/git/repositories?api-version=${API}`); } catch (e) { repoErr = e; }   // Stakeholders can't list repositories
+  const dr = ((r && r.value) || []).find((x) => DATA_REPO.test(x.name || ""));
   HUB.dataSrc = dr ? { repoId: dr.id, repoName: dr.name, project: dr.project && dr.project.name, branch: dr.defaultBranch || "refs/heads/main" } : null;
-  const repo = (r.value || []).find((x) => CFG_REPO.test(x.name || ""));
-  if (!repo) return null;
-  return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
+  const repo = ((r && r.value) || []).find((x) => CFG_REPO.test(x.name || ""));
+  if (repo) return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
+  let wi = null;
+  try { wi = await wiFindCfg(); } catch (e) { throw repoErr || e; }
+  return wi;
 }
 const repoBase = (src) => `${encodeURIComponent(src.project)}/_apis/git/repositories/${encodeURIComponent(src.repoId)}`;
 async function readCfgFile(src) {
+  if (src.kind === "wi") {
+    const c = await wiReadCfg(src);
+    const st = (c && c.storage) || {};
+    if (!HUB.dataSrc && c) HUB.dataSrc = { kind: "wi", project: st.project || src.project, area: st.dataArea || src.cfgArea, repoName: "Boards work items" };
+    return c;
+  }
   try {
     const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(CFG_PATH)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
     src.exists = true;
@@ -103,6 +114,7 @@ async function readCfgFile(src) {
   }
 }
 async function writeCfgFile(src, cfg, comment) {
+  if (src.kind === "wi") { cfg.storage = cfg.storage || (HUB.cfg && HUB.cfg.storage) || undefined; return wiWriteCfg(src, cfg); }
   const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
   const head = (refs.value || []).find((x) => x.name === src.branch);
   const body = {
@@ -114,6 +126,7 @@ async function writeCfgFile(src, cfg, comment) {
 }
 /* generic JSON files in a DevOps repository (used for shared schedules) */
 async function readRepoJson(src, path) {
+  if (src.kind === "wi") return wiRead(src, path);
   try {
     const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(path)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
     return JSON.parse(it.content || "null");
@@ -123,6 +136,7 @@ async function readRepoJson(src, path) {
   }
 }
 async function writeRepoJson(src, path, obj, comment, exists) {
+  if (src.kind === "wi") return wiWrite(src, path, obj, src.area);
   const push = async () => {
     const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
     const head = (refs.value || []).find((x) => x.name === src.branch);
@@ -810,23 +824,36 @@ function renderAccess() {
   const c = HUB.cfg;
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
-  const where = HUB.src ? `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json` : "";
+  const where = HUB.src ? (HUB.src.kind === "wi" ? `Azure DevOps › ${esc(HUB.src.project)} › Boards › work item ${esc(HUB.src.cfgId || "")} (area ${esc(HUB.src.cfgArea || "")})` : `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json`) : "";
   $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
-    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings; only people with permission to change that repository can save them.${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div><div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
+    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings. ${HUB.src && HUB.src.kind === "wi" ? "Only changes saved by an administrator count: if anyone else edits the work item, the Hub ignores it." : "Only people with permission to change that repository can save them."}${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div>${HUB.cfgTampered ? `<div class="banner warn">Someone who isn't an administrator (${esc(HUB.cfgTampered.by)}) changed the settings work item${HUB.cfgTampered.at ? ` on ${esc(dfmt(HUB.cfgTampered.at))}` : ""}. The Hub ignored that change and uses the last settings saved by an administrator. Click Save changes below to write them back.</div>` : ""}<div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
     : HUB.mode === "nofile" ? `<h2>Shared settings: one step left</h2><div class="help">The repository <b>${esc(HUB.src.repoName)}</b> exists in ${esc(HUB.src.project)}. Click below to create the settings file with you as administrator. From then on, only people on the access list can sign in.</div><div><button class="btn" type="button" id="cfgCreate">Create the settings file</button></div>`
     : `<h2>Set up shared settings (one time, about 5 minutes)</h2>
-      <div class="help">Right now these settings are kept on this computer only, and anyone with a DevOps token can use the Hub. To manage who can sign in and share rules and targets with your team:</div>
+      <div class="help">Right now these settings are only on this computer, so your team doesn't get them: their Hub shows every screen, and anyone with a DevOps token can use it. Shared settings are kept in Azure Boards work items, which everyone can read, Stakeholders too.</div>
       <ol style="margin:0;padding-left:20px;line-height:1.7">
-        <li>In Azure DevOps, open your support project › <b>Repos</b> › repository menu › <b>New repository</b>. Type <b>Git</b>, name it exactly <b>aht-support-hub-config</b>, tick <b>Add a README</b>, then <b>Create</b>.</li>
-        <li>On that repository: <b>Project settings</b> › <b>Repositories</b> › <b>aht-support-hub-config</b> › <b>Security</b>. For your support team's group, set <b>Read</b> = Allow and <b>Contribute</b> = Deny. For yourself, set <b>Contribute</b> = Allow.</li>
-        <li>Make sure every consultant's DevOps token includes <b>Code (Read)</b>. Yours needs <b>Code (Read &amp; write)</b>. Then click <b>Account</b> and connect again with the new token.</li>
-        <li>Come back here and click <b>Check again</b>.</li>
+        <li>Pick the project your support team uses. The Hub uses two areas in it, <b>Support Hub settings</b> and <b>Support Hub data</b>, and creates them if your DevOps account may. Otherwise create them first under <b>Project settings › Boards › Project configuration › Areas</b>.</li>
+        <li>Make sure everyone on the list below has the right email address and access. Then click <b>Set up shared settings</b>. You become the administrator.</li>
+        <li>Recommended: on the <b>Support Hub settings</b> area, deny <b>Edit work items in this node</b> to the Contributors group (see the steps below). Even without it, the Hub only accepts settings saved by an administrator.</li>
       </ol>
+      <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-top:8px">
+        <label class="field" style="flex:1 1 220px">Project<select class="inp small" id="wiProj"><option value="">Loading projects…</option></select></label>
+        <label class="field" style="flex:1 1 200px">Settings area<input class="inp small" id="wiCfgArea" value="Support Hub settings"></label>
+        <label class="field" style="flex:1 1 200px">Data area<input class="inp small" id="wiDataArea" value="Support Hub data"></label>
+        <button class="btn" type="button" id="wiSetupBtn">Set up shared settings</button>
+      </div>
+      <details style="margin-top:8px"><summary style="cursor:pointer">Steps: only you can change the settings area</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7">
+        <li>In DevOps, open the project › <b>Project settings</b> (bottom left) › <b>Boards</b> › <b>Project configuration</b> › <b>Areas</b>.</li>
+        <li>On <b>Support Hub settings</b>, click <b>⋯</b> › <b>Security</b>.</li>
+        <li>Select <b>Contributors</b> and set <b>Edit work items in this node</b> to <b>Deny</b>.</li>
+        <li>Click <b>Add</b> (search for yourself) and set <b>Edit work items in this node</b> to <b>Allow</b> for your own account. If you still can't save afterwards, ask a Project Administrator to check, because a Deny on a group you're in can win over your own Allow.</li>
+        <li>Leave <b>Support Hub data</b> as it is: everyone's Hub saves their schedule and Hub time there.</li></ol></details>
+      <details style="margin-top:6px"><summary style="cursor:pointer">Prefer a DevOps repository? (needs Basic access for everyone)</summary><div class="help">Create Git repositories named <b>aht-support-hub-config</b> (Contribute for you only) and <b>aht-support-hub-data</b> (Contribute for the team), each with a README. The Hub uses them instead of work items. Stakeholders can't read repositories.</div></details>
       ${HUB.err ? `<div class="banner warn">${esc(HUB.err)}</div>` : ""}
-      <div><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
+      <div style="margin-top:8px"><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
   if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
-    ? `<div class="help" style="margin-top:6px"><b>Shared schedules: on.</b> Each consultant's schedule is saved to ${esc(HUB.dataSrc.project)} › Repos › ${esc(HUB.dataSrc.repoName)}, so you can see it under Schedule › Show schedule for.</div>`
-    : `<div class="help" style="margin-top:6px"><b>Shared schedules: off.</b> Schedules are kept on each person's computer, so you can't see them. To switch on: in the same project create another Git repository named exactly <b>aht-support-hub-data</b> (tick Add a README). In its Security, set your support team's group <b>Contribute</b> = Allow. Each consultant's token then needs <b>Code: Read &amp; write</b>. Schedules may contain client contact details, so keep this repository limited to the support team (POPIA).</div>`;
+    ? `<div class="help" style="margin-top:6px"><b>Shared storage: on.</b> Each person's schedule and Hub time, and the automation exclusions, are saved to ${esc(HUB.dataSrc.project)} › ${HUB.dataSrc.kind === "wi" ? `Boards (area ${esc(HUB.dataSrc.area || "")})` : `Repos › ${esc(HUB.dataSrc.repoName)}`}, so you can see them under Schedule › Show schedule for and Team › Performance.</div>`
+    : `<div class="help" style="margin-top:6px"><b>Shared storage: off.</b> Schedules, Hub time and automation exclusions stay on each person's computer, so you can't see them. Setting up shared settings above switches this on too.</div>`;
+  if ($("wiProj") && !$("wiProj").dataset.loaded) { $("wiProj").dataset.loaded = "1"; wiProjects().then((ps) => { const cur = store.get("sh.wiProj", "") || (devopsAll()[0] && devopsAll()[0].project) || ""; $("wiProj").innerHTML = ps.map((p) => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("") || '<option value="">No projects found</option>'; }).catch((x) => { $("wiProj").innerHTML = `<option value="">Couldn't list projects</option>`; }); }
   renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
@@ -844,6 +871,27 @@ $("vAccess").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-pdel]");
   if (del) { HUB.draft.people.splice(Number(del.dataset.pdel), 1); renderAccess(); return; }
   if (e.target.closest("#cfgReload")) { HUB.cfgAt = 0; HUB.draft = null; await hubGate(true); render(); return; }
+  if (e.target.closest("#wiSetupBtn")) {
+    const project = $("wiProj").value, ca = $("wiCfgArea").value.trim(), da = $("wiDataArea").value.trim();
+    if (!project) { banner("err", "Pick the project."); return; }
+    if (!ca || !da || ca === da) { banner("err", "Give the settings and the data area different names."); return; }
+    const me = S.me || {};
+    if (!me.email) { banner("err", "The Hub doesn't know who you are yet. Click Refresh first."); return; }
+    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
+    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
+    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
+    cfg.owner = lc(me.email);
+    if (!confirm(`Set up shared settings in ${project}? From then on only the ${cfg.people.filter((p) => p.active !== false).length} active people on the list can open the Hub, with the access set on their card.`)) return;
+    const btn = e.target.closest("#wiSetupBtn"); btn.disabled = true; btn.textContent = "Setting up…";
+    try {
+      store.set("sh.wiProj", project);
+      cfg.updatedAt = new Date().toISOString(); cfg.updatedBy = me.name || me.email;
+      await wiSetup(project, ca, da, cfg);
+      HUB.draft = null; HUB.cfgAt = 0; await hubGate(true); render();
+      banner("info", "Shared settings are set up. Your team gets them the next time their Hub refreshes.");
+    } catch (x) { banner("err", esc(x.message)); btn.disabled = false; btn.textContent = "Set up shared settings"; }
+    return;
+  }
   if (e.target.closest("#cfgCreate")) {
     const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
     const me = S.me || {};

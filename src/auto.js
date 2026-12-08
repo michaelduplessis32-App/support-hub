@@ -339,7 +339,7 @@ function renderAutomations() {
     ["DevOps", connected() || S.demo, S.demo ? "Sample data" : connected() ? "Connected" : "Not connected"],
     ["NetSuite", nsLiveNow() && (S.demo || nsCan("sendEmail")), S.demo ? "Sample data" : !nsLiveNow() ? "Not connected: emails, status changes and tasks wait" : nsCan("sendEmail") ? "Connected" : "Connector needs version 3"],
     ["Teams", typeof msSignedIn === "function" && msSignedIn(), typeof msSignedIn === "function" && msSignedIn() ? "Connected" : "Not connected: Teams messages wait"],
-    ["Shared storage", S.demo || !!HUB.dataSrc, S.demo ? "Sample data" : HUB.dataSrc ? "aht-support-hub-data" : "Missing: exclusions and activity stay on this computer"],
+    ["Shared storage", S.demo || !!HUB.dataSrc, S.demo ? "Sample data" : HUB.dataSrc ? (HUB.dataSrc.kind === "wi" ? `Boards › ${String(HUB.dataSrc.area || "").split("\\").pop()}` : "aht-support-hub-data") : "Not set up: exclusions and activity stay on this computer (Settings › People & access)"],
   ];
   $("auMaster").innerHTML = `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">

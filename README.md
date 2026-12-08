@@ -126,6 +126,19 @@ Each person in **Settings › People & access** is an **Administrator** or a **U
 ### Schedule for each person
 Each person's schedule is their own, also when several people use the same computer: it's kept under their name. When someone uses more than one computer, the Hub merges the changes (newest wins; deleted stays deleted) instead of one computer overwriting the other. It checks every 5 minutes and when you come back to the Hub, so **Today** (on Schedule and on My day) is the same everywhere.
 
+### Shared settings without Repos (Boards work items)
+If your team are Stakeholders in DevOps, they can't read repositories. The Hub can then keep the shared settings and team data in **Azure Boards work items**, which Stakeholders can read and edit.
+- **Setup:** done once by the administrator, under **Settings › People & access › Set up shared settings**.
+  1. Pick the project.
+  2. The Hub makes two areas, *Support Hub settings* and *Support Hub data*, if your account is allowed to (otherwise create them under Project settings › Boards › Project configuration › Areas).
+  3. It then creates the settings work item, with you as administrator.
+- **What's stored:**
+  - The settings (access list, roles, KPIs, key clients…) are in one work item in the settings area.
+  - Each person's schedule and Hub time, and the automation exclusions and history, are in their own work items in the data area.
+  - All of them are tagged `aht-support-hub-storage`, titled *AHT Support Hub storage: …*, and set to *Removed*, so they don't appear on boards. They never show in the Hub's work lists.
+- **Only administrators can change the settings.** The Hub only uses settings saved by someone who was an administrator, and ignores any other edit (the administrator is told). For extra safety, deny **Edit work items in this node** to the Contributors group on the *Support Hub settings* area.
+- If the `aht-support-hub-config` / `aht-support-hub-data` repositories exist, the Hub uses them instead.
+
 ### Build number
 The bottom left of the Hub shows the build it's running, for example **Build 36 · 8 Dec 14:30**.
 - Click it to see what changed in the latest builds.
