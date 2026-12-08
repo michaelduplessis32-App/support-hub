@@ -25,6 +25,15 @@ const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientTyp
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+/** When the CRM case was created and how old it is, e.g. "Created Mon 4 Aug 2025 · 126 days old". */
+function caseAgeHtml(c) {
+  if (!c.created) return '<span class="agepill">Created date unknown</span>';
+  const t = new Date(c.created), days = Math.floor((Date.now() - t) / 864e5), hrs = Math.floor((Date.now() - t) / 36e5);
+  const old = days >= 1 ? `${days} day${days === 1 ? "" : "s"} old` : `${Math.max(0, hrs)} hour${hrs === 1 ? "" : "s"} old`;
+  const tone = days >= 7 ? "red" : days >= 2 ? "amber" : "green";
+  return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))} · <b>${old}</b></span>`;
+}
+const byAge = (a, b) => (a.c.created ? new Date(a.c.created).getTime() : Infinity) - (b.c.created ? new Date(b.c.created).getTime() : Infinity);
 const devopsCreatedLine = (c) => (c.devopsCreated || []).length ? `DevOps ${c.devopsCreated.map((d) => `${d.id} created by <b>${esc(d.name || d.email || "?")}</b>`).join(", ")}` : "";
 /** Appointments that take time out of a consultant's day (callbacks, follow-ups, meetings). */
 function apptsOf(p) {
@@ -148,7 +157,7 @@ function renderAssign() {
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`;
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const { batch } = assignPlan(s);
+    const batch = assignPlan(s).batch.slice().sort(byAge);
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
     $("asList").innerHTML = (batch.length ? `<div style="display:flex;justify-content:flex-end;margin:4px 0 8px"><button type="button" class="btn small" data-as-all ${batch.some((x) => x.pick) ? "" : "disabled"}>Assign all as suggested (${batch.filter((x) => x.pick).length})</button></div>` : "")
       + batch.map((x) => {
@@ -157,7 +166,7 @@ function renderAssign() {
         return `<div class="drow asrow">
         <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
-          <span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+          <span class="m">${caseAgeHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>
           ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}

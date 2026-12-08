@@ -154,18 +154,18 @@ function dayUnassigned(view) {
   if (!isAdmin() || !view.self || typeof assignPlan !== "function" || !tabCrm()) return "";
   const { batch } = assignPlan();
   if (!batch.length) return "";
-  const rows = batch.slice().sort((a, b) => new Date(a.c.created || 0) - new Date(b.c.created || 0));
+  const rows = batch.slice().sort(byAge);   // oldest first; cases without a created date last
   const shown = S.duAll ? rows : rows.slice(0, 5);
   return `<section class="panel duPanel" aria-labelledby="duH">
     <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
       <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
-      <span class="muted" style="font-size:13px;margin-left:auto">Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+      <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
     ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
-      return `<article class="wkcard pri-${c.created && Date.now() - new Date(c.created) > 2 * 864e5 ? "red" : "orange"}">
+      return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}">
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
-          <div class="wkmeta">${[c.client, c.product, c.category, c.status, c.created ? "opened " + ago(new Date(c.created)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          <div class="wkmeta">${caseAgeHtml(c)} ${[c.client, c.product, c.category, c.status].filter(Boolean).map(esc).join(" · ")}</div>
           ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
         <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>

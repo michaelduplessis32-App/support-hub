@@ -132,6 +132,10 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const cardDo = [...du().querySelectorAll(".wkcard")].find((c) => /created by/.test(c.textContent));
   const maker = cardDo && (cardDo.textContent.match(/created by ([^·\n]+?)\s*(Suggested|$)/) || [])[1];
   ok("unassigned: who created the linked DevOps item, and they're suggested", !!cardDo && !!maker && new RegExp("Suggested: " + maker.trim().replace(".", "\\.")).test(cardDo.textContent) && /Created DevOps \d+ for this case/.test(cardDo.textContent), cardDo && cardDo.textContent.replace(/\s+/g, " ").slice(0, 300));
+  { const keys = [...du().querySelectorAll("[data-du-go]")].map((b) => b.dataset.duGo);
+    const ts = keys.map((k) => { const c = t.E(`JSON.stringify(caseInfo("${k}"))`); const o = JSON.parse(c); return o.created ? new Date(o.created).getTime() : Infinity; });
+    ok("unassigned: oldest case first", ts.every((v, i) => i === 0 || v >= ts[i - 1]), ts);
+    ok("unassigned: created date and age on each case", [...du().querySelectorAll(".wkcard")].every((c) => /Created .+ · \d+ (day|hour)s? old|Created date unknown/.test(c.textContent))); }
   const firstKey = du().querySelector("[data-du-go]").dataset.duGo;
   du().querySelector("[data-du-go]").click(); await wait(700);
   ok("administrator: Assign from My day", t.E(`HUB.cfg.allocations.some((a) => a.caseKey === "${firstKey}")`) && !du().querySelector(`[data-du-go="${firstKey}"]`) && /assigned to/.test(t.d.getElementById("banner").textContent));

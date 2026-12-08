@@ -524,6 +524,10 @@ dialog#auDlg{max-width:860px}
 .duPanel .wkacts select{width:190px;max-width:100%}
 .duPanel [data-du-all]{align-self:flex-start;width:auto}
 .duPanel .wkwhy{display:block;font-weight:600}
+.agepill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);margin-right:6px}
+.agepill.red{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
+.agepill.amber{background:color-mix(in srgb,var(--amber) 15%,transparent);color:var(--amber)}
+.agepill.green{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
 
 /*/HUB2-CSS*/
 </style>
@@ -10248,6 +10252,15 @@ const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientTyp
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+/** When the CRM case was created and how old it is, e.g. "Created Mon 4 Aug 2025 · 126 days old". */
+function caseAgeHtml(c) {
+  if (!c.created) return '<span class="agepill">Created date unknown</span>';
+  const t = new Date(c.created), days = Math.floor((Date.now() - t) / 864e5), hrs = Math.floor((Date.now() - t) / 36e5);
+  const old = days >= 1 ? `${days} day${days === 1 ? "" : "s"} old` : `${Math.max(0, hrs)} hour${hrs === 1 ? "" : "s"} old`;
+  const tone = days >= 7 ? "red" : days >= 2 ? "amber" : "green";
+  return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))} · <b>${old}</b></span>`;
+}
+const byAge = (a, b) => (a.c.created ? new Date(a.c.created).getTime() : Infinity) - (b.c.created ? new Date(b.c.created).getTime() : Infinity);
 const devopsCreatedLine = (c) => (c.devopsCreated || []).length ? `DevOps ${c.devopsCreated.map((d) => `${d.id} created by <b>${esc(d.name || d.email || "?")}</b>`).join(", ")}` : "";
 /** Appointments that take time out of a consultant's day (callbacks, follow-ups, meetings). */
 function apptsOf(p) {
@@ -10371,7 +10384,7 @@ function renderAssign() {
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`;
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const { batch } = assignPlan(s);
+    const batch = assignPlan(s).batch.slice().sort(byAge);
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
     $("asList").innerHTML = (batch.length ? `<div style="display:flex;justify-content:flex-end;margin:4px 0 8px"><button type="button" class="btn small" data-as-all ${batch.some((x) => x.pick) ? "" : "disabled"}>Assign all as suggested (${batch.filter((x) => x.pick).length})</button></div>` : "")
       + batch.map((x) => {
@@ -10380,7 +10393,7 @@ function renderAssign() {
         return `<div class="drow asrow">
         <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
-          <span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category, c.created ? "opened " + ago(c.created) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+          <span class="m">${caseAgeHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>
           ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
@@ -10972,18 +10985,18 @@ function dayUnassigned(view) {
   if (!isAdmin() || !view.self || typeof assignPlan !== "function" || !tabCrm()) return "";
   const { batch } = assignPlan();
   if (!batch.length) return "";
-  const rows = batch.slice().sort((a, b) => new Date(a.c.created || 0) - new Date(b.c.created || 0));
+  const rows = batch.slice().sort(byAge);   // oldest first; cases without a created date last
   const shown = S.duAll ? rows : rows.slice(0, 5);
   return `<section class="panel duPanel" aria-labelledby="duH">
     <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
       <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
-      <span class="muted" style="font-size:13px;margin-left:auto">Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+      <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
     ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
-      return `<article class="wkcard pri-${c.created && Date.now() - new Date(c.created) > 2 * 864e5 ? "red" : "orange"}">
+      return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}">
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
-          <div class="wkmeta">${[c.client, c.product, c.category, c.status, c.created ? "opened " + ago(new Date(c.created)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          <div class="wkmeta">${caseAgeHtml(c)} ${[c.client, c.product, c.category, c.status].filter(Boolean).map(esc).join(" · ")}</div>
           ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
         <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>
