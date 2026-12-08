@@ -25,6 +25,13 @@ const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientTyp
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+/** Why the Hub can't assign in NetSuite right now (empty when it can). */
+function assignWhyNot() {
+  if (S.demo) return "";
+  if (!(typeof nsLiveNow === "function" && nsLiveNow())) return "NetSuite isn't connected in this Hub right now, so <b>Assign</b> only opens the case in NetSuite for you to set Assigned To. Click anywhere in the Hub (or <b>Go live</b> under CRM Cases) to connect NetSuite, then try again.";
+  if (!nsCan("assignCase")) return `Your NetSuite connector is version ${esc(String((typeof NSCAP !== "undefined" && NSCAP.version) || "2 or 3"))}. Assigning from the Hub needs version 4 or later, so for now <b>Assign</b> only opens the case in NetSuite. Ask the NetSuite administrator to upload the connector file version 6 (step 1 of the administrator steps), then reload the Hub.`;
+  return "";
+}
 /** When the CRM case was created and how old it is, e.g. "Created Mon 4 Aug 2025 · 126 days old". */
 function caseAgeHtml(c) {
   if (!c.created) return '<span class="agepill">Created date unknown</span>';
@@ -158,10 +165,11 @@ function renderAssign() {
   $("asMode").innerHTML = `<div class="seg" role="group" aria-label="Auto-assign mode">${[["off", "Off"], ["suggest", "Suggest"], ["auto", "Automatic"]].map(([v, l]) => `<button type="button" data-as-mode="${v}" aria-pressed="${s.mode === v}">${l}</button>`).join("")}</div>`;
   const nsOk = S.demo || (nsLiveNow() && nsCan("assignCase"));
   const runner = s.runnerName || s.runnerHub;
-  $("asHelp").innerHTML = !tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
+  const why = assignWhyNot();
+  $("asHelp").innerHTML = (why && tabCrm() && s.mode !== "off" ? `<div class="banner warn" style="margin-bottom:8px">${why}</div>` : "") + (!tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
     : s.mode === "off" ? "Auto-assign is off. Choose <b>Suggest</b> to see who should take each new case, or <b>Automatic</b> to let the Hub assign them."
     : s.mode === "suggest" ? `The Hub suggests who should take each new case and why. Click <b>Assign</b> to give it to them${nsOk ? " in NetSuite" : " (opens the case in NetSuite until the connector is updated)"}.`
-    : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`;
+    : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`);
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
     const batch = assignPlan(s).batch.slice().sort(byAge);

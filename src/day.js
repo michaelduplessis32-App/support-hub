@@ -160,6 +160,7 @@ function dayUnassigned(view) {
     <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
       <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
       <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+    ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
       return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}">

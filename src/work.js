@@ -312,7 +312,7 @@ function wOverview() {
     ${(() => { const canNs = S.demo || (nsLiveNow() && nsCan("assignCase")); const ps = people().filter((p) => p.active !== false && p.email);
       return `<div class="wrow" style="flex-wrap:wrap"><label class="wlabel" for="wReCase">Reassign the case to</label><select class="inp small" id="wReCase" data-wf="reCase"><option value="">Choose a consultant…</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${wf("reCase") === lc(p.email) ? "selected" : ""}>${esc(p.name || p.email)}${typeof ENGINE !== "undefined" && ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</select>
         <button class="btn2 small" type="button" data-w="reassignCase" ${wBusy("reCase") || !canNs ? "disabled" : ""}>${wBusy("reCase") ? "Saving…" : "Reassign"}</button>${wTeamsTick("reCaseTeams")}
-        ${canNs ? "" : '<span class="muted" style="font-size:12.5px">Needs NetSuite connected and connector version 4 or later.</span>'}</div>${wMsg("reCase")}`; })()}
+</div>${canNs ? "" : `<div class="help" style="margin-top:4px">${typeof assignWhyNot === "function" ? assignWhyNot().replace("<b>Assign</b> only opens the case in NetSuite", "reassigning only works in NetSuite") : "Needs NetSuite connected and connector version 4 or later."}</div>`}${wMsg("reCase")}`; })()}
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
   <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
