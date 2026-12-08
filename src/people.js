@@ -9,15 +9,15 @@ const kpiOn = (D) => (D.kpis || []).filter((x) => x.on !== false);
 
 function renderPeopleCards(D) {
   const q = lc(PA.q);
-  const list = D.people.map((p, i) => ({ p, i })).filter(({ p }) => (PA.show === "all" || (PA.show === "active" ? p.active !== false : p.active === false)) && (!q || lc(`${p.name} ${p.email} ${ENGINE.listOf(p.products).join(" ")}`).includes(q)));
+  const list = D.people.map((p, i) => ({ p, i })).filter(({ p }) => (PA.show === "all" || (PA.show === "admin" ? p.role === "admin" || lc(p.email) === lc(HUB.cfg && HUB.cfg.owner) : PA.show === "active" ? p.active !== false : p.active === false)) && (!q || lc(`${p.name} ${p.email} ${ENGINE.listOf(p.products).join(" ")}`).includes(q)));
   const owner = lc(HUB.cfg && HUB.cfg.owner);
   const rules = D.clientRules || [];
   $("acCards").innerHTML = list.map(({ p, i }) => {
     const open = PA.open.has(i) || !p.email;
-    const isAdmin = lc(p.email) === owner;
+    const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
-    const chips = [isAdmin ? "Administrator" : "Consultant", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
+    const chips = [isAdmin ? "Administrator" : "User", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -36,7 +36,8 @@ function renderPeopleCards(D) {
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
           ${inp("phone", "Phone", 'type="tel"')}
-          <div class="field"><span>Role</span><span style="padding:8px 0">${isAdmin ? "<b>Administrator</b> (sees every screen)" : "Consultant (My day, Schedule, CRM Cases)"}</span></div>
+          <label class="field">Access${isOwner ? `<select class="inp small" disabled><option>Administrator (main)</option></select>` : `<select class="inp small" data-pi="${i}" data-k="role"><option value="staff" ${isAdmin ? "" : "selected"}>User</option><option value="admin" ${isAdmin ? "selected" : ""}>Administrator</option></select>`}
+            <span class="muted" style="font-size:12px;font-weight:400">${isAdmin ? "Sees every screen and everyone's work." : "Sees My day and Schedule, with only their own work."}</span></label>
         </div>
         <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
         <section><h4>How they work</h4><div class="pgrid">
@@ -62,7 +63,7 @@ function renderPeopleCards(D) {
           ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
         </div></section>
-        <div class="prow" style="justify-content:space-between">${isAdmin ? '<span class="muted" style="font-size:12.5px">The administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
+        <div class="prow" style="justify-content:space-between">${isOwner ? '<span class="muted" style="font-size:12.5px">The main administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
       </div>` : ""}
     </article>`;
   }).join("") || '<div class="empty">Nobody matches.</div>';
@@ -115,6 +116,6 @@ $("vAccess").addEventListener("change", (e) => {
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kp !== undefined) { const r = D.clientRules[Number(t.dataset.kr)]; r.people = [...(r.people || [])]; r.people[Number(t.dataset.kp)] = t.value; r.people = r.people.map((x) => x || ""); return; }
   if (t.dataset.kr !== undefined && t.dataset.k === "mode") { D.clientRules[Number(t.dataset.kr)].mode = t.value; return; }
-  if (t.matches("[data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
+  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }

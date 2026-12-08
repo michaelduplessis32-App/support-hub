@@ -10,6 +10,9 @@ const HUB = {
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
 /* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
+/* users (non-administrators) see only My day and Schedule, with their own work */
+const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
+const staffBlocked = (v) => !STAFF_VIEWS.has(v);
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
@@ -57,11 +60,11 @@ function normaliseCfg(c) {
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
-  // one administrator only (Michael du Plessis): everyone else is a support consultant
+  // the main administrator (Michael du Plessis) is always an administrator; anyone else is an administrator or a user, as set in People & access
   const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
     || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
   out.owner = own ? own.email : "";
-  out.people.forEach((p) => { p.role = p.email === out.owner ? "admin" : "staff"; });
+  out.people.forEach((p) => { p.role = p.email === out.owner || p.role === "admin" ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
@@ -195,7 +198,11 @@ async function hubGate(force) {
       return false;
     }
     HUB.role = p.role === "admin" ? "admin" : "staff";
-  } else HUB.role = "admin";                                        // not set up yet: single-user, as before
+  } else {
+    // no shared settings yet (not set up): this computer's own settings, single-user as before.
+    // But if the shared settings exist and just couldn't be checked, only the main administrator gets the admin screens.
+    HUB.role = src === undefined && HUB.err ? (S.me && /michael\s*du\s*plessis/i.test(S.me.name || "") ? "admin" : "staff") : "admin";
+  }
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
@@ -216,23 +223,23 @@ function applyRole() {
   const me = S.me || {};
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
-    ? `${HUB.role === "staff" ? "Consultant (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a consultant"}</button>`
-    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "");
-  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (ADMIN_VIEWS.has(b.dataset.view)) b.hidden = HUB.role === "staff"; });
-  if (HUB.role === "staff" && ADMIN_VIEWS.has(S.view)) show("day");
+    ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
+    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "User" : "");
+  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (staffBlocked(b.dataset.view)) b.hidden = HUB.role === "staff"; });
+  if (HUB.role === "staff" && staffBlocked(S.view)) show("day");
 }
 document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#demoAsBtn")) return; store.set("sh.demoAs", HUB.role === "staff" ? "admin" : "staff"); applyRole(); show(HUB.role === "staff" ? "day" : S.view); });
 
 /* ---------- navigation ---------- */
 function show(view) {
   if (!VIEW_SECTIONS[view]) view = "day";
-  if (HUB.role === "staff" && ADMIN_VIEWS.has(view)) view = "day";
+  if (HUB.role === "staff" && staffBlocked(view)) view = "day";
   S.view = view; store.set("sh.view", view);
   const g = VIEW_GROUP[view];
   Object.entries(VIEW_SECTIONS).forEach(([v, id]) => { const el = $(id); if (el) el.hidden = v !== view; });
   document.querySelectorAll("#sideNav .navbtn").forEach((b) => { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelectorAll("#subnav .sub").forEach((b) => {
-    const hide = b.dataset.group !== g || (HUB.role === "staff" && ADMIN_VIEWS.has(b.dataset.view));
+    const hide = b.dataset.group !== g || (HUB.role === "staff" && staffBlocked(b.dataset.view));
     b.hidden = hide; b.setAttribute("aria-selected", String(b.dataset.view === view));
   });
   const visibleSubs = [...document.querySelectorAll("#subnav .sub")].filter((b) => !b.hidden).length;
@@ -583,6 +590,7 @@ function renderPerf() {
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
       <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
+  if (typeof renderActivity === "function") renderActivity();
 }
 $("vPerf").addEventListener("click", (e) => {
   const b = e.target.closest("[data-perf-person]"); if (!b) return;

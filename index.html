@@ -568,6 +568,11 @@ dialog#auDlg{max-width:860px}
 .dofrom{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);margin-left:4px}
 .req{color:var(--red,#c0392b)}
 .dolab{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+/* Time on the Support Hub */
+.acttable td{vertical-align:top}
+.actspark{display:inline-flex;align-items:flex-end;gap:2px;height:28px}
+.actbar{width:7px;border-radius:2px;background:var(--accent)}
+.actbar.zero{background:var(--line)}
 
 /*/HUB2-CSS*/
 </style>
@@ -797,7 +802,7 @@ dialog#auDlg{max-width:860px}
         <h2 style="margin:0">Team members</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <label class="sr" for="acSearch">Find a person</label><input class="inp small" id="acSearch" placeholder="Find a person…" style="width:200px">
-          <div class="seg" role="group" aria-label="Show"><button type="button" data-acf="all" aria-pressed="true">Everyone</button><button type="button" data-acf="active" aria-pressed="false">Active</button><button type="button" data-acf="off" aria-pressed="false">Inactive</button></div>
+          <div class="seg" role="group" aria-label="Show"><button type="button" data-acf="all" aria-pressed="true">Everyone</button><button type="button" data-acf="active" aria-pressed="false">Active</button><button type="button" data-acf="off" aria-pressed="false">Inactive</button><button type="button" data-acf="admin" aria-pressed="false">Administrators</button></div>
           <button class="btn2" type="button" id="acImport">Copy from staff list</button><button class="btn" type="button" id="acAdd">+ Add person</button>
         </div>
       </div>
@@ -6790,6 +6795,9 @@ const HUB = {
 const CFG_REPO = /^aht-support-hub-config$/i;
 const CFG_PATH = "/hub-config.json";
 /* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
+/* users (non-administrators) see only My day and Schedule, with their own work */
+const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
+const staffBlocked = (v) => !STAFF_VIEWS.has(v);
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
@@ -6837,11 +6845,11 @@ function normaliseCfg(c) {
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));
-  // one administrator only (Michael du Plessis): everyone else is a support consultant
+  // the main administrator (Michael du Plessis) is always an administrator; anyone else is an administrator or a user, as set in People & access
   const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
     || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
   out.owner = own ? own.email : "";
-  out.people.forEach((p) => { p.role = p.email === out.owner ? "admin" : "staff"; });
+  out.people.forEach((p) => { p.role = p.email === out.owner || p.role === "admin" ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
@@ -6975,7 +6983,11 @@ async function hubGate(force) {
       return false;
     }
     HUB.role = p.role === "admin" ? "admin" : "staff";
-  } else HUB.role = "admin";                                        // not set up yet: single-user, as before
+  } else {
+    // no shared settings yet (not set up): this computer's own settings, single-user as before.
+    // But if the shared settings exist and just couldn't be checked, only the main administrator gets the admin screens.
+    HUB.role = src === undefined && HUB.err ? (S.me && /michael\s*du\s*plessis/i.test(S.me.name || "") ? "admin" : "staff") : "admin";
+  }
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
@@ -6996,23 +7008,23 @@ function applyRole() {
   const me = S.me || {};
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
-    ? `${HUB.role === "staff" ? "Consultant (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a consultant"}</button>`
-    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "Support consultant" : "");
-  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (ADMIN_VIEWS.has(b.dataset.view)) b.hidden = HUB.role === "staff"; });
-  if (HUB.role === "staff" && ADMIN_VIEWS.has(S.view)) show("day");
+    ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
+    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "User" : "");
+  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (staffBlocked(b.dataset.view)) b.hidden = HUB.role === "staff"; });
+  if (HUB.role === "staff" && staffBlocked(S.view)) show("day");
 }
 document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#demoAsBtn")) return; store.set("sh.demoAs", HUB.role === "staff" ? "admin" : "staff"); applyRole(); show(HUB.role === "staff" ? "day" : S.view); });
 
 /* ---------- navigation ---------- */
 function show(view) {
   if (!VIEW_SECTIONS[view]) view = "day";
-  if (HUB.role === "staff" && ADMIN_VIEWS.has(view)) view = "day";
+  if (HUB.role === "staff" && staffBlocked(view)) view = "day";
   S.view = view; store.set("sh.view", view);
   const g = VIEW_GROUP[view];
   Object.entries(VIEW_SECTIONS).forEach(([v, id]) => { const el = $(id); if (el) el.hidden = v !== view; });
   document.querySelectorAll("#sideNav .navbtn").forEach((b) => { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelectorAll("#subnav .sub").forEach((b) => {
-    const hide = b.dataset.group !== g || (HUB.role === "staff" && ADMIN_VIEWS.has(b.dataset.view));
+    const hide = b.dataset.group !== g || (HUB.role === "staff" && staffBlocked(b.dataset.view));
     b.hidden = hide; b.setAttribute("aria-selected", String(b.dataset.view === view));
   });
   const visibleSubs = [...document.querySelectorAll("#subnav .sub")].filter((b) => !b.hidden).length;
@@ -7363,6 +7375,7 @@ function renderPerf() {
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
       <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
+  if (typeof renderActivity === "function") renderActivity();
 }
 $("vPerf").addEventListener("click", (e) => {
   const b = e.target.closest("[data-perf-person]"); if (!b) return;
@@ -11541,15 +11554,15 @@ const kpiOn = (D) => (D.kpis || []).filter((x) => x.on !== false);
 
 function renderPeopleCards(D) {
   const q = lc(PA.q);
-  const list = D.people.map((p, i) => ({ p, i })).filter(({ p }) => (PA.show === "all" || (PA.show === "active" ? p.active !== false : p.active === false)) && (!q || lc(`${p.name} ${p.email} ${ENGINE.listOf(p.products).join(" ")}`).includes(q)));
+  const list = D.people.map((p, i) => ({ p, i })).filter(({ p }) => (PA.show === "all" || (PA.show === "admin" ? p.role === "admin" || lc(p.email) === lc(HUB.cfg && HUB.cfg.owner) : PA.show === "active" ? p.active !== false : p.active === false)) && (!q || lc(`${p.name} ${p.email} ${ENGINE.listOf(p.products).join(" ")}`).includes(q)));
   const owner = lc(HUB.cfg && HUB.cfg.owner);
   const rules = D.clientRules || [];
   $("acCards").innerHTML = list.map(({ p, i }) => {
     const open = PA.open.has(i) || !p.email;
-    const isAdmin = lc(p.email) === owner;
+    const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
-    const chips = [isAdmin ? "Administrator" : "Consultant", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
+    const chips = [isAdmin ? "Administrator" : "User", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -11568,7 +11581,8 @@ function renderPeopleCards(D) {
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
           ${inp("phone", "Phone", 'type="tel"')}
-          <div class="field"><span>Role</span><span style="padding:8px 0">${isAdmin ? "<b>Administrator</b> (sees every screen)" : "Consultant (My day, Schedule, CRM Cases)"}</span></div>
+          <label class="field">Access${isOwner ? `<select class="inp small" disabled><option>Administrator (main)</option></select>` : `<select class="inp small" data-pi="${i}" data-k="role"><option value="staff" ${isAdmin ? "" : "selected"}>User</option><option value="admin" ${isAdmin ? "selected" : ""}>Administrator</option></select>`}
+            <span class="muted" style="font-size:12px;font-weight:400">${isAdmin ? "Sees every screen and everyone's work." : "Sees My day and Schedule, with only their own work."}</span></label>
         </div>
         <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
         <section><h4>How they work</h4><div class="pgrid">
@@ -11594,7 +11608,7 @@ function renderPeopleCards(D) {
           ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
         </div></section>
-        <div class="prow" style="justify-content:space-between">${isAdmin ? '<span class="muted" style="font-size:12.5px">The administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
+        <div class="prow" style="justify-content:space-between">${isOwner ? '<span class="muted" style="font-size:12.5px">The main administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
       </div>` : ""}
     </article>`;
   }).join("") || '<div class="empty">Nobody matches.</div>';
@@ -11647,7 +11661,7 @@ $("vAccess").addEventListener("change", (e) => {
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kp !== undefined) { const r = D.clientRules[Number(t.dataset.kr)]; r.people = [...(r.people || [])]; r.people[Number(t.dataset.kp)] = t.value; r.people = r.people.map((x) => x || ""); return; }
   if (t.dataset.kr !== undefined && t.dataset.k === "mode") { D.clientRules[Number(t.dataset.kr)].mode = t.value; return; }
-  if (t.matches("[data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
+  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }
 
@@ -12147,6 +12161,124 @@ $("work").addEventListener("click", async (e) => {
     const row = tabCrm() && tabCrm().rows[ci.key]; if (row) row.devops = [...new Set([...(row.devops || []), id])];
     await wAfterNs(); setTimeout(() => refresh(), 500);
   }, `DevOps ${id} is linked to case ${ci.key}.`);
+});
+
+/* =====================================================================
+   AHT Support Hub – how long each person is active on the Hub.
+   Only time is recorded, never what was done: a minute counts when the Hub is the visible tab and the
+   person clicked, typed or scrolled in the last 5 minutes. Each computer keeps its own totals and saves
+   them to the shared data repository (/activity/<email>.json, one entry per computer, kept 120 days).
+   The administrator sees everyone's totals under Team › Performance.
+   ===================================================================== */
+const ACT = { lastInput: Date.now(), dirty: 0, savedAt: 0, saving: false, files: {}, loadedAt: 0, loading: false, period: "week" };
+const ACT_IDLE = 5 * 60000;
+const actDev = () => { let d = store.get("sh.actDev", ""); if (!d) { d = Math.random().toString(36).slice(2, 10); store.set("sh.actDev", d); } return d; };
+const actDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const actHM = (d = new Date()) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const actPath = (email) => `/activity/${lc(email).replace(/[^a-z0-9@._-]/g, "_")}.json`;
+const actLocal = () => store.get("sh.actDays", {});
+
+["mousemove", "mousedown", "keydown", "scroll", "touchstart", "wheel"].forEach((ev) => document.addEventListener(ev, () => { ACT.lastInput = Date.now(); }, { passive: true, capture: true }));
+/** One tick a minute: count it if the person is here. */
+function actTick(now = Date.now()) {
+  if (S.demo || !S.me || !S.me.email || document.visibilityState !== "visible" || now - ACT.lastInput > ACT_IDLE) return false;
+  const days = actLocal(), k = actDay(new Date(now)), d = days[k] || { min: 0, first: actHM(new Date(now)), last: "" };
+  d.min += 1; d.last = actHM(new Date(now)); days[k] = d;
+  const keep = actDay(new Date(now - 120 * 864e5));
+  Object.keys(days).forEach((x) => { if (x < keep) delete days[x]; });
+  store.set("sh.actDays", days); ACT.dirty++;
+  if (ACT.dirty >= 15 || now - ACT.savedAt > 20 * 60000) actSave();
+  return true;
+}
+/** Save this computer's totals to the shared repository (merged with the person's other computers). */
+async function actSave() {
+  if (ACT.saving || S.demo || !HUB.dataSrc || !S.me || !S.me.email || !ACT.dirty) return;
+  ACT.saving = true;
+  try {
+    const path = actPath(S.me.email);
+    let f = null; try { f = await readRepoJson(HUB.dataSrc, path); } catch (e) { f = null; }
+    const out = { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), devices: { ...((f && f.devices) || {}) } };
+    out.devices[actDev()] = { days: actLocal(), at: out.updatedAt };
+    await writeRepoJson(HUB.dataSrc, path, out, `AHT Support Hub: time active (${S.me.name || S.me.email})`, !!f);
+    ACT.dirty = 0; ACT.savedAt = Date.now();
+  } catch (e) { /* try again at the next save */ } finally { ACT.saving = false; }
+}
+setInterval(() => actTick(), 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && ACT.dirty) actSave(); });
+
+/* ---------- the administrator's view ---------- */
+/** Add up a person's computers: {date: {min, first, last}} */
+function actMerge(file) {
+  const out = {};
+  Object.values((file && file.devices) || {}).forEach((dv) => Object.entries(dv.days || {}).forEach(([k, d]) => {
+    const o = out[k] || { min: 0, first: "", last: "" };
+    o.min += Number(d.min) || 0;
+    if (d.first && (!o.first || d.first < o.first)) o.first = d.first;
+    if (d.last && d.last > o.last) o.last = d.last;
+    out[k] = o;
+  }));
+  return out;
+}
+/** Totals for a person: today, this week (Mon–today), last 30 days, average per active day, last seen, 14 days. */
+function actSummary(days, now = new Date()) {
+  const today = actDay(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const wk = actDay(mon), d30 = actDay(new Date(now.getTime() - 29 * 864e5));
+  const keys = Object.keys(days).sort();
+  const sum = (from) => keys.filter((k) => k >= from && k <= today).reduce((a, k) => a + days[k].min, 0);
+  const act30 = keys.filter((k) => k >= d30 && k <= today && days[k].min > 0);
+  const last = [...keys].reverse().find((k) => days[k].min > 0);
+  const spark = Array.from({ length: 14 }, (_, i) => { const k = actDay(new Date(now.getTime() - (13 - i) * 864e5)); return { k, min: days[k] ? days[k].min : 0 }; });
+  return { today: days[today] ? days[today].min : 0, todayFirst: days[today] ? days[today].first : "", week: sum(wk), month: sum(d30), days30: act30.length,
+    avg: act30.length ? Math.round(act30.reduce((a, k) => a + days[k].min, 0) / act30.length) : 0, last: last ? `${last}${days[last].last ? " " + days[last].last : ""}` : "", spark };
+}
+const actFmt = (m) => (!m ? "–" : m < 60 ? `${m}min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`);
+async function actLoadAll(force) {
+  if (ACT.loading || (!force && Date.now() - ACT.loadedAt < 5 * 60000)) return;
+  ACT.loading = true;
+  try {
+    const ps = people().filter((p) => p.email);
+    if (S.demo) ps.forEach((p, i) => { ACT.files[lc(p.email)] = demoActivity(i); });
+    else if (HUB.dataSrc) await Promise.all(ps.map(async (p) => { try { ACT.files[lc(p.email)] = await readRepoJson(HUB.dataSrc, actPath(p.email)); } catch (e) { ACT.files[lc(p.email)] = { err: e.message }; } }));
+    // this computer's own minutes count straight away, even before they're saved
+    if (S.me && S.me.email && !S.demo) { const f = ACT.files[lc(S.me.email)] || { devices: {} }; f.devices = { ...(f.devices || {}), [actDev()]: { days: actLocal() } }; ACT.files[lc(S.me.email)] = f; }
+    ACT.loadedAt = Date.now();
+  } finally { ACT.loading = false; }
+  renderActivity();
+}
+function demoActivity(i) {
+  const days = {}, now = new Date();
+  for (let n = 0; n < 40; n++) {
+    const d = new Date(now.getTime() - n * 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue;
+    if ((n + i) % 9 === 4) continue;                                         // a day off now and then
+    const min = n === 0 ? 40 + ((i * 37) % 150) : 120 + ((n * 53 + i * 71) % 300);
+    days[actDay(d)] = { min, first: `0${7 + (i % 2)}:${String((i * 13) % 60).padStart(2, "0")}`, last: n === 0 ? actHM(new Date(now.getTime() - i * 23 * 60000)) : `1${5 + (n % 3)}:${String((n * 7) % 60).padStart(2, "0")}` };
+  }
+  return { devices: { demo: { days } } };
+}
+function renderActivity() {
+  const host = $("vPerf"); if (!host || !isAdmin()) return;
+  let box = $("actPanel");
+  if (!box) { host.insertAdjacentHTML("beforeend", '<section class="panel" id="actPanel"></section>'); box = $("actPanel"); }
+  if (!ACT.loadedAt) { box.innerHTML = '<h2>Time on the Support Hub</h2><div class="muted">Loading…</div>'; actLoadAll(); return; }
+  const rows = people().filter((p) => p.email).map((p) => { const f = ACT.files[lc(p.email)]; return { p, f, s: actSummary(actMerge(f)) }; })
+    .sort((a, b) => b.s[ACT.period === "today" ? "today" : ACT.period === "week" ? "week" : "month"] - a.s[ACT.period === "today" ? "today" : ACT.period === "week" ? "week" : "month"] || String(a.p.name).localeCompare(b.p.name));
+  const max = Math.max(60, ...rows.flatMap((r) => r.s.spark.map((x) => x.min)));
+  const bar = (x) => `<span class="actbar ${x.min ? "" : "zero"}" style="height:${Math.max(2, Math.round((x.min / max) * 26))}px" title="${esc(dfmt(x.k))}: ${esc(actFmt(x.min))}"></span>`;
+  const lastTxt = (s) => { if (!s.last) return "Never"; const [d, t] = s.last.split(" "); return d === actDay() ? `Today ${t || ""}` : `${dfmt(d)}${t ? " " + t : ""}`; };
+  box.innerHTML = `<h2>Time on the Support Hub</h2>
+    <div class="help">How long each person had the Hub open and was using it: a minute counts when the Hub is the window they're looking at and they clicked, typed or scrolled in the last 5 minutes. Only the time is recorded, not what they did.</div>
+    <div class="seg" role="group" aria-label="Sort by" style="margin:6px 0 10px">${[["today", "Today"], ["week", "This week"], ["month", "Last 30 days"]].map(([k, l]) => `<button type="button" data-act-p="${k}" aria-pressed="${ACT.period === k}">${l}</button>`).join("")}</div>
+    <div class="tablebox"><table class="acttable"><thead><tr><th>Person</th><th>Today</th><th>This week</th><th>Last 30 days</th><th>Average a day</th><th>Last active</th><th>Last 14 days</th></tr></thead><tbody>
+    ${rows.map(({ p, f, s }) => `<tr><td><b>${esc(p.name || p.email)}</b><span class="muted" style="display:block;font-size:12px">${p.role === "admin" ? "Administrator" : "User"}${p.active === false ? " · inactive" : ""}</span></td>
+      <td>${actFmt(s.today)}${s.todayFirst ? `<span class="muted" style="display:block;font-size:12px">from ${esc(s.todayFirst)}</span>` : ""}</td><td>${actFmt(s.week)}</td><td>${actFmt(s.month)}<span class="muted" style="display:block;font-size:12px">${s.days30} day${s.days30 === 1 ? "" : "s"}</span></td><td>${actFmt(s.avg)}</td>
+      <td>${f && f.err ? `<span class="muted">Couldn't read</span>` : esc(lastTxt(s))}</td><td><span class="actspark" aria-label="Minutes a day, last 14 days">${s.spark.map(bar).join("")}</span></td></tr>`).join("")}
+    </tbody></table></div>
+    ${!S.demo && !HUB.dataSrc ? '<div class="help">Times are only shared once the Hub\'s shared data repository is set up (the same one the schedules use).</div>' : ""}
+    <div class="wrow"><button type="button" class="btn2 small" data-act-refresh>Refresh</button><span class="muted" style="font-size:12.5px">Each computer saves its time about every 15 minutes, so the latest minutes can take a while to show.</span></div>`;
+}
+$("vPerf").addEventListener("click", (e) => {
+  const p = e.target.closest("[data-act-p]"); if (p) { ACT.period = p.dataset.actP; renderActivity(); return; }
+  if (e.target.closest("[data-act-refresh]")) { ACT.loadedAt = 0; renderActivity(); actLoadAll(true); }
 });
 
 /*/HUB2-JS*/

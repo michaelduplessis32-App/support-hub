@@ -102,15 +102,25 @@ How it stays safe:
 
 ### Who sees what
 
-- **Administrator:** sees every screen and setting. There is one administrator, Michael du Plessis.
-  The Hub finds him by name in People & access. Everyone else is a support consultant, whatever the role column said before.
-- **Support consultants** see three screens:
-  - **My day**
-  - **Schedule**
-  - **CRM Cases** (All cases)
+Each person in **Settings › People & access** is an **Administrator** or a **User** (the *Access* field on their card).
+- **Administrators** see every screen and everyone's work. Michael du Plessis is the main administrator and always stays one.
+- **Users** see two screens, with only their own work:
+  - **My day**: no "Show My day for" picker and no "Not assigned yet" list;
+  - **Schedule**: their own schedule only.
 
-  Enhancements, Team, Assign cases, Performance, Teams reminders, Automation, Settings and the data checks (Out of step, Link check) are for the administrator only.
-- In sample mode, **See it as a consultant** (bottom left) shows the Hub as a consultant sees it.
+  CRM Cases, Enhancements, Team, Performance, Automation and Settings are hidden, and can't be opened by typing a link.
+- If someone's Hub can't read the shared settings, it only shows the admin screens to the main administrator.
+- In sample mode, **See it as a user** (bottom left) shows the Hub as a user sees it.
+
+### Time on the Support Hub (Team › Performance)
+For each person, the administrator sees:
+- the time active today (and when they started);
+- this week and the last 30 days;
+- the average per day;
+- when they were last active;
+- a bar for each of the last 14 days.
+
+A minute counts when the Hub is the window being looked at and the person clicked, typed or scrolled in the last 5 minutes. Only time is recorded, never what was done. Each computer saves its totals about every 15 minutes to `/activity/<email>.json` in the shared data repository (the same one as the schedules). It keeps 120 days, and a person's computers are added together.
 
 ### My day for consultants
 

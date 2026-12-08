@@ -18,7 +18,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- a consultant ----------
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
-  ok("consultant: My day, Schedule and Cases only", vis(t, "day") && vis(t, "sched") && vis(t, "crmall") && !vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
+  ok("user: My day and Schedule only", vis(t, "day") && vis(t, "sched") && !vis(t, "crmall") && !vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
   t.E('show("auto")'); await wait(100);
   ok("consultant: admin screens can't be opened", t.E("S.view") === "day");
   t.E('show("crmall")'); await wait(100);
@@ -216,7 +216,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("all consultants: panel hidden", t.d.getElementById("fuRemind").hidden);
   // only one administrator
   const roles = JSON.parse(t.E(`JSON.stringify(normaliseCfg({ people: [{ email: "anna@x.com", name: "Anna", role: "admin" }, { email: "m@x.com", name: "Michael du Plessis", role: "admin" }, { email: "s@x.com", name: "Sipho", role: "staff" }] }).people.map((p) => p.role))`));
-  ok("only Michael du Plessis is administrator", JSON.stringify(roles) === JSON.stringify(["staff", "admin", "staff"]), roles);
+  ok("Michael is always administrator; others as set", JSON.stringify(roles) === JSON.stringify(["admin", "admin", "staff"]), roles);
   ok("owner kept once set", t.E(`normaliseCfg({ owner: "anna@x.com", people: [{ email: "anna@x.com", name: "Anna" }, { email: "m@x.com", name: "Michael du Plessis", role: "admin" }] }).people[0].role`) === "admin");
   // real AI request shape (Anthropic)
   t.E(`window.__req = null; window.fetch = async (u, o) => { window.__req = { u, o }; return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: "Hello **there**" }] }) }; }; S.demo = false; HUB.cfg.ai = { on: true, provider: "anthropic", key: "k1", model: "" };`);
