@@ -563,7 +563,7 @@ const ENGINE = (() => {
      really finish it (backlog in hours, pace, hours per day minus appointments, leave, weekends),
      3) a score from what the administrator says matters most. */
   const ASSIGN_DEFAULTS = {
-    mode: "suggest", notifyTeams: false, queueNames: "Unassigned, Support Queue",
+    mode: "suggest", notifyTeams: false, queueNames: "Corporate Support, Dealer Support",
     weights: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 },
     fairCap: true, fairDays: 14,
     continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,

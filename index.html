@@ -6380,7 +6380,7 @@ const ENGINE = (() => {
      really finish it (backlog in hours, pace, hours per day minus appointments, leave, weekends),
      3) a score from what the administrator says matters most. */
   const ASSIGN_DEFAULTS = {
-    mode: "suggest", notifyTeams: false, queueNames: "Unassigned, Support Queue",
+    mode: "suggest", notifyTeams: false, queueNames: "Corporate Support, Dealer Support",
     weights: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 },
     fairCap: true, fairDays: 14,
     continuityDays: 90, hoursPerDay: 6, meetingMinutes: 45,
@@ -6685,6 +6685,9 @@ function normaliseCfg(c) {
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
+  // unassigned = nobody, Corporate Support or Dealer Support (both always count, whatever else is listed)
+  { const q = ENGINE.listOf(out.assign.queueNames).filter((n) => !/^(support queue|unassigned)$/i.test(n));
+    ["Corporate Support", "Dealer Support"].forEach((n) => { if (!q.some((x) => lc(x) === lc(n))) q.push(n); }); out.assign.queueNames = q.join(", "); }
   out.assign.weights = { ...ENGINE.ASSIGN_DEFAULTS.weights, ...((c && c.assign && c.assign.weights) || {}) };
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
   out.assign.targetDays = { ...ENGINE.ASSIGN_DEFAULTS.targetDays, ...((c && c.assign && c.assign.targetDays) || {}) };
@@ -10240,13 +10243,19 @@ const iAmAssignRunner = () => S.demo || (!!S.me && lc(asCfg().runnerHub) === lc(
 const asFieldNames = { category: "Category", product: "Product", priority: "Priority", subject: "Subject", client: "Client", clientType: "Client type" };
 
 /* ---------- the facts ---------- */
+/** Nobody in Assigned To, or one of the support queues (Corporate Support, Dealer Support…). */
+function isUnassignedOwner(v, queues) {
+  const s = lc(v).replace(/\s+/g, " ").trim();
+  return !s || s === "- none -" || /^unassigned$/.test(s) || (queues || ENGINE.listOf(asCfg().queueNames).map((q) => lc(q).replace(/\s+/g, " ").trim())).includes(s);
+}
 function unassignedCases() {
   const d = tabCrm(); if (!d) return [];
   if (S.demo) demoNewCases();
   const queues = ENGINE.listOf(asCfg().queueNames).map(lc);
   // assigned from the Hub in the last 2 hours: NetSuite's list may not show it yet
   const justDone = new Set((HUB.cfg.allocations || []).filter((a) => a.done && Date.now() - new Date(a.at) < 2 * 3600000).map((a) => String(a.caseKey)));
-  return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && (!lc(c.assigned) || queues.includes(lc(c.assigned)) || /unassigned/i.test(c.assigned)));
+  const norm = (v) => lc(v).replace(/\s+/g, " ").trim();
+  return Object.keys(d.rows).filter((k) => !justDone.has(String(k))).map(caseInfo).filter((c) => c && !c.closed && isUnassignedOwner(c.assigned, queues.map(norm)));
 }
 /** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
 const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client),
@@ -10514,7 +10523,7 @@ function renderAssignSetup() {
     <div class="asgrid">
       <label class="asnum"><b>Hours a day spent on cases</b><input class="inp small" type="number" min="1" max="12" step="0.5" data-as-s="hoursPerDay" value="${Number(s.hoursPerDay) || 6}"><span class="muted">per person, unless set below</span></label>
       <label class="asnum"><b>Each appointment takes</b><input class="inp small" type="number" min="0" max="240" step="5" data-as-s="meetingMinutes" value="${Number(s.meetingMinutes) || 45}"><span class="muted">minutes (callbacks, follow-ups, meetings in My schedule)</span></label>
-      <label class="asnum" style="grid-column:1/-1"><b>NetSuite names that mean "not assigned yet"</b><input class="inp" data-as-s="queueNames" value="${esc(s.queueNames || "")}" placeholder="Unassigned, Support Queue"></label>
+      <label class="asnum" style="grid-column:1/-1"><b>NetSuite names that mean "not assigned yet"</b><input class="inp" data-as-s="queueNames" value="${esc(s.queueNames || "")}" placeholder="Corporate Support, Dealer Support"></label>
     </div>
   </div>
   <div class="asstep"><h3>5. The team</h3>
@@ -10612,7 +10621,7 @@ function demoNewCases() {
   const d = tabCrm(); if (!d || d.asDemo) return; d.asDemo = true;
   const mk = (k, subject, client, product, category, priority, hoursAgo) => {
     const created = new Date(Date.now() - hoursAgo * 3600000);
-    d.rows[k] = { status: "Not Started", client, subject, assigned: "Support Queue", product, category, priority, all: [k, subject, "Not Started", client, "Support Queue", `${created.getDate()}/${created.getMonth() + 1}/${created.getFullYear()}`, product], createdIso: created.toISOString() };
+    d.rows[k] = { status: "Not Started", client, subject, assigned: ["10611", "10613"].includes(k) ? "Dealer Support" : "Corporate Support", product, category, priority, all: [k, subject, "Not Started", client, ["10611", "10613"].includes(k) ? "Dealer Support" : "Corporate Support", `${created.getDate()}/${created.getMonth() + 1}/${created.getFullYear()}`, product], createdIso: created.toISOString() };
   };
   mk("10610", "Month-end journal won't post", "Acme Retail Holdings Ltd", "Finance Cloud", "Month-end", "High", 50);
   mk("10611", "Password reset for new finance clerk", "Hopelands", "Payroll", "Access", "Low", 3);

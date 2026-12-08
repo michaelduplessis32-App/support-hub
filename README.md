@@ -205,7 +205,7 @@ The automation's activity list shows the same outcome next to the message.
 
 ### Auto-assign: who gets a new case
 
-**Team › Assign cases.** A case counts as new when NetSuite's Assigned To is empty, or is one of the queue names you list (for example *Support Queue*).
+**Team › Assign cases.** A case counts as unassigned when NetSuite's Assigned To is empty, *Corporate Support* or *Dealer Support* (you can add more names under Set up › Working time).
 
 **Modes**
 - **Off.** Nothing happens.

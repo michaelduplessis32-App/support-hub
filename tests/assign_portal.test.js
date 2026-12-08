@@ -72,7 +72,7 @@ function world(opts = {}) {
         ["10440", "Invoice export missing tax line", "In Progress", "Hopelands", "Michael du Plessis", nsDate(10), nsDate(1), "2201", "Payroll", "9100", "Payslips", "Medium", ""],
         ["10650", "Payslip layout", "Closed", "Hopelands", "Lerato Mokoena", nsDate(30), nsDate(12), "", "Payroll", "9050", "Payslips", "Low", ""],
         ["10700", "Payslips show the wrong tax", "Not Started", "Hopelands", "", nsDate(1), nsDate(1), "", "Payroll", "9701", "Payslips", "High", "Payroll development"],
-        ["10701", "Password reset for new clerk", "Not Started", "Clover", "Support Queue", nsDate(0), nsDate(0), "", "Finance", "9702", "Access", "Low", ""],
+        ["10701", "Password reset for new clerk", "Not Started", "Clover", "Dealer Support", nsDate(0), nsDate(0), "", "Finance", "9702", "Access", "Low", ""],
         ...extra] } }));
   };
   dom.window.__nsWin = t.nsWin;
@@ -96,6 +96,7 @@ const TEAM = JSON.stringify([
   t.E('show("assign")'); await wait(300);
   const list = () => t.d.getElementById("asList").textContent;
   ok("mode buttons, Suggest by default", t.d.querySelector('[data-as-mode="suggest"]').getAttribute("aria-pressed") === "true");
+  ok("Corporate Support and Dealer Support count as unassigned", t.E('isUnassignedOwner("Corporate Support")') && t.E('isUnassignedOwner("dealer  support")') && t.E('isUnassignedOwner("")') && !t.E('isUnassignedOwner("Lerato Mokoena")') && /Corporate Support/.test(t.E("HUB.cfg.assign.queueNames")));
   ok("both new cases listed (empty and queue owner)", /10700/.test(list()) && /10701/.test(list()) && !/10440/.test(list()), list().slice(0, 300));
   ok("Escalated To read and shown", t.E('caseInfo("10700").escalatedTo') === "Payroll development" && /Escalated to Payroll development/.test(list()) && /Not escalated/.test(list()));
   ok("CRM category and priority read", t.E('caseInfo("10700").category') === "Payslips" && t.E('caseInfo("10700").priority') === "High");

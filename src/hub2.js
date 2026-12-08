@@ -68,6 +68,9 @@ function normaliseCfg(c) {
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
+  // unassigned = nobody, Corporate Support or Dealer Support (both always count, whatever else is listed)
+  { const q = ENGINE.listOf(out.assign.queueNames).filter((n) => !/^(support queue|unassigned)$/i.test(n));
+    ["Corporate Support", "Dealer Support"].forEach((n) => { if (!q.some((x) => lc(x) === lc(n))) q.push(n); }); out.assign.queueNames = q.join(", "); }
   out.assign.weights = { ...ENGINE.ASSIGN_DEFAULTS.weights, ...((c && c.assign && c.assign.weights) || {}) };
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
   out.assign.targetDays = { ...ENGINE.ASSIGN_DEFAULTS.targetDays, ...((c && c.assign && c.assign.targetDays) || {}) };
