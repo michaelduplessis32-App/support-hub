@@ -3782,6 +3782,7 @@ window.addEventListener("message", (e) => {
   const rows = [d.columns.map(String), ...d.rows.map((r) => (Array.isArray(r) ? r.map((v) => (v == null ? "" : String(v))) : []))];
   const quietUpdate = (d.live && S.crmData && S.crmData.live) || d.embed;   // background updates arrive silently
   S.nsLast = Date.now(); if (d.live) { S.nsLive = true; S.nsEvery = d.everyMin || S.nsEvery; }
+  if (d.searchId) { S.nsSearchId = String(d.searchId); store.set("sh.nsSearchId", S.nsSearchId); } if (d.version) S.nsVersion = d.version;
   openCrmMapping(`NetSuite (${d.user || "live"})`, rows, quietUpdate ? "quiet" : true, true);
   renderLive();
   if (d.truncated) banner("warn", `NetSuite has more than ${d.rows.length.toLocaleString()} cases in the saved search; only the first ${d.rows.length.toLocaleString()} were read. Narrow the saved search criteria.`);
@@ -3883,7 +3884,8 @@ setInterval(() => { renderLive(); if (S.view === "crmall") renderCtSource(); }, 
 function renderCtSource() {
   const d = tabCrm();
   $("ctSource").innerHTML = !d ? "" : d.demo ? "Sample cases. Connect to DevOps and click <b>Go live</b> to see your NetSuite cases." : `${d.live ? "From NetSuite" : "From file <b>" + esc(d.fileName) + "</b>"} · updated ${esc(shortDT(d.importedAt))} (${ago(new Date(d.importedAt))}) · ${Number(d.count).toLocaleString()} cases` +
-    (S.nsLive ? " · the small NetSuite window keeps this up to date. Keep it open (minimised is fine)." : "");
+    (S.nsLive ? " · the small NetSuite window keeps this up to date. Keep it open (minimised is fine)." : "") +
+    (d.live && (S.nsSearchId || store.get("sh.nsSearchId", "")) ? `<br><span class="muted">Saved search: <b>${esc(S.nsSearchId || store.get("sh.nsSearchId", ""))}</b>${S.nsVersion ? ` · connector version ${esc(String(S.nsVersion))}` : ""}</span>` : "");
 }
 function ctSortVal(r, key) {
   if (key === "_links") return r.links.length ? r.links[0].id : null;
