@@ -20,11 +20,11 @@ async function alLink(k, id) {
   const next = [...new Set([...(row.devops || []).map(Number), Number(id)])];
   await nsAct("setDevops", { caseId: nsId, value: next.join(", ") });
   row.devops = next;
-  const field = crmFieldList()[0], it = doById(id);
-  if (it && !it.crm && (field || S.demo)) {
+  const it = doById(id);
+  if (it && !it.crm && (crmFieldList().length || S.demo)) {
     try {
-      if (!S.demo) await ado(`_apis/wit/workitems/${Number(id)}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: String(k) }]) });
-      [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); });
+      if (S.demo) [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); });
+      else await setCaseNrOnDevops(id, k);
     } catch (e) { /* the case side is what matters; the Links screen shows the rest */ }
   }
   hubLog("link", `Case ${k} linked to DevOps ${id} (named in the case subject)`);

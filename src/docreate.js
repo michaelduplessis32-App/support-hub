@@ -203,8 +203,8 @@ function docOps(proj, type) {
     done.add(f.ref);
     ops.push({ op: "add", path: "/fields/" + f.ref, value: f.type === "integer" ? Number(v) : f.type === "double" ? Number(v) : f.type === "html" ? docHtml(v) : String(v).trim() });
   });
-  const field = crmFieldList()[0];
-  if (field && !done.has(field) && F.caseNr && (!fields.length || fields.some((f) => f.ref === field))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
+  const field = crmFieldList().find((f) => !fields.length || fields.some((x) => x.ref === f));   // the case number field this type has
+  if (field && !done.has(field) && F.caseNr && !crmFieldList().some((f) => done.has(f))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
   ops.push({ op: "add", path: "/fields/System.Tags", value: "Support Hub" });
   if (F.url) ops.push({ op: "add", path: "/relations/-", value: { rel: "Hyperlink", url: F.url, attributes: { comment: `CRM case ${F.caseNr}` } } });
   return { ops, missing: docMissing(fields, show, F, proj) };

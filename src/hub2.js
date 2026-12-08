@@ -619,12 +619,33 @@ function renderLinks() {
     || `<tr><td colspan="4" class="empty">${tabCrm() ? "Every link matches in both systems." : "No NetSuite cases yet. Click Go live under Cases."}</td></tr>`;
   if (typeof renderAlPanel === "function") renderAlPanel();
 }
+/** Write the case number into a DevOps item of any type. Each type can keep it in its own field, so try the case number fields in turn. */
+async function setCaseNrOnDevops(id, k) {
+  const it = doById(id);
+  const fields = crmFieldList();
+  if (!fields.length) throw new Error("No case number field was found in DevOps. Add its name under Settings › Connections & data.");
+  if (S.demo) { [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); }); return fields[0]; }
+  // the field this item already uses (or its type is known to use) first
+  const typeKey = it && it.project && it.type ? `${it.project}|${it.type}` : "";
+  const known = (HUB.caseFieldByType || (HUB.caseFieldByType = store.get("sh.caseFieldByType", {})))[typeKey];
+  const order = [...new Set([known, ...fields].filter(Boolean))];
+  let last = null;
+  for (const f of order) {
+    try {
+      await ado(`_apis/wit/workitems/${Number(id)}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + f, value: String(k) }]) });
+      if (typeKey) { HUB.caseFieldByType[typeKey] = f; store.set("sh.caseFieldByType", HUB.caseFieldByType); }
+      if (it) it.crm = String(k);
+      return f;
+    } catch (e) { last = e; if (!/TF51535|cannot find field|field.*(does not exist|not found|isn't|is not)|not.*valid field|VS403691|TF401326/i.test(e.message)) throw e; }
+  }
+  throw new Error(`DevOps ${id}${it && it.type ? ` (a ${it.type})` : ""} has none of the case number fields (${order.join(", ")}). ${last ? last.message : ""}`.trim());
+}
 $("vLinks").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-fixdo]"); if (!b) return;
-  const id = Number(b.dataset.fixdo), k = b.dataset.case, field = crmFieldList()[0];
+  const id = Number(b.dataset.fixdo), k = b.dataset.case;
   if (!confirm(`Write case number ${k} into DevOps ${id}? This changes the DevOps item (recorded under your name).`)) return;
   try {
-    await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: k }]) });
+    await setCaseNrOnDevops(id, k);
     banner("info", `DevOps ${id} now has case number ${esc(k)}.`); refresh();
   } catch (x) { banner("err", "Couldn't update DevOps: " + esc(x.message)); }
 });

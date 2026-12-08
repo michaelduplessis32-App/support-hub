@@ -112,6 +112,24 @@ Each person in **Settings › People & access** is an **Administrator** or a **U
 - If someone's Hub can't read the shared settings, it only shows the admin screens to the main administrator.
 - In sample mode, **See it as a user** (bottom left) shows the Hub as a user sees it.
 
+### Build number
+The bottom left of the Hub shows the build it's running, for example **Build 36 · 8 Dec 14:30**.
+- Click it to see what changed in the latest builds.
+- After the browser loads a new build, a short notice says so.
+- While the Hub is open, it checks every 5 minutes (and when you come back to the tab) whether a newer build has been published. If one has, **Build N is ready · Reload** appears.
+
+Every change gets the next number in `CHANGELOG.md`. `build.py` puts the newest number into the page.
+
+### DevOps items of any type
+Cases link to DevOps items of every type: Support Request, User Story, Bug, Feature and so on. For example, DevOps 119432 (a User Story) ↔ CRM 141770.
+
+To find these links, the Hub:
+- finds every field named like a case number, whatever each work item type calls it (Case Number, CRM Number, CRM Case, Support Case, NetSuite Case…);
+- reads the DevOps items a case points to, even when they belong to someone outside the support team;
+- for open cases nothing points to yet, looks for the case number in DevOps titles and tags.
+
+When it writes the case number into an item, it uses the field that item's type has, and remembers the field for next time. If a type uses a field with an unusual name, add its reference name under **Settings › Connections & data**. You can separate several names with commas, and the administrator's list is shared.
+
 ### Time on the Support Hub (Team › Performance)
 For each person, the administrator sees:
 - the time active today (and when they started);

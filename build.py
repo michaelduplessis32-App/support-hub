@@ -45,6 +45,21 @@ def once(html, old, new):
 
 html = INDEX.read_text(encoding="utf-8")
 
+# 0. build number: the newest entry in CHANGELOG.md ("## Build 36 · 2026-12-08 14:30" + "- what changed" lines)
+import json
+_builds = []
+for _blk in re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.M)[1:]:
+    _m = re.match(r"Build (\d+) · (\S+ \S+)\n", _blk)
+    if _m:
+        _builds.append({"n": int(_m.group(1)), "at": _m.group(2), "notes": [l[2:].strip() for l in _blk.splitlines() if l.startswith("- ")]})
+if not _builds:
+    sys.exit("CHANGELOG.md has no '## Build N · date' entry")
+_builds.sort(key=lambda b: -b["n"])
+BUILD = _builds[0]
+html = put(html, "<!--HUB2-BUILD-->", "<!--/HUB2-BUILD-->",
+           f'<meta name="hub-build" content="{BUILD["n"]}">\n<script>window.HUB_BUILD = ' + json.dumps({"n": BUILD["n"], "at": BUILD["at"], "recent": _builds[:12]}, ensure_ascii=False).replace("</", "<\\/") + ';</script>',
+           anchor_before="<title>AHT Support Hub</title>")
+
 # 1. styles
 html = put(html, "/*HUB2-CSS*/", "/*/HUB2-CSS*/", read("hub2.css"), anchor_before="</style>")
 # 2. side menu and top line (replaces the old top bar the first time)
@@ -88,7 +103,8 @@ html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventLi
 # Microsoft sign-in window: hand the result back to the Hub and stop (must run before anything else)
 html = put(html, "<!--HUB2-MSAUTH-->", "<!--/HUB2-MSAUTH-->", read("msauth.html"), anchor_before="<style>\n:root{")
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("activity.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("activity.js") + "\n" + read("version.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")
+print(f"Built index.html: build {BUILD['n']} ({BUILD['at']})")

@@ -592,11 +592,14 @@ async function wSetDevopsOnCase(ids) {
   return next;
 }
 async function wSetCaseNrOnDevops(id) {
-  const field = crmFieldList()[0], ci = wCase();
-  if (!field || !ci) return false;
+  const ci = wCase();
+  if (!crmFieldList().length || !ci) return false;
   const it = doById(id);
   if (it && it.crm && caseKey(it.crm) === ci.key) return true;
-  await doPatch(id, [{ op: "add", path: "/fields/" + field, value: ci.key }]);
+  const d = W.dos[id];
+  if (d && d.f && crmFieldList().some((f) => d.f[f] !== undefined && String(d.f[f]).trim())) return true;   // already has a case number (maybe another case: the Links screen shows that)
+  if (S.demo) { if (it) it.crm = ci.key; return true; }
+  await setCaseNrOnDevops(id, ci.key);
   return true;
 }
 document.addEventListener("input", (e) => {

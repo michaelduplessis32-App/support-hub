@@ -6,6 +6,10 @@
 <!--HUB2-ICON-->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
+<!--HUB2-BUILD-->
+<meta name="hub-build" content="36">
+<script>window.HUB_BUILD = {"n": 36, "at": "2026-12-08 14:30", "recent": [{"n": 36, "at": "2026-12-08 14:30", "notes": ["DevOps items of every type (User Story, Bug, Feature, Support Request…) link to CRM cases: every case number field is found, whatever the type calls it", "DevOps items a case points to are read even when they belong to someone outside the team, so the link can be checked and fixed", "Items with the case number in the title or tags (for example \"CRM 141770\") are found for open cases nothing points to yet", "Writing the case number into a DevOps item uses the field that item's type has", "Several case number field names can be entered under Settings › Connections & data, shared with everyone", "Build number at the bottom left, with what changed and a notice when a newer build is ready"]}, {"n": 35, "at": "2026-12-08 14:07", "notes": ["Administrator or User per person; users see only My day and Schedule; time on the Hub"]}, {"n": 34, "at": "2026-12-08 13:52", "notes": ["Link cases to DevOps items named in the case subject or description"]}, {"n": 33, "at": "2026-12-08 13:13", "notes": ["People & access cards, admin KPI targets, key-client auto-assign, DevOps Support request from a case, case category/company/contact edits"]}, {"n": 32, "at": "2026-12-08 12:47", "notes": ["Email: To = last sender, Cc = the rest of that email, greeting by name, address book from the trail and NetSuite contacts, shared support sender (connector v7)"]}, {"n": 31, "at": "2026-12-08 12:34", "notes": ["Log time: time spent always h:mm (0:00); quick times 3min to 2h"]}, {"n": 30, "at": "2026-12-08 12:14", "notes": ["Track NetSuite changes for the CRM administrator in one list (netsuite/ADMIN_CHANGES.md); item 1: connector v7"]}, {"n": 29, "at": "2026-12-08 12:11", "notes": ["Log time inside a task (activity) on the case: pick a task or create one (connector v7)"]}, {"n": 28, "at": "2026-12-08 11:53", "notes": ["CRM Cases: show which saved search and connector version the data came from"]}, {"n": 27, "at": "2026-12-08 11:09", "notes": ["Unassigned cases: nobody, Corporate Support or Dealer Support in Assigned To"]}, {"n": 26, "at": "2026-12-08 11:01", "notes": ["Say exactly why the Hub can't assign yet (NetSuite not connected, or connector older than version 4)"]}, {"n": 25, "at": "2026-12-08 10:48", "notes": ["Unassigned cases: show where the case is escalated to (NetSuite Escalated To column)"]}]};</script>
+<!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script>(function(){var t="";try{t=JSON.parse(localStorage.getItem("sh.theme")||"\"\"");}catch(e){}document.documentElement.dataset.theme=t||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"day");})();</script>
@@ -573,6 +577,17 @@ dialog#auDlg{max-width:860px}
 .actspark{display:inline-flex;align-items:flex-end;gap:2px;height:28px}
 .actbar{width:7px;border-radius:2px;background:var(--accent)}
 .actbar.zero{background:var(--line)}
+/* Build number */
+.buildrow{gap:6px;flex-wrap:wrap;margin-top:2px}
+.buildtag{background:none;border:0;padding:0;color:#9FB0C0;font:inherit;font-size:11.5px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.buildtag:hover{color:#fff}
+.buildnew{border:0;border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;background:#5CC3C8;color:#0b2530;cursor:pointer}
+.builddlg{border:0;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink);background:var(--surface)}
+.builddlgin{padding:20px 22px;max-height:80vh;overflow:auto}
+.buildentry{border-top:1px solid var(--line);padding:10px 0}
+.buildentry h3{margin:0 0 4px;font-size:15px}
+.buildentry ul{margin:0;padding-left:18px;line-height:1.5}
+.buildentry.cur h3{color:var(--accent)}
 
 /*/HUB2-CSS*/
 </style>
@@ -599,6 +614,7 @@ dialog#auDlg{max-width:860px}
     <span class="row" id="nsState"><span class="dot"></span><span>NetSuite not live</span></span>
     <span class="row" id="tmState" hidden></span>
     <span class="row" style="flex-wrap:wrap"><button class="btn2 small" id="settingsBtn" type="button">Account</button><button class="btn2 small" id="signOutBtn" type="button">Sign out</button></span>
+    <span class="row buildrow"><button type="button" class="buildtag" id="buildBtn" aria-haspopup="dialog">Build</button><button type="button" class="buildnew" id="buildNew" hidden>New build ready · Reload</button></span>
   </div>
 </nav>
 <div class="mainarea">
@@ -1334,10 +1350,10 @@ dialog#auDlg{max-width:860px}
       <div class="help" id="crmFound"></div>
       <form class="filters" id="crmForm">
         <label class="sr" for="crmField">DevOps field name</label>
-        <input class="inp grow" id="crmField" placeholder="Only needed if not found automatically, e.g. Custom.CaseNumber">
+        <input class="inp grow" id="crmField" placeholder="Only needed if not found automatically, e.g. Custom.CaseNumber, Custom.CRMNumber">
         <button class="btn2" type="submit">Save</button>
       </form>
-      <div class="help">Find the reference name in DevOps under <b>Organization settings &gt; Process</b> &gt; your process &gt; work item type &gt; the field's <b>Options</b>. Leave it empty if you only use tags or titles.</div>
+      <div class="help">Every work item type is checked (Support Request, User Story, Bug, Feature…). If a type keeps the case number in a field with another name, add its reference name here; separate several with commas. Find it in DevOps under <b>Organization settings &gt; Process</b> &gt; your process &gt; work item type &gt; the field's <b>Options</b>. The administrator's list is shared with everyone.</div>
     </section>
 
     <section class="card sec" aria-labelledby="impH">
@@ -1683,9 +1699,11 @@ function clientFieldList() { return (S.autoCrm.clientFields || []).map((f) => f.
 const PRODUCT_FIELD_RE = /^(products?\s*affected|affected\s*products?|products?(\s*name)?)$/i;
 function productFieldList() { return (S.autoCrm.productFields || []).map((f) => f.ref); }
 const productOf = (f) => productFieldList().map((ref) => fieldValue(f[ref])).find(Boolean) || "";
+/* The DevOps fields that hold the CRM case number. Every work item type can have its own (Support Request, User Story, Bug…). */
+const manualCrmFields = () => [...new Set([...String(S.crmField || "").split(/[,;\s]+/), ...((typeof HUB !== "undefined" && HUB.cfg && HUB.cfg.caseFields) || [])].map((x) => String(x).trim()).filter((x) => /^[A-Za-z][\w.]*\.[\w.]+$/.test(x)))];
 function crmFieldList() {
   const list = [];
-  if (S.crmField && !S.crmFieldBad) list.push(S.crmField);
+  if (!S.crmFieldBad) manualCrmFields().forEach((f) => { if (!list.includes(f)) list.push(f); });
   (S.autoCrm.fields || []).forEach((f) => { if (!list.includes(f.ref)) list.push(f.ref); });
   return list;
 }
@@ -1704,12 +1722,13 @@ function crmOf(fields, title, tags) {
 /* Find fields such as "Case Number", "CRM nr", "NetSuite Case" in this DevOps organisation (checked once a day). */
 async function detectCrmFields() {
   if (S.demo || !S.org) return;
-  if (S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000 && Array.isArray(S.autoCrm.clientFields) && Array.isArray(S.autoCrm.productFields)) return;
+  if (S.autoCrm.v === 2 && S.autoCrm.org === S.org && Date.now() - S.autoCrm.at < 86400000 && Array.isArray(S.autoCrm.clientFields) && Array.isArray(S.autoCrm.productFields)) return;
   try {
     const r = await ado(`_apis/wit/fields?api-version=${API}`);
-    const re = /(\b(case|crm)\b.*\b(number|nr|no|num|id|ref|reference)\b)|(\bcrm\b)|(netsuite.*case)|(^case\s*#?$)/i;
+    // any field named like a case number, on any work item type: Case Number, CRM Number, CRM Case, Support Case, NetSuite Case, Case #, Case Ref…
+    const re = /(\b(case|crm)\b.*\b(number|nr|no|num|id|ref|reference)\b)|(\bcrm\b)|(netsuite.*case)|(\bsupport\s*case\b)|(\bns\s*(case|nr|number)\b)|(^case\s*#?$)|(^case\s*(nr|no|number|ref)\.?$)/i;
     const fields = (r.value || [])
-      .filter((f) => re.test(f.name || "") && !/test|^system\.|^microsoft\.vsts\.tcm\./i.test((f.name || "") + " " + (f.referenceName || "")))
+      .filter((f) => (re.test(f.name || "") || re.test(String(f.referenceName || "").replace(/^custom\./i, "").replace(/([a-z])([A-Z])/g, "$1 $2"))) && !/test|use\s*case|business\s*case|showcase|^system\.|^microsoft\.vsts\.tcm\./i.test((f.name || "") + " " + (f.referenceName || "")))
       .filter((f) => !f.type || /string|integer|double|plainText|html/i.test(f.type))
       .map((f) => ({ name: f.name, ref: f.referenceName, type: f.type || "" }));
     const clientFields = (r.value || [])
@@ -1720,7 +1739,9 @@ async function detectCrmFields() {
       .filter((f) => PRODUCT_FIELD_RE.test(f.name || "") && !/^system\./i.test(f.referenceName || ""))
       .map((f) => ({ name: f.name, ref: f.referenceName }))
       .sort((a, b) => (/affected/i.test(b.name) ? 1 : 0) - (/affected/i.test(a.name) ? 1 : 0));   // "Product Affected" first
-    S.autoCrm = { org: S.org, at: Date.now(), fields, clientFields, productFields };
+    // keep fields found before (the list only grows), so a slow or partial answer never loses a case number field
+    if (S.autoCrm.org === S.org) (S.autoCrm.fields || []).forEach((f) => { if (f && f.ref && !fields.some((x) => x.ref === f.ref)) fields.push(f); });
+    S.autoCrm = { v: 2, org: S.org, at: Date.now(), fields, clientFields: clientFields.length || S.autoCrm.org !== S.org ? clientFields : S.autoCrm.clientFields || [], productFields: productFields.length || S.autoCrm.org !== S.org ? productFields : S.autoCrm.productFields || [] };
     store.set("sh.autoCrm", S.autoCrm);
   } catch (e) { /* not fatal: tags, titles and descriptions are still checked */ }
 }
@@ -1782,9 +1803,9 @@ async function fetchBatch(ids, plain) {
     });
   } catch (e) {
     if (plain) throw e;
-    if (S.crmField && !S.crmFieldBad && /field/i.test(e.message)) {
+    if (manualCrmFields().length && !S.crmFieldBad && /field/i.test(e.message)) {
       S.crmFieldBad = true;
-      banner("warn", `The CRM field "${esc(S.crmField)}" was not accepted by DevOps, so it is skipped. Check the field name on the Admin tab.`);
+      banner("warn", `The case number field "${esc(manualCrmFields().join(", "))}" was not accepted by DevOps, so it is skipped. Check the field name under Settings › Connections & data.`);
       return fetchBatch(ids);
     }
     return fetchBatch(ids, true);
@@ -2609,6 +2630,14 @@ async function refresh() {
   if (closed.status === "fulfilled") { S.closed = closed.value; S.closedAt = new Date().toISOString(); }
   if (linked.status === "fulfilled") { S.linked = linked.value; S.linkedAt = new Date().toISOString(); S.linkedErr = ""; }
   else S.linkedErr = linked.reason ? linked.reason.message : "lookup failed";
+  // items of any type the cases point to, or that name an open case in their title or tags
+  try {
+    const have = [...(mine.value || []), ...(team.value || []), ...(S.closed || []), ...(S.linked || [])];
+    const extra = await loadReferenced(have.map((i) => i.id));
+    const more = await loadByCaseText([...have, ...extra]);
+    const ids = new Set((S.linked || []).map((i) => i.id));
+    [...extra, ...more].forEach((i) => { if (!ids.has(i.id)) { ids.add(i.id); S.linked.push(i); } });
+  } catch (e) { /* the rest of the Hub still works */ }
   const errs = [];
   if (mine.status === "fulfilled") S.items = mine.value; else errs.push("My work: " + mine.reason.message);
   if (team.status === "fulfilled") S.team = team.value; else errs.push("Team: " + team.reason.message);
@@ -2835,6 +2864,7 @@ $("crmForm").addEventListener("submit", (e) => {
   e.preventDefault();
   S.crmField = $("crmField").value.trim(); S.crmFieldBad = false; S.autoCrm.at = 0;
   store.set("sh.crmField", S.crmField);
+  if (typeof isAdmin === "function" && isAdmin() && HUB.cfg) saveCfg({ ...HUB.cfg, caseFields: String(S.crmField).split(/[,;\s]+/).filter(Boolean) }, "DevOps case number fields").catch(() => {});
   banner("info", S.crmField ? `CRM nr will be read from the DevOps field <b>${esc(S.crmField)}</b>, then tags and titles.` : "CRM nr will be read from tags and titles.");
   refresh();
 });
@@ -4088,7 +4118,7 @@ async function loadLinkedByCase() {
   if (!S.crmData) return [];
   const keys = Object.entries(S.crmData.rows).filter(([k, r]) => /^\d+$/.test(k) && !isCrmClosed(r.status || "(blank)")).map(([k]) => k);
   const fields = (S.autoCrm.fields || []).slice();
-  if (S.crmField && !S.crmFieldBad && !fields.some((f) => f.ref === S.crmField)) fields.unshift({ ref: S.crmField, name: S.crmField, type: "" });
+  if (!S.crmFieldBad) manualCrmFields().forEach((ref) => { if (!fields.some((f) => f.ref === ref)) fields.unshift({ ref, name: ref, type: "" }); });
   if (!keys.length || !fields.length) return [];
   const out = new Map();
   for (const f of fields) {
@@ -4098,9 +4128,42 @@ async function loadLinkedByCase() {
       const list = (q) => chunk.map((k) => (q ? `'${k}'` : k)).join(",");
       let items;
       try { items = await runQuery(`[${f.ref}] IN (${list(!numeric)})`, "any"); }
-      catch (e) { items = await runQuery(`[${f.ref}] IN (${list(numeric)})`, "any"); }   // retry with the other number format
+      catch (e) { try { items = await runQuery(`[${f.ref}] IN (${list(numeric)})`, "any"); } catch (x) { items = []; } }   // retry with the other number format; a field one project doesn't have mustn't stop the rest
       items.forEach((it) => out.set(it.id, it));
     }
+  }
+  return [...out.values()];
+}
+/* DevOps items the CRM side points to (the case's DevOps number, or a DevOps number named in the subject) that aren't loaded yet:
+   read them by number, whatever their type (User Story, Bug, Feature, Support Request…) and whoever they belong to. */
+async function loadReferenced(have) {
+  const d = S.crmData; if (!d) return [];
+  const known = new Set(have);
+  const want = new Set();
+  Object.entries(d.rows).forEach(([k, r]) => {
+    (r.devops || []).forEach((id) => { if (!known.has(Number(id))) want.add(Number(id)); });
+    if (r.subject && !isCrmClosed(r.status || "(blank)")) ENGINE.devopsInText(r.subject, { exclude: [k] }).sure.forEach((id) => { if (!known.has(id)) want.add(id); });
+  });
+  const ids = [...want].filter((x) => x > 0 && x < 1e8).slice(0, 3000), out = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
+    try { out.push(...((await fetchBatch(chunk)).value || [])); }
+    catch (e) {                                                     // a number that isn't a DevOps item (or can't be seen) fails the whole batch: try them one by one
+      for (const id of chunk) { try { out.push(...((await fetchBatch([id])).value || [])); } catch (x) { /* skip it */ } }
+    }
+  }
+  return out.filter(Boolean).map(normalize);
+}
+/* Open cases nothing points to yet: look for DevOps items of any type with the case number in the title or tags (e.g. "CRM 141770"). */
+async function loadByCaseText(have) {
+  const d = S.crmData; if (!d) return [];
+  const linked = new Set(have.filter((i) => i.crm).map((i) => caseKey(i.crm)));
+  const keys = Object.entries(d.rows).filter(([k, r]) => /^\d{3,}$/.test(k) && !isCrmClosed(r.status || "(blank)") && !(r.devops || []).length && !linked.has(k)).map(([k]) => k).slice(0, 600);
+  const out = new Map();
+  for (let i = 0; i < keys.length; i += 40) {
+    const chunk = keys.slice(i, i + 40);
+    const where = chunk.map((k) => `[System.Title] CONTAINS '${k}' OR [System.Tags] CONTAINS '${k}'`).join(" OR ");
+    try { (await runQuery(where, "any")).forEach((it) => { if (it.crm && chunk.includes(caseKey(it.crm))) out.set(it.id, it); }); } catch (e) { /* not fatal */ }
   }
   return [...out.values()];
 }
@@ -4213,7 +4276,7 @@ function renderCrmCheck() {
   $("ccStatuses").innerHTML = sts.length ? sts.map((s2) => `<label class="check"><input class="cb" type="checkbox" data-ccst="${esc(s2)}" ${isCrmClosed(s2) ? "checked" : ""}> ${esc(s2)}</label>`).join("") : '<span class="muted">Import CRM cases first.</span>';
   $("ccPartialWrap").hidden = S.ccView !== "B";
   $("ccPartial").checked = !!S.ccPartial;
-  const caseFields = (S.autoCrm.fields || []).map((f) => f.name).concat(S.crmField && !S.crmFieldBad ? [S.crmField] : []);
+  const caseFields = (S.autoCrm.fields || []).map((f) => f.name).concat(S.crmFieldBad ? [] : manualCrmFields());
   $("ccClosedNote").innerHTML = S.demo ? "Sample data." : !caseFields.length
     ? "No Case Number field was found in DevOps, so only closed items for your staff from the last 180 days are checked (matched by tags and titles)."
     : S.linkedErr ? `The full lookup by <b>${esc(caseFields.join(", "))}</b> failed (${esc(S.linkedErr)}), so only closed items for your staff from the last 180 days are checked.`
@@ -7404,12 +7467,33 @@ function renderLinks() {
     || `<tr><td colspan="4" class="empty">${tabCrm() ? "Every link matches in both systems." : "No NetSuite cases yet. Click Go live under Cases."}</td></tr>`;
   if (typeof renderAlPanel === "function") renderAlPanel();
 }
+/** Write the case number into a DevOps item of any type. Each type can keep it in its own field, so try the case number fields in turn. */
+async function setCaseNrOnDevops(id, k) {
+  const it = doById(id);
+  const fields = crmFieldList();
+  if (!fields.length) throw new Error("No case number field was found in DevOps. Add its name under Settings › Connections & data.");
+  if (S.demo) { [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); }); return fields[0]; }
+  // the field this item already uses (or its type is known to use) first
+  const typeKey = it && it.project && it.type ? `${it.project}|${it.type}` : "";
+  const known = (HUB.caseFieldByType || (HUB.caseFieldByType = store.get("sh.caseFieldByType", {})))[typeKey];
+  const order = [...new Set([known, ...fields].filter(Boolean))];
+  let last = null;
+  for (const f of order) {
+    try {
+      await ado(`_apis/wit/workitems/${Number(id)}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + f, value: String(k) }]) });
+      if (typeKey) { HUB.caseFieldByType[typeKey] = f; store.set("sh.caseFieldByType", HUB.caseFieldByType); }
+      if (it) it.crm = String(k);
+      return f;
+    } catch (e) { last = e; if (!/TF51535|cannot find field|field.*(does not exist|not found|isn't|is not)|not.*valid field|VS403691|TF401326/i.test(e.message)) throw e; }
+  }
+  throw new Error(`DevOps ${id}${it && it.type ? ` (a ${it.type})` : ""} has none of the case number fields (${order.join(", ")}). ${last ? last.message : ""}`.trim());
+}
 $("vLinks").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-fixdo]"); if (!b) return;
-  const id = Number(b.dataset.fixdo), k = b.dataset.case, field = crmFieldList()[0];
+  const id = Number(b.dataset.fixdo), k = b.dataset.case;
   if (!confirm(`Write case number ${k} into DevOps ${id}? This changes the DevOps item (recorded under your name).`)) return;
   try {
-    await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: k }]) });
+    await setCaseNrOnDevops(id, k);
     banner("info", `DevOps ${id} now has case number ${esc(k)}.`); refresh();
   } catch (x) { banner("err", "Couldn't update DevOps: " + esc(x.message)); }
 });
@@ -9461,11 +9545,14 @@ async function wSetDevopsOnCase(ids) {
   return next;
 }
 async function wSetCaseNrOnDevops(id) {
-  const field = crmFieldList()[0], ci = wCase();
-  if (!field || !ci) return false;
+  const ci = wCase();
+  if (!crmFieldList().length || !ci) return false;
   const it = doById(id);
   if (it && it.crm && caseKey(it.crm) === ci.key) return true;
-  await doPatch(id, [{ op: "add", path: "/fields/" + field, value: ci.key }]);
+  const d = W.dos[id];
+  if (d && d.f && crmFieldList().some((f) => d.f[f] !== undefined && String(d.f[f]).trim())) return true;   // already has a case number (maybe another case: the Links screen shows that)
+  if (S.demo) { if (it) it.crm = ci.key; return true; }
+  await setCaseNrOnDevops(id, ci.key);
   return true;
 }
 document.addEventListener("input", (e) => {
@@ -11870,8 +11957,8 @@ function docOps(proj, type) {
     done.add(f.ref);
     ops.push({ op: "add", path: "/fields/" + f.ref, value: f.type === "integer" ? Number(v) : f.type === "double" ? Number(v) : f.type === "html" ? docHtml(v) : String(v).trim() });
   });
-  const field = crmFieldList()[0];
-  if (field && !done.has(field) && F.caseNr && (!fields.length || fields.some((f) => f.ref === field))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
+  const field = crmFieldList().find((f) => !fields.length || fields.some((x) => x.ref === f));   // the case number field this type has
+  if (field && !done.has(field) && F.caseNr && !crmFieldList().some((f) => done.has(f))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
   ops.push({ op: "add", path: "/fields/System.Tags", value: "Support Hub" });
   if (F.url) ops.push({ op: "add", path: "/relations/-", value: { rel: "Hyperlink", url: F.url, attributes: { comment: `CRM case ${F.caseNr}` } } });
   return { ops, missing: docMissing(fields, show, F, proj) };
@@ -12047,11 +12134,11 @@ async function alLink(k, id) {
   const next = [...new Set([...(row.devops || []).map(Number), Number(id)])];
   await nsAct("setDevops", { caseId: nsId, value: next.join(", ") });
   row.devops = next;
-  const field = crmFieldList()[0], it = doById(id);
-  if (it && !it.crm && (field || S.demo)) {
+  const it = doById(id);
+  if (it && !it.crm && (crmFieldList().length || S.demo)) {
     try {
-      if (!S.demo) await ado(`_apis/wit/workitems/${Number(id)}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: String(k) }]) });
-      [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); });
+      if (S.demo) [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); });
+      else await setCaseNrOnDevops(id, k);
     } catch (e) { /* the case side is what matters; the Links screen shows the rest */ }
   }
   hubLog("link", `Case ${k} linked to DevOps ${id} (named in the case subject)`);
@@ -12279,6 +12366,56 @@ function renderActivity() {
 $("vPerf").addEventListener("click", (e) => {
   const p = e.target.closest("[data-act-p]"); if (p) { ACT.period = p.dataset.actP; renderActivity(); return; }
   if (e.target.closest("[data-act-refresh]")) { ACT.loadedAt = 0; renderActivity(); actLoadAll(true); }
+});
+
+/* =====================================================================
+   AHT Support Hub – build number (bottom left), what changed, and a notice when a newer build is live.
+   The number comes from CHANGELOG.md (build.py puts it in the page). Every change gets the next number.
+   ===================================================================== */
+const BUILD = window.HUB_BUILD || { n: 0, at: "", recent: [] };
+const buildWhen = (at) => { const d = new Date(String(at).replace(" ", "T")); return isNaN(d) ? at : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+function renderBuild() {
+  const b = $("buildBtn"); if (!b) return;
+  b.textContent = `Build ${BUILD.n}${BUILD.at ? " · " + buildWhen(BUILD.at) : ""}`;
+  b.title = "What changed in this build";
+}
+function showBuilds() {
+  let dlg = $("buildDlg");
+  if (!dlg) { document.body.insertAdjacentHTML("beforeend", '<dialog id="buildDlg" class="builddlg" aria-labelledby="buildDlgH"></dialog>'); dlg = $("buildDlg"); dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-build-close]")) dlg.close(); }); }
+  dlg.innerHTML = `<div class="builddlgin"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="buildDlgH" style="margin:0">What's new</h2><button class="btn2 small" type="button" data-build-close>Close</button></div>
+    <p class="muted" style="margin:4px 0 12px">You're on <b>build ${BUILD.n}</b>. Every change to the Hub gets the next number.</p>
+    ${(BUILD.recent || []).map((b) => `<section class="buildentry ${b.n === BUILD.n ? "cur" : ""}"><h3>Build ${b.n} <span class="muted" style="font-weight:400;font-size:13px">· ${esc(buildWhen(b.at))}${b.n === BUILD.n ? " · this one" : ""}</span></h3><ul>${b.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}
+  </div>`;
+  if (dlg.showModal) dlg.showModal(); else dlg.open = true;
+}
+/** Is a newer build live? Reads the build number from the published page (never from the browser's cache). */
+async function checkNewBuild() {
+  try {
+    const url = location.href.split("#")[0].split("?")[0] + "?build=" + Date.now();
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok || !r.text) return null;
+    const m = /<meta name="hub-build" content="(\d+)"/.exec(await r.text());
+    const n = m ? Number(m[1]) : 0;
+    if (n > BUILD.n) { const b = $("buildNew"); if (b) { b.hidden = false; b.textContent = `Build ${n} is ready · Reload`; } }
+    return n;
+  } catch (e) { return null; }
+}
+(function () {
+  renderBuild();
+  const last = Number(store.get("sh.lastBuild", 0));
+  if (last && BUILD.n > last) {
+    const notes = (BUILD.recent || []).filter((b) => b.n > last).flatMap((b) => b.notes);
+    setTimeout(() => banner("info", `The Hub is updated to <b>build ${BUILD.n}</b>${notes.length ? `: ${esc(notes[0])}${notes.length > 1 ? ` and ${notes.length - 1} more change${notes.length > 2 ? "s" : ""}` : ""}` : ""}. <button type="button" class="linkbtn" data-build-show style="color:var(--accent);font-weight:600">What's new</button>`), 1500);
+  }
+  if (BUILD.n) store.set("sh.lastBuild", BUILD.n);
+  if (!/jsdom/i.test(navigator.userAgent || "") && /^https?:$/.test(location.protocol)) {
+    setInterval(checkNewBuild, 5 * 60000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNewBuild(); });
+  }
+})();
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#buildBtn, [data-build-show]")) { showBuilds(); return; }
+  if (e.target.closest("#buildNew")) location.reload();
 });
 
 /*/HUB2-JS*/

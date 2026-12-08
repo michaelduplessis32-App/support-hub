@@ -1,0 +1,116 @@
+# AHT Support Hub: builds
+
+Every change to the Hub gets the next build number. The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
+
+## Build 36 · 2026-12-08 14:30
+- DevOps items of every type (User Story, Bug, Feature, Support Request…) link to CRM cases: every case number field is found, whatever the type calls it
+- DevOps items a case points to are read even when they belong to someone outside the team, so the link can be checked and fixed
+- Items with the case number in the title or tags (for example "CRM 141770") are found for open cases nothing points to yet
+- Writing the case number into a DevOps item uses the field that item's type has
+- Several case number field names can be entered under Settings › Connections & data, shared with everyone
+- Build number at the bottom left, with what changed and a notice when a newer build is ready
+
+## Build 35 · 2026-12-08 14:07
+- Administrator or User per person; users see only My day and Schedule; time on the Hub
+
+## Build 34 · 2026-12-08 13:52
+- Link cases to DevOps items named in the case subject or description
+
+## Build 33 · 2026-12-08 13:13
+- People & access cards, admin KPI targets, key-client auto-assign, DevOps Support request from a case, case category/company/contact edits
+
+## Build 32 · 2026-12-08 12:47
+- Email: To = last sender, Cc = the rest of that email, greeting by name, address book from the trail and NetSuite contacts, shared support sender (connector v7)
+
+## Build 31 · 2026-12-08 12:34
+- Log time: time spent always h:mm (0:00); quick times 3min to 2h
+
+## Build 30 · 2026-12-08 12:14
+- Track NetSuite changes for the CRM administrator in one list (netsuite/ADMIN_CHANGES.md); item 1: connector v7
+
+## Build 29 · 2026-12-08 12:11
+- Log time inside a task (activity) on the case: pick a task or create one (connector v7)
+
+## Build 28 · 2026-12-08 11:53
+- CRM Cases: show which saved search and connector version the data came from
+
+## Build 27 · 2026-12-08 11:09
+- Unassigned cases: nobody, Corporate Support or Dealer Support in Assigned To
+
+## Build 26 · 2026-12-08 11:01
+- Say exactly why the Hub can't assign yet (NetSuite not connected, or connector older than version 4)
+
+## Build 25 · 2026-12-08 10:48
+- Unassigned cases: show where the case is escalated to (NetSuite Escalated To column)
+
+## Build 24 · 2026-12-08 10:25
+- Unassigned cases: oldest first, with the CRM created date and age (My day and Assign cases)
+
+## Build 23 · 2026-12-08 10:16
+- Unassigned cases: show who created the linked DevOps item and suggest them first (switchable)
+
+## Build 22 · 2026-12-08 09:49
+- Side menu: Cases is now CRM Cases
+
+## Build 21 · 2026-12-08 09:46
+- Reassign the CRM case and DevOps items from the case workspace, with an optional Teams note
+
+## Build 20 · 2026-12-08 09:37
+- My day: administrator sees cases not assigned yet, with Assign and Close case
+
+## Build 19 · 2026-12-07 22:06
+- Connector v6: DevOps field parameter is custscript_aht_shc_do_field (the old ID was over NetSuite's 30 characters); old name still read
+
+## Build 18 · 2026-12-07 21:57
+- Fix: work timer showed by itself (shared a name with the auto-refresh interval); only a real timer is ever shown
+
+## Build 17 · 2026-12-07 21:51
+- Teams reminders: sections start open at 5 rows (Minimise is remembered)
+
+## Build 16 · 2026-12-07 21:44
+- Teams reminders: clearer consultant filter; Actioned, By consultant and Reminders show 5 rows with Show all and Minimise
+
+## Build 15 · 2026-12-07 21:39
+- Timer only runs when started by hand; a left-over timer is paused and asks to log, carry on or discard
+
+## Build 14 · 2026-12-07 21:34
+- Time buttons 1min to 2h (and typed times); to-do list above the scorecard; Enhancements for the administrator only
+
+## Build 13 · 2026-12-07 21:22
+- AI 'Write the message for me' with strict client-email rules and blank check; @mentions in DevOps discussion
+
+## Build 12 · 2026-12-07 21:16
+- Teams reminders: filter the Reminders list by consultant; remind them about all outstanding work or ticked items
+
+## Build 11 · 2026-12-07 20:38
+- Consultant My day, AI assist, plain-sentence conditions, Teams tracking for automations, one administrator
+
+## Build 10 · 2026-12-07 20:16
+- Quieter NetSuite window: tucked in the corner, focus back to the Hub, updates as data (connector v5)
+
+## Build 9 · 2026-12-07 20:07
+- Logo: linked rings mark in the side menu, sign-in page and browser tab; SVG files in assets/
+
+## Build 8 · 2026-12-07 19:13
+- Auto-assign: fair share of new work and workload/speed tracking
+
+## Build 7 · 2026-12-07 19:02
+- Auto-assign rework: capacity-aware assignment with Off/Suggest/Automatic
+
+## Build 6 · 2026-12-07 18:40
+- Automations built by the administrator (When → Only if → Then)
+
+## Build 5 · 2026-12-07 18:09
+- Show who each CRM case and DevOps item is assigned to
+
+## Build 4 · 2026-12-07 17:58
+- Show the CRM and DevOps number on every listed ticket
+
+## Build 3 · 2026-12-07 17:19
+- Case workspace: work on cases in the Hub (NetSuite and DevOps writes)
+
+## Build 2 · 2026-12-07 14:08
+- Automatic Teams reminders sent from the administrator's own Teams account
+
+## Build 1 · 2026-12-05 17:06
+- Schedule: shared schedules in DevOps (aht-support-hub-data) and an admin-only 'Show schedule for' picker; My day shows the person's schedule too
