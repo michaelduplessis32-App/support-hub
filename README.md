@@ -127,6 +127,10 @@ How it stays safe:
 
     The timer never starts by itself; it only runs after you click **Start timer**. If the Hub is closed or reloaded while a timer runs, it doesn't carry on timing by itself. When you come back, the Hub asks whether to **Log the time**, **Carry on timing** or **Discard** it.
 - **Table** switches back to the sortable table.
+- **Not assigned yet** (administrator only, on your own My day) lists every case with no consultant (or a queue name as owner), oldest first, with the auto-assign suggestion and why:
+  - **Assign** gives the case to the consultant picked in the list, in NetSuite.
+  - **Close case** opens the case with the status set to Closed. Check it, email the client if needed, and click **Save status**.
+  - **Open Assign cases** opens the full assignment screen, and **Minimise** folds the list away.
 - The schedule, to-do list and scorecard sit on the right.
 
 ### AI assist

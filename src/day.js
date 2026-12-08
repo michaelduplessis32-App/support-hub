@@ -146,3 +146,61 @@ document.addEventListener("click", (e) => {
 });
 setTimeout(dayTimerLeftPaint, 0);
 dayTimerPaint();
+
+
+/* ---------- administrator: cases nobody has yet, to assign or close straight from My day ---------- */
+S.duAll = false; S.duMin = store.get("sh.duMin", false); S.duBusy = "";
+function dayUnassigned(view) {
+  if (!isAdmin() || !view.self || typeof assignPlan !== "function" || !tabCrm()) return "";
+  const { batch } = assignPlan();
+  if (!batch.length) return "";
+  const rows = batch.slice().sort((a, b) => new Date(a.c.created || 0) - new Date(b.c.created || 0));
+  const shown = S.duAll ? rows : rows.slice(0, 5);
+  return `<section class="panel duPanel" aria-labelledby="duH">
+    <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
+      <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
+      <span class="muted" style="font-size:13px;margin-left:auto">Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+    ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
+      const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
+      return `<article class="wkcard pri-${c.created && Date.now() - new Date(c.created) > 2 * 864e5 ? "red" : "orange"}">
+        <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
+          <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
+          <div class="wkmeta">${[c.client, c.product, c.category, c.status, c.created ? "opened " + ago(new Date(c.created)) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
+        <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>
+          <button type="button" class="btn small" data-du-go="${esc(k)}" ${busy ? "disabled" : ""}>${busy ? "Assigning…" : "Assign"}</button>
+          <button type="button" class="btn2 small" data-du-close="${esc(k)}">Close case</button></div>
+      </article>`; }).join("")}</div>
+    ${rows.length > 5 ? `<button type="button" class="btn2 small" data-du-all style="margin-top:8px">${S.duAll ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}`}
+  </section>`;
+}
+/** Open the case and get it ready to close: status set to Closed, waiting for Save status. */
+function dayCloseCase(k) {
+  openWork({ caseKey: k, tab: "overview" });
+  const seq = W.seq, t0 = Date.now();
+  const tick = () => {
+    if (W.seq !== seq || !W.open) return;
+    const st = W.ns && (W.ns.statuses || []);
+    if (!st || !st.length) { if (Date.now() - t0 < 20000) setTimeout(tick, 250); return; }
+    const closed = st.find((x) => /^closed$/i.test(x.name)) || st.find((x) => /closed|resolved/i.test(x.name));
+    if (!closed) { banner("warn", "This case has no Closed status to choose. Pick the status in the case and click Save status."); return; }
+    W.f.status = closed.id; wRender();
+    banner("info", `Case ${esc(k)}: the status is set to <b>${esc(closed.name)}</b>. Check it, email the client if needed, then click <b>Save status</b>.`);
+    const b = $("wBody").querySelector('[data-w="saveStatus"]'); if (b) b.focus();
+  };
+  setTimeout(tick, 0);
+}
+$("vDay").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-du-min]")) { S.duMin = !S.duMin; store.set("sh.duMin", S.duMin); renderDay(); return; }
+  if (e.target.closest("[data-du-all]")) { S.duAll = !S.duAll; renderDay(); return; }
+  if (e.target.closest("[data-du-assignview]")) { show("assign"); return; }
+  const cl = e.target.closest("[data-du-close]"); if (cl) { dayCloseCase(cl.dataset.duClose); return; }
+  const go = e.target.closest("[data-du-go]"); if (!go || S.duBusy) return;
+  const k = go.dataset.duGo, x = assignPlan().batch.find((b) => b.c.key === k); if (!x) return;
+  const sel = document.getElementById("du-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value)) || x.pick;
+  if (!who) return;
+  S.duBusy = k; renderDay();
+  try { const ok = await assignCaseTo(x.c, who, "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
+  catch (err) { banner("err", `Couldn't assign case ${esc(k)}: ${esc(err.message)}`); }
+  finally { S.duBusy = ""; renderDay(); }
+});

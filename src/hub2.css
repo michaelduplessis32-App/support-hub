@@ -352,3 +352,6 @@ dialog#auDlg{max-width:860px}
 #vFollow .sechead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #vFollow section.fumin>:not(.sechead){display:none !important}
 #vFollow .sechead{justify-content:flex-start}#vFollow .sechead>:last-child:not(h2):not([data-fu-min]){margin-left:auto}
+.duPanel .wkacts select{width:190px;max-width:100%}
+.duPanel [data-du-all]{align-self:flex-start;width:auto}
+.duPanel .wkwhy{display:block;font-weight:600}

@@ -26,6 +26,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E('show("day")'); await wait(200);
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
   ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
+  ok("consultants don't see unassigned cases", !t.d.getElementById("dayUnassigned").textContent.trim());
   ok("no timer runs until the consultant starts one", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
   t.E("schedule && schedule()"); await wait(50);
   ok("the Hub's automatic refresh never shows up as a work timer", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
@@ -111,6 +112,20 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- the administrator ----------
   t = start("admin");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
+  t.E('show("day")'); await wait(300);
+  const du = () => t.d.getElementById("dayUnassigned");
+  const nDu = du().querySelectorAll(".wkcard").length;
+  ok("administrator: unassigned cases on My day, with a suggestion", nDu >= 3 && /Not assigned yet/.test(du().textContent) && /Suggested:/.test(du().textContent), du().textContent.slice(0, 300));
+  const firstKey = du().querySelector("[data-du-go]").dataset.duGo;
+  du().querySelector("[data-du-go]").click(); await wait(700);
+  ok("administrator: Assign from My day", t.E(`HUB.cfg.allocations.some((a) => a.caseKey === "${firstKey}")`) && !du().querySelector(`[data-du-go="${firstKey}"]`) && /assigned to/.test(t.d.getElementById("banner").textContent));
+  const closeKey = du().querySelector("[data-du-close]").dataset.duClose;
+  du().querySelector("[data-du-close]").click(); await wait(1500);
+  ok("administrator: Close opens the case with Closed picked, ready to save", t.E("W.open") && t.E("W.caseKey") === closeKey && !!t.E("W.f.status") && /Save status/.test(t.d.getElementById("banner").textContent), [t.E("W.caseKey"), t.E("W.f.status"), t.d.getElementById("banner").textContent]);
+  t.d.getElementById("work").close();
+  t.d.querySelector("[data-du-min]").click(); await wait(50);
+  ok("administrator: the list can be minimised", du().querySelectorAll(".wkcard").length === 0 && /Show/.test(du().querySelector("[data-du-min]").textContent));
+  t.d.querySelector("[data-du-min]").click();
   t.E('show("admin")'); await wait(200);
   ok("AI settings for the administrator", !!t.d.getElementById("aiPanel") && !!t.d.getElementById("aiProvider"));
   t.d.getElementById("aiOn").checked = true; t.d.getElementById("aiKey").value = "sk-test";
