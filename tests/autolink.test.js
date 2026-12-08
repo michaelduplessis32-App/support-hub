@@ -1,0 +1,66 @@
+// DevOps numbers named in case subjects/descriptions link the case (run: node tests/autolink.test.js)
+const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
+const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
+const E = require("../src/engine.js");
+let pass = 0, fail = 0;
+const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : JSON.stringify(info).slice(0, 400)); } };
+const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
+// ---------- the detector ----------
+const K = new Set([2201, 2202, 2245, 12345, 2024]);
+const T = [
+  ["DevOps 2201 - export fails", [2201], []], ["RE: Payroll issue (DO#2202)", [2202], []], ["ADO-12345 follow up", [12345], []],
+  ["DevOps: 2201, 2202 and 2245", [2201, 2202, 2245], []], ["Azure DevOps nr 2245", [2245], []], ["work item 9999 broken", [9999], []], ["DO 2201", [2201], []], ["Bug 2245", [2245], []],
+  ["Cannot do 2024 tax returns", [], []], ["Invoice 2201 wrong", [], []], ["Case 10440 still open", [], []], ["Tel 011 555 2201", [], []], ["Amount R2201 owing", [], []],
+  ["Payslips #2245 missing", [], [2245]], ["2245 still broken", [], [2245]], ["Payslips 3333 missing", [], []],
+];
+T.forEach(([s, a, b]) => { const r = E.devopsInText(s, { known: K, exclude: ["10440"] }); ok(`detect: ${s}`, JSON.stringify(r.sure.sort()) === JSON.stringify(a.sort()) && JSON.stringify(r.maybe.sort()) === JSON.stringify(b.sort()), r); });
+ok("detect: never the case's own number", E.devopsInText("DevOps 10440", { exclude: ["10440"] }).sure.length === 0);
+// ---------- links ----------
+let L = E.linkCheck([{ id: 2201, crm: "" }, { id: 2245, crm: "10500" }, { id: 2202, crm: "10600" }], { "10600": { subject: "DevOps 2201 export", devops: [] }, "10601": { subject: "See DevOps 2245", devops: [] }, "10602": { subject: "Payslips #2201", devops: [] }, "10603": { subject: "DO#2202", devops: [] } });
+ok("links: a named item counts as linked straight away", L.byCase.get("10600").get(2201).from.has("Subject"));
+ok("links: listed to link in both systems", L.problems.some((p) => p.kind === "inSubject" && p.caseKey === "10600" && p.devopsId === 2201 && p.sure));
+ok("links: an item that belongs to another case isn't taken", L.problems.some((p) => p.kind === "subjectConflict" && p.caseKey === "10601") && !(L.byCase.get("10601") || new Map()).has(2245));
+ok("links: a bare number is only a suggestion", L.problems.some((p) => p.kind === "inSubject" && p.caseKey === "10602" && !p.sure) && !(L.byCase.get("10602") || new Map()).has(2201));
+ok("links: already linked by DevOps → no subject row", !L.problems.some((p) => p.kind === "inSubject" && p.caseKey === "10603"));
+
+function start(as, pre = {}) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    w.localStorage.setItem("sh.demoAs", JSON.stringify(as)); Object.entries(pre).forEach(([k, v]) => w.localStorage.setItem(k, JSON.stringify(v)));
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
+  } });
+  return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
+}
+(async () => {
+  let t = start("admin");
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(3500);
+  ok("auto: the case whose subject names DevOps 2219 is linked in NetSuite", t.E('JSON.stringify(tabCrm().rows["10455"].devops)') === "[2219]", t.E('JSON.stringify(tabCrm().rows["10455"].devops)'));
+  ok("auto: and the case number is on the DevOps item", t.E("String(doById(2219).crm)") === "10455");
+  ok("auto: remembered, so it runs once", /10455\|2219/.test(t.E('localStorage.getItem("sh.autoLinked")')));
+  ok("auto: the Hub shows them linked", t.E('devopsOfCase("10455").includes(2219)'));
+  t.E('show("links")'); await wait(200);
+  ok("links screen: the setting and the recent list", !!t.d.getElementById("alOn") && t.d.getElementById("alOn").checked && /Case 10455 ↔ DevOps 2219/.test(t.d.getElementById("alPanel").textContent));
+  // a bare number: suggestion only
+  t.E('tabCrm().rows["10492"].subject = "Statement cuts off, see 2252"; hubPrepare(); renderLinks()'); await wait(2000);
+  ok("bare number: suggested, not linked", /see 2252/.test(t.d.getElementById("alPanel").textContent) && !t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
+  t.d.querySelector('[data-al-link="10492"]').click(); await wait(800);
+  ok("bare number: Link them links it", t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
+  t.E('tabCrm().rows["10496"].subject = "Recon 2262 failing"; hubPrepare(); renderLinks()'); await wait(100);
+  t.d.querySelector('[data-al-ignore="10496"]').click(); await wait(100);
+  ok("bare number: Not a DevOps number hides it", !/Recon 2262/.test(t.d.getElementById("alPanel").textContent));
+  // switched off
+  const cb = t.d.getElementById("alOn"); cb.checked = false; cb.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(300);
+  ok("setting off is saved", t.E("HUB.cfg.autoLinkSubject") === false);
+  t.E('tabCrm().rows["10488"].subject = "DevOps 2252 again"; hubPrepare(); render()'); await wait(2500);
+  ok("setting off: nothing linked automatically", !t.E('(tabCrm().rows["10488"].devops || []).includes(2252)'));
+  // in the case: description names an item
+  t.E('openWork({ caseKey: "10431", tab: "devops" })'); await wait(1500);
+  ok("case: the description's DevOps number is offered", /description mentions DevOps 2271/.test(t.d.getElementById("wBody").textContent), t.d.getElementById("wBody").textContent.slice(0, 300));
+  t.d.querySelector("[data-w-mlink]").click(); await wait(1500);
+  ok("case: one click links it", t.E("W.ids.includes(2271)") && !t.d.querySelector("[data-w-mlink]"));
+  // a consultant's Hub only links their own cases
+  t = start("staff", { "sh.autoLinked": {} });
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(3500);
+  ok("consultant: doesn't link someone else's case", !t.E('(tabCrm().rows["10455"].devops || []).includes(2219)') || /You/.test(t.E('tabCrm().rows["10455"].assigned')));
+  console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
+})();

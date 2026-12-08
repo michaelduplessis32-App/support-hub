@@ -24,6 +24,7 @@ run node auto_portal.test.js
 run node assign_portal.test.js
 run node day_portal.test.js
 run node people_case.test.js
+run node autolink.test.js
 run node nsbg.test.js
 run node ns_dash_test.js
 run node prio_accept2.js

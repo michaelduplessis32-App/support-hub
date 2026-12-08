@@ -16,6 +16,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   2. Click **Edit** next to the file, choose the version 7 file in **Select File**, keep the same name and folder, and click **Save**.
   3. Open the file again. Its first line must say **Version 7**. Nothing needs to be redeployed.
 - **Check:** in the Hub, log 15 minutes on a test case. In NetSuite, the case's Activities show a new completed task with a 0:15 time entry inside it, under the consultant's name.
+- **Also in this version:** the case description is read, so the Hub can find DevOps numbers named in it. No extra setup is needed for that.
 - **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 7). It also contains everything from versions 4 to 6, so it replaces version 6 if that wasn't uploaded yet.
 
 ### 2. Shared support sender for emails from the Hub (and the client's contacts)

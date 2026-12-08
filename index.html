@@ -1870,7 +1870,7 @@ async function patchItem(item, field, value) {
 /* ---------- sample data ---------- */
 const DEMO_CRM = {
   "10471": { status: "Closed", client: "Kgosi Foods (Pty) Ltd" },
-  "10455": { status: "In Progress", client: "Sunbird Travel cc", subject: "Bank statement import mapping", assigned: "You" },
+  "10455": { status: "In Progress", client: "Sunbird Travel cc", subject: "Bank statement import mapping (DevOps 2219)", assigned: "You" },
   "10485": { status: "In Progress", client: "Acme Retail Holdings Ltd" },
   "10459": { status: "Waiting for Customer", client: "Harbour Pharma (Pty) Ltd" },
   "10492": { status: "Not Started", client: "Lindiwe Textiles" },
@@ -5951,6 +5951,39 @@ const ENGINE = (() => {
    * @returns {{byCase: Map, byDevops: Map, problems: Array}}
    *   byCase: caseKey -> Map(devopsId -> {from:Set("DevOps"|"NetSuite")})
    */
+  /**
+   * DevOps numbers mentioned in a case subject or description.
+   * "sure": written with a DevOps word in front (DevOps 2201, DO#2201, ADO-2201, work item 2201, Bug 2201, "DevOps: 2201, 2202").
+   * "maybe": a bare number (or #2201) that matches a DevOps item the Hub knows, and isn't an invoice, amount, date or phone number.
+   * @returns {{sure:number[], maybe:number[]}}
+   */
+  function devopsInText(text, { known = null, exclude = [] } = {}) {
+    const s = String(text || ""), sure = new Set(), maybe = new Set();
+    const ex = new Set((exclude || []).map(String));
+    const keep = (n) => n && !ex.has(String(n)) && String(n).length >= 3 && String(n).length <= 7;
+    const LIST = "(\\d{3,7}(?:\\s*(?:,|&|\\/|\\+|and|en)\\s*#?\\d{3,7})*)\\b";
+    const SEP = "\\s*(?:item|ticket|ref(?:erence)?)?\\s*(?:no\\.?|nr\\.?|num(?:ber)?|#|:|-|–)*\\s*#?\\s*";
+    const res = [
+      new RegExp("(?:\\b(?:azure\\s*)?dev\\s*-?\\s*ops|\\bado|\\bwork\\s*-?\\s*item|\\bbug|\\bpbi|\\buser\\s*story|\\bsupport\\s*request)" + SEP + LIST, "gi"),
+      new RegExp("\\b(?:DO|WI)" + SEP + LIST, "g"),                 // DO 2201, DO#2201, WI-2201 (capitals only: "do" is an ordinary word)
+      new RegExp("\\bdo\\s*(?:#|:|-|–)\\s*" + LIST, "gi"),           // do#2201, do: 2201
+    ];
+    let m;
+    res.forEach((re) => { while ((m = re.exec(s))) (m[1].match(/\d{3,7}/g) || []).forEach((n) => { if (keep(n)) sure.add(Number(n)); }); });
+    if (known) {
+      const bare = /(^|[^\w.,\/:-])#?(\d{3,7})(?![\w.,\/:-]?\d)/g;
+      while ((m = bare.exec(s))) {
+        const n = Number(m[2]), before = s.slice(Math.max(0, m.index - 14), m.index + m[1].length).toLowerCase();
+        if (!keep(n) || sure.has(n) || !known.has(n)) continue;
+        if (/(inv(oice)?|case|ticket|po|order|ref|quote|acc(ount)?|r|zar|usd|\$|tel|cell|ext|tax|year|v)\s*[:#.-]?\s*$/.test(before)) continue;
+        if (/\d[\s-]+$/.test(before) || /^[\s-]+\d/.test(s.slice(m.index + m[0].length))) continue;   // part of a phone number or a longer number
+        if (n >= 1900 && n <= 2099 && String(m[2]).length === 4 && !/#/.test(before.slice(-1))) continue;   // looks like a year
+        maybe.add(n);
+      }
+    }
+    return { sure: [...sure], maybe: [...maybe] };
+  }
+
   function linkCheck(devops, cases) {
     const byCase = new Map(), byDevops = new Map(), problems = [];
     const add = (k, id, from) => {
@@ -5965,6 +5998,20 @@ const ENGINE = (() => {
     (devops || []).forEach((d) => { if (seen.has(d.id)) return; seen.add(d.id); if (d.crm) add(String(d.crm), Number(d.id), "DevOps"); });
     Object.entries(cases || {}).forEach(([k, r]) => (r.devops || []).forEach((id) => add(String(k), Number(id), "NetSuite")));
     const devCase = new Map((devops || []).filter((d) => d.crm).map((d) => [Number(d.id), String(d.crm)]));
+    // DevOps numbers mentioned in the case subject: a link too, until both systems say so
+    const mentioned = [];
+    Object.entries(cases || {}).forEach(([k, r]) => {
+      if (!r || !r.subject) return;
+      const f = devopsInText(r.subject, { known: seen, exclude: [k] });
+      [...f.sure.map((id) => [id, true]), ...f.maybe.map((id) => [id, false])].forEach(([id, sure]) => {
+        const have = byCase.get(String(k)) && byCase.get(String(k)).get(id);
+        if (have && (have.from.has("NetSuite") || have.from.has("DevOps"))) return;
+        const other = devCase.get(id);
+        if (other && other !== String(k)) { if (!sure) return; problems.push({ kind: "subjectConflict", caseKey: String(k), devopsId: id, sure, text: `Case ${k}'s subject mentions DevOps ${id}, but DevOps ${id} says it belongs to case ${other}.` }); return; }
+        if (sure) add(String(k), id, "Subject");
+        mentioned.push({ kind: "inSubject", caseKey: String(k), devopsId: id, sure, known: seen.has(id), text: sure ? `Case ${k}'s subject names DevOps ${id}, but neither system links them yet.` : `Case ${k}'s subject has the number ${id}, which is a DevOps item. Is it the linked item?` });
+      });
+    });
     byCase.forEach((m, k) => m.forEach((v, id) => {
       const inNs = v.from.has("NetSuite"), inDo = v.from.has("DevOps");
       if (inNs && !inDo && devCase.has(id) && devCase.get(id) !== k) {
@@ -5975,7 +6022,7 @@ const ENGINE = (() => {
         problems.push({ kind: "missingOnCase", caseKey: k, devopsId: id, text: `DevOps ${id} belongs to case ${k}, but the NetSuite case doesn't list it.` });
       }
     }));
-    return { byCase, byDevops, problems };
+    return { byCase, byDevops, problems: problems.concat(mentioned) };
   }
 
   /* ---------- KPIs ---------- */
@@ -6727,7 +6774,7 @@ const ENGINE = (() => {
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
   return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
-    plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+    plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
 
@@ -6976,6 +7023,7 @@ function show(view) {
 function render() {
   if (BUSY.quiet && userBusy()) { HUB.pendingRender = true; return; }
   hubPrepare();
+  if (typeof alSoon === "function") alSoon();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
   else if (S.view === "sched") renderSched();
@@ -7324,7 +7372,7 @@ $("vPerf").addEventListener("click", (e) => {
 /* ---------- Auto-allocation ---------- */
 /* ---------- Link check ---------- */
 function renderLinks() {
-  const L = HUB.links, pr = (L && L.problems) || [];
+  const L = HUB.links, pr = ((L && L.problems) || []).filter((p) => p.kind !== "inSubject" && p.kind !== "subjectConflict");
   const linked = L ? [...L.byCase.keys()].filter((k) => tabCrm() && tabCrm().rows[k]).length : 0;
   const n = (k) => pr.filter((p) => p.kind === k).length;
   $("lkTiles").innerHTML = [
@@ -7341,6 +7389,7 @@ function renderLinks() {
       <td class="nowrap">${p.kind === "missingOnDevops" ? (field && !S.demo ? `<button class="btn small" type="button" data-fixdo="${p.devopsId}" data-case="${esc(p.caseKey)}">Add case nr to DevOps</button>` : '<span class="muted" style="font-size:12px">No Case Number field found in DevOps</span>')
         : `<button class="btn2 small" type="button" data-open="${esc(caseUrl(caseInfo(p.caseKey)) || "")}" ${caseUrl(caseInfo(p.caseKey)) ? "" : "disabled title=\"Set the NetSuite connector link first\""}>Open case in NetSuite</button>`}</td></tr>`).join("")
     || `<tr><td colspan="4" class="empty">${tabCrm() ? "Every link matches in both systems." : "No NetSuite cases yet. Click Go live under Cases."}</td></tr>`;
+  if (typeof renderAlPanel === "function") renderAlPanel();
 }
 $("vLinks").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-fixdo]"); if (!b) return;
@@ -9190,7 +9239,7 @@ function wOverview() {
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
   ${typeof wCaseEdit === "function" ? wCaseEdit() : ""}
-  <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
+  <section class="wcard"><h3>DevOps</h3>${typeof wMentionHint === "function" ? wMentionHint() : ""}${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
 }
 function wPlanned(id) {
   const d = W.dos[id], it = doById(id);
@@ -9299,17 +9348,18 @@ function wDevops() {
       ${wMsg("link")}
       ${W.f.create ? wCreateForm() : `<div><button class="btn2 small" type="button" data-w="create">Create a new DevOps item for this case</button></div>`}
     </section>` : "";
-  if (!W.ids.length) return link;
+  const hint = typeof wMentionHint === "function" && ci ? wMentionHint() : "";
+  if (!W.ids.length) return hint + link;
   const sel = W.doSel && W.ids.includes(W.doSel) ? W.doSel : W.ids[0];
   const pick = W.ids.length > 1 ? `<div class="seg" role="group" aria-label="DevOps item">${W.ids.map((id) => `<button type="button" data-wdo="${id}" aria-pressed="${id === sel}">DevOps ${id}</button>`).join("")}</div>` : "";
   const d = W.dos[sel];
-  if (!d) return pick + (W.doErr[sel] ? `<div class="banner err">DevOps ${sel}: ${esc(W.doErr[sel])} <button class="btn2 small" type="button" data-w="reloadDo" data-id="${sel}">Try again</button></div>` : '<div class="muted">Loading the DevOps item…</div>') + link;
+  if (!d) return hint + pick + (W.doErr[sel] ? `<div class="banner err">DevOps ${sel}: ${esc(W.doErr[sel])} <button class="btn2 small" type="button" data-w="reloadDo" data-id="${sel}">Try again</button></div>` : '<div class="muted">Loading the DevOps item…</div>') + link;
   const f = d.f, p = wPlanned(sel);
   const hours = (v) => (v === undefined || v === null || v === "" ? "" : `${v}h`);
   const desc = f[DOF.repro] || f[DOF.desc] || "";
   const comments = (d.comments || []).slice().sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate));
   const states = d.states && d.states.length ? d.states : [{ name: f[DOF.state] }];
-  return pick + `
+  return hint + pick + `
   <section class="wcard"><div class="wrow" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">DevOps ${sel} · ${esc(f[DOF.title] || "")}</h3><span class="muted">${esc(f[DOF.type] || "")}</span></div>
     <div class="wplan ${p.tone}" style="font-size:14px">${esc(p.text)}</div>
     ${facts([
@@ -9626,7 +9676,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
@@ -9642,6 +9692,7 @@ function demoCase(id) {
     errors: [],
   });
 }
+const DEMO_MENTION = { "10431": "2271" };
 const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
 const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
 const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];
@@ -11958,6 +12009,144 @@ document.addEventListener("change", async (e) => {
   if (!n.subcategoryField) { wRender(); return; }
   CE.subsFor = el.value; CE.subs = null; wRender();
   try { const r = await nsAct("subcats", { caseId: wNsId(), category: el.value }); if (CE.subsFor === el.value) { CE.subs = (r && r.options) || []; wRender(); } } catch (x) { CE.subs = []; wRender(); }
+});
+
+/* =====================================================================
+   AHT Support Hub – DevOps numbers named in a case's subject (or description) link the case.
+   "DevOps 2201", "DO#2201", "ADO-2201", "work item 2201"… are linked automatically when NetSuite is live:
+   the number goes into the case's DevOps field, and the case number into the DevOps item.
+   A bare number that happens to match a DevOps item is only suggested (Data check › Links, and in the case).
+   ===================================================================== */
+const AL = { running: false };
+const alOn = () => !(HUB.cfg && HUB.cfg.autoLinkSubject === false);
+const alKey = (k, id) => `${k}|${id}`;
+const alDone = () => store.get("sh.autoLinked", {});
+const alIgnored = () => store.get("sh.subjIgnore", {});
+const alCanWrite = () => S.demo || (typeof nsLiveNow === "function" && nsLiveNow() && nsCan("setDevops"));
+
+/** Link one case and one DevOps item in both systems. */
+async function alLink(k, id) {
+  const d = tabCrm(), row = d && d.rows[k];
+  if (!row) throw new Error(`Case ${k} isn't in the Hub's CRM data.`);
+  const nsId = row.nsId || (S.demo ? "d" + k : "");
+  if (!nsId) throw new Error(`Case ${k} has no NetSuite internal ID in the saved search, so the Hub can't update it.`);
+  const next = [...new Set([...(row.devops || []).map(Number), Number(id)])];
+  await nsAct("setDevops", { caseId: nsId, value: next.join(", ") });
+  row.devops = next;
+  const field = crmFieldList()[0], it = doById(id);
+  if (it && !it.crm && (field || S.demo)) {
+    try {
+      if (!S.demo) await ado(`_apis/wit/workitems/${Number(id)}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/" + field, value: String(k) }]) });
+      [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); });
+    } catch (e) { /* the case side is what matters; the Links screen shows the rest */ }
+  }
+  hubLog("link", `Case ${k} linked to DevOps ${id} (named in the case subject)`);
+}
+
+/** Runs after each refresh: links what the subjects name, once per case and item. */
+async function autoLinkSubjects() {
+  if (AL.running || !alOn() || !HUB.links || !alCanWrite() || !tabCrm()) return;
+  const done = alDone(), me = S.me && (S.me.name || S.me.email);
+  const rows = tabCrm().rows;
+  const todo = HUB.links.problems.filter((p) => p.kind === "inSubject" && p.sure && !done[alKey(p.caseKey, p.devopsId)] && rows[p.caseKey] && !rows[p.caseKey].closed
+    && (HUB.role === "admin" || (me && ENGINE.samePerson(rows[p.caseKey].assigned, me)))).slice(0, 20);
+  if (!todo.length) return;
+  AL.running = true;
+  const ok = [];
+  try {
+    for (const p of todo) {
+      try { await alLink(p.caseKey, p.devopsId); done[alKey(p.caseKey, p.devopsId)] = { at: new Date().toISOString(), by: me || "" }; ok.push(p); }
+      catch (e) { done[alKey(p.caseKey, p.devopsId)] = { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200) }; }
+    }
+  } finally { store.set("sh.autoLinked", done); AL.running = false; }
+  if (ok.length) {
+    hubPrepare();
+    // quiet, like the other automations: the link shows on the case, and Data check › Links lists what was linked
+    if (typeof render === "function" && S.view !== "links") render();
+    if (S.view === "links") renderLinks();
+  }
+}
+let alTimer = null;
+const alSoon = () => { clearTimeout(alTimer); alTimer = setTimeout(() => autoLinkSubjects().catch(() => {}), 1500); };
+
+/* ---------- Data check › Links: the setting and the subject rows ---------- */
+function alPanel() {
+  const L = HUB.links, done = alDone(), ign = alIgnored();
+  const rows = ((L && L.problems) || []).filter((p) => (p.kind === "inSubject" || p.kind === "subjectConflict") && !ign[alKey(p.caseKey, p.devopsId)]);
+  const recent = Object.entries(done).filter(([, v]) => !v.err).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at))).slice(0, 10);
+  const errs = Object.entries(done).filter(([, v]) => v.err);
+  const isAdmin = HUB.role === "admin";
+  return `<section class="panel" id="alPanel"><h2>DevOps numbers in case subjects</h2>
+    <div class="help">When a case subject names a DevOps item, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i>, the Hub links the case and the item in both systems. A plain number that happens to match a DevOps item is only suggested here, because it could be an invoice or another reference.</div>
+    <label class="wcheck" style="margin:6px 0 12px"><input type="checkbox" id="alOn" ${alOn() ? "checked" : ""} ${isAdmin ? "" : "disabled"}> <span>Link them automatically while NetSuite is live${isAdmin ? "" : " <span class=\"muted\">(the administrator decides)</span>"}</span></label>
+    ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under CRM Cases. The Hub links them as soon as it can update cases.</div>' : ""}
+    <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>Found in the subject</th><th></th></tr></thead><tbody>
+    ${rows.map((p) => { const ci = caseInfo(p.caseKey) || {}; const fail = done[alKey(p.caseKey, p.devopsId)] && done[alKey(p.caseKey, p.devopsId)].err;
+      return `<tr><td class="nowrap"><span class="refone">${refNum("crm", p.caseKey)}${ownerSub(caseOwner(p.caseKey))}</span></td><td class="nowrap"><span class="refone">${refNum("do", p.devopsId)}${ownerSub(doOwner(p.devopsId))}</span></td>
+        <td><span style="display:block">${esc(ci.subject || "")}</span><span class="muted" style="font-size:12.5px">${esc(p.text)}${fail ? ` Couldn't link automatically: ${esc(fail)}` : ""}</span></td>
+        <td class="nowrap">${p.kind === "subjectConflict" ? `<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci) || "")}" ${caseUrl(ci) ? "" : "disabled"}>Open case in NetSuite</button>`
+          : `<button class="btn small" type="button" data-al-link="${esc(p.caseKey)}" data-id="${p.devopsId}" ${alCanWrite() ? "" : 'disabled title="NetSuite needs to be live"'}>Link them</button>${p.sure ? "" : ` <button class="btn2 small" type="button" data-al-ignore="${esc(p.caseKey)}" data-id="${p.devopsId}">Not a DevOps number</button>`}`}</td></tr>`; }).join("")
+      || '<tr><td colspan="4" class="empty">No case subject names a DevOps item that isn\'t linked yet.</td></tr>'}
+    </tbody></table></div>
+    ${recent.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Linked from subjects recently (${recent.length})</summary><ul class="wlist">${recent.map(([k, v]) => { const [c, id] = k.split("|"); return `<li>Case ${esc(c)} ↔ DevOps ${esc(id)} · ${esc(dfmt(v.at))}${v.by ? ` · in ${esc(v.by)}'s Hub` : ""}</li>`; }).join("")}</ul></details>` : ""}
+    ${errs.length ? `<div class="help">${errs.length} couldn't be linked automatically; they're listed above with the reason. <button type="button" class="linkbtn" data-al-retry style="color:var(--accent);font-weight:600">Try again</button></div>` : ""}
+  </section>`;
+}
+function renderAlPanel() {
+  const old = $("alPanel"), html = alPanel();
+  if (old) old.outerHTML = html; else $("vLinks").insertAdjacentHTML("beforeend", html);
+}
+$("vLinks").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-al-link], [data-al-ignore], [data-al-retry]"); if (!b) return;
+  if (b.dataset.alRetry !== undefined) { const d = alDone(); Object.keys(d).forEach((k) => { if (d[k].err) delete d[k]; }); store.set("sh.autoLinked", d); renderAlPanel(); alSoon(); return; }
+  const k = b.dataset.alLink || b.dataset.alIgnore, id = Number(b.dataset.id);
+  if (b.dataset.alIgnore) { const g = alIgnored(); g[alKey(k, id)] = 1; store.set("sh.subjIgnore", g); renderAlPanel(); return; }
+  b.disabled = true; b.textContent = "Linking…";
+  try { await alLink(k, id); const d = alDone(); d[alKey(k, id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "" }; store.set("sh.autoLinked", d); hubPrepare(); banner("info", `Case ${esc(k)} is linked to DevOps ${id}.`); renderLinks(); }
+  catch (x) { banner("err", `Couldn't link case ${esc(k)}: ${esc(x.message)}`); b.disabled = false; b.textContent = "Link them"; }
+});
+$("vLinks").addEventListener("change", async (e) => {
+  if (e.target.id !== "alOn") return;
+  const on = e.target.checked;
+  try { await saveCfg({ ...HUB.cfg, autoLinkSubject: on }, on ? "link DevOps numbers from case subjects" : "stop linking DevOps numbers from case subjects"); banner("info", on ? "Cases whose subject names a DevOps item are linked automatically." : "Subjects are only suggested now, not linked automatically."); if (on) alSoon(); }
+  catch (x) { e.target.checked = !on; banner("err", esc(x.message)); }
+  renderAlPanel();
+});
+
+/* ---------- in the case: "this case mentions DevOps 2201" ---------- */
+function wMentioned() {
+  const ci = wCase(); if (!ci) return [];
+  const n = (W.ns && W.ns.case) || {};
+  const known = new Set(devopsAll().map((i) => Number(i.id)));
+  const ex = [ci.key, n.number].filter(Boolean);
+  const firstIn = ((W.ns && W.ns.messages) || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date)).find((m) => m.incoming !== false);
+  const subj = ENGINE.devopsInText([n.title, ci.subject].filter(Boolean).join(" · "), { known, exclude: ex });
+  const desc = ENGINE.devopsInText([n.description, firstIn && firstIn.body].filter(Boolean).join("\n"), { exclude: ex });
+  const out = new Map();
+  subj.sure.forEach((id) => out.set(id, "subject")); desc.sure.forEach((id) => { if (!out.has(id)) out.set(id, "description"); });
+  subj.maybe.forEach((id) => { if (!out.has(id)) out.set(id, "subject (a number that matches a DevOps item)"); });
+  return [...out].filter(([id]) => !W.ids.includes(id) && !alIgnored()[alKey(ci.key, id)]).map(([id, where]) => ({ id, where }));
+}
+function wMentionHint() {
+  const m = wMentioned(); if (!m.length) return "";
+  return `<div class="nextbox" id="wMention">${m.map((x) => `<div class="wrow" style="flex-wrap:wrap;margin:2px 0">The case ${esc(x.where)} mentions <b>DevOps ${x.id}</b>${doById(x.id) ? ` (${esc(doById(x.id).title)})` : ""}, but it isn't linked.
+    <button class="btn small" type="button" data-w-mlink="${x.id}" ${wBusy("link") ? "disabled" : ""}>${wBusy("link") ? "Linking…" : `Link DevOps ${x.id}`}</button>
+    <button class="btn2 small" type="button" data-w-mignore="${x.id}">Not this one</button></div>`).join("")}${wMsg("link")}</div>`;
+}
+$("work").addEventListener("click", async (e) => {
+  const ig = e.target.closest("[data-w-mignore]");
+  if (ig) { const g = alIgnored(); g[alKey(W.caseKey, Number(ig.dataset.wMignore))] = 1; store.set("sh.subjIgnore", g); wRender(); return; }
+  const b = e.target.closest("[data-w-mlink]"); if (!b) return;
+  const id = Number(b.dataset.wMlink), ci = wCase();
+  await wDo("link", async () => {
+    const d = await doDetails(id);
+    W.dos[id] = d;
+    if (wNsId()) await wSetDevopsOnCase([id]);
+    try { await wSetCaseNrOnDevops(id); } catch (x) { /* optional */ }
+    W.ids.push(id); W.doSel = id;
+    const row = tabCrm() && tabCrm().rows[ci.key]; if (row) row.devops = [...new Set([...(row.devops || []), id])];
+    await wAfterNs(); setTimeout(() => refresh(), 500);
+  }, `DevOps ${id} is linked to case ${ci.key}.`);
 });
 
 /*/HUB2-JS*/

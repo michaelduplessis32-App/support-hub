@@ -383,7 +383,7 @@ function wOverview() {
     ${W.nsLoading ? '<span class="muted">Loading the case from NetSuite…</span>' : ""}
   </section>
   ${typeof wCaseEdit === "function" ? wCaseEdit() : ""}
-  <section class="wcard"><h3>DevOps</h3>${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
+  <section class="wcard"><h3>DevOps</h3>${typeof wMentionHint === "function" ? wMentionHint() : ""}${W.ids.length ? `<ul class="wlist">${plannedRows}</ul>` : '<span class="muted">No DevOps item is linked to this case.</span>'}</section>`;
 }
 function wPlanned(id) {
   const d = W.dos[id], it = doById(id);
@@ -492,17 +492,18 @@ function wDevops() {
       ${wMsg("link")}
       ${W.f.create ? wCreateForm() : `<div><button class="btn2 small" type="button" data-w="create">Create a new DevOps item for this case</button></div>`}
     </section>` : "";
-  if (!W.ids.length) return link;
+  const hint = typeof wMentionHint === "function" && ci ? wMentionHint() : "";
+  if (!W.ids.length) return hint + link;
   const sel = W.doSel && W.ids.includes(W.doSel) ? W.doSel : W.ids[0];
   const pick = W.ids.length > 1 ? `<div class="seg" role="group" aria-label="DevOps item">${W.ids.map((id) => `<button type="button" data-wdo="${id}" aria-pressed="${id === sel}">DevOps ${id}</button>`).join("")}</div>` : "";
   const d = W.dos[sel];
-  if (!d) return pick + (W.doErr[sel] ? `<div class="banner err">DevOps ${sel}: ${esc(W.doErr[sel])} <button class="btn2 small" type="button" data-w="reloadDo" data-id="${sel}">Try again</button></div>` : '<div class="muted">Loading the DevOps item…</div>') + link;
+  if (!d) return hint + pick + (W.doErr[sel] ? `<div class="banner err">DevOps ${sel}: ${esc(W.doErr[sel])} <button class="btn2 small" type="button" data-w="reloadDo" data-id="${sel}">Try again</button></div>` : '<div class="muted">Loading the DevOps item…</div>') + link;
   const f = d.f, p = wPlanned(sel);
   const hours = (v) => (v === undefined || v === null || v === "" ? "" : `${v}h`);
   const desc = f[DOF.repro] || f[DOF.desc] || "";
   const comments = (d.comments || []).slice().sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate));
   const states = d.states && d.states.length ? d.states : [{ name: f[DOF.state] }];
-  return pick + `
+  return hint + pick + `
   <section class="wcard"><div class="wrow" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">DevOps ${sel} · ${esc(f[DOF.title] || "")}</h3><span class="muted">${esc(f[DOF.type] || "")}</span></div>
     <div class="wplan ${p.tone}" style="font-size:14px">${esc(p.text)}</div>
     ${facts([
@@ -819,7 +820,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
@@ -835,6 +836,7 @@ function demoCase(id) {
     errors: [],
   });
 }
+const DEMO_MENTION = { "10431": "2271" };
 const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
 const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
 const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];

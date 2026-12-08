@@ -243,6 +243,7 @@ function show(view) {
 function render() {
   if (BUSY.quiet && userBusy()) { HUB.pendingRender = true; return; }
   hubPrepare();
+  if (typeof alSoon === "function") alSoon();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
   else if (S.view === "sched") renderSched();
@@ -591,7 +592,7 @@ $("vPerf").addEventListener("click", (e) => {
 /* ---------- Auto-allocation ---------- */
 /* ---------- Link check ---------- */
 function renderLinks() {
-  const L = HUB.links, pr = (L && L.problems) || [];
+  const L = HUB.links, pr = ((L && L.problems) || []).filter((p) => p.kind !== "inSubject" && p.kind !== "subjectConflict");
   const linked = L ? [...L.byCase.keys()].filter((k) => tabCrm() && tabCrm().rows[k]).length : 0;
   const n = (k) => pr.filter((p) => p.kind === k).length;
   $("lkTiles").innerHTML = [
@@ -608,6 +609,7 @@ function renderLinks() {
       <td class="nowrap">${p.kind === "missingOnDevops" ? (field && !S.demo ? `<button class="btn small" type="button" data-fixdo="${p.devopsId}" data-case="${esc(p.caseKey)}">Add case nr to DevOps</button>` : '<span class="muted" style="font-size:12px">No Case Number field found in DevOps</span>')
         : `<button class="btn2 small" type="button" data-open="${esc(caseUrl(caseInfo(p.caseKey)) || "")}" ${caseUrl(caseInfo(p.caseKey)) ? "" : "disabled title=\"Set the NetSuite connector link first\""}>Open case in NetSuite</button>`}</td></tr>`).join("")
     || `<tr><td colspan="4" class="empty">${tabCrm() ? "Every link matches in both systems." : "No NetSuite cases yet. Click Go live under Cases."}</td></tr>`;
+  if (typeof renderAlPanel === "function") renderAlPanel();
 }
 $("vLinks").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-fixdo]"); if (!b) return;

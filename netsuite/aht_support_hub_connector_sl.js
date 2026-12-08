@@ -3,6 +3,7 @@
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
+ *       The case description is read too, so the Hub can spot DevOps numbers named in it.
  *       The client's contacts are read for the email address book. Emails can be sent from a shared support
  *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
  *
@@ -210,7 +211,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       contact: String(v('contact') || ''), contactText: t('contact'), email: String(v('email') || ''), phone: String(v('phone') || ''),
       assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t('category'), categoryId: String(v('category') || ''),
       created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
-      devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '' };
+      devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '', description: textOf(v('incomingmessage')).slice(0, 4000) };
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');

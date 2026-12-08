@@ -84,6 +84,39 @@ const ENGINE = (() => {
    * @returns {{byCase: Map, byDevops: Map, problems: Array}}
    *   byCase: caseKey -> Map(devopsId -> {from:Set("DevOps"|"NetSuite")})
    */
+  /**
+   * DevOps numbers mentioned in a case subject or description.
+   * "sure": written with a DevOps word in front (DevOps 2201, DO#2201, ADO-2201, work item 2201, Bug 2201, "DevOps: 2201, 2202").
+   * "maybe": a bare number (or #2201) that matches a DevOps item the Hub knows, and isn't an invoice, amount, date or phone number.
+   * @returns {{sure:number[], maybe:number[]}}
+   */
+  function devopsInText(text, { known = null, exclude = [] } = {}) {
+    const s = String(text || ""), sure = new Set(), maybe = new Set();
+    const ex = new Set((exclude || []).map(String));
+    const keep = (n) => n && !ex.has(String(n)) && String(n).length >= 3 && String(n).length <= 7;
+    const LIST = "(\\d{3,7}(?:\\s*(?:,|&|\\/|\\+|and|en)\\s*#?\\d{3,7})*)\\b";
+    const SEP = "\\s*(?:item|ticket|ref(?:erence)?)?\\s*(?:no\\.?|nr\\.?|num(?:ber)?|#|:|-|–)*\\s*#?\\s*";
+    const res = [
+      new RegExp("(?:\\b(?:azure\\s*)?dev\\s*-?\\s*ops|\\bado|\\bwork\\s*-?\\s*item|\\bbug|\\bpbi|\\buser\\s*story|\\bsupport\\s*request)" + SEP + LIST, "gi"),
+      new RegExp("\\b(?:DO|WI)" + SEP + LIST, "g"),                 // DO 2201, DO#2201, WI-2201 (capitals only: "do" is an ordinary word)
+      new RegExp("\\bdo\\s*(?:#|:|-|–)\\s*" + LIST, "gi"),           // do#2201, do: 2201
+    ];
+    let m;
+    res.forEach((re) => { while ((m = re.exec(s))) (m[1].match(/\d{3,7}/g) || []).forEach((n) => { if (keep(n)) sure.add(Number(n)); }); });
+    if (known) {
+      const bare = /(^|[^\w.,\/:-])#?(\d{3,7})(?![\w.,\/:-]?\d)/g;
+      while ((m = bare.exec(s))) {
+        const n = Number(m[2]), before = s.slice(Math.max(0, m.index - 14), m.index + m[1].length).toLowerCase();
+        if (!keep(n) || sure.has(n) || !known.has(n)) continue;
+        if (/(inv(oice)?|case|ticket|po|order|ref|quote|acc(ount)?|r|zar|usd|\$|tel|cell|ext|tax|year|v)\s*[:#.-]?\s*$/.test(before)) continue;
+        if (/\d[\s-]+$/.test(before) || /^[\s-]+\d/.test(s.slice(m.index + m[0].length))) continue;   // part of a phone number or a longer number
+        if (n >= 1900 && n <= 2099 && String(m[2]).length === 4 && !/#/.test(before.slice(-1))) continue;   // looks like a year
+        maybe.add(n);
+      }
+    }
+    return { sure: [...sure], maybe: [...maybe] };
+  }
+
   function linkCheck(devops, cases) {
     const byCase = new Map(), byDevops = new Map(), problems = [];
     const add = (k, id, from) => {
@@ -98,6 +131,20 @@ const ENGINE = (() => {
     (devops || []).forEach((d) => { if (seen.has(d.id)) return; seen.add(d.id); if (d.crm) add(String(d.crm), Number(d.id), "DevOps"); });
     Object.entries(cases || {}).forEach(([k, r]) => (r.devops || []).forEach((id) => add(String(k), Number(id), "NetSuite")));
     const devCase = new Map((devops || []).filter((d) => d.crm).map((d) => [Number(d.id), String(d.crm)]));
+    // DevOps numbers mentioned in the case subject: a link too, until both systems say so
+    const mentioned = [];
+    Object.entries(cases || {}).forEach(([k, r]) => {
+      if (!r || !r.subject) return;
+      const f = devopsInText(r.subject, { known: seen, exclude: [k] });
+      [...f.sure.map((id) => [id, true]), ...f.maybe.map((id) => [id, false])].forEach(([id, sure]) => {
+        const have = byCase.get(String(k)) && byCase.get(String(k)).get(id);
+        if (have && (have.from.has("NetSuite") || have.from.has("DevOps"))) return;
+        const other = devCase.get(id);
+        if (other && other !== String(k)) { if (!sure) return; problems.push({ kind: "subjectConflict", caseKey: String(k), devopsId: id, sure, text: `Case ${k}'s subject mentions DevOps ${id}, but DevOps ${id} says it belongs to case ${other}.` }); return; }
+        if (sure) add(String(k), id, "Subject");
+        mentioned.push({ kind: "inSubject", caseKey: String(k), devopsId: id, sure, known: seen.has(id), text: sure ? `Case ${k}'s subject names DevOps ${id}, but neither system links them yet.` : `Case ${k}'s subject has the number ${id}, which is a DevOps item. Is it the linked item?` });
+      });
+    });
     byCase.forEach((m, k) => m.forEach((v, id) => {
       const inNs = v.from.has("NetSuite"), inDo = v.from.has("DevOps");
       if (inNs && !inDo && devCase.has(id) && devCase.get(id) !== k) {
@@ -108,7 +155,7 @@ const ENGINE = (() => {
         problems.push({ kind: "missingOnCase", caseKey: k, devopsId: id, text: `DevOps ${id} belongs to case ${k}, but the NetSuite case doesn't list it.` });
       }
     }));
-    return { byCase, byDevops, problems };
+    return { byCase, byDevops, problems: problems.concat(mentioned) };
   }
 
   /* ---------- KPIs ---------- */
@@ -860,6 +907,6 @@ const ENGINE = (() => {
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
   return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
-    plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
+    plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

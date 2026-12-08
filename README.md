@@ -324,6 +324,23 @@ The case's Overview has **Case details you can change**:
 
 This needs connector version 7 and item 3 on the administrator's list (`netsuite/ADMIN_CHANGES.md`).
 
+### DevOps numbers named in a case subject
+When a case subject names a DevOps item, the Hub links the case and the item in both systems: the DevOps number goes into the case's DevOps field in NetSuite, and the case number into the DevOps item. It recognises these forms:
+- *DevOps 2201* or *DevOps: 2201, 2202*
+- *DO#2201* or *DO 2201* (capital letters)
+- *ADO-2201*
+- *work item 2201*
+- *Bug 2201*
+
+How it works:
+- It runs after each refresh while NetSuite is live. Each case and item pair is done once.
+- The administrator's Hub links every case. A consultant's Hub links only their own cases.
+- A plain number that happens to match a DevOps item (for example *see 2252*) is not linked automatically, because it could be an invoice or another reference. It is only suggested under **Data check › Links**, with **Link them** and **Not a DevOps number**.
+- An item that already belongs to another case is never taken over. It's listed under Data check › Links instead.
+- The administrator can switch the automatic linking off on the same screen.
+
+Inside a case, the DevOps tab and the Overview also say when the case subject or description (the case's own message, or the client's first email) mentions an unlinked DevOps item, with a one-click **Link** button.
+
 ### Automations: built by the administrator
 
 **Only if** reads as sentences. Pick a condition from one list, such as *The CRM case is open* or *The CRM status …*. Lists of values (statuses, clients, products, people) are buttons you tick, and you can add one that isn't listed. Numbers read as *The case hasn't been updated for at least 7 days*. With two or more conditions, choose whether all or any must be true.
