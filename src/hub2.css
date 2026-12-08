@@ -359,3 +359,4 @@ dialog#auDlg{max-width:860px}
 .agepill.red{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
 .agepill.amber{background:color-mix(in srgb,var(--amber) 15%,transparent);color:var(--amber)}
 .agepill.green{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
+.escpill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink);margin-right:6px}

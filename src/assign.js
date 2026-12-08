@@ -33,6 +33,13 @@ function caseAgeHtml(c) {
   const tone = days >= 7 ? "red" : days >= 2 ? "amber" : "green";
   return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))} · <b>${old}</b></span>`;
 }
+/** Where the case is escalated to (NetSuite's "Escalated To"), or that it isn't. */
+function caseEscHtml(c) {
+  const v = String(c.escalatedTo || "").trim();
+  if (v) return `<span class="escpill" title="NetSuite: Escalated To">Escalated to <b>${esc(v)}</b></span>`;
+  if (/escalat/i.test(c.status || "")) return `<span class="escpill">Escalated <span style="font-weight:400">(who to isn't in the case list)</span></span>`;
+  return c.hasEscCol ? '<span class="muted" style="font-size:12.5px">Not escalated</span>' : "";
+}
 const byAge = (a, b) => (a.c.created ? new Date(a.c.created).getTime() : Infinity) - (b.c.created ? new Date(b.c.created).getTime() : Infinity);
 const devopsCreatedLine = (c) => (c.devopsCreated || []).length ? `DevOps ${c.devopsCreated.map((d) => `${d.id} created by <b>${esc(d.name || d.email || "?")}</b>`).join(", ")}` : "";
 /** Appointments that take time out of a consultant's day (callbacks, follow-ups, meetings). */
@@ -166,7 +173,7 @@ function renderAssign() {
         return `<div class="drow asrow">
         <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
-          <span class="m">${caseAgeHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>
+          <span class="m">${caseAgeHtml(c)} ${caseEscHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>
           ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
@@ -376,5 +383,7 @@ function demoNewCases() {
   mk("10612", "Stock count variance report is empty", "Blue Crane Logistics", "Inventory", "Stock", "Medium", 26);
   mk("10613", "Payslips missing tax line after update", "Toyota SA", "Payroll", "Payslips", "High", 6);
   mk("10614", "Custom report: add region filter", "Orbit Media Group", "Reporting Suite", "Reports", "Medium", 1);
+  const esc2 = { "10610": "Finance Cloud development", "10496": "Product team (Procure)" };
+  Object.entries(esc2).forEach(([k, v]) => { if (d.rows[k]) d.rows[k].escalatedTo = v; });
   d.count = Object.keys(d.rows).length;
 }

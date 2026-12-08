@@ -129,6 +129,7 @@ How it stays safe:
 - **Table** switches back to the sortable table.
 - **Not assigned yet** (administrator only, on your own My day) lists every case with no consultant (or a queue name as owner), oldest first, with the auto-assign suggestion and why:
   - Oldest case first. Each case shows when the CRM case was created and how old it is: green under 2 days, amber from 2 days, red from 7 days. Cases without a created date go last. The Assign cases screen uses the same order and labels.
+  - **Escalated to:** shown from NetSuite's *Escalated To* on the case, or *Not escalated*. The case list's saved search needs an **Escalated To** column for this. The administrator adds it under Results in the saved search the connector uses. Without that column the Hub can only tell from a status of *Escalated*.
   - When a linked DevOps item exists, the card shows who created it, and that person is suggested first, unless they're on leave, full or can't finish in time. In that case the list says why and suggests someone else. You can switch this off in Assign cases › Set up (*Whoever created the linked DevOps item gets the case*).
   - **Assign** gives the case to the consultant picked in the list, in NetSuite.
   - **Close case** opens the case with the status set to Closed. Check it, email the client if needed, and click **Save status**.

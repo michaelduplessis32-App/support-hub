@@ -67,12 +67,12 @@ function world(opts = {}) {
   t.goLive = (actions = ["case", "setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "file", "assignCase"], extra = []) => {
     t.E(`S.nsWin = window.__nsWin; S.nsLive = true;`);
     t.w.dispatchEvent(new t.w.MessageEvent("message", { origin: NSO, data: { source: "aht-support-hub", version: actions.includes("assignCase") ? 4 : 3, actions, user: "Michael du Plessis", live: true, fetchedAt: new Date().toISOString(),
-      columns: ["Number", "Subject", "Status", "Company", "Assigned To", "Date Created", "Last Modified", "DevOps Number", "Product", "Internal ID", "Case Category", "Priority"],
+      columns: ["Number", "Subject", "Status", "Company", "Assigned To", "Date Created", "Last Modified", "DevOps Number", "Product", "Internal ID", "Case Category", "Priority", "Escalated To"],
       rows: [
-        ["10440", "Invoice export missing tax line", "In Progress", "Hopelands", "Michael du Plessis", nsDate(10), nsDate(1), "2201", "Payroll", "9100", "Payslips", "Medium"],
-        ["10650", "Payslip layout", "Closed", "Hopelands", "Lerato Mokoena", nsDate(30), nsDate(12), "", "Payroll", "9050", "Payslips", "Low"],
-        ["10700", "Payslips show the wrong tax", "Not Started", "Hopelands", "", nsDate(1), nsDate(1), "", "Payroll", "9701", "Payslips", "High"],
-        ["10701", "Password reset for new clerk", "Not Started", "Clover", "Support Queue", nsDate(0), nsDate(0), "", "Finance", "9702", "Access", "Low"],
+        ["10440", "Invoice export missing tax line", "In Progress", "Hopelands", "Michael du Plessis", nsDate(10), nsDate(1), "2201", "Payroll", "9100", "Payslips", "Medium", ""],
+        ["10650", "Payslip layout", "Closed", "Hopelands", "Lerato Mokoena", nsDate(30), nsDate(12), "", "Payroll", "9050", "Payslips", "Low", ""],
+        ["10700", "Payslips show the wrong tax", "Not Started", "Hopelands", "", nsDate(1), nsDate(1), "", "Payroll", "9701", "Payslips", "High", "Payroll development"],
+        ["10701", "Password reset for new clerk", "Not Started", "Clover", "Support Queue", nsDate(0), nsDate(0), "", "Finance", "9702", "Access", "Low", ""],
         ...extra] } }));
   };
   dom.window.__nsWin = t.nsWin;
@@ -97,6 +97,7 @@ const TEAM = JSON.stringify([
   const list = () => t.d.getElementById("asList").textContent;
   ok("mode buttons, Suggest by default", t.d.querySelector('[data-as-mode="suggest"]').getAttribute("aria-pressed") === "true");
   ok("both new cases listed (empty and queue owner)", /10700/.test(list()) && /10701/.test(list()) && !/10440/.test(list()), list().slice(0, 300));
+  ok("Escalated To read and shown", t.E('caseInfo("10700").escalatedTo') === "Payroll development" && /Escalated to Payroll development/.test(list()) && /Not escalated/.test(list()));
   ok("CRM category and priority read", t.E('caseInfo("10700").category') === "Payslips" && t.E('caseInfo("10700").priority') === "High");
   const row = [...t.d.querySelectorAll(".asrow")].find((r) => /10700/.test(r.textContent));
   ok("payroll case: Lerato suggested with reasons", /Suggested: Lerato Mokoena/.test(row.textContent) && /Helped Hopelands/.test(row.textContent) && /Knows Payroll/.test(row.textContent) && /done by/.test(row.textContent), row.textContent.slice(0, 500));
@@ -131,7 +132,7 @@ const TEAM = JSON.stringify([
   ok("Assign: NetSuite assigns the case by email", ac.length === 1 && ac[0].m.params.caseId === "9701" && ac[0].m.params.email === "lerato@x.com", ac.map((c) => c.m.params));
   ok("Assign: recorded and gone from the list", t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10700" && a.to === "lerato@x.com" && a.mode === "manual" && a.done)') && !/10700/.test(list()) && /Lerato Mokoena/.test(t.d.getElementById("asLog").textContent));
   // ---------- automatic ----------
-  t.goLive(undefined, [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low"]]); await wait(300);
+  t.goLive(undefined, [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low", ""]]); await wait(300);
   t.E('AUTO.excl = [{ key: "case:10702", reason: "Client wants Michael", by: "boss@x.com", byName: "Michael du Plessis", at: new Date().toISOString() }]');
   click(t, '[data-as-mode="auto"]'); await wait(600);
   ok("automatic: runs as me", t.E("HUB.cfg.assign.mode") === "auto" && t.E("HUB.cfg.assign.runnerHub") === "boss@x.com" && /Automatic:/.test(t.d.getElementById("asHelp").textContent));
@@ -144,7 +145,7 @@ const TEAM = JSON.stringify([
   t.E("hubLog && 0");
   // ---------- old connector ----------
   t.E('AUTO.excl = []; AS.tried = {}');
-  t.goLive(["case", "setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "file"], [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low"]]); await wait(300);
+  t.goLive(["case", "setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "file"], [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low", ""]]); await wait(300);
   await t.E("assignTick()"); t.E("renderAssign()"); await wait(200);
   ok("old connector: automatic waits and says why", nsCalls(t, "assignCase").length === 2 && /connector update \(version 4\)/.test(t.d.getElementById("asHelp").textContent), t.d.getElementById("asHelp").textContent);
   t.E('HUB.cfg.assign.mode = "suggest"; renderAssign()');
