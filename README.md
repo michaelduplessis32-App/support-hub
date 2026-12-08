@@ -140,7 +140,9 @@ If your team are Stakeholders in DevOps, they can't read repositories. The Hub c
 - If the `aht-support-hub-config` / `aht-support-hub-data` repositories exist, the Hub uses them instead.
 
 ### Build number
-The bottom left of the Hub shows the build it's running, for example **Build 36 · 8 Dec 14:30**.
+The bottom left of the Hub shows the build it's running, for example **Build 39 · 08 Dec 15:58 SAST**.
+
+All dates and times in the Hub are shown in South African time (SAST, UTC+2) on a 24-hour clock, whatever time zone the computer is set to. Build times in `CHANGELOG.md` are SAST too.
 - Click it to see what changed in the latest builds.
 - After the browser loads a new build, a short notice says so.
 - While the Hub is open, it checks every 5 minutes (and when you come back to the tab) whether a newer build has been published. If one has, **Build N is ready · Reload** appears.

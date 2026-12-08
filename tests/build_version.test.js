@@ -18,6 +18,8 @@ const w = dom.window, d = w.document, E = (x) => w.eval(x);
 (async () => {
   await wait(2000);
   ok("bottom left shows the build", new RegExp(`^Build ${top} · `).test(d.getElementById("buildBtn").textContent), d.getElementById("buildBtn").textContent);
+  ok("build time is shown as SAST", / SAST$/.test(d.getElementById("buildBtn").textContent));
+  ok("times are shown in SAST on a 24-hour clock", E('new Date("2026-12-08T13:58:00Z").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })') === "15:58" && /15:58/.test(E('new Date("2026-12-08T13:58:00Z").toLocaleString()')));
   ok("after an update: says the Hub is on the new build", new RegExp(`updated to build ${top}`, "i").test(d.getElementById("banner").textContent), d.getElementById("banner").textContent);
   ok("remembers the build it has shown", w.localStorage.getItem("sh.lastBuild") === String(top));
   d.getElementById("buildBtn").click(); await wait(50);

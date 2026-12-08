@@ -3,7 +3,8 @@
    The number comes from CHANGELOG.md (build.py puts it in the page). Every change gets the next number.
    ===================================================================== */
 const BUILD = window.HUB_BUILD || { n: 0, at: "", recent: [] };
-const buildWhen = (at) => { const d = new Date(String(at).replace(" ", "T")); return isNaN(d) ? at : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+/* build times are South African time (SAST, UTC+2) */
+const buildWhen = (at) => { const d = new Date(String(at).replace(" ", "T") + ":00+02:00"); return isNaN(d) ? at : d.toLocaleDateString("en-ZA", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" }) + " SAST"; };
 function renderBuild() {
   const b = $("buildBtn"); if (!b) return;
   b.textContent = `Build ${BUILD.n}${BUILD.at ? " · " + buildWhen(BUILD.at) : ""}`;

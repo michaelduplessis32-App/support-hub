@@ -45,19 +45,30 @@ def once(html, old, new):
 
 html = INDEX.read_text(encoding="utf-8")
 
+# Every date and time the Hub shows is South African time (SAST), whatever the computer's own time zone, on a 24-hour clock.
+SAST_JS = ("(function(){var TZ='Africa/Johannesburg';"
+           "function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});"
+           "if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';"
+           "try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}"
+           "wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();")
 # 0. build number: the newest entry in CHANGELOG.md ("## Build 36 · 2026-12-08 14:30" + "- what changed" lines)
 import json
 _builds = []
 for _blk in re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), flags=re.M)[1:]:
-    _m = re.match(r"Build (\d+) · (\S+ \S+)\n", _blk)
+    _m = re.match(r"Build (\d+) · (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: SAST)?\n", _blk)
     if _m:
         _builds.append({"n": int(_m.group(1)), "at": _m.group(2), "notes": [l[2:].strip() for l in _blk.splitlines() if l.startswith("- ")]})
 if not _builds:
     sys.exit("CHANGELOG.md has no '## Build N · date' entry")
 _builds.sort(key=lambda b: -b["n"])
 BUILD = _builds[0]
+# build times are South African time (SAST, UTC+2); a time in the future means it was typed wrong
+import datetime as _dt
+_sast = _dt.timezone(_dt.timedelta(hours=2))
+if _dt.datetime.strptime(BUILD["at"], "%Y-%m-%d %H:%M").replace(tzinfo=_sast) > _dt.datetime.now(_sast) + _dt.timedelta(minutes=15):
+    sys.exit(f"CHANGELOG.md: build {BUILD['n']} has a time in the future ({BUILD['at']} SAST)")
 html = put(html, "<!--HUB2-BUILD-->", "<!--/HUB2-BUILD-->",
-           f'<meta name="hub-build" content="{BUILD["n"]}">\n<script>window.HUB_BUILD = ' + json.dumps({"n": BUILD["n"], "at": BUILD["at"], "recent": _builds[:12]}, ensure_ascii=False).replace("</", "<\\/") + ';</script>',
+           f'<meta name="hub-build" content="{BUILD["n"]}">\n<script>' + SAST_JS + 'window.HUB_BUILD = ' + json.dumps({"n": BUILD["n"], "at": BUILD["at"], "recent": _builds[:12]}, ensure_ascii=False).replace("</", "<\\/") + ';</script>',
            anchor_before="<title>AHT Support Hub</title>")
 
 # 1. styles

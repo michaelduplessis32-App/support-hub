@@ -1,15 +1,19 @@
 # AHT Support Hub: builds
 
-Every change to the Hub gets the next build number. The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
+Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
-## Build 38 · 2026-12-08 16:05
+## Build 39 · 2026-12-08 15:58
+- All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock
+- Build times are SAST and shown as such; the times of builds 36 to 38 are corrected
+
+## Build 38 · 2026-12-08 15:56
 - Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)
 - One-time setup under Settings › People & access: pick the project; the Hub makes the "Support Hub settings" and "Support Hub data" areas (if allowed) and the settings work item
 - Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told
 - The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists
 - A DevOps repository still works if you have one
 
-## Build 37 · 2026-12-08 15:20
+## Build 37 · 2026-12-08 14:57
 - Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size
 - Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)
 - Maximise the case workspace (for long emails)
@@ -19,7 +23,7 @@ Every change to the Hub gets the next build number. The number shows at the bott
 - Screenshots in the DevOps description (pasted, or the client's pictures from the case) are uploaded to DevOps and shown in the description
 - Schedule: each person has their own schedule, also when several people use the same computer; changes from a person's other computers are merged in instead of overwritten, so Today is right everywhere
 
-## Build 36 · 2026-12-08 14:30
+## Build 36 · 2026-12-08 14:24
 - DevOps items of every type (User Story, Bug, Feature, Support Request…) link to CRM cases: every case number field is found, whatever the type calls it
 - DevOps items a case points to are read even when they belong to someone outside the team, so the link can be checked and fixed
 - Items with the case number in the title or tags (for example "CRM 141770") are found for open cases nothing points to yet
