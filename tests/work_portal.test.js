@@ -133,8 +133,10 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   ok("email sent through NetSuite", se && se.m.params.to === "thandi@hopelands.co.za" && /fix is in testing/.test(se.m.params.body) && se.m.params.status === "1" && se.m.params.caseId === "9100");
   ok("confirmation shown", /Email sent to thandi@hopelands.co.za/.test(body(t).textContent));
   // attachment download
+  ok("a picture attached to the email is shown in the email", nsCalls(t, "file").some((c) => c.m.params.fileId === "f1") && !!body(t).querySelector('.wpics [data-pic-file="f1"]'));
+  const before = nsCalls(t, "file").length;
   click(t, '[data-w="nsFile"]'); await wait(300);
-  ok("attachment downloaded through NetSuite", nsCalls(t, "file").length === 1 && nsCalls(t, "file")[0].m.params.fileId === "f1");
+  ok("attachment downloaded through NetSuite", nsCalls(t, "file").length === before + 1 && nsCalls(t, "file").slice(-1)[0].m.params.fileId === "f1");
 
   // tasks & time
   tab(t, "work"); await wait(100);

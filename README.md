@@ -112,6 +112,20 @@ Each person in **Settings › People & access** is an **Administrator** or a **U
 - If someone's Hub can't read the shared settings, it only shows the admin screens to the main administrator.
 - In sample mode, **See it as a user** (bottom left) shows the Hub as a user sees it.
 
+### Pictures in emails
+- **Reading:** emails show with their formatting. A screenshot the client put in the body appears where they put it, and other pictures attached to the email show as pictures. Click one to see it full size or to download it. Pictures from the internet aren't loaded automatically; there's a link to open them.
+- **Writing:** paste a screenshot into the message (Ctrl+V), drop a picture on it, or click **Add a picture to the message**. «Picture 1» marks where it goes. If the CRM administrator has set the picture folder (`netsuite/ADMIN_CHANGES.md` item 4), the client sees it inside the message; otherwise it's attached.
+- **Maximise:** makes the case workspace fill the screen, for long emails. The Hub remembers the choice.
+
+### New DevOps Support request: groups, tags and screenshots
+- **Defaults:** type **Support request**, priority **3**.
+- **Fields:** all fields under the type's **Information**, **Client Information**, **Tariff Information** and **Conversion Information** groups on the DevOps form, in those groups. Any other required field shows under *Also required*. The Hub fills in what the case has: case number, client name and code, practice number, contact person, email and phone, product and category.
+- **Tags:** start with *Support Hub*. Add others from the project's existing tags or type new ones.
+- **Screenshots:** paste one into the description, add one, or add the client's pictures from the case with one click. They're uploaded to DevOps, shown in the description where «Picture N» is, and attached to the item.
+
+### Schedule for each person
+Each person's schedule is their own, also when several people use the same computer: it's kept under their name. When someone uses more than one computer, the Hub merges the changes (newest wins; deleted stays deleted) instead of one computer overwriting the other. It checks every 5 minutes and when you come back to the Hub, so **Today** (on Schedule and on My day) is the same everywhere.
+
 ### Build number
 The bottom left of the Hub shows the build it's running, for example **Build 36 · 8 Dec 14:30**.
 - Click it to see what changed in the latest builds.

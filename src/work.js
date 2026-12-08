@@ -324,6 +324,7 @@ function wRender() {
     ...W.ids.map((id) => { const d = doById(id), dd = W.dos[id]; return `<button class="btn2 small" type="button" data-open="${esc((dd && dd.url) || (d && d.url) || `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">Open DevOps ${id}</button>`; }),
     `<button class="btn2 small" type="button" data-sched-new data-case="${ci ? esc(ci.key) : ""}" data-do="${!ci && W.doSel ? W.doSel : ""}" data-client="${esc((ci && ci.client) || "")}">Schedule a follow-up</button>`,
     `<button class="btn2 small" type="button" data-w="refresh" title="Load everything again">Refresh</button>`,
+    `<button class="btn2 small" type="button" data-w-max title="Use the whole screen">Maximise</button>`,
   ];
   $("wLinks").innerHTML = links.join("");
   const tabs = W_TABS.filter(([k]) => ci || !["emails", "work"].includes(k));
@@ -334,6 +335,8 @@ function wRender() {
   const keep = active && active.dataset ? (active.dataset.wf || active.id) : null, pos = active && "selectionStart" in active ? active.selectionStart : null;
   $("wBody").innerHTML = nsBanner() + (typeof wExclBar === "function" && (W.tab === "overview" || (!W.caseKey && W.tab === "devops")) ? wExclBar() : "") + body();
   if (keep) { const el = $("wBody").querySelector(`[data-wf="${keep}"]`) || document.getElementById(keep); if (el) { el.focus(); try { if (pos !== null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text box */ } } }
+  if (typeof wLoadPics === "function") wLoadPics();
+  if (typeof wMaxApply === "function") wMaxApply();
 }
 
 /* ---------- Overview ---------- */
@@ -403,15 +406,16 @@ function wEmails() {
   const subj = wf("eSubj", lastIn && lastIn.subject ? (/^re:/i.test(lastIn.subject) ? lastIn.subject : "Re: " + lastIn.subject) : `Case ${n.number}: ${n.title}`);
   const body = wf("eBody", `Hi ${first || "there"},\n\n\n\nKind regards\n${(S.me && S.me.name) || ""}`);
   const files = W.f.eFiles || [];
-  const total = files.reduce((a, f) => a + f.size, 0);
+  const total = files.reduce((a, f) => a + f.size, 0) + (typeof picsSent === "function" ? picsSent("eBody").reduce((a, p) => a + (p.file.size || 0), 0) : 0);
   const compose = W.f.compose ? `
   <section class="wcard wcompose" aria-label="Email the client">
-    <h3>Email the client</h3>
+    <div class="wrow" style="justify-content:space-between;margin:0"><h3 style="margin:0">Email the client</h3><button type="button" class="btn2 small" data-w-max>Maximise</button></div>
     ${wRcptField("eTo", "To")}
     ${wRcptField("eCc", "Cc")}
     ${lastIn ? `<div class="help" style="margin:-4px 0 0">Replying to ${esc(lastIn.author || lastIn.authorEmail)}'s email of ${esc(dfmt(lastIn.date))}. Everyone else on it is in Cc.</div>` : ""}
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
-    <label class="field">Message<textarea class="inp" data-wf="eBody" rows="9" style="font-family:inherit">${esc(body)}</textarea></label>
+    <label class="field">Message<textarea class="inp" data-wf="eBody" rows="${store.get("sh.wMax", false) ? 18 : 9}" style="font-family:inherit">${esc(body)}</textarea></label>
+    ${typeof picRow === "function" ? picRow("eBody", "Add a picture to the message") : ""}
     ${typeof aiEmailBar === "function" ? aiEmailBar() : ""}
     <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
@@ -421,14 +425,14 @@ function wEmails() {
     ${wMsg("email")}
     ${(() => { const sd = (W.ns && W.ns.sender) || {}; return sd.shared ? `<div class="help">The client sees this email as coming from <b>${esc(sd.name || "the support team")}</b>, signed with your name. Your own email address isn't shown.</div>` : S.demo ? "" : `<div class="help" style="color:var(--amber)">The client will see your own email address as the sender until the NetSuite administrator sets up the shared support sender.</div>`; })()}
     <div class="wrow"><button class="btn" type="button" data-w="sendEmail" ${wBusy("email") || total > 5 * 1048576 ? "disabled" : ""}>${wBusy("email") ? "Sending…" : "Send email"}</button><button class="btn2" type="button" data-w="cancelEmail">Cancel</button></div>
-  </section>` : `<div class="wrow"><button class="btn" type="button" data-w="compose">Email the client</button>${wMsg("email")}</div>`;
+  </section>` : `<div class="wrow"><button class="btn" type="button" data-w="compose">Email the client</button><button type="button" class="btn2 small" data-w-max>Maximise</button>${wMsg("email")}</div>`;
   const list = msgs.map((m) => {
     const long = m.body.length > 700 && !W.showAll[m.id];
     return `<article class="wmail ${m.incoming ? "in" : "out"}">
       <header><span class="badge ${m.incoming ? "b-amber" : "b-do"}">${m.incoming ? "From the client" : "Sent by us"}</span> <b>${esc(m.author || m.authorEmail || "?")}</b>${m.authorEmail && m.author ? ` <span class="muted">&lt;${esc(m.authorEmail)}&gt;</span>` : ""}<span class="spacer"></span><span class="muted">${esc(shortDT(m.date))}</span></header>
       <div class="wsubj">${esc(m.subject || "(no subject)")}</div>
       ${m.to || m.cc ? `<div class="muted" style="font-size:12.5px">To ${esc(m.to)}${m.cc ? ` · Cc ${esc(m.cc)}` : ""}</div>` : ""}
-      <div class="wbody">${esc(long ? m.body.slice(0, 700) + "…" : m.body)}</div>
+      ${typeof wEmailBody === "function" ? wEmailBody(m, long) : `<div class="wbody">${esc(long ? m.body.slice(0, 700) + "…" : m.body)}</div>`}
       ${long ? `<button type="button" class="linkbtn" data-w="more" data-id="${esc(m.id)}" style="color:var(--accent);font-weight:600">Show the whole email</button>` : ""}
       ${m.attachments.length ? `<div class="wrow" style="flex-wrap:wrap">${m.attachments.map((a) => `<button type="button" class="chip" data-w="nsFile" data-id="${esc(a.id)}" data-name="${esc(a.name)}">📎 ${esc(a.name)}${a.size ? ` · ${kb(a.size)}` : ""}</button>`).join("")}</div>` : ""}
       ${m.incoming ? `<div><button class="btn2 small" type="button" data-w="reply" data-id="${esc(m.id)}">Reply</button></div>` : ""}
@@ -682,8 +686,10 @@ document.addEventListener("click", async (e) => {
       await wDo("email", async () => {
         const attachments = [];
         for (const f of W.f.eFiles || []) attachments.push({ name: f.name, base64: await fileToB64(f) });
-        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wAddrs(wf("eCc")).join(", "), subject, body, attachments, status: wf("eStatus") || "" });
-        W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]);
+        const inline = [];
+        for (const p of (typeof picsSent === "function" ? picsSent("eBody") : [])) inline.push({ marker: p.marker, name: p.name, base64: await fileToB64(p.file) });
+        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wAddrs(wf("eCc")).join(", "), subject, body, attachments, inline, status: wf("eStatus") || "" });
+        W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles", "eBodyPics", "eBodyPicN"].forEach((k) => delete W.f[k]);
         await wAfterNs();
       }, `Email sent to ${to} and saved on the case.`);
       break;
@@ -826,7 +832,7 @@ function demoCase(id) {
     case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
-      { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }] },
+      { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", html: '<p>Hi,</p><p>Any news on this? Our month-end is on <b>Friday</b> and we need the export to work. This is what we see:</p><p><img src="cid:export-error.png@01DB4F2A"></p><p>Thanks<br>Thandi</p>', incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }, { id: "f4", name: "settings-screen.jpg", size: 96000 }] },
       { id: "m2", date: h(24 * 8), author: (S.me && S.me.name) || "You", authorEmail: "", to: "thandi@client.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi Thandi,\n\nThanks for reporting this. We've logged it with our developers and will keep you updated.\n\nKind regards", incoming: false, attachments: [] },
       { id: "m1", date: h(24 * 9), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "", subject: ci.subject, body: "Good day,\n\nWhen we run the export the tax line is missing. Please see the attached file.\n\nRegards\nThandi", incoming: true, attachments: [{ id: "f1", name: "export-sample.csv", size: 4200 }] },
     ],
@@ -860,9 +866,10 @@ async function demoNs(action, p) {
       c.time.unshift({ date: new Date(p.date).toISOString(), who: (S.me && S.me.name) || "You", minutes: p.minutes, memo: p.memo || "", taskId: t.id, task: t.title });
       return { ok: true, taskId: t.id, newTask: !p.taskId };
     }
-    case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body, incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
+    case "sendEmail": c.messages.unshift({ id: "m" + Date.now(), date: new Date().toISOString(), author: (S.me && S.me.name) || "You", authorEmail: "", to: p.to, cc: p.cc || "", subject: p.subject, body: p.body,
+      html: (p.inline || []).length ? (p.inline || []).reduce((h, x) => h.split(esc(x.marker)).join(`<img src="data:image/png;base64,${x.base64}" alt="${esc(x.name)}">`), esc(p.body).replace(/\n/g, "<br>")) : "", incoming: false, attachments: (p.attachments || []).map((a, i) => ({ id: "x" + i, name: a.name, size: Math.round(a.base64.length * 0.75) })) });
       if (p.status) { const s = c.statuses.find((x) => x.id === p.status); if (s) { c.case.status = s.id; c.case.statusText = s.name; } } return { ok: true };
-    case "file": return { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") };
+    case "file": { const pic = { f1: "", f2: "export-error.png", f4: "settings-screen.jpg" }[p.fileId]; return pic ? { name: pic, base64: SAMPLE_PNG } : { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") }; }
     case "subcats": return { field: "custevent_sub_category", options: DEMO_SUBS[p.category] || [] };
     case "setCategory": { if (p.category !== undefined) { const k = DEMO_CATS.find(([id]) => id === p.category); c.case.categoryId = p.category; c.case.category = k ? k[1] : ""; c.subcategories = DEMO_SUBS[p.category] || []; }
       if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; } return { ok: true }; }

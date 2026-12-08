@@ -57,6 +57,18 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - Search a practice number and link the case to that company. The case's Company changes.
 - **Note:** this is part of the same connector file as items 1 and 2 (version 7), so there's still only one upload.
 
+### 4. A folder for pictures in emails sent from the Hub (optional)
+- **Why:** consultants can now paste a screenshot into the message of an email sent from the Hub. For the client's email program to show it inside the message, NetSuite has to keep the picture in a File Cabinet folder that can be read without a login. Without this folder, the picture is attached to the email instead, which still works.
+- **What to do:**
+  1. In Documents › Files › File Cabinet, create a folder, for example **AHT Support Hub email pictures**. Note its **Internal ID**.
+  2. On the connector **script** record, add a parameter (Type **Free-Form Text**, Preference empty), then save the script:
+     - Label **Email picture folder**, ID `_aht_shc_img_folder`
+  3. On the **deployment**, fill in **Email picture folder** with the folder's Internal ID.
+  4. The consultants' role needs **Lists › Documents and Files: Create**.
+- **Good to know:** pictures saved there can be opened by anyone who has the exact link. The links are long and can't be guessed, the same as any picture in an email. Don't use this folder for anything else.
+- **Check:** in the Hub, email yourself from a test case with a pasted screenshot. The picture shows inside the message, not as an attachment.
+- **Also in version 7:** emails are read with their formatting, so the Hub can show screenshots that clients put in the body of their emails. No setup is needed for that.
+
 ## Check with the administrator: may still be open from before 8 December
 
 These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.

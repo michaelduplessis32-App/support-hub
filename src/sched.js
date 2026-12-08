@@ -1,14 +1,48 @@
 /* =====================================================================
    AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
    each consultant arranges with clients, with reminders.
-   Kept in this browser (localStorage "sh.sched").
+   Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and in the
+   shared data repository (/schedules/<email>.json), merged with their other computers (newest change wins).
    ===================================================================== */
-S.sched = store.get("sh.sched", []).filter((a) => !a.demo);   // sample arrangements never survive a reload
+const schedKey = (email) => (email ? "sh.sched:" + lc(email) : "sh.sched");
+/** Load the signed-in person's own schedule (never someone else's who used this browser before). */
+function schedLoadFor(email) {
+  const k = schedKey(email);
+  let items = store.get(k, null);
+  if (items === null && email) {                                                    // first time with per-person schedules: take over the old one, if it was theirs
+    const owner = store.get("sh.schedOwner", "");
+    const legacy = store.get("sh.sched", []);
+    items = !owner || lc(owner) === lc(email) ? legacy : [];
+    if (!owner || lc(owner) === lc(email)) store.del("sh.sched");
+    store.set(k, items);
+  }
+  S.sched = (items || []).filter((a) => !a.demo);                                  // sample arrangements never survive a reload
+  S.schedGone = store.get(k + ":gone", {});
+  S.schedOwner = lc(email || "");
+  HUB.schedInit = false; HUB.schedFileExists = undefined;
+}
+schedLoadFor(S.me && S.me.email);
 S.scDay = "";           // yyyy-mm-dd picked in the week strip
 S.scEdit = null;        // id being edited
 S.scType = "Callback";
 const TYPE_TITLE = { Callback: "Call back", "Follow-up": "Follow up with", Meeting: "Meeting with", Deadline: "Deadline:", Reminder: "Remember:", Other: "" };
-function saveSched() { store.set("sh.sched", S.sched); updateSchedCount(); queueSchedSync(); }
+function saveSched() {
+  if (!S.demo && S.me && S.me.email && lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);     // someone else signed in: don't mix schedules
+  store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", S.schedGone || {});
+  updateSchedCount(); queueSchedSync();
+}
+const touch = (a) => { if (a) a.updatedAt = new Date().toISOString(); return a; };
+/** Merge two lists of arrangements: newest change wins; deleted ones stay deleted. */
+function mergeSched(a, b, gone = {}) {
+  const m = new Map();
+  [...(a || []), ...(b || [])].forEach((x) => {
+    if (!x || !x.id || x.demo) return;
+    const cur = m.get(x.id);
+    const t = (y) => new Date(y.updatedAt || y.doneAt || y.createdAt || 0).getTime();
+    if (!cur || t(x) > t(cur)) m.set(x.id, cur ? { ...x, notifiedFor: cur.notifiedFor || x.notifiedFor, snoozeUntil: cur.snoozeUntil || x.snoozeUntil } : x);
+  });
+  return [...m.values()].filter((x) => !gone[x.id] || new Date(gone[x.id]) < new Date(x.updatedAt || 0));
+}
 
 /* ---------- shared schedules (DevOps repo aht-support-hub-data, one file per person) ---------- */
 S.schedAs = store.get("sh.schedAs", "");
@@ -18,28 +52,48 @@ let schedSyncT = null;
 function queueSchedSync() { clearTimeout(schedSyncT); schedSyncT = setTimeout(syncMySched, 2500); }
 async function syncMySched() {
   if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
-  const items = S.sched.filter((a) => !a.demo).map(({ notifiedFor, snoozeUntil, ...a }) => a);
+  if (lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);
   try {
-    await writeRepoJson(HUB.dataSrc, schedPath(S.me.email), { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), items }, `AHT Support Hub: schedule of ${S.me.name || S.me.email}`, HUB.schedFileExists);
+    // merge with what the person's other computers saved, so nothing is lost
+    let remote = null; try { remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email)); } catch (e) { remote = null; }
+    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
+    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
+    store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", gone);
+    const items = S.sched.filter((a) => !a.demo).map(({ notifiedFor, snoozeUntil, ...a }) => a);
+    const keep = Date.now() - 60 * 864e5, deleted = {}; Object.entries(gone).forEach(([k, v]) => { if (new Date(v).getTime() > keep) deleted[k] = v; });
+    await writeRepoJson(HUB.dataSrc, schedPath(S.me.email), { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), items, deleted }, `AHT Support Hub: schedule of ${S.me.name || S.me.email}`, !!remote || HUB.schedFileExists);
     HUB.schedFileExists = true; HUB.schedSyncAt = new Date().toISOString(); HUB.schedSyncErr = "";
   } catch (e) { HUB.schedSyncErr = e.message; }
-  if (S.view === "sched") renderSched();
+  updateSchedCount();
+  if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched();
 }
 /* after sign-in: on a new computer, bring the schedule back; otherwise make sure it's shared */
 async function initSchedSync() {
+  if (S.demo) return;
+  if (S.me && S.me.email && lc(S.me.email) !== S.schedOwner) { schedLoadFor(S.me.email); updateSchedCount(); }
+  if (S.me && S.me.email) store.set("sh.schedOwner", lc(S.me.email));
   if (S.demo || !HUB.dataSrc || !S.me || !S.me.email || HUB.schedInit) return;
   HUB.schedInit = true;
+  await pullSched();
+}
+/** Bring in what the person's other computers saved (on sign-in, every 5 minutes, and when coming back to the Hub). */
+async function pullSched() {
+  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
   try {
     const remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email));
     HUB.schedFileExists = !!remote;
-    if (remote && Array.isArray(remote.items)) {
-      const have = new Set(S.sched.map((a) => a.id));
-      const missing = remote.items.filter((a) => !have.has(a.id));
-      if (missing.length && !S.sched.filter((a) => !a.demo).length) { S.sched = remote.items; store.set("sh.sched", S.sched); updateSchedCount(); }
-      else if (missing.length || remote.items.length !== S.sched.filter((a) => !a.demo).length) queueSchedSync();
-    } else if (S.sched.some((a) => !a.demo)) queueSchedSync();
+    const before = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
+    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
+    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
+    store.set(schedKey(S.schedOwner), S.sched);
+    const after = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
+    const remoteSame = remote && JSON.stringify((remote.items || []).map((a) => [a.id, a.updatedAt, a.done, a.when]).sort()) === JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]).sort());
+    if (!remoteSame && (S.sched.length || remote)) queueSchedSync();
+    if (before !== after) { updateSchedCount(); if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched(); }
   } catch (e) { HUB.schedSyncErr = e.message; }
 }
+setInterval(() => { if (document.visibilityState === "visible") pullSched(); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && HUB.schedInit) pullSched(); });
 async function loadOtherSched(email, force) {
   const k = lc(email);
   if (!force && HUB.otherSched[k] && !HUB.otherSched[k].loading && Date.now() - HUB.otherSched[k].at < 60000) return;
@@ -223,6 +277,7 @@ $("arrQuick").addEventListener("click", (e) => {
 $("arrCancel").addEventListener("click", () => $("arrDlg").close());
 $("arrDelete").addEventListener("click", () => {
   if (!S.scEdit || !confirm("Delete this arrangement?")) return;
+  S.schedGone = { ...(S.schedGone || {}), [S.scEdit]: new Date().toISOString() };
   S.sched = S.sched.filter((x) => x.id !== S.scEdit); saveSched(); $("arrDlg").close(); render();
 });
 $("arrForm").addEventListener("submit", (e) => {
@@ -232,21 +287,22 @@ $("arrForm").addEventListener("submit", (e) => {
   if (!title) { $("arrTitle").focus(); return; }
   if (isNaN(when)) { $("arrDate").focus(); return; }
   const data = { type: S.scType, title, when: when.toISOString(), caseKey: caseKey($("arrCase").value) || "", devopsId: Number($("arrDo").value) || "", client: $("arrClient").value.trim(), notes: $("arrNotes").value.trim(), remind: Number($("arrRemind").value) };
-  if (S.scEdit) { const a = S.sched.find((x) => x.id === S.scEdit); Object.assign(a, data, { snoozeUntil: null, notifiedFor: null }); }
-  else S.sched.push({ id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...data, done: false, createdAt: new Date().toISOString() });
+  if (S.scEdit) { const a = S.sched.find((x) => x.id === S.scEdit); Object.assign(a, data, { snoozeUntil: null, notifiedFor: null }); touch(a); }
+  else S.sched.push({ id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...data, done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
   saveSched(); $("arrDlg").close();
   banner("info", `Scheduled: <b>${esc(title)}</b> · ${esc(whenText(data.when).day)} ${esc(whenText(data.when).time)}${data.remind >= 0 ? " · you'll get a reminder" : ""}.`);
   render();
 });
 
 /* ---------- actions ---------- */
-function markDone(id, done = true) { const a = S.sched.find((x) => x.id === id); if (!a) return; a.done = done; a.doneAt = done ? new Date().toISOString() : null; saveSched(); }
+function markDone(id, done = true) { const a = S.sched.find((x) => x.id === id); if (!a) return; a.done = done; a.doneAt = done ? new Date().toISOString() : null; touch(a); saveSched(); }
 function snooze(id, mins) {
   const a = S.sched.find((x) => x.id === id); if (!a) return;
   let t;
   if (mins === "tom") { t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); a.when = t.toISOString(); a.snoozeUntil = null; a.notifiedFor = null; }
   else if (mins === "remind15") { a.snoozeUntil = new Date(Date.now() + 15 * 60000).toISOString(); }     // reminder again in 15 min, time unchanged
   else { t = new Date(Math.max(Date.now(), new Date(a.when).getTime()) + Number(mins) * 60000); a.when = t.toISOString(); a.snoozeUntil = null; a.notifiedFor = null; }
+  if (mins !== "remind15") touch(a);
   saveSched();
 }
 function icsFor(a) {

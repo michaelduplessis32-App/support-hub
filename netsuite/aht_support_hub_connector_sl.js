@@ -4,6 +4,8 @@
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
  *       The case description is read too, so the Hub can spot DevOps numbers named in it.
+ *       Emails come with their formatting (HTML), so screenshots in the email body can be shown in the Hub,
+ *       and pictures can be put in the body of emails sent from the Hub (custscript_aht_shc_img_folder).
  *       The client's contacts are read for the email address book. Emails can be sent from a shared support
  *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
  *
@@ -45,6 +47,9 @@
  *                                  name and address clients see on emails sent from the Hub
  *   custscript_aht_shc_subcat    – case field for the sub category (empty: the field whose label has "sub" and "categor")
  *   custscript_aht_shc_practice  – customer field for the practice number (empty: the customer's ID and account number are searched)
+ *   custscript_aht_shc_img_folder – File Cabinet folder (internal ID) for pictures put in the body of emails sent from the Hub.
+ *                                  They are saved there as "available without login" so the client's email program can show them.
+ *                                  Empty: the pictures are attached to the email instead.
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -58,7 +63,7 @@
  * @NScriptType Suitelet
  * @NModuleScope SameAccount
  */
-define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/email', 'N/cache', 'N/encode'], (search, runtime, log, file, format, record, email, cache, encode) => {
+define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/email', 'N/cache', 'N/encode', 'N/url'], (search, runtime, log, file, format, record, email, cache, encode, url) => {
   const PARAM_SEARCH_ID = 'custscript_aht_shc_search_id';
   const PARAM_ORIGINS = 'custscript_aht_shc_origins';
   const PAGE_SIZE = 1000;
@@ -253,6 +258,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const inc = g('isincoming');
       out.messages.push({ id: mid, date: toIso(g('messagedate')), author: r.getText({ name: 'author', join: 'messages' }) || '', authorEmail: g('authoremail') || '',
         to: g('recipientemail') || '', cc: g('cc') || '', subject: g('subject') || '', body: textOf(g('message')).slice(0, 20000),
+        html: out.messages.length < 40 && /<[a-z][\s\S]*>/i.test(String(g('message') || '')) ? String(g('message') || '').slice(0, 60000) : '',
         incoming: inc === '' || inc === null || inc === undefined ? null : (inc === true || inc === 'T'), attachments: [] });
     });
     // attachments on those emails
@@ -471,7 +477,33 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       // send from the shared support sender when one is set, so the client never sees the consultant's own address
       const fromEmp = param('custscript_aht_shc_from_emp');
       const author = fromEmp && /^\d{1,12}$/.test(String(fromEmp)) ? Number(fromEmp) : user.id;
-      const opts = { author, recipients: to, subject, body: htmlOf(body), relatedRecords: { activityId: Number(id) } };
+      // pictures in the message: «Picture 1» in the text becomes the picture
+      let html = htmlOf(body);
+      const pics = (p.inline || []).slice(0, 10);
+      const folder = param('custscript_aht_shc_img_folder');
+      let domain = '';
+      if (pics.length && folder && /^\d{1,12}$/.test(String(folder))) { try { domain = url.resolveDomain({ hostType: url.HostType.APPLICATION }); } catch (e) { domain = ''; } }
+      pics.forEach((pic, i) => {
+        const ext = String(pic.name || '').split('.').pop().toLowerCase();
+        if (['png', 'jpg', 'jpeg', 'gif'].indexOf(ext) < 0) throw Object.assign(new Error('Pictures in the message can be PNG, JPG or GIF.'), { name: 'AHT_BAD_PICTURE' });
+        total += String(pic.base64 || '').length * 0.75;
+        const marker = esc(String(pic.marker || ''));
+        const name = String(pic.name || 'picture.png').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+        const ft = file.Type[TYPES[ext]];
+        let tag = '';
+        if (domain) {
+          try {
+            const f = file.create({ name: 'hub-' + id + '-' + Date.now() + '-' + i + '-' + name, fileType: ft, contents: String(pic.base64 || ''), folder: Number(folder), isOnline: true });
+            const fid = f.save();
+            const u = file.load({ id: fid }).url;
+            tag = '<img src="https://' + domain + u + '" alt="' + esc(name) + '" style="max-width:100%;height:auto">';
+          } catch (e) { tag = ''; }
+        }
+        if (!tag) { files.push(file.create({ name, fileType: ft, contents: String(pic.base64 || '') })); tag = '<i>(picture attached: ' + esc(name) + ')</i>'; }
+        html = marker ? html.split(marker).join(tag) : html + '<br>' + tag;
+      });
+      if (total > MAX_FILE) throw Object.assign(new Error('Attachments and pictures can be at most 5 MB in total.'), { name: 'AHT_TOO_BIG' });
+      const opts = { author, recipients: to, subject, body: html, relatedRecords: { activityId: Number(id) } };
       if (cc.length) opts.cc = cc;
       if (files.length) opts.attachments = files;
       const replyTo = param('custscript_aht_shc_reply_to'); if (replyTo && EMAIL.test(replyTo)) opts.replyTo = replyTo;

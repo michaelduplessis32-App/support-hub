@@ -102,7 +102,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   t.d.getElementById("arrDate").value = `${past.getFullYear()}-${p2(past.getMonth() + 1)}-${p2(past.getDate())}`; t.d.getElementById("arrTime").value = `${p2(past.getHours())}:${p2(past.getMinutes())}`;
   t.d.getElementById("arrNotes").value = "Ask for the finance manager";
   t.d.getElementById("arrForm").dispatchEvent(new t.w.Event("submit", { cancelable: true })); await wait(100);
-  ok("schedule: saved in this browser", JSON.parse(t.w.localStorage.getItem("sh.sched")).some((a) => a.caseKey === "10501" && a.client === "Clover"));
+  ok("schedule: saved in this browser", JSON.parse(Object.keys(t.w.localStorage).filter((k) => /^sh\.sched(:|$)/.test(k) && !/:gone$/.test(k)).map((k) => t.w.localStorage.getItem(k)).find((v) => /10501/.test(v)) || "[]").some((a) => a.caseKey === "10501" && a.client === "Clover"));
   ok("schedule: listed as overdue", /Overdue · 1/.test(t.d.getElementById("scList").textContent) && t.d.getElementById("schedCount").textContent === "1");
   t.E("checkReminders()"); await wait(100);
   ok("schedule: reminder pops up", t.d.querySelectorAll(".toast").length === 1 && /Call back Clover/.test(t.d.querySelector(".toast").textContent));

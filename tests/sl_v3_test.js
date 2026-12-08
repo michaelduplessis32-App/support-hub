@@ -46,13 +46,14 @@ function world(params = {}) {
     'N/search': search,
     'N/log': { audit: (o) => calls.audit.push(o), error: (o) => calls.errors.push(o) },
     'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => params[name] }), getCurrentUser: () => ({ id: 7, name: 'Lerato M' }) },
-    'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => o,
-      load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', getContents: () => 'iVBORw0KGgo=' }) },
+    'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => ({ ...o, save: () => { calls.created.push({ ...o }); return 555; } }),
+      load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', url: '/core/media/media.nl?id=' + id + '&c=1234&h=abc', getContents: () => 'iVBORw0KGgo=' }) },
     'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value) },
     'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
       create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
     'N/email': { send: (o) => calls.email.push(o) },
     'N/cache': { Scope: { PRIVATE: 'P' }, getCache: () => ({ get: ({ key }) => store[key] || null, put: ({ key, value }) => { store[key] = value; } }) },
+    'N/url': { HostType: { APPLICATION: 'APP' }, resolveDomain: () => '1234.app.netsuite.com' },
     'N/encode': { Encoding: { BASE_64: 'b64', UTF_8: 'u8' }, convert: ({ string, outputEncoding }) => (outputEncoding === 'u8' ? Buffer.from(string, 'base64').toString('utf8') : Buffer.from(string, 'utf8').toString('base64')) },
   };
   let mod; new Function('define', src)((deps, f) => { mod = f(...deps.map((d) => N[d])); });
@@ -197,6 +198,19 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   ok('addContact: created on the case\'s company and set on the case', ac.data && ac.data.ok && con && con.vals.firstname === 'Nomsa' && con.vals.email === 'nomsa@client.co.za' && con.vals.company && w.calls.submit.some((x) => x.values.contact === '901'), { ac, con });
   ok('addContact: checks the email', /doesn't look right/.test(w.post('addContact', { caseId: '123', firstName: 'X', email: 'nope' }).error || ''));
   ok('v7: new writes need the Hub header', w.post('addContact', { caseId: '123', firstName: 'Y' }, 'H1', {}).error);
+}
+{ // pictures in the email body
+  const w0 = world();
+  w0.post('sendEmail', { caseId: '123', to: 'a@b.co', subject: 's', body: 'See this:\n«Picture 1»\nThanks', inline: [{ marker: '«Picture 1»', name: 'shot.png', base64: 'iVBORw0KGgo=' }] }, 'P0');
+  const m0 = w0.calls.email[0];
+  ok('picture without a folder: attached, mentioned in the text', m0 && /\(picture attached: shot\.png\)/.test(m0.body) && m0.attachments.some((f) => f.name === 'shot.png') && !/«Picture/.test(m0.body), m0 && m0.body);
+  const w1 = world({ custscript_aht_shc_img_folder: '77' });
+  w1.post('sendEmail', { caseId: '123', to: 'a@b.co', subject: 's', body: 'See this:\n«Picture 1»', inline: [{ marker: '«Picture 1»', name: 'shot.png', base64: 'iVBORw0KGgo=' }] }, 'P1');
+  const m1 = w1.calls.email[0], saved = w1.calls.created.find((x) => x.isOnline);
+  ok('picture with a folder: saved online and shown in the body', m1 && /<img src="https:\/\/1234\.app\.netsuite\.com\/core\/media\/media\.nl\?id=/.test(m1.body) && !m1.attachments, m1 && m1.body);
+  ok('only pictures allowed in the body', /PNG, JPG or GIF/.test(w1.post('sendEmail', { caseId: '123', to: 'a@b.co', subject: 's', body: 'x', inline: [{ marker: 'x', name: 'a.exe', base64: 'AA' }] }).error || ''));
+  const c = w1.post('case', { caseId: '123' });
+  ok('emails come with their HTML for pictures', c.data && c.data.messages.some((m) => typeof m.html === 'string'));
 }
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

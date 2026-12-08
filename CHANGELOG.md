@@ -2,6 +2,16 @@
 
 Every change to the Hub gets the next build number. The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 37 · 2026-12-08 15:20
+- Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size
+- Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)
+- Maximise the case workspace (for long emails)
+- New DevOps items: type Support request and priority 3 by default
+- DevOps form: all fields under Information, Client Information, Tariff Information and Conversion Information, filled in from the case where possible (case number, client, client code, practice number, contact, email, phone)
+- DevOps tags: choose from the project's tags or type new ones
+- Screenshots in the DevOps description (pasted, or the client's pictures from the case) are uploaded to DevOps and shown in the description
+- Schedule: each person has their own schedule, also when several people use the same computer; changes from a person's other computers are merged in instead of overwritten, so Today is right everywhere
+
 ## Build 36 · 2026-12-08 14:30
 - DevOps items of every type (User Story, Bug, Feature, Support Request…) link to CRM cases: every case number field is found, whatever the type calls it
 - DevOps items a case points to are read even when they belong to someone outside the team, so the link can be checked and fixed

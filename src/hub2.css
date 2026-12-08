@@ -415,3 +415,27 @@ dialog#auDlg{max-width:860px}
 .buildentry h3{margin:0 0 4px;font-size:15px}
 .buildentry ul{margin:0;padding-left:18px;line-height:1.5}
 .buildentry.cur h3{color:var(--accent)}
+/* pictures in emails and descriptions; maximised workspace */
+#work.wmax{width:100vw}
+#work .whtml{overflow-wrap:anywhere}
+#work .whtml.clip{max-height:260px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 75%,transparent)}
+#work .whtml table{border-collapse:collapse;max-width:100%}
+#work .whtml td,#work .whtml th{border:1px solid var(--line);padding:3px 6px}
+.wpic{display:inline-flex;align-items:center;justify-content:center;min-width:120px;min-height:70px;max-width:100%;margin:4px 0;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:zoom-in;vertical-align:top}
+.wpic img{max-width:min(100%,560px);max-height:420px;height:auto;border-radius:6px;display:block}
+.wpics .wpic img{max-width:220px;max-height:160px}
+.wpics{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.wpic.ext{cursor:pointer;min-height:0;padding:4px 10px;font-size:13px}
+.picbox{border:0;border-radius:14px;padding:0;max-width:96vw;max-height:94vh;background:var(--surface);color:var(--ink)}
+.picbox::backdrop{background:rgba(0,0,0,.6)}
+.picboxin{padding:12px;display:flex;flex-direction:column;gap:10px}
+.picboxin img{max-width:92vw;max-height:80vh;object-fit:contain}
+.picrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.picthumb{margin:0;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font-size:12px}
+.picthumb img{display:block;max-width:120px;max-height:80px;border-radius:4px}
+.picthumb.gone{opacity:.55}
+.picthumb figcaption{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-top:2px}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tagrow select.inp,.tagrow input.inp{width:auto;flex:0 1 240px}
+.dogroup{border:1px solid var(--line);border-radius:12px;padding:8px 14px 14px;margin:10px 0}
+.dogroup legend{font-weight:700;font-size:13.5px;padding:0 6px;color:var(--accent)}
