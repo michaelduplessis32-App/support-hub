@@ -17,7 +17,7 @@ function renderPeopleCards(D) {
     const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
-    const chips = [isAdmin ? "Administrator" : "User", p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
+    const chips = [ p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -36,8 +36,7 @@ function renderPeopleCards(D) {
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
           ${inp("phone", "Phone", 'type="tel"')}
-          <label class="field">Access${isOwner ? `<select class="inp small" disabled><option>Administrator (main)</option></select>` : `<select class="inp small" data-pi="${i}" data-k="role"><option value="staff" ${isAdmin ? "" : "selected"}>User</option><option value="admin" ${isAdmin ? "selected" : ""}>Administrator</option></select>`}
-            <span class="muted" style="font-size:12px;font-weight:400">${isAdmin ? "Sees every screen and everyone's work." : "Sees My day and Schedule, with only their own work."}</span></label>
+
         </div>
         <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
         <section><h4>How they work</h4><div class="pgrid">

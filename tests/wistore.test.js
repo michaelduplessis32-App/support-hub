@@ -45,11 +45,12 @@ function start(who, opt) {
     w.localStorage.setItem("sh.org", JSON.stringify("altron-healthtech")); w.localStorage.setItem("sh.pat", JSON.stringify("tok"));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
     w.confirm = () => true; w.fetch = devops(who, opt);
+    if (who.unlocked) require("./_unlock.js")(w, html);
   } });
   return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
 }
 const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]`); return !!b && !b.hidden; };
-const MICHAEL = { name: "Michael du Plessis", email: "michael@altron.com" }, LERATO = { name: "Lerato Mokoena", email: "lerato@altron.com", deny: true }, SAM = { name: "Sam Outsider", email: "sam@altron.com" };
+const MICHAEL = { name: "Michael du Plessis", email: "michael@altron.com", unlocked: true }, LERATO = { name: "Lerato Mokoena", email: "lerato@altron.com", deny: true }, SAM = { name: "Sam Outsider", email: "sam@altron.com" };
 (async () => {
   // ---------- 1. Michael sets it up ----------
   let m = start(MICHAEL);
@@ -71,7 +72,7 @@ const MICHAEL = { name: "Michael du Plessis", email: "michael@altron.com" }, LER
   let l = start(LERATO, { stakeholder: true });
   await wait(2000);
   ok("Stakeholder: finds the shared settings without Repos", l.E("HUB.mode") === "shared" && l.E("HUB.src.kind") === "wi");
-  ok("Stakeholder: is a User: My day and Schedule only", l.E("HUB.role") === "staff" && vis(l, "day") && vis(l, "sched") && !vis(l, "crmall") && !vis(l, "access"));
+  ok("Stakeholder: every section shown, administrator ones locked", l.E("HUB.role") === "staff" && vis(l, "day") && vis(l, "crmall") && vis(l, "access") && !!l.d.querySelector('#sideNav [data-view="access"] .navlock'));
   l.E(`S.sched.push({ id: "s1", type: "Callback", title: "Call Clover", when: new Date(Date.now() + 3600000).toISOString(), done: false, updatedAt: new Date().toISOString() }); saveSched();`);
   await wait(4000);
   const sItem = Object.values(ORG.items).find((i) => i.fields["System.Title"] === "AHT Support Hub storage: /schedules/lerato@altron.com.json");
@@ -81,17 +82,17 @@ const MICHAEL = { name: "Michael du Plessis", email: "michael@altron.com" }, LER
   ok("administrator: sees Lerato's schedule", m.E('JSON.stringify(HUB.otherSched["lerato@altron.com"].items.map((a) => a.title))') === '["Call Clover"]');
 
   // ---------- 3. tampering ----------
-  const forged = Buffer.from(JSON.stringify({ people: [{ email: "lerato@altron.com", name: "Lerato", role: "admin", active: true }], owner: "lerato@altron.com" })).toString("base64");
-  await devops({ ...LERATO, deny: false }, {})(`https://dev.azure.com/altron-healthtech/_apis/wit/workitems/${cfgItem.id}?api-version=7.1`, { method: "PATCH", body: JSON.stringify([{ op: "add", path: "/fields/System.Description", value: `<div>::AHT::${forged}::END::</div>` }]) });
+  const forged = Buffer.from(JSON.stringify({ people: [{ email: "sam@altron.com", name: "Sam", role: "admin", active: true }], owner: "sam@altron.com" })).toString("base64");
+  await devops(SAM, {})(`https://dev.azure.com/altron-healthtech/_apis/wit/workitems/${cfgItem.id}?api-version=7.1`, { method: "PATCH", body: JSON.stringify([{ op: "add", path: "/fields/System.Description", value: `<div>::AHT::${forged}::END::</div>` }]) });
   l = start(LERATO, { stakeholder: true });
   await wait(2000);
-  ok("tampering: a non-administrator's edit is ignored", l.E("HUB.role") === "staff" && l.E('HUB.cfg.people.find((p) => p.email === "lerato@altron.com").role') === "staff");
+  ok("tampering: an edit by someone not on the list is ignored", l.E("HUB.mode") === "shared" && l.E('HUB.cfg.people.some((p) => p.email === "lerato@altron.com")') && !l.E('HUB.cfg.people.some((p) => p.email === "sam@altron.com")'));
   m = start(MICHAEL); await wait(1800); m.E('show("access")'); await wait(300);
-  ok("tampering: the administrator is told", /isn't an administrator \(Lerato Mokoena\)/.test(m.d.getElementById("cfgPanel").textContent));
-  // a later change by Michael counts again
-  m.E('HUB.draft.people.find((p) => p.email === "lerato@altron.com").role = "admin"'); m.d.getElementById("acSave").click(); await wait(1500);
+  ok("tampering: the administrator is told", /isn't on the access list \(Sam Outsider\)/.test(m.d.getElementById("cfgPanel").textContent), m.d.getElementById("cfgPanel").textContent.slice(0, 300));
+  // a later change saved in the Hub counts again
+  m.E('HUB.draft.people.find((p) => p.email === "lerato@altron.com").max = 12'); m.d.getElementById("acSave").click(); await wait(1500);
   l = start(LERATO, { stakeholder: true }); await wait(2000);
-  ok("an administrator's change counts: Lerato is now an administrator", l.E("HUB.role") === "admin");
+  ok("a change saved in the Hub counts", l.E('HUB.cfg.people.find((p) => p.email === "lerato@altron.com").max') === 12);
 
   // ---------- 4. someone not on the list ----------
   const s = start(SAM); await wait(2000);

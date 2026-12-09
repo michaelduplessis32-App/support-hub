@@ -1,7 +1,7 @@
 const {JSDOM}=require(require('child_process').execSync('npm root -g').toString().trim()+'/jsdom');
 const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf8');
 let consultantUpdatedAt=null;
-const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){ if (!w.__locked) require(require("path").join(__dirname, "../_unlock.js"))(w, html);
  w.localStorage.setItem('sh.staff',JSON.stringify([{id:1,name:'Lerato M.',email:'lerato@x.com',max:8},{id:2,name:'Johan V.',email:'johan@x.com',max:8}]));
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.Element.prototype.scrollIntoView=function(){};
  w.confirm=()=>true;w.alert=()=>{};

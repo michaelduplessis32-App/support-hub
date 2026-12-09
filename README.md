@@ -100,17 +100,14 @@ How it stays safe:
 - The NetSuite log records who changed which case, never the content.
 - Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
 
-### Who sees what
-
-Each person in **Settings › People & access** is an **Administrator** or a **User** (the *Access* field on their card).
-- **Administrators** see every screen and everyone's work. Michael du Plessis is the main administrator and always stays one.
-- **Users** see two screens, with only their own work:
-  - **My day**: no "Show My day for" picker and no "Not assigned yet" list;
-  - **Schedule**: their own schedule only.
-
-  CRM Cases, Enhancements, Team, Performance, Automation and Settings are hidden, and can't be opened by typing a link.
-- If someone's Hub can't read the shared settings, it only shows the admin screens to the main administrator.
-- In sample mode, **See it as a user** (bottom left) shows the Hub as a user sees it.
+### Who sees what: the administrator password
+Everyone on the access list sees every section. **Team, CRM Cases, Automation and Settings** are locked (🔒), and open only with the administrator password.
+- Click a locked section and type the password. Unlocking also shows the administrator parts of My day: *Show My day for* and *Not assigned yet*.
+- It stays unlocked in that browser until the browser is closed, **🔒 Lock** (bottom left) is clicked, or the Hub isn't used for 15 minutes.
+- After 5 wrong tries, the Hub waits 30 seconds before letting anyone try again.
+- **Changing the password:** unlock, then go to Settings › People & access › Administrator password. With shared settings set up, everyone uses the new password from their next refresh.
+- **Only a scrambled check value (PBKDF2-SHA256) is kept, never the password itself.** Because the Hub is a web page, someone with the know-how could still get past the lock. What each person can see and change in DevOps and NetSuite is still decided by their own token and NetSuite login.
+- The access list (People & access) still decides who can use the Hub at all.
 
 ### Pictures in emails
 - **Reading:** emails show with their formatting. A screenshot the client put in the body appears where they put it, and other pictures attached to the email show as pictures. Click one to see it full size or to download it. Pictures from the internet aren't loaded automatically; there's a link to open them.

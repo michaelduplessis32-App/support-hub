@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 41 · 2026-12-09 10:40
+- Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password
+- Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use
+- The password can be changed under Settings › People & access; only a scrambled check value is kept, never the password
+- No more Administrator/User access per person: the password decides
+- The Enhancements section is removed
+
 ## Build 40 · 2026-12-09 09:33
 - Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)
 - DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself

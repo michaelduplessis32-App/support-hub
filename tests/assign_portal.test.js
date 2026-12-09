@@ -18,7 +18,7 @@ function world(opts = {}) {
   ];
   const t0 = new Date(); t0.setDate(t0.getDate() - 2);
   const t1 = new Date(); t1.setDate(t1.getDate() + 8);
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     w.localStorage.setItem("sh.nsUrl", JSON.stringify(NSO + "/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
     w.localStorage.setItem("sh.nsAuto", JSON.stringify(false));

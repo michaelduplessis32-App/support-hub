@@ -5,11 +5,10 @@
   <div class="navlist" id="sideNav">
     <button class="tab navbtn" type="button" data-group="day" data-view="day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>My day</button>
     <button class="tab navbtn" type="button" data-group="sched" data-view="sched"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span class="navcount" id="schedCount" hidden></span></button>
-    <button class="tab navbtn" type="button" data-group="team" data-view="team" data-admin><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Team</button>
+    <button class="tab navbtn" type="button" data-group="team" data-view="team"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Team</button>
     <button class="tab navbtn" type="button" data-group="cases" data-view="crmall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/></svg>CRM Cases</button>
-    <button class="tab navbtn" type="button" data-group="prio" data-view="prio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Enhancements</button>
-    <button class="tab navbtn" type="button" data-group="auto" data-view="auto" data-admin><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Automation</button>
-    <button class="tab navbtn" type="button" data-group="admin" data-view="access" data-admin><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
+    <button class="tab navbtn" type="button" data-group="auto" data-view="auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Automation</button>
+    <button class="tab navbtn" type="button" data-group="admin" data-view="access"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
   </div>
   <div class="who">
     <b id="whoName">Not signed in</b>
@@ -17,7 +16,7 @@
     <span class="row"><span class="dot" id="statusDot"></span><span id="statusText">Not connected</span></span>
     <span class="row" id="nsState"><span class="dot"></span><span>NetSuite not live</span></span>
     <span class="row" id="tmState" hidden></span>
-    <span class="row" style="flex-wrap:wrap"><button class="btn2 small" id="settingsBtn" type="button">Account</button><button class="btn2 small" id="signOutBtn" type="button">Sign out</button></span>
+    <span class="row" style="flex-wrap:wrap"><button class="btn2 small" id="settingsBtn" type="button">Account</button><button class="btn2 small" id="signOutBtn" type="button">Sign out</button><button class="btn2 small" id="lockBtn" type="button" hidden title="Lock the administrator sections again">🔒 Lock</button></span>
     <span class="row buildrow"><button type="button" class="buildtag" id="buildBtn" aria-haspopup="dialog">Build</button><button type="button" class="buildnew" id="buildNew" hidden>New build ready · Reload</button></span>
   </div>
 </nav>

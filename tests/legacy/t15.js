@@ -2,7 +2,7 @@ const {JSDOM}=require(require('child_process').execSync('npm root -g').toString(
 const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf8');
 let liveMode=false;
 const mk=(id,state,email,name)=>({id,fields:{'System.Title':'Item '+id,'System.State':state,'System.TeamProject':'P','System.ChangedDate':'2026-11-20T10:00:00Z','System.AssignedTo':{id:'g'+id,displayName:name,uniqueName:email}}});
-const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){ if (!w.__locked) require(require("path").join(__dirname, "../_unlock.js"))(w, html);
  w.localStorage.setItem('sh.staff',JSON.stringify([{id:1,name:'Lerato M.',email:'lerato@x.com',max:8},{id:2,name:'Johan V.',email:'johan@x.com',max:8}]));
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.confirm=()=>true;w.alert=()=>{};
  w.fetch=async(url,o)=>{const j=(d)=>({ok:true,status:200,headers:{get:()=>'application/json'},json:async()=>d});

@@ -2,7 +2,7 @@ const {JSDOM}=require(require('child_process').execSync('npm root -g').toString(
 const html=require('fs').readFileSync('/home/claude/support-hub/index.html','utf8');
 let results=[];const check=(n,ok,i)=>results.push([ok?'PASS':'FAIL',n,i||'']);
 let opened=null;
-const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://michaelduplessis32-app.github.io/support-hub/',beforeParse(w){
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://michaelduplessis32-app.github.io/support-hub/',beforeParse(w){ if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
  w.localStorage.setItem('sh.staff',JSON.stringify([{id:1,name:'Me',email:'me@x.com',max:5}]));
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};
  w.open=(u)=>{opened=u;return {closed:false,close(){this.closed=true}}};

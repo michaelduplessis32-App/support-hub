@@ -18,7 +18,7 @@ function world(opts) {
     { id: 2001, fields: { "System.Title": "Payslip fix", "System.State": "Closed", "Custom.CaseNumber": "10500", "System.TeamProject": "P", "System.AssignedTo": { displayName: opts.meName, uniqueName: opts.meEmail }, "System.ChangedDate": day(1) } },
     { id: 2002, fields: { "System.Title": "Leave balance", "System.State": "Active", "Custom.CaseNumber": "", "System.TeamProject": "P", "System.AssignedTo": { displayName: opts.meName, uniqueName: opts.meEmail }, "System.ChangedDate": day(2) } },
   ];
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { w.localStorage.setItem("sh.dayMode", JSON.stringify("table"));
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!opts.locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html); w.localStorage.setItem("sh.dayMode", JSON.stringify("table"));
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
     w.confirm = () => true; w.alert = () => {}; w.open = (u) => { calls.urls.push(u); return { closed: false, close() {}, postMessage() {} }; };
@@ -57,10 +57,10 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("not listed: no work loaded", t.E("S.items.length") === 0);
 
   // 2. Staff member
-  t = world({ repo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
+  t = world({ locked: true, repo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
   await wait(900);
   ok("staff: signed in", t.d.getElementById("denied").hidden && t.E("HUB.role") === "staff");
-  ok("staff: admin menu items hidden", t.d.body.classList.contains("role-staff") && t.E("getComputedStyle(document.querySelector('[data-group=team]')).display") === "none");
+  ok("staff: administrator sections shown, but locked", t.d.body.classList.contains("role-staff") && t.E("getComputedStyle(document.querySelector('.navbtn[data-group=team]')).display") !== "none" && !!t.d.querySelector('.navbtn[data-group=team] .navlock'));
   t.E("show('perf')");
   ok("staff: can't open Performance", t.E("S.view") === "day");
   ok("staff: no 'Show My day for' picker", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
@@ -161,7 +161,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: assignment recorded in the log", /Case 10502 to be assigned to Petunia Thipe/.test(t.E("JSON.stringify(S.autoLog)")));
 
   // 3b. Shared schedules
-  t = world({ repo: true, dataRepo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
+  t = world({ locked: true, repo: true, dataRepo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
   await wait(900);
   t.E("show('sched'); openArr({})");
   t.d.getElementById("arrTitle").value = "Call Hopelands about payslips";

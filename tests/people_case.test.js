@@ -21,7 +21,7 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   t.E('show("access")'); await wait(200);
   const cards = () => [...t.d.querySelectorAll("#acCards .pcard")];
   ok("people: one card per person, closed by default", cards().length >= 3 && !t.d.querySelector("#acCards .pbody"), cards().length);
-  ok("people: header shows role and seniority", /Administrator/.test(cards().map((c) => c.textContent).join(" ")) && /User/.test(cards()[1].textContent));
+  ok("people: header shows seniority, no access level any more", /Mid|Senior|Junior/.test(cards()[1].textContent) && !cards()[1].querySelector('[data-k="role"]'));
   // open someone
   const who = cards()[1]; const name = who.querySelector(".pname b").textContent;
   who.querySelector("[data-pa-open]").click(); await wait(50);

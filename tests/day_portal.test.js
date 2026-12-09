@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : typeof info === "string" ? info.slice(0, 400) : JSON.stringify(info).slice(0, 400)); } };
 const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 function start(as) {
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
     w.localStorage.setItem("sh.demoAs", JSON.stringify(as));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
     w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
@@ -18,7 +18,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- a consultant ----------
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
-  ok("user: My day and Schedule only", vis(t, "day") && vis(t, "sched") && !vis(t, "crmall") && !vis(t, "prio") && !vis(t, "team") && !vis(t, "auto") && !vis(t, "access"));
+  ok("user: every section in the menu, the administrator ones locked", ["day", "sched", "crmall", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio") && ["team", "crmall", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="day"] .navlock'));
   t.E('show("auto")'); await wait(100);
   ok("consultant: admin screens can't be opened", t.E("S.view") === "day");
   t.E('show("crmall")'); await wait(100);
@@ -135,11 +135,11 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // switch to the administrator
   t.d.getElementById("demoAsBtn").click(); await wait(200);
   ok("to-do list above the scorecard", (() => { const a = t.d.getElementById("dayTodoH").closest("section"), b = t.d.getElementById("dayKpiH").closest("section"); return !!(a.compareDocumentPosition(b) & 4); })());
-  ok("administrator sees every screen", vis(t, "prio") && vis(t, "team") && vis(t, "auto") && vis(t, "access"));
+  ok("administrator sees every screen, unlocked; Enhancements is gone", !vis(t, "prio") && vis(t, "team") && vis(t, "auto") && vis(t, "access") && !t.d.querySelector("#sideNav .navlock"));
   t.w.close();
 
   // ---------- a timer left from an earlier visit isn't started again by itself ----------
-  { const dom2 = new (require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom").JSDOM)(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+  { const dom2 = new (require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom").JSDOM)(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
       w.localStorage.setItem("sh.timer", JSON.stringify({ caseKey: "10440", title: "Invoice export", start: Date.now() - 50 * 60000 }));
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
       w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) }); } });

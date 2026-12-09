@@ -6,6 +6,7 @@ const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n
 const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 function start(as) {
   const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    try { if (!w.crypto || !w.crypto.subtle) Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto, configurable: true }); } catch (e) { /* has one */ }
     w.localStorage.setItem("sh.demoAs", JSON.stringify(as));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
     w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
@@ -14,40 +15,49 @@ function start(as) {
 }
 const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]`); return !!b && !b.hidden; };
 (async () => {
-  // ---------- a user ----------
+  // ---------- locked: everyone sees every section, four are locked ----------
+  const crypto = require("crypto");
+  const salt = crypto.randomBytes(16).toString("base64"), TEST_PW = "test-only-pass-42";
+  const testLock = JSON.stringify({ salt, iter: 1000, hash: crypto.pbkdf2Sync(TEST_PW, Buffer.from(salt, "base64"), 1000, 32, "sha256").toString("base64") });
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
-  ok("user: only My day and Schedule in the menu", vis(t, "day") && vis(t, "sched") && ["crmall", "team", "auto", "access", "prio"].every((v) => !vis(t, v)));
-  for (const v of ["crmall", "crm", "links", "team", "perf", "access", "prio", "auto"]) { t.E(`show("${v}")`); await wait(30); ok(`user: ${v} can't be opened`, t.E("S.view") === "day"); }
+  t.E(`HUB.cfg.lock = ${testLock}`);
+  ok("everyone sees every section; Enhancements is gone", ["day", "sched", "crmall", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio"));
+  ok("Team, CRM Cases, Automation and Settings are locked", ["team", "crmall", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="sched"] .navlock'));
   t.E('show("day")'); await wait(200);
-  ok("user: no 'Show My day for'", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
-  ok("user: no 'Not assigned yet'", !t.d.getElementById("dayUnassigned").textContent.trim());
+  ok("locked: no 'Show My day for'", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
+  ok("locked: no 'Not assigned yet'", !t.d.getElementById("dayUnassigned").textContent.trim());
   t.E('S.dayAs = "lerato@example.com"; renderDay()'); await wait(100);
-  ok("user: always their own day", t.E("dayPerson().self") === true);
-  ok("user: labelled User", /User \(sample\)/.test(t.d.getElementById("whoRole").textContent));
-
-  // ---------- the administrator ----------
-  t = start("admin");
-  await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
-  ok("admin: every screen", ["day", "sched", "crmall", "team", "auto", "access"].every((v) => vis(t, v)));
-  t.E('show("access")'); await wait(200);
-  const card = () => [...t.d.querySelectorAll("#acCards .pcard")].find((c) => /Lerato/.test(c.textContent));
-  card().querySelector("[data-pa-open]").click(); await wait(50);
-  const sel = card().querySelector('[data-k="role"]');
-  ok("admin: access can be set per person", !!sel && sel.value === "staff" && /only their own work/.test(card().textContent));
-  sel.value = "admin"; sel.dispatchEvent(new t.w.Event("input", { bubbles: true })); sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(50);
-  ok("admin: card shows the new access", /Administrator/.test(card().querySelector(".pchips").textContent) && /every screen/.test(card().textContent));
-  const ownSel = [...t.d.querySelectorAll("#acCards .pcard")].find((c) => /You/.test(c.querySelector(".pname b").textContent));
-  ownSel.querySelector("[data-pa-open]").click(); await wait(50);
-  ok("admin: the main administrator can't be made a user", [...t.d.querySelectorAll("#acCards .pcard")].find((c) => /You/.test(c.querySelector(".pname b").textContent)).querySelector("select[disabled]") !== null);
-  t.d.getElementById("acSave").click(); await wait(500);
-  ok("admin: saved, Lerato is now an administrator", t.E('HUB.cfg.people.find((p) => p.email === "lerato@example.com").role') === "admin");
-  t.d.querySelector('[data-acf="admin"]').click(); await wait(50);
-  ok("admin: filter administrators", t.d.querySelectorAll("#acCards .pcard").length === 2);
-  ok("normalise keeps more than one administrator", t.E('normaliseCfg(HUB.cfg).people.filter((p) => p.role === "admin").length') === 2);
+  ok("locked: always their own day", t.E("dayPerson().self") === true);
+  for (const v of ["crmall", "crm", "links", "team", "perf", "access", "auto"]) { t.E(`show("${v}")`); await wait(30); ok(`locked: ${v} doesn't open by itself`, t.E("S.view") === "day"); }
+  // clicking a locked section asks for the password
+  t.d.querySelector('#sideNav [data-view="team"]').click(); await wait(300);
+  const dlg = t.d.getElementById("lockDlg");
+  ok("click a locked section: asks for the administrator password", dlg && dlg.open && /Team is for the administrator/.test(dlg.textContent) && t.E("S.view") === "day");
+  const pw = t.d.getElementById("lockPw"), form = dlg.querySelector("form");
+  pw.value = "wrong"; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(300);
+  ok("wrong password: refused", /isn't right/.test(t.d.getElementById("lockMsg").textContent) && t.E("S.view") === "day" && t.E("HUB.role") === "staff");
+  for (let i = 0; i < 4; i++) { pw.value = "wrong" + i; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(200); }
+  pw.value = TEST_PW; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(300);
+  ok("after 5 wrong tries: wait 30 seconds", /Wait \d+ seconds/.test(t.d.getElementById("lockMsg").textContent) && t.E("S.view") === "day");
+  t.E("LOCK.waitUntil = 0"); t.E(`HUB.cfg.lock = ${testLock}`);
+  pw.value = TEST_PW; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(600);
+  ok("right password: opens the section", !dlg.open && t.E("S.view") === "team" && t.E("HUB.role") === "admin");
+  ok("unlocked: no locks, Lock button shown, My day's administrator parts back", !t.d.querySelector("#sideNav .navlock") && !t.d.getElementById("lockBtn").hidden);
+  ok("the password itself is never stored", !JSON.stringify(t.w.localStorage).includes(TEST_PW) && !JSON.stringify(t.w.sessionStorage).includes(TEST_PW) && !/P@ss/.test(require("fs").readFileSync(__dirname + "/../index.html", "utf8")));
+  // change the password
+  t.E('show("access")'); await wait(300);
+  t.d.getElementById("lockNew1").value = "a-new-long-pass"; t.d.getElementById("lockNew2").value = "a-new-long-pass";
+  t.d.getElementById("lockChange").click(); await wait(1500);
+  ok("password changed: the old one no longer works", (await t.E('lockVerify("a-new-long-pass")')) === true && (await t.E(`lockVerify("${TEST_PW}")`)) === false && t.E("isUnlocked()"));
+  // lock again
+  t.d.getElementById("lockBtn").click(); await wait(300);
+  ok("Lock: back to My day, sections locked", t.E("S.view") === "day" && t.E("HUB.role") === "staff" && !!t.d.querySelector('#sideNav [data-view="team"] .navlock'));
+  // unlock for the rest
+  t.E('store.set("sh.demoAs", "admin"); applyRole()');
 
   // ---------- time on the Hub ----------
-  t.E('show("perf")'); await wait(800);
+  t.E('show("perf")'); await wait(1200);
   const panel = t.d.getElementById("actPanel");
   ok("activity: panel on Performance", !!panel && /Time on the Support Hub/.test(panel.textContent));
   ok("activity: a row per person with totals", panel.querySelectorAll("tbody tr").length === t.E("people().filter((p) => p.email).length") && /h/.test(panel.querySelector("tbody").textContent));

@@ -33,7 +33,6 @@ run node wistore.test.js
 run node msauth.test.js
 run node nsbg.test.js
 run node ns_dash_test.js
-run node prio_accept2.js
 run node prod_test.js
 for t in legacy/*.js; do run node "$t"; done
 for t in legacy/*.py; do run python3 "$t"; done

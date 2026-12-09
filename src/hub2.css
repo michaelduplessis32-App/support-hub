@@ -442,3 +442,7 @@ dialog#auDlg{max-width:860px}
 /* Sign in with Microsoft */
 .msbox{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .msbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-size:15px;padding:12px 18px}
+/* administrator lock */
+.navlock{margin-left:auto;font-size:12px;opacity:.75}
+.lockdlg{border:0;border-radius:16px;padding:0;width:min(440px,calc(100% - 32px));box-shadow:0 20px 60px rgba(0,0,0,.25);background:var(--surface);color:var(--ink)}
+.lockdlg::backdrop{background:rgba(0,0,0,.45)}

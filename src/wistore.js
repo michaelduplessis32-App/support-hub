@@ -9,8 +9,8 @@
    The content is kept in the Description as base64 JSON between markers, so DevOps never reformats it.
    The items are put in a "Removed"/"Closed" state so they don't appear on boards.
 
-   Settings are only accepted from an administrator: the Hub walks the settings item's history and uses the latest
-   version saved by someone who was an administrator in the version before it. An edit by anyone else is ignored.
+   Settings are only accepted from someone on the access list: the Hub walks the settings item's history and uses the latest
+   version saved by someone who was on the list in the version before it. An edit by anyone else is ignored.
    ===================================================================== */
 const WI_TAG = "aht-support-hub-storage";
 const WI_TITLE = (path) => `AHT Support Hub storage: ${path}`;
@@ -102,7 +102,8 @@ async function wiWrite(src, path, obj, area) {
 }
 
 /* ---------- the settings: only versions saved by an administrator count ---------- */
-const wiAdmins = (cfg) => new Set(((cfg && cfg.people) || []).filter((p) => p.role === "admin" && p.active !== false).map((p) => lc(p.email)).concat(cfg && cfg.owner ? [lc(cfg.owner)] : []));
+/* Who may change the settings: anyone active on the access list (the administrator password decides who can reach Settings). */
+const wiAdmins = (cfg) => new Set(((cfg && cfg.people) || []).filter((p) => p.active !== false).map((p) => lc(p.email)).concat(cfg && cfg.owner ? [lc(cfg.owner)] : []));
 async function wiReadCfg(src) {
   const id = src.cfgId;
   const cacheKey = "sh.wiCfg:" + id;

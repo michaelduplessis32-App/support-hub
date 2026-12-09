@@ -211,11 +211,11 @@ async function hubGate(force) {
         : `You're signed in as <b>${esc(S.me.name || S.me.email)}</b> (${esc(S.me.email)}), but you aren't on the AHT Support Hub access list${p ? " (your access is switched off)" : ""}. Ask the administrator${admins.length ? ` (${esc(admins.join(", "))})` : ""} to add you.`);
       return false;
     }
-    HUB.role = p.role === "admin" ? "admin" : "staff";
+    HUB.role = isUnlocked() ? "admin" : "staff";                       // the administrator sections open with the password (lock.js)
   } else {
     // no shared settings yet (not set up): this computer's own settings, single-user as before.
     // But if the shared settings exist and just couldn't be checked, only the main administrator gets the admin screens.
-    HUB.role = src === undefined && HUB.err ? (S.me && /michael\s*du\s*plessis/i.test(S.me.name || "") ? "admin" : "staff") : "admin";
+    HUB.role = isUnlocked() ? "admin" : "staff";
   }
   hideDenied(); applyCfg(); applyRole();
   return true;
@@ -238,22 +238,26 @@ function applyRole() {
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
     ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
-    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator" : "Administrator · settings on this computer") : HUB.role === "staff" ? "User" : "");
-  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { if (staffBlocked(b.dataset.view)) b.hidden = HUB.role === "staff"; });
-  if (HUB.role === "staff" && staffBlocked(S.view)) show("day");
+    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator sections unlocked" : "Unlocked · settings on this computer") : HUB.role === "staff" ? "Administrator sections locked" : "");
+  document.querySelectorAll("#sideNav [data-view]").forEach((b) => { b.hidden = b.dataset.group === "prio"; });   // Enhancements is gone
+  if (typeof lockApply === "function") lockApply();
+  if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[S.view])) show("day");
 }
 document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.closest("#demoAsBtn")) return; store.set("sh.demoAs", HUB.role === "staff" ? "admin" : "staff"); applyRole(); show(HUB.role === "staff" ? "day" : S.view); });
 
 /* ---------- navigation ---------- */
 function show(view) {
-  if (!VIEW_SECTIONS[view]) view = "day";
-  if (HUB.role === "staff" && staffBlocked(view)) view = "day";
+  if (!VIEW_SECTIONS[view] || view === "prio") view = "day";
+  if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[view])) {          // locked: ask for the administrator password first
+    if (typeof lockAsk === "function" && lockAsked()) lockAsk(view);
+    if (isLockedGroup(VIEW_GROUP[S.view]) || !VIEW_SECTIONS[S.view]) view = "day"; else return;
+  }
   S.view = view; store.set("sh.view", view);
   const g = VIEW_GROUP[view];
   Object.entries(VIEW_SECTIONS).forEach(([v, id]) => { const el = $(id); if (el) el.hidden = v !== view; });
   document.querySelectorAll("#sideNav .navbtn").forEach((b) => { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelectorAll("#subnav .sub").forEach((b) => {
-    const hide = b.dataset.group !== g || (HUB.role === "staff" && staffBlocked(b.dataset.view));
+    const hide = b.dataset.group !== g;
     b.hidden = hide; b.setAttribute("aria-selected", String(b.dataset.view === view));
   });
   const visibleSubs = [...document.querySelectorAll("#subnav .sub")].filter((b) => !b.hidden).length;
@@ -826,7 +830,7 @@ function renderAccess() {
   const D = HUB.draft;
   const where = HUB.src ? (HUB.src.kind === "wi" ? `Azure DevOps › ${esc(HUB.src.project)} › Boards › work item ${esc(HUB.src.cfgId || "")} (area ${esc(HUB.src.cfgArea || "")})` : `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json`) : "";
   $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
-    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings. ${HUB.src && HUB.src.kind === "wi" ? "Only changes saved by an administrator count: if anyone else edits the work item, the Hub ignores it." : "Only people with permission to change that repository can save them."}${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div>${HUB.cfgTampered ? `<div class="banner warn">Someone who isn't an administrator (${esc(HUB.cfgTampered.by)}) changed the settings work item${HUB.cfgTampered.at ? ` on ${esc(dfmt(HUB.cfgTampered.at))}` : ""}. The Hub ignored that change and uses the last settings saved by an administrator. Click Save changes below to write them back.</div>` : ""}<div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
+    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings. ${HUB.src && HUB.src.kind === "wi" ? "Only changes made by people on the access list count: if anyone else edits the work item, the Hub ignores it." : "Only people with permission to change that repository can save them."}${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div>${HUB.cfgTampered ? `<div class="banner warn">Someone who isn't on the access list (${esc(HUB.cfgTampered.by)}) changed the settings work item${HUB.cfgTampered.at ? ` on ${esc(dfmt(HUB.cfgTampered.at))}` : ""}. The Hub ignored that change and uses the last settings saved from the Hub. Click Save changes below to write them back.</div>` : ""}<div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
     : HUB.mode === "nofile" ? `<h2>Shared settings: one step left</h2><div class="help">The repository <b>${esc(HUB.src.repoName)}</b> exists in ${esc(HUB.src.project)}. Click below to create the settings file with you as administrator. From then on, only people on the access list can sign in.</div><div><button class="btn" type="button" id="cfgCreate">Create the settings file</button></div>`
     : `<h2>Set up shared settings (one time, about 5 minutes)</h2>
       <div class="help">Right now these settings are only on this computer, so your team doesn't get them: their Hub shows every screen, and anyone with a DevOps token can use it. Shared settings are kept in Azure Boards work items, which everyone can read, Stakeholders too.</div>
@@ -854,6 +858,7 @@ function renderAccess() {
     ? `<div class="help" style="margin-top:6px"><b>Shared storage: on.</b> Each person's schedule and Hub time, and the automation exclusions, are saved to ${esc(HUB.dataSrc.project)} › ${HUB.dataSrc.kind === "wi" ? `Boards (area ${esc(HUB.dataSrc.area || "")})` : `Repos › ${esc(HUB.dataSrc.repoName)}`}, so you can see them under Schedule › Show schedule for and Team › Performance.</div>`
     : `<div class="help" style="margin-top:6px"><b>Shared storage: off.</b> Schedules, Hub time and automation exclusions stay on each person's computer, so you can't see them. Setting up shared settings above switches this on too.</div>`;
   if ($("wiProj") && !$("wiProj").dataset.loaded) { $("wiProj").dataset.loaded = "1"; wiProjects().then((ps) => { const cur = store.get("sh.wiProj", "") || (devopsAll()[0] && devopsAll()[0].project) || ""; $("wiProj").innerHTML = ps.map((p) => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("") || '<option value="">No projects found</option>'; }).catch((x) => { $("wiProj").innerHTML = `<option value="">Couldn't list projects</option>`; }); }
+  if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
   renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
@@ -912,8 +917,7 @@ $("acSave").addEventListener("click", async () => {
   const emails = D.people.map((p) => lc(p.email));
   if (D.people.some((p) => !p.email || !/@/.test(p.email))) { banner("err", "Every person needs their DevOps sign-in email."); return; }
   if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
-  if (!D.people.some((p) => p.role === "admin" && p.active !== false)) { banner("err", "Keep at least one active administrator."); return; }
-  if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.role === "admin" && p.active !== false) && !confirm("You're removing your own administrator access. Continue?")) return;
+  if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.active !== false) && !confirm("You're removing yourself from the access list, so you won't be able to open the Hub. Continue?")) return;
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
   const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
   if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }

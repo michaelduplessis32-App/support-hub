@@ -34,7 +34,7 @@ function world(opts = {}) {
     { id: 3012, fields: { "System.Title": "Ghost's overdue", "System.State": "Active", "System.TeamProject": "P", "System.AssignedTo": A("Ghost User", "ghost@x.com"), "System.ChangedDate": day(9), "Microsoft.VSTS.Scheduling.DueDate": day(4) } },
   ];
   const cfg = { version: 1, people: PEOPLE, rules: [RULE(opts.rule, opts.mode)] };
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     if (opts.nsUrl !== false) w.localStorage.setItem("sh.nsUrl", JSON.stringify("https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
     if (!w.crypto || !w.crypto.subtle) Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto, configurable: true });
