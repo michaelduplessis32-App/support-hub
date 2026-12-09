@@ -111,6 +111,13 @@ Everyone on the access list sees every section. **Not assigned, Team, CRM Cases,
 - **Only a scrambled check value (PBKDF2-SHA256) is kept, never the password itself.** Because the Hub is a web page, someone with the know-how could still get past the lock. What each person can see and change in DevOps and NetSuite is still decided by their own token and NetSuite login.
 - The access list (People & access) still decides who can use the Hub at all.
 
+### Activities and time on a case
+In a case, the **Work** tab has one form, **Log an activity**: what you did, the time spent (h:mm, optional) and notes.
+- It's saved as a **task on the case** in NetSuite (the case's Activities subtab), assigned to you, with the time inside it.
+- It's saved as **Completed**, unless *Still to do: keep it open* is ticked. Ticking it also lets you set a due date and priority.
+- Time can't be logged on its own, only as part of an activity. To add time to an activity that's still open, choose *More time on: …* under *This is*.
+- On My day, **Log activity** does the same in one line.
+
 ### Pictures in emails
 - **Reading:** emails show with their formatting. A screenshot the client put in the body appears where they put it, and other pictures attached to the email show as pictures. Click one to see it full size or to download it. Pictures from the internet aren't loaded automatically; there's a link to open them.
 - **Writing:** paste a screenshot into the message (Ctrl+V), drop a picture on it, or click **Add a picture to the message**. «Picture 1» marks where it goes. If the CRM administrator has set the picture folder (`netsuite/ADMIN_CHANGES.md` item 4), the client sees it inside the message; otherwise it's attached.

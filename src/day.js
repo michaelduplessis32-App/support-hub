@@ -2,12 +2,13 @@
    AHT Support Hub – My day for consultants: the one place to see and do the work.
    - "Up next": the single most important thing, with the buttons to deal with it.
    - Work as a list grouped by what it needs (Do first / Keep it moving / Waiting on DevOps / On track),
-     each with Open, Email the client, Log time and Start timer, without leaving My day.
+     each with Open, Email the client, Log activity and Start timer, without leaving My day.
    - A work timer that keeps running across screens; Stop opens the case's time entry, filled in.
    ===================================================================== */
 S.dayMode = store.get("sh.dayMode", "cards");
-S.qtime = "";            // the row whose "Log time" box is open
+S.qtime = "";            // the row whose "Log activity" box is open
 S.qtimeMsg = {};
+S.qtDraft = {};          // what was typed, kept when saving fails
 /* The timer only ever starts when the consultant clicks Start timer. A timer left from an earlier visit
    is NOT picked up again by itself: the Hub asks whether to carry on, log the time, or discard it. */
 S.workTimer = null;                                   // { caseKey, devopsId, title, start }
@@ -36,7 +37,7 @@ function dayCard(r) {
     <div class="wkacts">
       <button type="button" class="btn small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">${r.kind === "case" ? (r.flags.closeCase ? "Close the case" : "Open") : r.flags.closeDo ? "Close DevOps" : "Update DevOps"}</button>
       ${canNs ? `<button type="button" class="btn2 small" data-wk-email="${esc(ck)}">Email client</button>
-      <button type="button" class="btn2 small" data-qtime="${esc(key)}" aria-expanded="${open}">Log time</button>` : ""}
+      <button type="button" class="btn2 small" data-qtime="${esc(key)}" aria-expanded="${open}">Log activity</button>` : ""}
       <button type="button" class="btn2 small ${timing ? "timing" : ""}" data-wk-timer="${esc(key)}" data-case="${esc(ck)}" data-do="${r.kind === "do" ? r.id : ""}" data-title="${esc(r.title)}">${timing ? "Stop timer" : "Start timer"}</button>
     </div>
     ${open ? dayQuickTime(key, ck) : ""}
@@ -45,11 +46,11 @@ function dayCard(r) {
 function dayQuickTime(key, ck) {
   const m = S.qtimeMsg[key];
   return `<div class="wkqt" data-qt-box="${esc(key)}">
-    <span class="wkqtl">Log time on CRM ${esc(ck)} <span class="muted" style="font-weight:400">(saved in a new task)</span>:</span>
+    <span class="wkqtl">Log an activity on CRM ${esc(ck)} <span class="muted" style="font-weight:400">(a Completed task on the case, with your time)</span>:</span>
     <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}" data-label="${l}">${l}</button>`).join("")}</span>
-    <label class="sr" for="qt-${esc(key)}">Time spent (h:mm)</label><input class="inp small" id="qt-${esc(key)}" data-qt-time placeholder="0:00" inputmode="numeric" style="width:90px;font-variant-numeric:tabular-nums" title="h:mm">
-    <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
-    <button type="button" class="btn small" data-qt-save="${esc(ck)}">Log</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
+    <label class="sr" for="qt-${esc(key)}">Time spent (h:mm)</label><input class="inp small" id="qt-${esc(key)}" data-qt-time value="${esc((S.qtDraft[key] || {}).time || "")}" placeholder="0:00" inputmode="numeric" style="width:90px;font-variant-numeric:tabular-nums" title="h:mm">
+    <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo value="${esc((S.qtDraft[key] || {}).memo || "")}" placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
+    <button type="button" class="btn small" data-qt-save="${esc(ck)}">Save activity</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
     ${m ? `<span class="${m.ok ? "okmsg" : "errmsg"}" role="status">${esc(m.text)}</span>` : ""}
   </div>`;
 }
@@ -87,12 +88,14 @@ $("vDay").addEventListener("click", async (e) => {
   if (sv) {
     const box = sv.closest("[data-qt-box]"), key = box.dataset.qtBox, ck = sv.dataset.qtSave, ci = caseInfo(ck);
     const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim();
+    S.qtDraft[key] = { time: box.querySelector("[data-qt-time]").value, memo };
+    if (!memo) { S.qtimeMsg[key] = { ok: false, text: "Write what you did first." }; renderDay(); return; }
     if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Pick a time, or type it as h:mm, for example 0:45 or 1:15." }; renderDay(); return; }
-    if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log time." }; renderDay(); return; }
+    if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log the activity." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {
       await nsAct("logTime", { caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, taskTitle: memo || "Support work", done: true });
-      S.qtime = ""; banner("info", `${fmtHM(mins)} logged on case ${esc(ck)}, in a new task${memo ? ` “${esc(memo.slice(0, 60))}”` : ""}.`);
+      S.qtime = ""; delete S.qtDraft[key]; banner("info", `Activity saved on case ${esc(ck)} as Completed, with ${fmtHM(mins)}: “${esc(memo.slice(0, 60))}”.`);
     } catch (x) { S.qtimeMsg[key] = { ok: false, text: x.message }; }
     renderDay(); return;
   }
@@ -116,7 +119,7 @@ function dayTimerStop(quiet) {
   const mins = Math.max(1, Math.round((Date.now() - t.start) / 60000));
   S.workTimer = null; store.del("sh.timer"); dayTimerPaint();
   if (quiet) return;
-  if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = fmtHM(mins); wRender(); const m = $("wBody").querySelector('[data-wf="tmMemo"]'); if (m) m.focus(); banner("info", `Timer stopped: ${fmtHM(mins)}. Add a note and click <b>Log time</b>.`); }
+  if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = fmtHM(mins); wRender(); const m = $("wBody").querySelector('[data-wf="acTitle"]'); if (m) m.focus(); banner("info", `Timer stopped: ${fmtHM(mins)}. Write what you did and click <b>Save activity</b>.`); }
   else banner("info", `Timer stopped: ${fmtHM(mins)} on DevOps ${t.devopsId}. This item has no CRM case to log time on.`);
   if (S.view === "day") renderDay();
 }

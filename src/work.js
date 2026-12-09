@@ -360,8 +360,7 @@ function wOverview() {
   <section class="wcard"><h3>Do something</h3>
     <div class="wquick">
       <button class="btn" type="button" data-wtab="emails" data-wcompose="1">Email the client</button>
-      <button class="btn2" type="button" data-wtab="work" data-wfocus="tTitle">Add a task</button>
-      <button class="btn2" type="button" data-wtab="work" data-wfocus="tmTime">Log time</button>
+      <button class="btn2" type="button" data-wtab="work" data-wfocus="acTitle">Log an activity</button>
       ${W.ids.length ? `<button class="btn2" type="button" data-wtab="devops" data-wfocus="dc">Add to the DevOps discussion</button>` : `<button class="btn2" type="button" data-wtab="devops">Link or create a DevOps item</button>`}
       ${allClosed && closedStatus && n && n.status !== closedStatus.id ? `<button class="btn" type="button" data-w="closeCase" data-status="${esc(closedStatus.id)}" ${wBusy("status") ? "disabled" : ""}>Close the case (DevOps is done)</button>` : ""}
     </div>
@@ -455,33 +454,31 @@ function wWork() {
       <button class="btn2 small" type="button" data-w="taskDone" data-id="${esc(t.id)}" ${wBusy("task" + t.id) ? "disabled" : ""}>${wBusy("task" + t.id) ? "Saving…" : "Mark done"}</button></li>`).join("")}</ul>` : '<span class="muted">No open tasks on this case.</span>'}
     ${done.length ? `<details><summary class="muted" style="cursor:pointer">${plural(done.length, "completed task")}</summary><ul class="wlist">${done.map((t) => `<li><span style="text-decoration:line-through">${esc(t.title)}</span> <span class="muted">${t.completed ? dfmt(t.completed) : ""}</span></li>`).join("")}</ul></details>` : ""}
     ${wMsg("task")}
-    <div class="wform"><h4>Add a task</h4>
-      <label class="field">What needs to be done?<input class="inp" data-wf="tTitle" id="tTitle" value="${esc(wf("tTitle"))}" placeholder="e.g. Call Thandi to confirm the fix" maxlength="200"></label>
-      <div class="wrow" style="flex-wrap:wrap">
-        <label class="field" style="flex:0 1 170px">Due<input class="inp small" type="date" data-wf="tDue" value="${esc(wf("tDue", dateIso(tomorrow)))}"></label>
-        <label class="field" style="flex:0 1 150px">Priority<select class="inp small" data-wf="tPri">${["HIGH", "MEDIUM", "LOW"].map((p) => `<option value="${p}" ${wf("tPri", "MEDIUM") === p ? "selected" : ""}>${p[0] + p.slice(1).toLowerCase()}</option>`).join("")}</select></label></div>
-      <label class="field">Notes <span class="muted" style="font-weight:400">(optional)</span><textarea class="inp" data-wf="tNotes" rows="2" style="font-family:inherit">${esc(wf("tNotes"))}</textarea></label>
-      <div class="wrow"><button class="btn" type="button" data-w="addTask" ${wBusy("task") ? "disabled" : ""}>${wBusy("task") ? "Saving…" : "Add task"}</button><span class="muted" style="font-size:12.5px">Assigned to you, linked to this case in NetSuite.</span></div>
-    </div>
   </section>
   <section class="wcard"><h3>Time</h3>
-    <div class="muted">${time.length ? `${fmtHM(totalMin)} (h:mm) logged on this case${mine && mine !== totalMin ? `, ${fmtHM(mine)} by you` : ""}.` : "No time logged on this case yet."}</div>
-    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time (h:mm)</th><th>Task</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(fmtHM(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
-    ${wMsg("time")}
-    <div class="wform"><h4>Log time</h4>
+    <div class="muted">${time.length ? `${fmtHM(totalMin)} (h:mm) logged on this case${mine && mine !== totalMin ? `, ${fmtHM(mine)} by you` : ""}. Time is always part of an activity.` : "No time logged on this case yet."}</div>
+    ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time (h:mm)</th><th>Activity</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(fmtHM(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
+  </section>
+  <section class="wcard" id="wActForm"><h3>Log an activity</h3>
+    ${wMsg("act")}
+    <div class="wform" style="margin-top:0">
+      ${(() => { const sel = wf("acTo", "");
+        return `<label class="field">This is<select class="inp small" data-wf="acTo"><option value="" ${sel === "" ? "selected" : ""}>A new activity on this case</option>${open.map((t) => `<option value="${esc(t.id)}" ${sel === String(t.id) ? "selected" : ""}>More time on: ${esc(t.title)}</option>`).join("")}</select></label>`; })()}
+      ${wf("acTo", "") === "" ? `<label class="field">What did you do?<input class="inp" data-wf="acTitle" id="acTitle" value="${esc(wf("acTitle"))}" placeholder="e.g. Called Thandi and confirmed the export works" maxlength="200"></label>` : ""}
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
-        <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="tmDate" value="${esc(wf("tmDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
+        <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="acDate" value="${esc(wf("acDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
         <label class="field" style="flex:0 1 170px">Time spent (h:mm)<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="0:00" inputmode="numeric" style="font-variant-numeric:tabular-nums"></label>
         <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}" aria-pressed="${ENGINE.parseDuration(wf("tmTime")) === v}">${l}</button>`).join("")}</span>
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${fmtHM(mins)}</b> (h:mm).` : '<b style="color:var(--red)">Type the time as h:mm, for example 0:45 or 1:15.</b>') : "Pick a time, or type it as h:mm, for example 0:45 or 1:15."}</span>
-      <label class="field">What did you do?<input class="inp" data-wf="tmMemo" value="${esc(wf("tmMemo"))}" placeholder="e.g. Investigated the export with the client" maxlength="900"></label>
+      <label class="field">Notes <span class="muted" style="font-weight:400">(optional)</span><textarea class="inp" data-wf="acNotes" rows="2" style="font-family:inherit">${esc(wf("acNotes"))}</textarea></label>
       ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
-      ${(() => { const ts = tasks, sel = wf("tmTask", "");
-        return `<div class="wrow" style="flex-wrap:wrap;align-items:flex-end"><label class="field" style="flex:1 1 260px">Log it in<select class="inp small" data-wf="tmTask"><option value="" ${sel === "" ? "selected" : ""}>A new task on this case</option>${ts.map((t) => `<option value="${esc(t.id)}" ${sel === String(t.id) ? "selected" : ""}>Task: ${esc(t.title)}${t.statusText ? ` (${esc(t.statusText)})` : ""}</option>`).join("")}</select></label>
-        ${sel === "" ? `<label class="field" style="flex:1 1 260px">New task title<input class="inp small" data-wf="tmTaskTitle" value="${esc(wf("tmTaskTitle"))}" placeholder="${esc(wf("tmMemo") ? String(wf("tmMemo")).slice(0, 80) : "Same as what you did")}" maxlength="200"></label><label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="tmKeepOpen" ${wf("tmKeepOpen") ? "checked" : ""}> Keep the new task open</label>` : ""}</div>`; })()}
-      ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && NSCAP.version < 7 ? `<div class="help" style="color:var(--amber)">Your NetSuite connector is version ${esc(String(NSCAP.version))}, which logs time on the case itself. Upload connector version 7 to log time inside a task.</div>` : ""}
-      <div class="wrow"><button class="btn" type="button" data-w="logTime" ${wBusy("time") ? "disabled" : ""}>${wBusy("time") ? "Saving…" : "Log time"}</button><span class="muted" style="font-size:12.5px">Saved as your time entry inside the task in NetSuite.</span></div>
+      ${wf("acTo", "") === "" ? `<label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="acOpen" ${wf("acOpen") ? "checked" : ""}> Still to do: keep it open (otherwise it's saved as <b>Completed</b>)</label>
+      ${wf("acOpen") ? `<div class="wrow" style="flex-wrap:wrap">
+        <label class="field" style="flex:0 1 170px">Due<input class="inp small" type="date" data-wf="tDue" value="${esc(wf("tDue", dateIso(tomorrow)))}"></label>
+        <label class="field" style="flex:0 1 150px">Priority<select class="inp small" data-wf="tPri">${["HIGH", "MEDIUM", "LOW"].map((p) => `<option value="${p}" ${wf("tPri", "MEDIUM") === p ? "selected" : ""}>${p[0] + p.slice(1).toLowerCase()}</option>`).join("")}</select></label></div>` : ""}` : ""}
+      ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && NSCAP.version < 7 ? `<div class="help" style="color:var(--amber)">Your NetSuite connector is version ${esc(String(NSCAP.version))}. Upload connector version 7 so the time is saved inside the activity on the case.</div>` : ""}
+      <div class="wrow"><button class="btn" type="button" data-w="saveAct" ${wBusy("act") ? "disabled" : ""}>${wBusy("act") ? "Saving…" : "Save activity"}</button><span class="muted" style="font-size:12.5px">Saved as a task on this case in NetSuite, assigned to you, with your time inside it.</span></div>
     </div>
   </section>`;
 }
@@ -705,13 +702,6 @@ document.addEventListener("click", async (e) => {
       if (f) await wDo("file", () => doDownload(f.url, f.name), `${f.name} downloaded.`);
       break;
     }
-    case "addTask": {
-      const title = wf("tTitle").trim();
-      if (!title) { W.msg.task = { ok: false, text: "Write what needs to be done first." }; wRender(); break; }
-      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
-      await wDo("task", async () => { await nsAct("addTask", { caseId: wNsId(), title, due: wf("tDue", dateIso(tomorrow)), priority: wf("tPri", "MEDIUM"), notes: wf("tNotes") }); ["tTitle", "tNotes", "tDue", "tPri"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `Task added: ${title}.`);
-      break;
-    }
     case "taskDone": {
       const id = b.dataset.id, t = W.ns.tasks.find((x) => x.id === id);
       await wDo("task" + id, async () => { await nsAct("completeTask", { taskId: id }); await wAfterNs(); }, "");
@@ -719,13 +709,24 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "tmQuick": W.f.tmTime = fmtHM(Number(b.dataset.v)); wRender(); break;
-    case "logTime": {
-      const mins = ENGINE.parseDuration(wf("tmTime"));
-      if (!mins) { W.msg.time = { ok: false, text: "Enter the time spent as h:mm, for example 0:45 or 1:15." }; wRender(); break; }
+    case "saveAct": {
+      const to = wf("acTo", ""), task = to ? ((W.ns && W.ns.tasks) || []).find((t) => String(t.id) === String(to)) : null;
+      const title = String(wf("acTitle", "")).trim(), notes = String(wf("acNotes", "")).trim();
+      const raw = String(wf("tmTime", "")).trim(), mins = ENGINE.parseDuration(raw);
+      if (!to && !title) { W.msg.act = { ok: false, text: "Write what you did first." }; wRender(); break; }
+      if (raw && !mins) { W.msg.act = { ok: false, text: "Enter the time spent as h:mm, for example 0:45 or 1:15." }; wRender(); break; }
+      if (to && !mins) { W.msg.act = { ok: false, text: "Enter the extra time spent on this activity." }; wRender(); break; }
       if (mins > 12 * 60 && !confirm(`Log ${fmtHM(mins)}? That's more than 12 hours.`)) break;
-      const date = wf("tmDate", dateIso(new Date()));
-      const taskId = wf("tmTask", ""), task = taskId ? ((W.ns && W.ns.tasks) || []).find((t) => String(t.id) === String(taskId)) : null;
-      await wDo("time", async () => { await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: wf("tmMemo"), ...(taskId ? { taskId } : { taskTitle: wf("tmTaskTitle") || wf("tmMemo") || "Support work", done: !wf("tmKeepOpen") }) }); ["tmTime", "tmMemo", "tmDate", "tmTask", "tmTaskTitle", "tmKeepOpen"].forEach((k) => delete W.f[k]); await wAfterNs(); }, `${fmtHM(mins)} logged ${task ? `in the task “${task.title}”` : "in a new task"} for ${dfmt(date)}.`);
+      const date = wf("acDate", dateIso(new Date())), keepOpen = !to && !!wf("acOpen");
+      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
+      const extra = keepOpen ? { due: wf("tDue", dateIso(tomorrow)), priority: wf("tPri", "MEDIUM") } : {};
+      await wDo("act", async () => {
+        if (to) await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: notes || (task && task.title) || "", taskId: to });
+        else if (mins) await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: notes || title, notes, taskTitle: title, done: !keepOpen, ...extra });
+        else await nsAct("addTask", { caseId: wNsId(), title, notes, date, done: !keepOpen, ...extra });
+        ["acTo", "acTitle", "acNotes", "acDate", "acOpen", "tmTime", "tDue", "tPri"].forEach((k) => delete W.f[k]);
+        await wAfterNs();
+      }, to ? `${fmtHM(mins)} added to “${task ? task.title : "the activity"}”.` : `Activity saved${keepOpen ? " (open)" : " as Completed"}${mins ? ` with ${fmtHM(mins)}` : ""}: ${title}.`);
       break;
     }
     case "reassignCase": {
@@ -857,7 +858,7 @@ async function demoNs(action, p) {
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
-    case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: "NOTSTART", statusText: "Not Started", due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
+    case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
     case "logTime": {
       let t = p.taskId ? c.tasks.find((y) => String(y.id) === String(p.taskId)) : null;

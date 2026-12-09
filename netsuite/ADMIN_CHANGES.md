@@ -10,6 +10,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 ## Waiting (not sent yet)
 
 ### 1. Upload connector version 7: time is logged inside a task
+- **Also in this file (no extra setup):** tasks from the Hub are always created on the case, not only on the customer, and are Completed unless the consultant keeps them open. Time is always saved inside a task.
 - **Why:** time logged from the Hub must sit inside a task (activity) on the case, not on the case itself.
 - **What to do:**
   1. Save a copy of the current `aht_support_hub_connector_sl.js` (Documents › Files › File Cabinet, download it).

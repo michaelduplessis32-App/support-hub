@@ -150,7 +150,7 @@ $("work").addEventListener("click", async (e) => {
       friendly: "Rewrite this email draft in a warmer, friendlier tone while staying professional. Keep every fact. Return only the email." }[k];
     return aiRun("mail-" + k, async () => { const text = await aiAsk(how, k === "reply" ? aiCaseContext() : `${aiCaseContext()}\n\nTHE DRAFT TO CHANGE:\n${cur}`); AI.undo = cur; W.f.eBody = text; });
   }
-  if (b.dataset.aiMemo !== undefined) return aiRun("memo", async () => { W.f.tmMemo = (await aiAsk("Write one short line (at most 15 words) for a time entry describing the work the consultant most likely just did on this case, based on the latest activity. Return only the line.", aiCaseContext(), { maxTokens: 80 })).split("\n")[0].replace(/^[-–\s"]+|["\s]+$/g, "").slice(0, 300); });
+  if (b.dataset.aiMemo !== undefined) return aiRun("memo", async () => { W.f.acNotes = (await aiAsk("Write one short line (at most 15 words) for a time entry describing the work the consultant most likely just did on this case, based on the latest activity. Return only the line.", aiCaseContext(), { maxTokens: 80 })).split("\n")[0].replace(/^[-–\s"]+|["\s]+$/g, "").slice(0, 300); });
   if (b.dataset.aiDev !== undefined) return aiRun("dev", async () => { W.f.dc = await aiAsk(AI_TASKS.devnote.task, aiCaseContext()); });
 });
 

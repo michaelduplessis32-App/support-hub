@@ -99,6 +99,8 @@ r = w.post('addTask', { caseId: '123', title: 'Call Thandi', due: '2026-12-09', 
 const t = w.calls.created[0];
 ok('task created on the case, for me', r.data.id === '901' && t.type === 'task' && t.vals.title === 'Call Thandi' && t.vals.assigned === 7 && t.vals.supportcase === '123' && t.vals.company === '55');
 ok('task due date', t.vals.duedate instanceof Date && t.vals.duedate.getDate() === 9);
+ok('task: Completed unless asked to stay open', t.vals.status === 'COMPLETE');
+{ const w2 = world(); w2.post('addTask', { caseId: '123', title: 'Follow up', done: false }, 'T2'); const t2 = w2.calls.created.find((x) => x.type === 'task'); ok('task kept open when asked', t2 && t2.vals.status === 'NOTSTART'); }
 ok('task needs a title', /title/.test(w.post('addTask', { caseId: '123', title: ' ' }).error));
 ok('task bad date refused', /valid date/.test(w.post('addTask', { caseId: '123', title: 'x', due: '9 Dec' }).error));
 w.post('addTask', { caseId: '123', title: 'For the case owner', assigned: '42' });

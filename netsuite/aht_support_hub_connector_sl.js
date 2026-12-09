@@ -1,6 +1,7 @@
 /**
  * AHT Support Hub – NetSuite connector (Suitelet). Version 7.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
+ *       Tasks are always created on the case (Activities subtab of the case), and are Completed unless asked to stay open.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
  *       The case description is read too, so the Hub can spot DevOps numbers named in it.
@@ -200,6 +201,33 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     });
     return list;
   };
+  /**
+   * A task (activity) on the case: it shows on the case's Activities subtab (and, through the case, on the customer).
+   * The company is set before the case, because setting the company afterwards clears the case in NetSuite.
+   * Completed unless done is false. Returns the task's internal ID.
+   */
+  const caseTask = (caseId, o) => {
+    const user = runtime.getCurrentUser();
+    const start = o.date ? ymd(o.date) : new Date(), due = o.due ? ymd(o.due) : null;      // bad dates are refused before anything is saved
+    let company = o.company || '';
+    if (!company) { try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id: caseId, columns: ['company'] }); const co = c.company && c.company[0]; if (co) company = co.value; } catch (e) { /* optional */ } }
+    const t = record.create({ type: record.Type.TASK, isDynamic: true });
+    if (company) { try { t.setValue({ fieldId: 'company', value: company }); } catch (e) { /* optional */ } }
+    try { t.setValue({ fieldId: 'supportcase', value: caseId }); } catch (e) { /* set again below */ }
+    t.setValue({ fieldId: 'title', value: String(o.title || 'Support work').slice(0, 200) });
+    try { t.setValue({ fieldId: 'assigned', value: o.assigned && /^\d{1,12}$/.test(String(o.assigned)) ? String(o.assigned) : user.id }); } catch (e) { /* default */ }
+    try { t.setValue({ fieldId: 'startdate', value: start }); } catch (e) { /* optional */ }
+    if (due) { try { t.setValue({ fieldId: 'duedate', value: due }); } catch (e) { /* optional */ } }
+    if (o.priority && /^(HIGH|MEDIUM|LOW)$/.test(o.priority)) { try { t.setValue({ fieldId: 'priority', value: o.priority }); } catch (e) { /* optional */ } }
+    if (o.notes) { try { t.setValue({ fieldId: 'message', value: String(o.notes).slice(0, 4000) }); } catch (e) { /* optional */ } }
+    try { t.setValue({ fieldId: 'status', value: o.done ? 'COMPLETE' : 'NOTSTART' }); } catch (e) { /* default status */ }
+    const tid = String(t.save({ ignoreMandatoryFields: true }));
+    // make sure it really sits on the case
+    let onCase = false;
+    try { const r = search.lookupFields({ type: search.Type.TASK, id: tid, columns: ['supportcase'] }); const sc = r.supportcase && r.supportcase[0]; onCase = !!sc && String(sc.value) === String(caseId); } catch (e) { onCase = false; }
+    if (!onCase) record.submitFields({ type: record.Type.TASK, id: tid, values: { supportcase: caseId }, options: { ignoreMandatoryFields: true } });
+    return tid;
+  };
   const optionsOf = (rec, fieldId) => { try { const f = rec.getField({ fieldId }); return (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id); } catch (e) { return []; } };
 
   const loadCase = (caseId) => record.load({ type: record.Type.SUPPORT_CASE, id: id12(caseId), isDynamic: true });
@@ -328,17 +356,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     addTask: (p) => {
       const id = id12(p.caseId), title = String(p.title || '').trim().slice(0, 200);
       if (!title) throw Object.assign(new Error('Give the task a short title.'), { name: 'AHT_NO_TITLE' });
-      const user = runtime.getCurrentUser();
-      const t = record.create({ type: record.Type.TASK, isDynamic: true });
-      t.setValue({ fieldId: 'title', value: title });
-      try { t.setValue({ fieldId: 'assigned', value: p.assigned && /^\d{1,12}$/.test(String(p.assigned)) ? String(p.assigned) : user.id }); } catch (e) { /* default */ }
-      try { t.setValue({ fieldId: 'supportcase', value: id }); } catch (e) { /* older accounts */ }
-      try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['company'] }); const co = c.company && c.company[0]; if (co) t.setValue({ fieldId: 'company', value: co.value }); } catch (e) { /* optional */ }
-      try { t.setValue({ fieldId: 'startdate', value: new Date() }); } catch (e) { /* optional */ }
-      if (p.due) t.setValue({ fieldId: 'duedate', value: ymd(p.due) });
-      if (p.priority && /^(HIGH|MEDIUM|LOW)$/.test(p.priority)) t.setValue({ fieldId: 'priority', value: p.priority });
-      if (p.notes) t.setValue({ fieldId: 'message', value: String(p.notes).slice(0, 4000) });
-      return { ok: true, id: String(t.save({ ignoreMandatoryFields: true })) };
+      return { ok: true, id: caseTask(id, { title, notes: p.notes, due: p.due, priority: p.priority, assigned: p.assigned, date: p.date, done: p.done !== false }) };
     },
     /* Auto-assign: give the case to the active employee with this email. */
     assignCase: (p) => {
@@ -429,17 +447,9 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         try { const t = search.lookupFields({ type: search.Type.TASK, id: taskId, columns: ['supportcase'] }); const sc = t.supportcase && t.supportcase[0]; ok = !sc || String(sc.value) === id; } catch (e) { ok = false; }
         if (!ok) throw Object.assign(new Error('That task is not on this case.'), { name: 'AHT_BAD_TASK' });
       } else {
-        const t = record.create({ type: record.Type.TASK, isDynamic: true });
         const memo = String(p.memo || '').trim();
-        t.setValue({ fieldId: 'title', value: String(p.taskTitle || memo || 'Support work').trim().slice(0, 200) });
-        try { t.setValue({ fieldId: 'assigned', value: user.id }); } catch (e) { /* default */ }
-        try { t.setValue({ fieldId: 'supportcase', value: id }); } catch (e) { /* older accounts */ }
-        if (company) { try { t.setValue({ fieldId: 'company', value: company }); } catch (e) { /* optional */ } }
-        const day = p.date ? ymd(p.date) : new Date();
-        try { t.setValue({ fieldId: 'startdate', value: day }); } catch (e) { /* optional */ }
-        if (memo) { try { t.setValue({ fieldId: 'message', value: memo.slice(0, 4000) }); } catch (e) { /* optional */ } }
-        if (p.done !== false) { try { t.setValue({ fieldId: 'status', value: 'COMPLETE' }); } catch (e) { /* stays open */ } }
-        taskId = String(t.save({ ignoreMandatoryFields: true })); newTask = true;
+        taskId = caseTask(id, { title: String(p.taskTitle || memo || 'Support work').trim().slice(0, 200), notes: p.notes || memo, due: p.due, priority: p.priority, date: p.date, done: p.done !== false, company });
+        newTask = true;
       }
       const tb = record.create({ type: record.Type.TIME_BILL, isDynamic: true });
       tb.setValue({ fieldId: 'employee', value: user.id });

@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 44 · 2026-12-09 17:11
+- Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case
+- New tasks are saved as Completed unless "Still to do: keep it open" is ticked
+- One form, "Log an activity": what you did, time spent and notes go into one task; time can no longer be logged on its own, only as part of an activity (a new one, or more time on an open one)
+- My day's quick "Log activity" needs what you did, and keeps what was typed if saving fails
+
 ## Build 43 · 2026-12-09 16:51
 - "Show My day for" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking
 

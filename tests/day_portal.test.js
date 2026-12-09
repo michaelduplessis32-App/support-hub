@@ -36,11 +36,13 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("quick time: 15 buttons from 3min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "3min,6min,9min,12min,15min,18min,21min,24min,27min,30min,45min,1h,1h15min,1h30min,2h");
   t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-memo]").value = "Called the client";
   t.d.querySelector("[data-qt-save]").click(); await wait(700);
-  ok("quick time logged without leaving My day", /0:30 logged on case/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
+  ok("quick activity saved without leaving My day", /Activity saved on case \d+ as Completed, with 0:30/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
   t.d.querySelector("[data-qtime]").click(); await wait(100);
-  t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
+  t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(300);
+  ok("quick activity: needs what you did", /Write what you did first/.test(t.d.querySelector("[data-qt-box]").textContent));
+  t.d.querySelector("[data-qt-memo]").value = "Checked the settings"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
   ok("quick time: a picked time shows as h:mm", (() => { t.d.querySelector("[data-qtime]").click(); t.d.querySelector('[data-qt-quick="3"]').click(); const v = t.d.querySelector("[data-qt-time]").value; t.d.querySelector("[data-qtime]").click(); return v === "0:03"; })());
-  ok("quick time: typed time works", /1:15 logged on case/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
+  ok("quick time: typed time works", /with 1:15/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
   // timer
   const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
   ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.workTimer"));
@@ -49,14 +51,14 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "0:25" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
   // time goes inside a task
   await wait(500);
-  t.E('W.f.tmMemo = "Checked the export settings"; wRender()');
-  ok("log time: a new task by default, or one of the case's tasks", t.d.querySelector('[data-wf="tmTask"]').value === "" && t.d.querySelectorAll('[data-wf="tmTask"] option').length >= 2 && !!t.d.querySelector('[data-wf="tmTaskTitle"]'));
-  t.d.querySelector('[data-w="logTime"]').click(); await wait(900);
-  ok("log time: saved inside a new task", /logged in a new task/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.tasks[0].title") === "Checked the export settings" && t.E("W.ns.time[0].task") === "Checked the export settings", t.E("JSON.stringify(W.ns.time[0])"));
-  const existing = t.E("W.ns.tasks.find((x) => x.title !== 'Checked the export settings').id");
-  t.E(`W.f.tmTime = "15min"; W.f.tmTask = "${existing}"; wRender()`);
-  t.d.querySelector('[data-w="logTime"]').click(); await wait(900);
-  ok("log time: inside an existing task", /logged in the task/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Task<\/th>/.test(t.d.getElementById("wBody").innerHTML));
+  t.E('W.f.acTitle = "Checked the export settings"; wRender()');
+  ok("activity: new by default, or more time on an open one", t.d.querySelector('[data-wf="acTo"]').value === "" && t.d.querySelectorAll('[data-wf="acTo"] option').length >= 2 && !!t.d.querySelector('[data-wf="acTitle"]'));
+  t.d.querySelector('[data-w="saveAct"]').click(); await wait(900);
+  ok("activity: Completed task on the case with the time inside", /Activity saved as Completed with 0:25/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.tasks[0].title") === "Checked the export settings" && t.E("W.ns.tasks[0].status") === "COMPLETE" && t.E("W.ns.time[0].task") === "Checked the export settings", t.E("JSON.stringify(W.ns.time[0])"));
+  const existing = t.E("W.ns.tasks.find((x) => !/COMPLETE/.test(x.status)).id");
+  t.E(`W.f.tmTime = "15min"; W.f.acTo = "${existing}"; wRender()`);
+  t.d.querySelector('[data-w="saveAct"]').click(); await wait(900);
+  ok("activity: more time on an open one", /0:15 added to/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Activity<\/th>/.test(t.d.getElementById("wBody").innerHTML));
   // AI in the case
   { const tt = t.d.getElementById("tmTime"); tt.value = "1h15min"; tt.dispatchEvent(new t.w.Event("input", { bubbles: true })); t.d.getElementById("tmTime").dispatchEvent(new t.w.Event("change", { bubbles: true }));
     ok("case panel: typed time is tidied to h:mm", t.E("W.f.tmTime") === "1:15" && t.d.getElementById("tmTime").value === "1:15" && /Time spent \(h:mm\)/.test(t.d.getElementById("wBody").textContent), t.E("W.f.tmTime")); }
@@ -128,7 +130,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const nb = await t.E('mnBuild("Hi @Nobody", {})');
   ok("@: unknown names reported, not tagged", nb.unknown.length === 1 && !/vss-mention/.test(nb.html));
   t.E('W.tab = "work"; wRender()'); t.d.querySelector("[data-ai-memo]").click(); await wait(900);
-  ok("AI: time note written", /case/.test(t.E("W.f.tmMemo") || ""), t.E("W.f.tmMemo"));
+  ok("AI: activity note written", /case/.test(t.E("W.f.acNotes") || ""), t.E("W.f.acNotes"));
   t.d.getElementById("work").close(); t.E('show("day")'); await wait(100);
   t.d.getElementById("dayPlan").click(); await wait(900);
   ok("AI: plan my day", !t.d.getElementById("dayAiOut").hidden && /1\./.test(t.d.getElementById("dayAiOut").textContent));
