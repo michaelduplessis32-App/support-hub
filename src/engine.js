@@ -41,7 +41,7 @@ const ENGINE = (() => {
   /**
    * Score every active person for one unassigned case.
    * @param {{client:string, product:string, clientType?:string}} c
-   * @param {Array} people   from the shared settings: {email,name,active,role,max,products,clientTypes,strategic,leaveFrom,leaveTo}
+   * @param {Array} people   from People & access: {email,name,active,role,max,products,clientTypes,strategic,leaveFrom,leaveTo}
    * @param {Object} ctx     {load:{email:n}, today:{email:n}, clientHistory:{email:[clients]}, isStrategic:(client)=>bool, weights}
    * @returns {Array} candidates, best first: {email,name,score,reasons:[..],excluded:bool,why}
    */

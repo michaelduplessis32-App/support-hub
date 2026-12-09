@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="47">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 47, "at": "2026-12-09 21:50", "recent": [{"n": 47, "at": "2026-12-09 21:50", "notes": ["Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)", "\"Add a CRM task\" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)", "Send a Teams message: also to **specific people** (anyone in the organisation: pick from People & access and the people in your Teams chats, or type an email; added like email addresses) or to **a Teams group chat** the connected account is in", "Automation › Only if: new criteria: CRM priority, CRM category, escalated to, case not assigned yet, key client, case owner on leave, hours since the case was updated / opened, number of linked DevOps items, a linked DevOps item overdue, hours since DevOps changed, DevOps has a due date, number of DevOps comments, DevOps created by, DevOps remaining work", "Automation › When: **Every few hours** (1, 2, 3, 4, 5, 6 or 9) between 08:00 and 17:00 SAST on the chosen days", "Automation › How often: **At most every N hours per ticket, only between 08:00 and 17:00**; a change outside those hours is handled at 08:00", "Two new ready-made automations: \"Alert the team about cases nobody has\" and \"Cover cases while the owner is on leave\""]}, {"n": 46, "at": "2026-12-09 21:23", "notes": ["Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items", "The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any", "Applies to the automatic Teams reminders and to the Reminders list under Team"]}, {"n": 45, "at": "2026-12-09 17:30", "notes": ["Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)", "Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour", "The screen updates as soon as your work and the team's work are in; the extra lookups follow in the background", "Settings › Connections & data shows how long each step of the last refresh took"]}, {"n": 44, "at": "2026-12-09 17:11", "notes": ["Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case", "New tasks are saved as Completed unless \"Still to do: keep it open\" is ticked", "One form, \"Log an activity\": what you did, time spent and notes go into one task; time can no longer be logged on its own, only as part of an activity (a new one, or more time on an open one)", "My day's quick \"Log activity\" needs what you did, and keeps what was typed if saving fails"]}, {"n": 43, "at": "2026-12-09 16:51", "notes": ["\"Show My day for\" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking"]}, {"n": 42, "at": "2026-12-09 11:32", "notes": ["\"Not assigned yet\" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password", "Shows the number of unassigned cases next to it once unlocked"]}, {"n": 41, "at": "2026-12-09 10:40", "notes": ["Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password", "Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use", "The password can be changed under Settings › People & access; only a scrambled check value is kept, never the password", "No more Administrator/User access per person: the password decides", "The Enhancements section is removed"]}, {"n": 40, "at": "2026-12-09 09:33", "notes": ["Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)", "DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself", "Clear messages when Microsoft refuses (approval needed, not assigned, wrong set-up, expired)", "Token sign-in still available until the administrator switches it off"]}, {"n": 39, "at": "2026-12-08 15:58", "notes": ["All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock", "Build times are SAST and shown as such; the times of builds 36 to 38 are corrected"]}, {"n": 38, "at": "2026-12-08 15:56", "notes": ["Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)", "One-time setup under Settings › People & access: pick the project; the Hub makes the \"Support Hub settings\" and \"Support Hub data\" areas (if allowed) and the settings work item", "Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told", "The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists", "A DevOps repository still works if you have one"]}, {"n": 37, "at": "2026-12-08 14:57", "notes": ["Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size", "Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)", "Maximise the case workspace (for long emails)", "New DevOps items: type Support request and priority 3 by default", "DevOps form: all fields under Information, Client Information, Tariff Information and Conversion Information, filled in from the case where possible (case number, client, client code, practice number, contact, email, phone)", "DevOps tags: choose from the project's tags or type new ones", "Screenshots in the DevOps description (pasted, or the client's pictures from the case) are uploaded to DevOps and shown in the description", "Schedule: each person has their own schedule, also when several people use the same computer; changes from a person's other computers are merged in instead of overwritten, so Today is right everywhere"]}, {"n": 36, "at": "2026-12-08 14:24", "notes": ["DevOps items of every type (User Story, Bug, Feature, Support Request…) link to CRM cases: every case number field is found, whatever the type calls it", "DevOps items a case points to are read even when they belong to someone outside the team, so the link can be checked and fixed", "Items with the case number in the title or tags (for example \"CRM 141770\") are found for open cases nothing points to yet", "Writing the case number into a DevOps item uses the field that item's type has", "Several case number field names can be entered under Settings › Connections & data, shared with everyone", "Build number at the bottom left, with what changed and a notice when a newer build is ready"]}]};</script>
+<meta name="hub-build" content="48">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 48, "at": "2026-12-09 22:23", "recent": [{"n": 48, "at": "2026-12-09 22:23", "notes": ["Shared storage removed: no DevOps repositories or storage work items, and no *Set up shared settings* under Settings › People & access. Settings stay in the browser of the computer they're saved on; once People & access is saved there, it's the team list", "There's no access list check any more: anyone with a DevOps token uses the Hub, and the administrator sections stay locked with the password", "*Time on the Support Hub* (Team › Performance) removed: it could only work with shared storage", "Schedule: kept in NetSuite as events in each consultant's NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it; a change made in NetSuite comes back to the Hub, and a deleted arrangement is set to Cancelled in NetSuite", "Schedule › Show schedule for: **Me**, **Everyone**, **Choose people…** (pick several) or one person; with several people, each arrangement shows whose it is", "My day › Today's schedule: the same *Show schedule for* picker for the administrator", "*Show My day for* is only for Michael du Plessis, also on computers with no saved settings", "Automation follow-ups for someone else go to their NetSuite calendar"]}, {"n": 47, "at": "2026-12-09 21:50", "notes": ["Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)", "\"Add a CRM task\" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)", "Send a Teams message: also to **specific people** (anyone in the organisation: pick from People & access and the people in your Teams chats, or type an email; added like email addresses) or to **a Teams group chat** the connected account is in", "Automation › Only if: new criteria: CRM priority, CRM category, escalated to, case not assigned yet, key client, case owner on leave, hours since the case was updated / opened, number of linked DevOps items, a linked DevOps item overdue, hours since DevOps changed, DevOps has a due date, number of DevOps comments, DevOps created by, DevOps remaining work", "Automation › When: **Every few hours** (1, 2, 3, 4, 5, 6 or 9) between 08:00 and 17:00 SAST on the chosen days", "Automation › How often: **At most every N hours per ticket, only between 08:00 and 17:00**; a change outside those hours is handled at 08:00", "Two new ready-made automations: \"Alert the team about cases nobody has\" and \"Cover cases while the owner is on leave\""]}, {"n": 46, "at": "2026-12-09 21:23", "notes": ["Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items", "The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any", "Applies to the automatic Teams reminders and to the Reminders list under Team"]}, {"n": 45, "at": "2026-12-09 17:30", "notes": ["Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)", "Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour", "The screen updates as soon as your work and the team's work are in; the extra lookups follow in the background", "Settings › Connections & data shows how long each step of the last refresh took"]}, {"n": 44, "at": "2026-12-09 17:11", "notes": ["Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case", "New tasks are saved as Completed unless \"Still to do: keep it open\" is ticked", "One form, \"Log an activity\": what you did, time spent and notes go into one task; time can no longer be logged on its own, only as part of an activity (a new one, or more time on an open one)", "My day's quick \"Log activity\" needs what you did, and keeps what was typed if saving fails"]}, {"n": 43, "at": "2026-12-09 16:51", "notes": ["\"Show My day for\" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking"]}, {"n": 42, "at": "2026-12-09 11:32", "notes": ["\"Not assigned yet\" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password", "Shows the number of unassigned cases next to it once unlocked"]}, {"n": 41, "at": "2026-12-09 10:40", "notes": ["Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password", "Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use", "The password can be changed under Settings › People & access; only a scrambled check value is kept, never the password", "No more Administrator/User access per person: the password decides", "The Enhancements section is removed"]}, {"n": 40, "at": "2026-12-09 09:33", "notes": ["Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)", "DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself", "Clear messages when Microsoft refuses (approval needed, not assigned, wrong set-up, expired)", "Token sign-in still available until the administrator switches it off"]}, {"n": 39, "at": "2026-12-08 15:58", "notes": ["All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock", "Build times are SAST and shown as such; the times of builds 36 to 38 are corrected"]}, {"n": 38, "at": "2026-12-08 15:56", "notes": ["Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)", "One-time setup under Settings › People & access: pick the project; the Hub makes the \"Support Hub settings\" and \"Support Hub data\" areas (if allowed) and the settings work item", "Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told", "The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists", "A DevOps repository still works if you have one"]}, {"n": 37, "at": "2026-12-08 14:57", "notes": ["Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size", "Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)", "Maximise the case workspace (for long emails)", "New DevOps items: type Support request and priority 3 by default", "DevOps form: all fields under Information, Client Information, Tariff Information and Conversion Information, filled in from the case where possible (case number, client, client code, practice number, contact, email, phone)", "DevOps tags: choose from the project's tags or type new ones", "Screenshots in the DevOps description (pasted, or the client's pictures from the case) are uploaded to DevOps and shown in the description", "Schedule: each person has their own schedule, also when several people use the same computer; changes from a person's other computers are merged in instead of overwritten, so Today is right everywhere"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -626,6 +626,9 @@ dialog#auDlg{max-width:860px}
 .wordchip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px;border-radius:50%}
 .wordchip button:hover{color:var(--ink)}
 .wordin{flex:1 1 160px;border:0;outline:0;background:transparent;font:inherit;color:var(--ink);min-width:140px;padding:4px}
+.schedpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff)}
+#daySchedPick .schedpick{margin:8px 0;padding:8px}
+.schedwho{background:#E6F4F4;color:#0B5C61;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 
 /*/HUB2-CSS*/
 </style>
@@ -726,7 +729,8 @@ dialog#auDlg{max-width:860px}
       </section>
       <aside class="daybottom">
         <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="daySchedH">Today's schedule</h2><span style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="field" data-admin style="font-size:12.5px;min-width:180px" hidden>Show schedule for<select class="inp small" id="daySchedAs"></select></label><button class="btn2 small" type="button" data-sched-new>+ Add</button></span></div>
+          <div id="daySchedPick" hidden></div>
           <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
         </section>
         <section class="panel" aria-labelledby="dayTodoH">
@@ -751,11 +755,12 @@ dialog#auDlg{max-width:860px}
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
       <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700" id="scHead">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-        <label class="field" data-admin style="min-width:240px;font-size:13px">Show schedule for <span class="muted">(administrators only)</span><select class="inp" id="scAs"></select></label>
+        <label class="field" data-admin style="min-width:240px;font-size:13px">Show schedule for<select class="inp" id="scAs"></select></label>
         <button class="btn2" type="button" id="scAlerts">Turn on desktop alerts</button>
         <button class="btn" type="button" id="scNew">+ New arrangement</button>
       </div>
     </div>
+    <div id="scPick" hidden></div>
     <div class="nextbox" id="scViewing" hidden></div>
     <div class="weekstrip" id="scWeek" role="group" aria-label="Next 7 days"></div>
     <section class="panel">
@@ -1858,8 +1863,7 @@ async function runQuery(where, mode) {
   const stateClause = mode === "closed"
     ? `[System.State] IN ('${CLOSED.join("','")}') AND [System.ChangedDate] >= @Today - 180`
     : mode === "any" ? "" : `[System.State] NOT IN ('${CLOSED.join("','")}')`;
-  // the Hub's own storage items (shared settings and team data in Boards) are never work
-  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where})${stateClause ? " AND " + stateClause : ""} AND NOT [System.Tags] CONTAINS 'aht-support-hub-storage' ORDER BY [System.ChangedDate] DESC`;
+  const query = `SELECT [System.Id] FROM WorkItems WHERE (${where})${stateClause ? " AND " + stateClause : ""} ORDER BY [System.ChangedDate] DESC`;
   const q = await ado(`_apis/wit/wiql?api-version=${API}&$top=2000`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }),
   });
@@ -2670,7 +2674,7 @@ async function refresh() {
   const timed = async (k, fn) => { const a = performance.now(); try { return await fn(); } finally { T[k] = Math.round(performance.now() - a); } };
   await timed("Case number fields", detectCrmFields);
   await timed("Who you are", loadMe);
-  if (!(await timed("Shared settings", hubGate))) { setStatus("err", "No access"); return; }
+  if (!(await timed("Settings", hubGate))) { setStatus("err", "No access"); return; }
   const [mine, team, closed, linked] = await Promise.allSettled([timed("My work", loadMine), timed("Team", loadTeam), timed("Closed items", loadClosed), timed("Items by case number", loadLinkedByCase)]);
   if (closed.status === "fulfilled") { S.closed = closed.value; S.closedAt = new Date().toISOString(); }
   if (linked.status === "fulfilled") { S.linked = linked.value; S.linkedAt = new Date().toISOString(); S.linkedErr = ""; }
@@ -6051,7 +6055,7 @@ const ENGINE = (() => {
   /**
    * Score every active person for one unassigned case.
    * @param {{client:string, product:string, clientType?:string}} c
-   * @param {Array} people   from the shared settings: {email,name,active,role,max,products,clientTypes,strategic,leaveFrom,leaveTo}
+   * @param {Array} people   from People & access: {email,name,active,role,max,products,clientTypes,strategic,leaveFrom,leaveTo}
    * @param {Object} ctx     {load:{email:n}, today:{email:n}, clientHistory:{email:[clients]}, isStrategic:(client)=>bool, weights}
    * @returns {Array} candidates, best first: {email,name,score,reasons:[..],excluded:bool,why}
    */
@@ -7187,7 +7191,7 @@ function lockPanel() {
       <label class="field" style="flex:1 1 220px">Type it again<input class="inp small" type="password" id="lockNew2" autocomplete="new-password"></label>
       <button class="btn" type="button" id="lockChange">Change the password</button>
     </div>
-    ${HUB.mode === "shared" || HUB.mode === "cached" ? "" : '<div class="help">Shared settings aren\'t set up, so a new password only applies on this computer. Everyone else keeps the first password.</div>'}
+    <div class="help">A new password applies on this computer only. Other computers keep the built-in password.</div>
   </section>`;
 }
 document.addEventListener("click", async (e) => {
@@ -7216,8 +7220,6 @@ const HUB = {
   cfg: null, mode: "local", src: null, role: "admin", err: "", cfgAt: 0,
   links: null, autoTodos: [], suggestions: [], draft: null,
 };
-const CFG_REPO = /^aht-support-hub-config$/i;
-const CFG_PATH = "/hub-config.json";
 /* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
 /* users (non-administrators) see only My day and Schedule, with their own work */
 const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
@@ -7227,7 +7229,7 @@ const VIEW_SECTIONS = { sched: "vSched", unas: "vUnas", day: "vDay", mine: "vMin
 const VIEW_GROUP = { sched: "sched", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
-/* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
+/* ---------- settings (kept in this browser) ---------- */
 function hubRules() {
   return [
     { id: "teamsRemind", name: "Remind staff in Teams", mode: "off", modes: ["off", "auto"],
@@ -7291,92 +7293,20 @@ function normaliseCfg(c) {
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
   return out;
 }
-const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
-/* Where the shared settings live: a DevOps repository (aht-support-hub-config), or Boards work items (wistore.js),
-   which also work for Stakeholders. null = not set up yet; throws if it couldn't be checked. */
-async function findCfgRepo() {
-  let r = null, repoErr = null;
-  try { r = await ado(`_apis/git/repositories?api-version=${API}`); } catch (e) { repoErr = e; }   // Stakeholders can't list repositories
-  const dr = ((r && r.value) || []).find((x) => DATA_REPO.test(x.name || ""));
-  HUB.dataSrc = dr ? { repoId: dr.id, repoName: dr.name, project: dr.project && dr.project.name, branch: dr.defaultBranch || "refs/heads/main" } : null;
-  const repo = ((r && r.value) || []).find((x) => CFG_REPO.test(x.name || ""));
-  if (repo) return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
-  let wi = null;
-  try { wi = await wiFindCfg(); } catch (e) { throw repoErr || e; }
-  return wi;
-}
-const repoBase = (src) => `${encodeURIComponent(src.project)}/_apis/git/repositories/${encodeURIComponent(src.repoId)}`;
-async function readCfgFile(src) {
-  if (src.kind === "wi") {
-    const c = await wiReadCfg(src);
-    const st = (c && c.storage) || {};
-    if (!HUB.dataSrc && c) HUB.dataSrc = { kind: "wi", project: st.project || src.project, area: st.dataArea || src.cfgArea, repoName: "Boards work items" };
-    return c;
-  }
-  try {
-    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(CFG_PATH)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
-    src.exists = true;
-    return JSON.parse(it.content || "{}");
-  } catch (e) {
-    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) { src.exists = false; return null; }
-    throw e;
-  }
-}
-async function writeCfgFile(src, cfg, comment) {
-  if (src.kind === "wi") { cfg.storage = cfg.storage || (HUB.cfg && HUB.cfg.storage) || undefined; return wiWriteCfg(src, cfg); }
-  const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
-  const head = (refs.value || []).find((x) => x.name === src.branch);
-  const body = {
-    refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
-    commits: [{ comment, changes: [{ changeType: src.exists ? "edit" : "add", item: { path: CFG_PATH }, newContent: { content: JSON.stringify(cfg, null, 2), contentType: "rawtext" } }] }],
-  };
-  await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  src.exists = true;
-}
-/* generic JSON files in a DevOps repository (used for shared schedules) */
-async function readRepoJson(src, path) {
-  if (src.kind === "wi") return wiRead(src, path);
-  try {
-    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(path)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
-    return JSON.parse(it.content || "null");
-  } catch (e) {
-    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) return null;
-    throw e;
-  }
-}
-async function writeRepoJson(src, path, obj, comment, exists) {
-  if (src.kind === "wi") return wiWrite(src, path, obj, src.area);
-  const push = async () => {
-    const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
-    const head = (refs.value || []).find((x) => x.name === src.branch);
-    await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
-      commits: [{ comment, changes: [{ changeType: exists ? "edit" : "add", item: { path }, newContent: { content: JSON.stringify(obj, null, 2), contentType: "rawtext" } }] }] }) });
-  };
-  try { await push(); }
-  catch (e) {                                                         // someone else saved at the same moment: try once more
-    if (/already exists|TF401028|TF401027|stale|conflict|not the current/i.test(e.message)) { exists = true; await push(); }
-    else if (!exists && /already exists/i.test(e.message)) { exists = true; await push(); }
-    else throw e;
-  }
-}
-
-/** Save the settings: to DevOps when shared settings are set up, otherwise on this computer. */
+/** Save the settings on this computer (they aren't shared with other computers). */
 async function saveCfg(cfg, what) {
   cfg.updatedAt = new Date().toISOString();
   cfg.updatedBy = (S.me && (S.me.name || S.me.email)) || "";
   if (S.demo) { HUB.cfg = cfg; return "demo"; }
-  if (HUB.mode === "shared" && HUB.src) {
-    try {
-      await writeCfgFile(HUB.src, cfg, `AHT Support Hub: ${what} (by ${cfg.updatedBy})`);
-    } catch (e) {
-      throw new Error(/not allowed|403|did not accept/i.test(e.message)
-        ? "DevOps didn't let you save the shared settings. Only the administrator can change them: check the repository permissions, and that your token has Code (Read & write)."
-        : e.message);
-    }
-    HUB.cfg = cfg; store.set("sh.cfgShared", cfg); return "shared";
-  }
   HUB.cfg = cfg; store.set("sh.cfgLocal", cfg); return "local";
+}
+/** This computer's settings (older cached settings are taken over once). */
+function localCfg() {
+  let c = store.get("sh.cfgLocal", null);
+  const old = store.get("sh.cfgShared", null);
+  if (!c && old) { c = old; store.set("sh.cfgLocal", c); }
+  if (old) store.del("sh.cfgShared");
+  return c;
 }
 
 /* ---------- sign-in gate ---------- */
@@ -7390,42 +7320,8 @@ async function hubGate(force) {
   if (S.demo) { HUB.cfg = normaliseCfg(demoCfg()); HUB.mode = "demo"; HUB.role = "admin"; applyCfg(); applyRole(); return true; }
   if (!force && HUB.cfg && Date.now() - HUB.cfgAt < 5 * 60000) return HUB.role !== null;
   HUB.err = "";
-  let src;
-  try { src = await findCfgRepo(); } catch (e) { src = undefined; HUB.err = e.message; }
-  if (src === undefined) {
-    const cached = store.get("sh.cfgShared", null);
-    if (cached) { HUB.cfg = normaliseCfg(cached); HUB.mode = "cached"; } else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local"; }
-  } else if (!src) {
-    HUB.src = null; HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local";
-  } else {
-    HUB.src = src;
-    try {
-      const c = await readCfgFile(src);
-      if (c) { HUB.cfg = normaliseCfg(c); HUB.mode = "shared"; store.set("sh.cfgShared", c); }
-      else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "nofile"; }
-    } catch (e) {
-      HUB.err = e.message;
-      const cached = store.get("sh.cfgShared", null);
-      HUB.cfg = normaliseCfg(cached || store.get("sh.cfgLocal", null)); HUB.mode = cached ? "cached" : "local";
-    }
-  }
-  HUB.cfgAt = Date.now();
-  if (HUB.mode === "shared" || HUB.mode === "cached") {
-    const p = findPerson(S.me);
-    if (!p || p.active === false) {
-      HUB.role = null;
-      const admins = people().filter((x) => x.role === "admin" && x.active !== false).map((x) => x.name || x.email);
-      showDenied(!S.me || !S.me.email
-        ? "The Hub couldn't work out who you are from your DevOps token. Check the token and try again."
-        : `You're signed in as <b>${esc(S.me.name || S.me.email)}</b> (${esc(S.me.email)}), but you aren't on the AHT Support Hub access list${p ? " (your access is switched off)" : ""}. Ask the administrator${admins.length ? ` (${esc(admins.join(", "))})` : ""} to add you.`);
-      return false;
-    }
-    HUB.role = isUnlocked() ? "admin" : "staff";                       // the administrator sections open with the password (lock.js)
-  } else {
-    // no shared settings yet (not set up): this computer's own settings, single-user as before.
-    // But if the shared settings exist and just couldn't be checked, only the main administrator gets the admin screens.
-    HUB.role = isUnlocked() ? "admin" : "staff";
-  }
+  HUB.cfg = normaliseCfg(localCfg()); HUB.mode = "local"; HUB.cfgAt = Date.now();
+  HUB.role = isUnlocked() ? "admin" : "staff";                         // the administrator sections open with the password (lock.js)
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
@@ -7435,10 +7331,10 @@ function applyCfg() {
   const c = HUB.cfg; if (!c) return;
   if (c.netsuite && c.netsuite.connectorUrl && !store.get("sh.nsUrl", "") && typeof nsLinkOk === "function" && nsLinkOk(c.netsuite.connectorUrl)) { S.nsUrl = c.netsuite.connectorUrl; if (typeof renderNsInfo === "function") renderNsInfo(); }
   const st = document.querySelector('section[aria-labelledby="staffH"]');
-  if (st) st.hidden = (HUB.mode === "shared" || HUB.mode === "cached") && !S.demo;
-  if ((HUB.mode === "shared" || HUB.mode === "cached") && !S.demo) {
-    S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
-  }
+  // once People & access has been saved on this computer, it's the team list (the old Staff list is only used until then)
+  const saved = !S.demo && !!store.get("sh.cfgLocal", null);
+  if (st) st.hidden = saved;
+  if (saved) S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
 }
 function applyRole() {
   if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
@@ -7447,7 +7343,7 @@ function applyRole() {
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
     ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
-    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator sections unlocked" : "Unlocked · settings on this computer") : HUB.role === "staff" ? "Administrator sections locked" : "");
+    : esc(HUB.role === "admin" ? "Administrator sections unlocked" : HUB.role === "staff" ? "Administrator sections locked" : "");
   document.querySelectorAll("#sideNav [data-view]").forEach((b) => { b.hidden = b.dataset.group === "prio"; });   // Enhancements is gone
   if (typeof lockApply === "function") lockApply();
   if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[S.view])) show("day");
@@ -7624,8 +7520,9 @@ S.dayAs = store.get("sh.dayAs", "");
 /** "Show My day for" is Michael's only (the main administrator, recognised by his own DevOps sign-in), locked or not. */
 function canViewOthersDay() {
   if (S.demo) return isAdmin();
-  const me = S.me || {}, owner = lc((HUB.cfg && HUB.cfg.owner) || "");
-  return !!((owner && lc(me.email) === owner) || /michael\s*du\s*plessis/i.test(me.name || ""));
+  // only Michael du Plessis (by his name, or his email on People & access); a computer with no settings makes its user the owner, so the owner alone doesn't count
+  const me = S.me || {};
+  return /michael\s*du\s*plessis/i.test(me.name || "") || people().some((p) => /michael\s*du\s*plessis/i.test(p.name || "") && me.email && lc(p.email) === lc(me.email));
 }
 function dayPerson() {
   if (canViewOthersDay() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
@@ -7840,7 +7737,7 @@ function renderPerf() {
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
       <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
-  if (typeof renderActivity === "function") renderActivity();
+
 }
 $("vPerf").addEventListener("click", (e) => {
   const b = e.target.closest("[data-perf-person]"); if (!b) return;
@@ -8049,7 +7946,7 @@ $("vAuto").addEventListener("input", (e) => {
 });
 $("auSave").addEventListener("click", async () => {
   const next = { ...HUB.cfg, rules: HUB.draftRules };
-  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Teams reminder settings saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "local" ? "Saved on this computer." : "Rules saved (sample)."); renderAuto(); }
   catch (x) { banner("err", esc(x.message)); }
 });
 
@@ -8060,36 +7957,8 @@ function renderAccess() {
   const c = HUB.cfg;
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
-  const where = HUB.src ? (HUB.src.kind === "wi" ? `Azure DevOps › ${esc(HUB.src.project)} › Boards › work item ${esc(HUB.src.cfgId || "")} (area ${esc(HUB.src.cfgArea || "")})` : `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json`) : "";
-  $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
-    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings. ${HUB.src && HUB.src.kind === "wi" ? "Only changes made by people on the access list count: if anyone else edits the work item, the Hub ignores it." : "Only people with permission to change that repository can save them."}${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div>${HUB.cfgTampered ? `<div class="banner warn">Someone who isn't on the access list (${esc(HUB.cfgTampered.by)}) changed the settings work item${HUB.cfgTampered.at ? ` on ${esc(dfmt(HUB.cfgTampered.at))}` : ""}. The Hub ignored that change and uses the last settings saved from the Hub. Click Save changes below to write them back.</div>` : ""}<div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
-    : HUB.mode === "nofile" ? `<h2>Shared settings: one step left</h2><div class="help">The repository <b>${esc(HUB.src.repoName)}</b> exists in ${esc(HUB.src.project)}. Click below to create the settings file with you as administrator. From then on, only people on the access list can sign in.</div><div><button class="btn" type="button" id="cfgCreate">Create the settings file</button></div>`
-    : `<h2>Set up shared settings (one time, about 5 minutes)</h2>
-      <div class="help">Right now these settings are only on this computer, so your team doesn't get them: their Hub shows every screen, and anyone with a DevOps token can use it. Shared settings are kept in Azure Boards work items, which everyone can read, Stakeholders too.</div>
-      <ol style="margin:0;padding-left:20px;line-height:1.7">
-        <li>Pick the project your support team uses. The Hub uses two areas in it, <b>Support Hub settings</b> and <b>Support Hub data</b>, and creates them if your DevOps account may. Otherwise create them first under <b>Project settings › Boards › Project configuration › Areas</b>.</li>
-        <li>Make sure everyone on the list below has the right email address and access. Then click <b>Set up shared settings</b>. You become the administrator.</li>
-        <li>Recommended: on the <b>Support Hub settings</b> area, deny <b>Edit work items in this node</b> to the Contributors group (see the steps below). Even without it, the Hub only accepts settings saved by an administrator.</li>
-      </ol>
-      <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-top:8px">
-        <label class="field" style="flex:1 1 220px">Project<select class="inp small" id="wiProj"><option value="">Loading projects…</option></select></label>
-        <label class="field" style="flex:1 1 200px">Settings area<input class="inp small" id="wiCfgArea" value="Support Hub settings"></label>
-        <label class="field" style="flex:1 1 200px">Data area<input class="inp small" id="wiDataArea" value="Support Hub data"></label>
-        <button class="btn" type="button" id="wiSetupBtn">Set up shared settings</button>
-      </div>
-      <details style="margin-top:8px"><summary style="cursor:pointer">Steps: only you can change the settings area</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7">
-        <li>In DevOps, open the project › <b>Project settings</b> (bottom left) › <b>Boards</b> › <b>Project configuration</b> › <b>Areas</b>.</li>
-        <li>On <b>Support Hub settings</b>, click <b>⋯</b> › <b>Security</b>.</li>
-        <li>Select <b>Contributors</b> and set <b>Edit work items in this node</b> to <b>Deny</b>.</li>
-        <li>Click <b>Add</b> (search for yourself) and set <b>Edit work items in this node</b> to <b>Allow</b> for your own account. If you still can't save afterwards, ask a Project Administrator to check, because a Deny on a group you're in can win over your own Allow.</li>
-        <li>Leave <b>Support Hub data</b> as it is: everyone's Hub saves their schedule and Hub time there.</li></ol></details>
-      <details style="margin-top:6px"><summary style="cursor:pointer">Prefer a DevOps repository? (needs Basic access for everyone)</summary><div class="help">Create Git repositories named <b>aht-support-hub-config</b> (Contribute for you only) and <b>aht-support-hub-data</b> (Contribute for the team), each with a README. The Hub uses them instead of work items. Stakeholders can't read repositories.</div></details>
-      ${HUB.err ? `<div class="banner warn">${esc(HUB.err)}</div>` : ""}
-      <div style="margin-top:8px"><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
-  if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
-    ? `<div class="help" style="margin-top:6px"><b>Shared storage: on.</b> Each person's schedule and Hub time, and the automation exclusions, are saved to ${esc(HUB.dataSrc.project)} › ${HUB.dataSrc.kind === "wi" ? `Boards (area ${esc(HUB.dataSrc.area || "")})` : `Repos › ${esc(HUB.dataSrc.repoName)}`}, so you can see them under Schedule › Show schedule for and Team › Performance.</div>`
-    : `<div class="help" style="margin-top:6px"><b>Shared storage: off.</b> Schedules, Hub time and automation exclusions stay on each person's computer, so you can't see them. Setting up shared settings above switches this on too.</div>`;
-  if ($("wiProj") && !$("wiProj").dataset.loaded) { $("wiProj").dataset.loaded = "1"; wiProjects().then((ps) => { const cur = store.get("sh.wiProj", "") || (devopsAll()[0] && devopsAll()[0].project) || ""; $("wiProj").innerHTML = ps.map((p) => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("") || '<option value="">No projects found</option>'; }).catch((x) => { $("wiProj").innerHTML = `<option value="">Couldn't list projects</option>`; }); }
+  $("cfgPanel").innerHTML = S.demo ? '<h2>Settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
+    : `<h2>Settings on this computer</h2><div class="help">These settings are saved in this browser${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Staff use the Hub with their own email address, DevOps token and NetSuite link.</div>`;
   if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
   renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
@@ -8107,36 +7976,6 @@ $("vAccess").addEventListener("change", (e) => { if (e.target.matches("[data-pi]
 $("vAccess").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-pdel]");
   if (del) { HUB.draft.people.splice(Number(del.dataset.pdel), 1); renderAccess(); return; }
-  if (e.target.closest("#cfgReload")) { HUB.cfgAt = 0; HUB.draft = null; await hubGate(true); render(); return; }
-  if (e.target.closest("#wiSetupBtn")) {
-    const project = $("wiProj").value, ca = $("wiCfgArea").value.trim(), da = $("wiDataArea").value.trim();
-    if (!project) { banner("err", "Pick the project."); return; }
-    if (!ca || !da || ca === da) { banner("err", "Give the settings and the data area different names."); return; }
-    const me = S.me || {};
-    if (!me.email) { banner("err", "The Hub doesn't know who you are yet. Click Refresh first."); return; }
-    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
-    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
-    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
-    cfg.owner = lc(me.email);
-    if (!confirm(`Set up shared settings in ${project}? From then on only the ${cfg.people.filter((p) => p.active !== false).length} active people on the list can open the Hub, with the access set on their card.`)) return;
-    const btn = e.target.closest("#wiSetupBtn"); btn.disabled = true; btn.textContent = "Setting up…";
-    try {
-      store.set("sh.wiProj", project);
-      cfg.updatedAt = new Date().toISOString(); cfg.updatedBy = me.name || me.email;
-      await wiSetup(project, ca, da, cfg);
-      HUB.draft = null; HUB.cfgAt = 0; await hubGate(true); render();
-      banner("info", "Shared settings are set up. Your team gets them the next time their Hub refreshes.");
-    } catch (x) { banner("err", esc(x.message)); btn.disabled = false; btn.textContent = "Set up shared settings"; }
-    return;
-  }
-  if (e.target.closest("#cfgCreate")) {
-    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
-    const me = S.me || {};
-    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
-    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
-    try { HUB.mode = "shared"; await saveCfg(cfg, "settings created"); HUB.draft = null; banner("info", "Shared settings created. You're the administrator. Add your team below."); await hubGate(true); render(); }
-    catch (x) { HUB.mode = "nofile"; banner("err", esc(x.message)); }
-  }
 });
 $("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", seniority: "Mid" }); PA.open.add(HUB.draft.people.length - 1); PA.show = "all"; PA.q = ""; if ($("acSearch")) $("acSearch").value = ""; renderAccess(); const n = document.querySelectorAll('[data-k="name"]'); if (n.length) n[n.length - 1].focus(); });
 $("acImport").addEventListener("click", () => {
@@ -8149,7 +7988,6 @@ $("acSave").addEventListener("click", async () => {
   const emails = D.people.map((p) => lc(p.email));
   if (D.people.some((p) => !p.email || !/@/.test(p.email))) { banner("err", "Every person needs their DevOps sign-in email."); return; }
   if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
-  if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.active !== false) && !confirm("You're removing yourself from the access list, so you won't be able to open the Hub. Continue?")) return;
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
   const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
   if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }
@@ -8159,7 +7997,7 @@ $("acSave").addEventListener("click", async () => {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
     HUB.draft = null; applyCfg();
-    banner("info", where === "shared" ? "Saved. Everyone's Hub uses these settings from now on." : where === "local" ? "Saved on this computer. Set up shared settings (top of this page) to manage sign-in for your team." : "Saved (sample).");
+    banner("info", where === "local" ? "Saved on this computer." : "Saved (sample).");
     render();
   } catch (x) { banner("err", esc(x.message)); }
 });
@@ -8333,7 +8171,7 @@ async function refreshAll() {
   try {
     // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
     if (S.nsUrl && !S.demo && connected()) { try { if (NSBG.mode === "frame") nsFrameReload(); else if (!nsRefreshQuiet()) getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
-    HUB.cfgAt = 0;                                                   // re-read shared settings too
+    HUB.cfgAt = 0;                                                   // re-read the settings too
     await refresh();
   } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }
 }
@@ -8356,187 +8194,18 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
 
 /* ---------- start-up: use the last known role until DevOps confirms it ---------- */
 (function () {
-  const cached = store.get("sh.cfgShared", null);
   S.me = S.me || store.get("sh.me", null);
-  if (cached && S.me) {
-    HUB.cfg = normaliseCfg(cached); HUB.mode = "cached";
-    const p = findPerson(S.me); HUB.role = p && p.role === "admin" ? "admin" : "staff";
-  } else HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null));
+  HUB.cfg = normaliseCfg(localCfg());
   if (!store.get("sh.v2seen", false)) { S.view = "day"; store.set("sh.v2seen", true); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();
 })();
 
 /* =====================================================================
-   AHT Support Hub – shared settings and team data kept in Azure Boards work items (no Repos needed).
-   Works for Stakeholders, who can read and edit work items but not repositories.
-
-   One work item per "file", tagged aht-support-hub-storage and titled "AHT Support Hub storage: <path>":
-     /hub-config.json          the settings (access list, roles, KPIs…) in the settings area, which only the administrator changes
-     /schedules/<email>.json   each person's schedule, /activity/<email>.json their Hub time,
-     /automation/*.json        automation exclusions and history, all in the data area.
-   The content is kept in the Description as base64 JSON between markers, so DevOps never reformats it.
-   The items are put in a "Removed"/"Closed" state so they don't appear on boards.
-
-   Settings are only accepted from someone on the access list: the Hub walks the settings item's history and uses the latest
-   version saved by someone who was on the list in the version before it. An edit by anyone else is ignored.
-   ===================================================================== */
-const WI_TAG = "aht-support-hub-storage";
-const WI_TITLE = (path) => `AHT Support Hub storage: ${path}`;
-const WI = { index: {}, indexAt: {}, type: {}, ids: {} };
-const wiPack = (obj) => {
-  const json = JSON.stringify(obj);
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-  return `<div>This item holds data for the AHT Support Hub. Please don't edit or delete it.</div><div>::AHT::${b64}::END::</div>`;
-};
-function wiUnpack(html) {
-  const m = /::AHT::([A-Za-z0-9+/=\s]+?)::END::/.exec(String(html || ""));
-  if (!m) return null;
-  try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ""))))); } catch (e) { return null; }
-}
-const wiq = (s) => String(s).replace(/'/g, "''");
-async function wiQuery(where, project) {
-  const r = await ado(`${project ? encodeURIComponent(project) + "/" : ""}_apis/wit/wiql?api-version=${API}&$top=5000`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: `SELECT [System.Id] FROM WorkItems WHERE ${where}` }) });
-  return (r.workItems || []).map((w) => w.id);
-}
-async function wiFields(ids, fields) {
-  const out = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const r = await ado(`_apis/wit/workitemsbatch?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.slice(i, i + 200), fields }) });
-    out.push(...(r.value || []));
-  }
-  return out;
-}
-
-/** Look for the shared settings item anywhere in the organisation. */
-async function wiFindCfg() {
-  const ids = await wiQuery(`[System.Tags] CONTAINS '${WI_TAG}' AND [System.Title] = '${wiq(WI_TITLE(CFG_PATH))}'`);
-  if (!ids.length) return null;
-  const items = (await wiFields(ids, ["System.Id", "System.Title", "System.Tags", "System.TeamProject", "System.AreaPath", "System.CreatedDate"]))
-    .filter((w) => w && w.fields && w.fields["System.Title"] === WI_TITLE(CFG_PATH) && /aht-support-hub-storage/i.test(w.fields["System.Tags"] || ""));
-  if (!items.length) return null;
-  items.sort((a, b) => String(a.fields["System.CreatedDate"]).localeCompare(String(b.fields["System.CreatedDate"])));   // the oldest is the real one
-  const it = items[0], project = it.fields["System.TeamProject"];
-  return { kind: "wi", project, cfgId: it.id, cfgArea: it.fields["System.AreaPath"], repoName: "Boards work items", exists: true };
-}
-/** path -> work item id, for one project (refreshed every minute). */
-async function wiIndex(project, force) {
-  if (!force && WI.index[project] && Date.now() - WI.indexAt[project] < 60000) return WI.index[project];
-  const ids = await wiQuery(`[System.TeamProject] = '${wiq(project)}' AND [System.Tags] CONTAINS '${WI_TAG}'`, project);
-  const map = {};
-  (await wiFields(ids, ["System.Id", "System.Title", "System.CreatedDate"])).sort((a, b) => String(a.fields["System.CreatedDate"]).localeCompare(String(b.fields["System.CreatedDate"])))
-    .forEach((w) => { const t = String(w.fields["System.Title"] || ""); if (t.startsWith(WI_TITLE("")) && !map[t.slice(WI_TITLE("").length)]) map[t.slice(WI_TITLE("").length)] = w.id; });
-  WI.index[project] = map; WI.indexAt[project] = Date.now();
-  return map;
-}
-async function wiRead(src, path) {
-  let id = (await wiIndex(src.project))[path];
-  if (!id && Date.now() - (WI.indexAt[src.project] || 0) > 3000) id = (await wiIndex(src.project, true))[path];   // made by someone else since
-  if (!id) return null;
-  const it = await ado(`_apis/wit/workitems/${id}?fields=System.Description,System.Rev&api-version=${API}`);
-  WI.ids[src.project + path] = { id, rev: it.rev };
-  return wiUnpack(it.fields && it.fields["System.Description"]);
-}
-/** A work item type everyone can create: Task, Issue or the first one the project has. */
-async function wiType(project) {
-  if (WI.type[project]) return WI.type[project];
-  let names = [];
-  try { names = ((await ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes?api-version=${API}`)).value || []).filter((t) => !t.isDisabled).map((t) => t.name); } catch (e) { names = []; }
-  return (WI.type[project] = ["Task", "Issue", "To Do", "Product Backlog Item", "User Story"].find((n) => names.includes(n)) || names.find((n) => !/^(Test |Shared |Code Review|Feedback|Epic|Feature)/.test(n)) || "Task");
-}
-/** Put the item out of sight on boards (best effort). */
-async function wiHide(project, type, id) {
-  try {
-    const st = ((await ado(`${encodeURIComponent(project)}/_apis/wit/workitemtypes/${encodeURIComponent(type)}/states?api-version=${API}`)).value || []);
-    const to = st.find((s) => s.category === "Removed") || st.find((s) => s.category === "Completed");
-    if (to) await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/System.State", value: to.name }]) });
-  } catch (e) { /* stays in its first state */ }
-}
-async function wiWrite(src, path, obj, area) {
-  const map = await wiIndex(src.project);
-  const body = wiPack(obj);
-  let id = map[path];
-  if (!id) { await wiIndex(src.project, true); id = WI.index[src.project][path]; }        // someone may have just made it
-  if (id) {
-    await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/System.Description", value: body }]) });
-    return id;
-  }
-  const type = await wiType(src.project);
-  const ops = [{ op: "add", path: "/fields/System.Title", value: WI_TITLE(path) }, { op: "add", path: "/fields/System.Description", value: body }, { op: "add", path: "/fields/System.Tags", value: WI_TAG }];
-  if (area) ops.push({ op: "add", path: "/fields/System.AreaPath", value: area });
-  const r = await ado(`${encodeURIComponent(src.project)}/_apis/wit/workitems/$${encodeURIComponent(type)}?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
-  WI.index[src.project] = { ...(WI.index[src.project] || {}), [path]: r.id };
-  await wiHide(src.project, type, r.id);
-  return r.id;
-}
-
-/* ---------- the settings: only versions saved by an administrator count ---------- */
-/* Who may change the settings: anyone active on the access list (the administrator password decides who can reach Settings). */
-const wiAdmins = (cfg) => new Set(((cfg && cfg.people) || []).filter((p) => p.active !== false).map((p) => lc(p.email)).concat(cfg && cfg.owner ? [lc(cfg.owner)] : []));
-async function wiReadCfg(src) {
-  const id = src.cfgId;
-  const cacheKey = "sh.wiCfg:" + id;
-  let { rev = 0, cfg = null, by = "" } = store.get(cacheKey, {}) || {};
-  let skip = rev, rejected = null;
-  for (let guard = 0; guard < 50; guard++) {
-    const r = await ado(`_apis/wit/workitems/${id}/revisions?$top=200&$skip=${skip}&api-version=${API}`);
-    const list = r.value || [];
-    for (const v of list) {
-      const content = wiUnpack(v.fields && v.fields["System.Description"]);
-      const who = v.fields && v.fields["System.ChangedBy"];
-      const email = lc((who && (who.uniqueName || who.displayName)) || "");
-      if (!content) { rev = v.rev; continue; }                                   // other edits (state, title…) don't change the settings
-      const prevContent = cfg ? JSON.stringify(cfg) : "";
-      if (!cfg) { if (wiAdmins(content).has(email) || !((content.people || []).length)) { cfg = content; by = email; } else rejected = { by: email, at: v.fields["System.ChangedDate"] }; }
-      else if (JSON.stringify(content) === prevContent) { /* same settings */ }
-      else if (wiAdmins(cfg).has(email)) { cfg = content; by = email; rejected = null; }
-      else rejected = { by: (who && who.displayName) || email, at: v.fields["System.ChangedDate"] };
-      rev = v.rev;
-    }
-    skip += list.length;
-    if (list.length < 200) break;
-  }
-  store.set(cacheKey, { rev, cfg, by });
-  HUB.cfgTampered = rejected;
-  src.exists = !!cfg;
-  return cfg;
-}
-async function wiWriteCfg(src, cfg) {
-  if (!src.cfgId) { src.cfgId = await wiWrite(src, CFG_PATH, cfg, src.cfgArea); src.exists = true; return; }
-  await ado(`_apis/wit/workitems/${src.cfgId}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify([{ op: "add", path: "/fields/System.Description", value: wiPack(cfg) }]) });
-  src.exists = true;
-}
-
-/* ---------- one-time setup by the administrator ---------- */
-async function wiProjects() { return ((await ado(`_apis/projects?api-version=${API}&$top=500`)).value || []).map((p) => p.name).sort((a, b) => a.localeCompare(b)); }
-/** Make sure an area exists under the project (creates it if the administrator may). Returns its full path. */
-async function wiArea(project, name) {
-  const enc = name.split("\\").map(encodeURIComponent).join("/");
-  try { await ado(`${encodeURIComponent(project)}/_apis/wit/classificationnodes/Areas/${enc}?api-version=${API}`); return `${project}\\${name}`; }
-  catch (e) {
-    if (!/not found|does not exist|TF401019|VS402485/i.test(e.message)) throw e;
-    try {
-      await ado(`${encodeURIComponent(project)}/_apis/wit/classificationnodes/Areas?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-      return `${project}\\${name}`;
-    } catch (x) { throw new Error(`The area "${name}" doesn't exist in ${project}, and DevOps didn't let you create it (${x.message}). Create it under Project settings › Boards › Project configuration › Areas, then try again.`); }
-  }
-}
-async function wiSetup(project, cfgAreaName, dataAreaName, cfg) {
-  const cfgArea = await wiArea(project, cfgAreaName);
-  const dataArea = await wiArea(project, dataAreaName);
-  const already = await wiFindCfg();
-  if (already) throw new Error(`Shared settings already exist in ${already.project} (work item ${already.cfgId}). Click Check again.`);
-  const src = { kind: "wi", project, cfgArea, repoName: "Boards work items" };
-  const out = { ...cfg, storage: { kind: "wi", project, cfgArea, dataArea } };
-  await wiWriteCfg(src, out);
-  return src;
-}
-
-/* =====================================================================
    AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
    each consultant arranges with clients, with reminders.
-   Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and in the
-   shared data repository (/schedules/<email>.json), merged with their other computers (newest change wins).
+   Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and as events in
+   their NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it.
    ===================================================================== */
 const schedKey = (email) => (email ? "sh.sched:" + lc(email) : "sh.sched");
 /** Load the signed-in person's own schedule (never someone else's who used this browser before). */
@@ -8561,6 +8230,7 @@ S.scEdit = null;        // id being edited
 S.scType = "Callback";
 const TYPE_TITLE = { Callback: "Call back", "Follow-up": "Follow up with", Meeting: "Meeting with", Deadline: "Deadline:", Reminder: "Remember:", Other: "" };
 function saveSched() {
+  if (!S.demo && S.me && S.me.email && !S.schedOwner) S.schedOwner = lc(S.me.email);                // first time we know who it is: these are theirs
   if (!S.demo && S.me && S.me.email && lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);     // someone else signed in: don't mix schedules
   store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", S.schedGone || {});
   updateSchedCount(); queueSchedSync();
@@ -8578,78 +8248,177 @@ function mergeSched(a, b, gone = {}) {
   return [...m.values()].filter((x) => !gone[x.id] || new Date(gone[x.id]) < new Date(x.updatedAt || 0));
 }
 
-/* ---------- shared schedules (DevOps repo aht-support-hub-data, one file per person) ---------- */
-S.schedAs = store.get("sh.schedAs", "");
+/* ---------- kept in NetSuite: each arrangement is an event in the person's NetSuite calendar (connector version 7) ----------
+   Your own schedule works straight away in this browser; once NetSuite is connected with connector version 7 it's saved there too,
+   comes back on your other computers, and the administrator can see it. */
 HUB.otherSched = {};
-const schedPath = (email) => `/schedules/${lc(email).replace(/[^a-z0-9@._-]/g, "_")}.json`;
+S.schedNsGone = store.get("sh.schedNsGone", []);                                  // deleted here, still to cancel in NetSuite
+/** What the administrator chose under "Show schedule for": me, everyone, or chosen people. */
+S.schedSel = (() => {
+  const v = store.get("sh.schedSel", null); if (v && v.mode) return v;
+  const old = store.get("sh.schedAs", ""); return old ? { mode: "some", emails: [lc(old)] } : { mode: "me", emails: [] };
+})();
+const schedNsWhy = () => (S.demo ? "" : typeof nsLiveNow !== "function" || !nsLiveNow() ? "ns" : !nsCan("schedList") ? "connector" : "");
+const schedNsOk = () => !S.demo && !schedNsWhy();
+const schedRange = () => { const a = new Date(), b = new Date(); a.setDate(a.getDate() - 60); b.setDate(b.getDate() + 180); return { from: ymd(a), to: ymd(b) }; };
+/** A NetSuite event as a Hub arrangement. */
+function schedFromNs(x) {
+  const when = new Date(`${x.date}T${x.time || "09:00"}`);
+  return { id: x.id, nsId: x.nsId, type: x.type || "Other", title: x.title || "", when: isNaN(when) ? new Date().toISOString() : when.toISOString(), caseKey: x.caseKey || "", devopsId: Number(x.devopsId) || "",
+    client: x.client || "", notes: x.notes || "", done: !!x.done, remind: 15, nsModified: x.modified || "" };
+}
+/** A Hub arrangement for NetSuite (its local date and time). */
+function schedToNs(a) {
+  const d = new Date(a.when), ci = a.caseKey && typeof caseInfo === "function" ? caseInfo(a.caseKey) : null;
+  return { id: a.id, nsId: a.nsId || "", type: a.type, title: a.title, date: ymd(d), time: hm(d), minutes: a.type === "Meeting" ? 60 : 15, notes: a.notes || "", caseKey: a.caseKey || "", devopsId: a.devopsId || "",
+    client: a.client || "", done: !!a.done, caseId: (ci && ci.nsId) || "" };
+}
 let schedSyncT = null;
 function queueSchedSync() { clearTimeout(schedSyncT); schedSyncT = setTimeout(syncMySched, 2500); }
+/** Save what changed to NetSuite, cancel what was deleted, and bring in what was changed on other computers or in NetSuite. */
 async function syncMySched() {
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
+  if (!schedNsOk() || !S.me || !S.me.email || HUB.schedSyncing) return;
   if (lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);
+  HUB.schedSyncing = true;
+  const me = lc(S.me.email), justSaved = new Set();
   try {
-    // merge with what the person's other computers saved, so nothing is lost
-    let remote = null; try { remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email)); } catch (e) { remote = null; }
-    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
-    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
-    store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", gone);
-    const items = S.sched.filter((a) => !a.demo).map(({ notifiedFor, snoozeUntil, ...a }) => a);
-    const keep = Date.now() - 60 * 864e5, deleted = {}; Object.entries(gone).forEach(([k, v]) => { if (new Date(v).getTime() > keep) deleted[k] = v; });
-    await writeRepoJson(HUB.dataSrc, schedPath(S.me.email), { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), items, deleted }, `AHT Support Hub: schedule of ${S.me.name || S.me.email}`, !!remote || HUB.schedFileExists);
-    HUB.schedFileExists = true; HUB.schedSyncAt = new Date().toISOString(); HUB.schedSyncErr = "";
+    for (const a of S.sched.filter((x) => !x.demo && (!x.nsId || !x.nsSynced || new Date(x.updatedAt || 0) > new Date(x.nsSynced)))) {
+      const r = await nsAct("schedSave", { email: me, item: schedToNs(a) });
+      a.nsId = r.nsId; a.nsSynced = a.updatedAt || new Date().toISOString(); justSaved.add(a.id);
+    }
+    for (const g of S.schedNsGone.slice()) {
+      try { await nsAct("schedCancel", { nsId: g.nsId, id: g.id }); } catch (e) { if (!/isn't this Hub arrangement|not valid/i.test(e.message)) throw e; }
+      S.schedNsGone = S.schedNsGone.filter((x) => x.nsId !== g.nsId); store.set("sh.schedNsGone", S.schedNsGone);
+    }
+    const res = await nsAct("schedList", { emails: [me], ...schedRange() });
+    const remote = ((res.people || {})[me] || {}).items || [];
+    const byId = new Map(S.sched.map((a) => [a.id, a])), seen = new Set();
+    let changed = false;
+    remote.forEach((x) => {
+      seen.add(x.id);
+      const a = byId.get(x.id);
+      if (x.cancelled) { if (a) { S.sched = S.sched.filter((y) => y.id !== x.id); changed = true; } return; }
+      if ((S.schedGone || {})[x.id]) return;
+      if (!a) { const t = new Date().toISOString(); S.sched.push({ ...schedFromNs(x), createdAt: t, updatedAt: t, nsSynced: t }); changed = true; return; }
+      // changed in NetSuite (or on another computer) since this computer last saved it, and not changed here since
+      const n = schedFromNs(x);
+      if (a.updatedAt === a.nsSynced && (a.title !== n.title || a.when !== n.when || a.done !== n.done || a.notes !== n.notes || a.type !== n.type)) {
+        Object.assign(a, { title: n.title, when: n.when, done: n.done, notes: n.notes, type: n.type, client: n.client || a.client, nsId: n.nsId });
+        if (a.when !== n.when) { a.notifiedFor = null; a.snoozeUntil = null; }
+        changed = true;
+      }
+    });
+    // saved in NetSuite before, but not there any more (deleted in NetSuite): gone here too, if it's in the period that was read
+    const { from, to } = schedRange();
+    S.sched = S.sched.filter((a) => { const k = ymd(new Date(a.when)); const keep = !a.nsId || seen.has(a.id) || justSaved.has(a.id) || k < from || k > to; if (!keep) changed = true; return keep; });
+    store.set(schedKey(S.schedOwner), S.sched);
+    HUB.schedSyncAt = new Date().toISOString(); HUB.schedSyncErr = "";
+    if (changed) { updateSchedCount(); if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDay(); }
   } catch (e) { HUB.schedSyncErr = e.message; }
-  updateSchedCount();
-  if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched();
+  finally { HUB.schedSyncing = false; store.set(schedKey(S.schedOwner), S.sched); }
 }
-/* after sign-in: on a new computer, bring the schedule back; otherwise make sure it's shared */
 async function initSchedSync() {
   if (S.demo) return;
   if (S.me && S.me.email && lc(S.me.email) !== S.schedOwner) { schedLoadFor(S.me.email); updateSchedCount(); }
   if (S.me && S.me.email) store.set("sh.schedOwner", lc(S.me.email));
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email || HUB.schedInit) return;
-  HUB.schedInit = true;
-  await pullSched();
+  return syncMySched();
 }
-/** Bring in what the person's other computers saved (on sign-in, every 5 minutes, and when coming back to the Hub). */
-async function pullSched() {
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
-  try {
-    const remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email));
-    HUB.schedFileExists = !!remote;
-    const before = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
-    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
-    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
-    store.set(schedKey(S.schedOwner), S.sched);
-    const after = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
-    const remoteSame = remote && JSON.stringify((remote.items || []).map((a) => [a.id, a.updatedAt, a.done, a.when]).sort()) === JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]).sort());
-    if (!remoteSame && (S.sched.length || remote)) queueSchedSync();
-    if (before !== after) { updateSchedCount(); if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched(); }
-  } catch (e) { HUB.schedSyncErr = e.message; }
-}
-setInterval(() => { if (document.visibilityState === "visible") pullSched(); }, 5 * 60000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && HUB.schedInit) pullSched(); });
-async function loadOtherSched(email, force) {
+const pullSched = syncMySched;
+setInterval(() => { if (document.visibilityState === "visible") syncMySched(); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncMySched(); });
+
+/** Other people's schedules, read from NetSuite. Requests close together go as one. */
+let schedQ = null;
+function loadOtherSched(email, force) {
   const k = lc(email);
-  if (!force && HUB.otherSched[k] && !HUB.otherSched[k].loading && Date.now() - HUB.otherSched[k].at < 60000) return;
-  HUB.otherSched[k] = { ...(HUB.otherSched[k] || {}), loading: true, at: Date.now() };
-  if (S.demo) HUB.otherSched[k] = { items: demoOtherSched(k), at: Date.now(), updatedAt: new Date().toISOString() };
-  else if (!HUB.dataSrc) HUB.otherSched[k] = { items: [], at: Date.now(), err: "setup" };
-  else {
-    try { const f = await readRepoJson(HUB.dataSrc, schedPath(k)); HUB.otherSched[k] = { items: (f && f.items) || [], at: Date.now(), updatedAt: f && f.updatedAt, none: !f }; }
-    catch (e) { HUB.otherSched[k] = { items: [], at: Date.now(), err: e.message }; }
+  if (!force && HUB.otherSched[k] && (HUB.otherSched[k].loading || Date.now() - HUB.otherSched[k].at < 120000)) return HUB.otherSched[k].p || Promise.resolve();
+  if (!schedQ) {
+    schedQ = { emails: new Set(), p: null };
+    const q = schedQ;
+    q.p = new Promise((done) => setTimeout(async () => {
+      schedQ = null;
+      const list = [...q.emails];
+      if (S.demo) list.forEach((e) => { HUB.otherSched[e] = { items: demoOtherSched(e), at: Date.now(), updatedAt: new Date().toISOString() }; });
+      else if (schedNsWhy()) list.forEach((e) => { HUB.otherSched[e] = { items: [], at: Date.now(), err: schedNsWhy() }; });
+      else {
+        try {
+          const res = await nsAct("schedList", { emails: list, ...schedRange() });
+          list.forEach((e) => { const x = (res.people || {})[e] || {}; HUB.otherSched[e] = { items: (x.items || []).filter((i) => !i.cancelled).map(schedFromNs), at: Date.now(), updatedAt: new Date().toISOString(), none: x.found === false ? "noemp" : "" }; });
+        } catch (er) { list.forEach((e) => { HUB.otherSched[e] = { items: [], at: Date.now(), err: er.message }; }); }
+      }
+      done();
+      setTimeout(() => { if (S.view === "sched") renderSched(); else if (S.view === "day") renderDay(); }, 0);
+    }, 40));
   }
-  setTimeout(() => { if (S.view === "sched") renderSched(); else if (S.view === "day") renderDay(); }, 0);
+  schedQ.emails.add(k);
+  HUB.otherSched[k] = { ...(HUB.otherSched[k] || { items: [] }), loading: true, at: Date.now(), p: schedQ.p };
+  return schedQ.p;
 }
+/** Whose schedule is shown: just me (everyone who isn't the administrator), or the people the administrator chose. */
 function schedView() {
-  if (isAdmin() && S.schedAs) { const p = people().find((x) => lc(x.email) === lc(S.schedAs)); if (p) return { person: p, self: false }; }
-  return { person: meP(), self: true };
+  const me = meP(), sel = S.schedSel || { mode: "me" };
+  if (!isAdmin() || sel.mode === "me") return { person: me, self: true, emails: [] };
+  const active = people().filter((p) => p.active !== false && p.email);
+  const emails = sel.mode === "all" ? active.map((p) => lc(p.email)) : (sel.emails || []).map(lc).filter((e) => active.some((p) => lc(p.email) === e) || (S.me && e === lc(S.me.email)));
+  if (!emails.length) return { person: me, self: true, emails: [] };
+  const myEmail = lc((S.me && S.me.email) || "");
+  if (emails.length === 1 && emails[0] === myEmail) return { person: me, self: true, emails: [] };
+  const one = emails.length === 1 ? active.find((p) => lc(p.email) === emails[0]) : null;
+  return { person: one || me, self: false, multi: emails.length > 1, all: sel.mode === "all", emails };
 }
+/** The arrangements to show: mine, or everyone chosen (mine included when chosen), each marked with whose it is. */
 function schedFor(view) {
   if (view.self) return { items: S.sched };
-  const k = lc(view.person.email);
-  if (!HUB.otherSched[k]) { loadOtherSched(k); return HUB.otherSched[k] || { items: [], loading: true }; }
-  return HUB.otherSched[k];
+  const myEmail = lc((S.me && S.me.email) || ""), out = { items: [], loading: false, errs: [], people: 0 };
+  view.emails.forEach((e) => {
+    const p = people().find((x) => lc(x.email) === e) || { name: e, email: e };
+    if (e === myEmail) { S.sched.forEach((a) => out.items.push({ ...a, _who: p.name || "Me", _mine: true })); return; }
+    const src = HUB.otherSched[e];
+    if (!src || (!src.loading && Date.now() - src.at > 120000)) loadOtherSched(e);
+    const cur = HUB.otherSched[e] || { loading: true, items: [] };
+    if (cur.loading) out.loading = true;
+    if (cur.err) out.errs.push(cur.err); if (cur.none === "noemp") out.errs.push("noemp:" + (p.name || e));
+    (cur.items || []).forEach((a) => out.items.push({ ...a, _who: p.name || e }));
+    if (cur.updatedAt && (!out.updatedAt || cur.updatedAt < out.updatedAt)) out.updatedAt = cur.updatedAt;
+  });
+  return out;
 }
+/** "Show schedule for" (Schedule, and My day's Today's schedule): Me, Everyone, Choose people…, or one person. */
+function schedPickerHtml(prefix) {
+  const sel = S.schedSel || { mode: "me" }, myEmail = lc((S.me && S.me.email) || "");
+  const ps = people().filter((p) => p.active !== false && p.email).sort((a, b) => String(a.name).localeCompare(b.name));
+  const single = sel.mode === "some" && (sel.emails || []).length === 1 ? lc(sel.emails[0]) : "";
+  const val = S[prefix + "Picking"] ? "pick" : sel.mode === "all" ? "all" : sel.mode === "some" && !single ? "pick" : single ? (single === myEmail ? "" : "p:" + single) : "";
+  const others = ps.filter((p) => lc(p.email) !== myEmail);
+  return { val, options: `<option value="">Me</option><option value="all">Everyone</option><option value="pick">Choose people…</option>${others.length ? `<optgroup label="One person">${others.map((p) => `<option value="p:${esc(lc(p.email))}">${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</optgroup>` : ""}`,
+    box: sel.mode === "some" && !single || S[prefix + "Picking"] ? `<div class="schedpick" role="group" aria-label="Choose whose schedule to show">${ps.map((p) => { const on = (sel.emails || []).map(lc).includes(lc(p.email)); return `<button type="button" class="aupill" data-sched-pick="${esc(lc(p.email))}" aria-pressed="${on}">${esc(lc(p.email) === myEmail ? "Me" : p.name || p.email)}</button>`; }).join("")}
+      <button type="button" class="linkbtn" data-sched-pick-all style="color:var(--accent);font-weight:600">Select all</button><button type="button" class="linkbtn" data-sched-pick-none style="color:var(--accent);font-weight:600">Clear</button></div>` : "" };
+}
+function setSchedSel(v) {
+  S.schedSel = v; store.set("sh.schedSel", v); S.scDay = "";
+  schedView().emails.forEach((e) => { if (!S.me || e !== lc(S.me.email)) loadOtherSched(e, true); });
+}
+function schedPickChange(value, prefix) {
+  S[prefix + "Picking"] = value === "pick";
+  if (value === "all") setSchedSel({ mode: "all", emails: [] });
+  else if (value === "pick") setSchedSel({ mode: "some", emails: (S.schedSel.mode === "some" ? S.schedSel.emails : []) || [] });
+  else if (value.startsWith("p:")) setSchedSel({ mode: "some", emails: [value.slice(2)] });
+  else setSchedSel({ mode: "me", emails: [] });
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "scAs") { schedPickChange(e.target.value, "sc"); busyThen(renderSched); }
+  if (e.target.id === "daySchedAs") { schedPickChange(e.target.value, "ds"); renderDay(); }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sched-pick], [data-sched-pick-all], [data-sched-pick-none]"); if (!b) return;
+  const cur = new Set(((S.schedSel && S.schedSel.mode === "some" && S.schedSel.emails) || []).map(lc));
+  if (b.dataset.schedPick) { const k = b.dataset.schedPick; if (cur.has(k)) cur.delete(k); else cur.add(k); }
+  if (b.dataset.schedPickAll !== undefined) people().filter((p) => p.active !== false && p.email).forEach((p) => cur.add(lc(p.email)));
+  if (b.dataset.schedPickNone !== undefined) cur.clear();
+  S.scPicking = S.dsPicking = true;
+  setSchedSel({ mode: "some", emails: [...cur] });
+  if (S.view === "sched") renderSched(); else renderDay();
+});
 const pad2 = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const hm = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -8668,13 +8437,13 @@ function schedRow(a, ro) {
   if (ro) return `<div class="srow ${a.done ? "done" : ""}">
     <span class="tm" style="${over ? "color:var(--red)" : ""}">${esc(w.time)}<small>${esc(w.day)}</small></span>
     <div class="main">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span>${over ? '<span class="pri red"><span class="dot"></span>Overdue</span>' : ""}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${a._who ? `<span class="chip schedwho" title="Whose arrangement">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span>${over ? '<span class="pri red"><span class="dot"></span>Overdue</span>' : ""}</div>
       <span class="m muted" style="font-size:13px">${[a.client ? esc(a.client) : "", schedLinks(a), a.notes ? esc(a.notes.length > 140 ? a.notes.slice(0, 140) + "…" : a.notes) : ""].filter(Boolean).join(" · ")}</span>
     </div></div>`;
   return `<div class="srow ${a.done ? "done" : ""}">
     <span class="tm" style="${over ? "color:var(--red)" : ""}">${esc(w.time)}<small>${esc(w.day)}</small></span>
     <div class="main">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${a._who ? `<span class="chip schedwho" title="Whose arrangement">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span></div>
       <span class="m muted" style="font-size:13px">${[a.client ? esc(a.client) : "", schedLinks(a), a.notes ? esc(a.notes.length > 90 ? a.notes.slice(0, 90) + "…" : a.notes) : ""].filter(Boolean).join(" · ")}</span>
     </div>
     <span class="acts" style="display:flex;gap:6px;flex-wrap:wrap">
@@ -8688,18 +8457,26 @@ function schedRow(a, ro) {
 function renderSched() {
   const view = schedView(), src = schedFor(view), now = Date.now(), all = src.items || [], ro = !view.self;
   // the administrator's "Show schedule for" picker
-  if (isAdmin()) {
-    const opts = people().filter((p) => p.active !== false && lc(p.email) !== lc((S.me && S.me.email) || "")).sort((a, b) => String(a.name).localeCompare(b.name));
-    $("scAs").innerHTML = `<option value="">Me</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.schedAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
+  if (isAdmin()) { const pk = schedPickerHtml("sc"); $("scAs").innerHTML = pk.options; $("scAs").value = pk.val; $("scPick").innerHTML = pk.box; $("scPick").hidden = !pk.box; }
+  else $("scPick").hidden = true;
+  const firstName = (p) => String((p && (p.name || p.email)) || "").split(" ")[0];
+  $("scNew").hidden = ro && !view.emails.includes(lc((S.me && S.me.email) || "-"));
+  $("scHead").textContent = view.self ? "Your arrangements" : view.all ? "Everyone's arrangements" : view.multi ? `Arrangements of ${view.emails.length} people` : `${view.person.name || view.person.email}'s arrangements`;
+  $("scViewing").hidden = view.self;
+  if (!view.self) {
+    const errs = [...new Set(src.errs || [])];
+    const why = errs.includes("ns") ? "NetSuite isn't connected in this Hub, so other people's schedules can't be read. Connect NetSuite (top right) and they show here."
+      : errs.includes("connector") ? "Other people's schedules are kept in NetSuite once the NetSuite connector is updated to version 7 (see the NetSuite admin changes). Until then each schedule is only on that person's computer."
+      : errs.filter((x) => !/^noemp:/.test(x)).map((x) => "Couldn't read: " + x).join(" · ");
+    const noemp = errs.filter((x) => /^noemp:/.test(x)).map((x) => x.slice(6));
+    $("scViewing").innerHTML = `${view.multi ? `Showing the schedules of <b>${view.all ? "everyone" : esc(view.emails.length + " people")}</b>, with each person's name on their arrangements` : `You're looking at <b>${esc(view.person.name || view.person.email)}</b>'s schedule`} (read-only, from NetSuite)${src.loading ? " · loading…" : src.updatedAt ? ` · read ${esc(ago(new Date(src.updatedAt)))}` : ""}.
+      ${why ? `<div style="margin-top:6px">${esc(why)}</div>` : ""}${noemp.length ? `<div style="margin-top:6px">No active NetSuite employee has the email of ${esc(noemp.join(", "))}.</div>` : ""}
+      <div style="margin-top:6px;display:flex;gap:8px"><button type="button" class="btn2 small" id="scBack">Back to my schedule</button><button type="button" class="btn2 small" id="scRefreshOther">Refresh</button></div>`;
   }
-  $("scNew").hidden = ro; $("scHead").textContent = ro ? `${view.person.name || view.person.email}'s arrangements` : "Your arrangements";
-  $("scViewing").hidden = !ro;
-  if (ro) $("scViewing").innerHTML = src.err === "setup"
-    ? `Shared schedules aren't switched on yet, so ${esc((view.person.name || "this person").split(" ")[0])}'s schedule is only on their computer. See <b>Settings › People &amp; access</b> to switch it on. <button type="button" class="btn2 small" id="scBack" style="margin-left:8px">Back to my schedule</button>`
-    : `You're looking at <b>${esc(view.person.name || view.person.email)}</b>'s schedule (read-only)${src.updatedAt ? ` · last saved ${esc(ago(new Date(src.updatedAt)))}` : src.none ? " · they haven't saved anything to the shared schedule yet" : ""}${src.err && src.err !== "setup" ? ` · couldn't load: ${esc(src.err)}` : ""}. <button type="button" class="btn2 small" id="scRefreshOther" style="margin-left:8px">Reload</button><button type="button" class="btn2 small" id="scBack" style="margin-left:6px">Back to my schedule</button>`;
-  $("scStore").innerHTML = ro ? "" : S.demo ? "Sample schedule." : HUB.dataSrc
-    ? `Saved to the shared schedule${HUB.schedSyncAt ? ` · ${esc(ago(new Date(HUB.schedSyncAt)))}` : ""}${HUB.schedSyncErr ? ` · <b style="color:var(--red)">couldn't save: ${esc(HUB.schedSyncErr)}</b>` : ""}. Your administrator can see it. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.`
-    : "Your schedule is kept in this browser on this computer. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.";
+  $("scStore").innerHTML = !view.self ? "" : S.demo ? "Sample schedule." : schedNsOk()
+    ? `Saved in NetSuite as events in your calendar${HUB.schedSyncAt ? ` · ${esc(ago(new Date(HUB.schedSyncAt)))}` : ""}${HUB.schedSyncErr ? ` · <b style="color:var(--red)">couldn't save: ${esc(HUB.schedSyncErr)}</b>` : ""}. Your administrator can see it. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.`
+    : schedNsWhy() === "connector" ? "Kept in this browser for now. Once the NetSuite connector is updated to version 7, it's also saved in NetSuite, so it's on your other computers and your administrator can see it."
+    : "Kept in this browser. Connect NetSuite to save it there too, so it's on your other computers and your administrator can see it. Reminders pop up while the Hub is open.";
   // week strip
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   $("scWeek").innerHTML = Array.from({ length: 7 }, (_, i) => {
@@ -8717,7 +8494,7 @@ function renderSched() {
   if (S.scDay) list = list.filter((a) => ymd(new Date(a.when)) === S.scDay || (S.scDay === ymd(t0) && !a.done && new Date(a.when) < t0));
   const g = ENGINE.schedGroups(list, now, $("scDone").checked);
   const order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "Done"];
-  const html = order.filter((k) => g[k].length).map((k) => `<div class="sgroup ${k === "Overdue" ? "over" : ""}">${k} · ${g[k].length}</div>${g[k].map((a) => schedRow(a, ro)).join("")}`).join("");
+  const html = order.filter((k) => g[k].length).map((k) => `<div class="sgroup ${k === "Overdue" ? "over" : ""}">${k} · ${g[k].length}</div>${g[k].map((a) => schedRow(a, ro && !a._mine)).join("")}`).join("");
   $("scList").innerHTML = html || `<div class="empty" style="padding:28px 0">${src.loading ? "Loading…" : all.length ? "Nothing matches." : ro ? "Nothing scheduled." : "Nothing scheduled yet. Click <b>+ New arrangement</b> when you promise a client a callback or follow-up."}</div>`;
   const today = g.Today.length + g.Overdue.length;
   $("scSub").textContent = `${today ? `${today} for today${g.Overdue.length ? ` (${g.Overdue.length} overdue)` : ""}` : "Nothing left for today"} · ${g.Tomorrow.length} tomorrow · ${g["This week"].length} later this week`;
@@ -8725,15 +8502,29 @@ function renderSched() {
   updateSchedCount();
 }
 function renderDaySched(view = { self: true, person: meP() }) {
-  const src = view.self ? { items: S.sched } : (HUB.otherSched[lc(view.person.email)] || (loadOtherSched(view.person.email), { items: [], loading: true }));
+  // the administrator's own "Show schedule for" on My day (the same choice as on the Schedule page)
+  const pickOn = isAdmin();
+  const asWrap = $("daySchedAs") && $("daySchedAs").closest("label");
+  if (asWrap) asWrap.hidden = !pickOn;
+  if (pickOn) { const pk = schedPickerHtml("ds"); $("daySchedAs").innerHTML = pk.options; $("daySchedAs").value = pk.val; $("daySchedPick").innerHTML = pk.box; $("daySchedPick").hidden = !pk.box; }
+  else if ($("daySchedPick")) $("daySchedPick").hidden = true;
+  const sv = pickOn ? schedView() : { self: true };
+  let src, title = "Today's schedule";
+  if (!sv.self) { src = schedFor(sv); view = { self: false, person: sv.person }; title = sv.all ? "Today's schedule: everyone" : sv.multi ? `Today's schedule: ${sv.emails.length} people` : `Today's schedule: ${(sv.person.name || sv.person.email).split(" ")[0]}`; }
+  else if (!view.self) { src = HUB.otherSched[lc(view.person.email)] && !HUB.otherSched[lc(view.person.email)].loading ? HUB.otherSched[lc(view.person.email)] : (loadOtherSched(view.person.email), HUB.otherSched[lc(view.person.email)] || { items: [], loading: true }); }
+  else src = { items: S.sched };
+  $("daySchedH").textContent = title;
   const now = Date.now(), g = ENGINE.schedGroups(src.items || [], now);
   const items = [...g.Overdue, ...g.Today];
   document.querySelector("#daySchedPanel [data-sched-new]").hidden = !view.self;
   if (!view.self) {
-    $("daySched").innerHTML = src.err === "setup" ? '<span class="muted">Shared schedules aren\'t switched on yet (Settings › People &amp; access).</span>'
-      : src.loading ? '<span class="muted">Loading…</span>'
-      : items.length ? items.slice(0, 8).map((a) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><span style="flex:0 0 46px;font-weight:700;${new Date(a.when) < new Date() ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span><span style="flex:1;min-width:0"><span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span></div>`).join("")
-      : `<span class="muted">Nothing scheduled for today.${g.Tomorrow.length ? ` ${g.Tomorrow.length} tomorrow.` : ""}</span>`;
+    const errs = [...new Set([...(src.errs || []), src.err].filter(Boolean))];
+    const why = errs.includes("ns") ? "Connect NetSuite to see other people's schedules." : errs.includes("connector") ? "Other people's schedules need NetSuite connector version 7." : errs.filter((x) => !/^noemp:/.test(x)).length ? "Couldn't read: " + errs.filter((x) => !/^noemp:/.test(x)).join(" · ") : "";
+    $("daySched").innerHTML = (why ? `<span class="muted">${esc(why)}</span>` : "")
+      + (src.loading && !items.length ? '<span class="muted">Loading…</span>'
+      : items.length ? items.slice(0, 12).map((a) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><span style="flex:0 0 46px;font-weight:700;${new Date(a.when) < new Date() ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span><span style="flex:1;min-width:0">${a._who ? `<span class="chip schedwho" style="margin-right:6px">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span></div>`).join("")
+        + (items.length > 12 ? `<button class="linkbtn" type="button" data-go="sched" style="color:var(--accent);font-weight:600">See all ${items.length}</button>` : "")
+      : why ? "" : `<span class="muted">Nothing scheduled for today.${g.Tomorrow.length ? ` ${g.Tomorrow.length} tomorrow.` : ""}</span>`);
     return;
   }
   $("daySched").innerHTML = items.length ? items.slice(0, 6).map((a) => {
@@ -8812,6 +8603,8 @@ $("arrCancel").addEventListener("click", () => $("arrDlg").close());
 $("arrDelete").addEventListener("click", () => {
   if (!S.scEdit || !confirm("Delete this arrangement?")) return;
   S.schedGone = { ...(S.schedGone || {}), [S.scEdit]: new Date().toISOString() };
+  const del = S.sched.find((x) => x.id === S.scEdit);
+  if (del && del.nsId) { S.schedNsGone = [...S.schedNsGone.filter((x) => x.nsId !== del.nsId), { id: del.id, nsId: del.nsId }]; store.set("sh.schedNsGone", S.schedNsGone); }
   S.sched = S.sched.filter((x) => x.id !== S.scEdit); saveSched(); $("arrDlg").close(); render();
 });
 $("arrForm").addEventListener("submit", (e) => {
@@ -8862,10 +8655,9 @@ document.addEventListener("click", (e) => {
   const tx = e.target.closest("[data-toast-close]"); if (tx) { dismissToast(tx.dataset.toastClose); }
 });
 $("scNew").addEventListener("click", () => openArr());
-$("scAs").addEventListener("change", () => { S.schedAs = $("scAs").value; store.set("sh.schedAs", S.schedAs); S.scDay = ""; if (S.schedAs) loadOtherSched(S.schedAs, true); busyThen(renderSched); });
 $("scViewing").addEventListener("click", (e) => {
-  if (e.target.closest("#scBack")) { S.schedAs = ""; store.set("sh.schedAs", ""); renderSched(); }
-  if (e.target.closest("#scRefreshOther") && S.schedAs) loadOtherSched(S.schedAs, true);
+  if (e.target.closest("#scBack")) { S.scPicking = S.dsPicking = false; setSchedSel({ mode: "me", emails: [] }); renderSched(); }
+  if (e.target.closest("#scRefreshOther")) { schedView().emails.forEach((x) => loadOtherSched(x, true)); renderSched(); }
 });
 $("scQ").addEventListener("input", renderSched);
 $("scType").addEventListener("change", renderSched);
@@ -10615,7 +10407,7 @@ function demoDoPatch(id, ops) {
    - They run from ONE administrator's Hub (the one who switched automations on), with that person's
      NetSuite login, DevOps token and Teams account, so every email, change and comment is recorded
      under their name.
-   - Anyone can exclude a case or DevOps item from automation (shared, with a reason).
+   - A case or DevOps item can be excluded from automation (with a reason), in the Hub that runs the automations.
    - "Ask me first" actions wait in "Waiting for your OK"; everything done is kept in the activity list.
    ===================================================================== */
 const AUTO = { later: store.get("sh.autoLater", {}), hist: store.get("sh.autoHist", []), excl: store.get("sh.autoExcl", []), snap: store.get("sh.autoSnap", null), slots: store.get("sh.autoSlots", {}), armed: store.get("sh.autoArmed", {}),
@@ -10624,54 +10416,20 @@ const AUTO_KEEP = 1500;
 const autoCfg = () => (HUB.cfg && HUB.cfg.automation) || { on: false, runnerHub: "", runnerName: "" };
 const autoList = () => (HUB.cfg && HUB.cfg.automations) || [];
 const autoHist = () => (S.demo ? AUTO.demoHist : AUTO.hist);
-const histPath = "/automation/history.json", exclPath = "/automation/exclusions.json";
 const iAmRunner = () => S.demo || (!!S.me && lc(autoCfg().runnerHub) === lc(S.me.email));
 const runnerName = () => (S.demo ? (S.me && S.me.name) || "You" : autoCfg().runnerName || autoCfg().runnerHub || "the administrator");
 
-/* ---------- shared storage (DevOps repo aht-support-hub-data) ---------- */
-async function loadExclusions(force) {
-  if (S.demo) return;
-  if (!force && Date.now() - AUTO.exclAt < 90000) return;
-  AUTO.exclAt = Date.now();
-  if (!HUB.dataSrc) return;
-  try { const f = await readRepoJson(HUB.dataSrc, exclPath); AUTO.excl = (f && f.items) || []; AUTO.exclExists = !!f; store.set("sh.autoExcl", AUTO.excl); }
-  catch (e) { AUTO.exclErr = e.message; }
-}
+/* ---------- exclusions and activity: kept in this browser ---------- */
+async function loadExclusions() { /* kept in this browser (AUTO.excl) */ }
 async function saveExclusions(mutate) {
-  if (S.demo) { mutate(AUTO.excl); return; }
-  if (!HUB.dataSrc) { mutate(AUTO.excl); store.set("sh.autoExcl", AUTO.excl); return "local"; }
-  let f = null; try { f = await readRepoJson(HUB.dataSrc, exclPath); } catch (e) { f = null; }
-  const items = (f && f.items) || [];
-  mutate(items);
-  await writeRepoJson(HUB.dataSrc, exclPath, { updatedAt: new Date().toISOString(), items }, `AHT Support Hub: automation exclusions (by ${(S.me && S.me.name) || ""})`, !!f);
-  AUTO.excl = items; store.set("sh.autoExcl", items); AUTO.exclAt = Date.now();
-  return "shared";
+  mutate(AUTO.excl);
+  if (!S.demo) store.set("sh.autoExcl", AUTO.excl);
+  return S.demo ? "demo" : "local";
 }
-async function loadHistory(force) {
-  if (S.demo || !HUB.dataSrc || !isAdmin()) return;
-  if (!force && Date.now() - AUTO.histAt < 120000) return;
-  AUTO.histAt = Date.now();
-  try {
-    const f = await readRepoJson(HUB.dataSrc, histPath);
-    if (f && Array.isArray(f.items)) {
-      const have = new Map(AUTO.hist.map((h) => [h.id, h]));
-      f.items.forEach((h) => { const mine = have.get(h.id); if (!mine || new Date(h.updatedAt || h.at) > new Date(mine.updatedAt || mine.at)) have.set(h.id, h); });
-      AUTO.hist = [...have.values()].sort((a, b) => new Date(a.at) - new Date(b.at)).slice(-AUTO_KEEP);
-      store.set("sh.autoHist", AUTO.hist);
-    }
-    AUTO.histExists = !!f;
-  } catch (e) { AUTO.histErr = e.message; }
-}
-let histSyncT = null;
+async function loadHistory() { /* kept in this browser (AUTO.hist) */ }
 function saveHistory() {
   if (S.demo) return;
   AUTO.hist = AUTO.hist.slice(-AUTO_KEEP); store.set("sh.autoHist", AUTO.hist);
-  if (!HUB.dataSrc) return;
-  clearTimeout(histSyncT);
-  histSyncT = setTimeout(async () => {
-    try { await writeRepoJson(HUB.dataSrc, histPath, { updatedAt: new Date().toISOString(), items: AUTO.hist }, `AHT Support Hub: automation activity`, !!AUTO.histExists); AUTO.histExists = true; AUTO.histErr = ""; }
-    catch (e) { AUTO.histErr = e.message; }
-  }, 3000);
 }
 function pushHist(h) { const list = autoHist(); h.id = h.id || "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); h.updatedAt = new Date().toISOString(); list.push(h); if (!S.demo) saveHistory(); return h; }
 
@@ -10883,15 +10641,13 @@ function followUpWhen(days, at) {
   if (days === 0 && d.getTime() < Date.now()) return new Date(Date.now() + 3600000);
   return d;
 }
-/** Put an arrangement in someone's schedule: in this Hub if it's the runner's own, otherwise in their shared schedule file (their Hub picks it up). */
+/** Put an arrangement in someone's schedule: in this Hub if it's the runner's own, otherwise in their NetSuite calendar (their Hub picks it up). */
 async function addToSchedule(o) {
   const item = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: o.kindOf, title: o.title, when: o.when, caseKey: o.caseKey, devopsId: o.devopsId, client: o.client, notes: o.notes, remind: 15,
     done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), by: `Automation: ${o.autoName || ""}`.trim() };
   if (S.demo || (S.me && lc(S.me.email) === lc(o.email))) { if (S.demo) item.demo = true; S.sched.push(item); saveSched(); return "own"; }
-  if (!HUB.dataSrc) throw new Error("Shared storage isn't set up, so the Hub can't put it in someone else's schedule.");
-  let f = null; try { f = await readRepoJson(HUB.dataSrc, schedPath(o.email)); } catch (e) { f = null; }
-  const next = { owner: (f && f.owner) || { email: lc(o.email), name: o.name || "" }, updatedAt: new Date().toISOString(), items: [...((f && f.items) || []), item], deleted: (f && f.deleted) || {} };
-  await writeRepoJson(HUB.dataSrc, schedPath(o.email), next, `AHT Support Hub: follow-up for ${o.name || o.email}`, !!f);
+  if (!schedNsOk()) throw new Error(schedNsWhy() === "connector" ? "Someone else's schedule is kept in NetSuite: the NetSuite connector needs version 7." : "NetSuite isn't connected, so the Hub can't put it in someone else's schedule.");
+  await nsAct("schedSave", { email: lc(o.email), item: schedToNs(item) });
   return "shared";
 }
 function teamsRecipients(to, ci, ds) {
@@ -11079,7 +10835,6 @@ function renderAutomations() {
     ["DevOps", connected() || S.demo, S.demo ? "Sample data" : connected() ? "Connected" : "Not connected"],
     ["NetSuite", nsLiveNow() && (S.demo || nsCan("sendEmail")), S.demo ? "Sample data" : !nsLiveNow() ? "Not connected: emails, status changes and tasks wait" : nsCan("sendEmail") ? "Connected" : "Connector needs version 3"],
     ["Teams", typeof msSignedIn === "function" && msSignedIn(), typeof msSignedIn === "function" && msSignedIn() ? "Connected" : "Not connected: Teams messages wait"],
-    ["Shared storage", S.demo || !!HUB.dataSrc, S.demo ? "Sample data" : HUB.dataSrc ? (HUB.dataSrc.kind === "wi" ? `Boards › ${String(HUB.dataSrc.area || "").split("\\").pop()}` : "aht-support-hub-data") : "Not set up: exclusions and activity stay on this computer (Settings › People & access)"],
   ];
   $("auMaster").innerHTML = `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
@@ -11368,7 +11123,7 @@ function renderAutoEditor() {
       <label class="field">About<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}" placeholder="e.g. Check {client} is happy with the fix"></label>${varChips(`aua-${i}-title`)}
       <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">In <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|inDays" value="${esc(x.inDays === undefined ? 1 : x.inDays)}"> working day(s), at <input class="inp small" type="time" data-aua="${i}|at" value="${esc(x.at || "09:00")}" style="width:120px"></div>
       <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label>
-      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule needs shared storage.</div>`;
+      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule is saved in their NetSuite calendar (connector version 7).</div>`;
     return `<div class="auact"><div class="auhead"><b>${i + 1}. ${esc(A ? A.label : x.type)}</b><span class="spacer"></span>${i ? `<button type="button" class="iconbtn" data-au-up="${i}" aria-label="Move up">↑</button>` : ""}<button type="button" class="iconbtn" data-au-delact="${i}" aria-label="Remove this action">✕</button></div>${body}</div>`;
   };
   $("auDlgBody").innerHTML = `
@@ -11519,7 +11274,7 @@ document.addEventListener("click", async (e) => {
   let reason = "";
   if (on) { reason = prompt("Why should automation leave this ticket alone? (shown to the administrator)", "Special arrangement with the client"); if (reason === null) return; }
   b.disabled = true;
-  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket${where === "local" ? " (saved on this computer only: shared storage isn't set up)" : ""}.` : "Automation can work on this ticket again."); }
+  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket.` : "Automation can work on this ticket again."); }
   catch (x) { banner("err", "Couldn't save: " + esc(x.message)); }
   b.disabled = false; if (W.open) wRender(); try { render(); } catch (x) { /* next refresh */ }
 });
@@ -11868,7 +11623,7 @@ async function asSaveSetup() {
     return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", max: Number(x.max) || p.max,
       products: ENGINE.listOf(x.products), categories: ENGINE.listOf(x.categories), strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "" };
   });
-  try { const where = await saveCfg(cfg, "auto-assign setup"); AS.draft = null; banner("info", where === "shared" ? "Auto-assign setup saved for everyone." : "Auto-assign setup saved."); }
+  try { const where = await saveCfg(cfg, "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
   catch (e) { banner("err", esc(e.message)); return; }
   renderAssign();
 }
@@ -12120,7 +11875,7 @@ function renderAiSettings() {
         : `<label class="field">Model <span class="muted" style="font-weight:400">(optional)</span><input class="inp" id="aiModel" value="${esc(c.model)}" placeholder="${esc(AI_DEFAULT_MODEL[c.provider])}"></label>`}
       <label class="field">API key<input class="inp" id="aiKey" type="password" value="${esc(c.key)}" autocomplete="off" placeholder="Paste the key"></label>
     </div>
-    <div class="help">The key is saved with the Hub's shared settings in DevOps, so everyone with access to the Hub can use it. Use a key made only for the Hub, with a monthly spending limit.</div>
+    <div class="help">The key is saved in this browser's settings, so AI assist works on this computer. Use a key made only for the Hub, with a monthly spending limit.</div>
     <div class="wrow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" id="aiSave">Save</button><button type="button" class="btn2" id="aiTest">Test it</button><span id="aiMsg" class="muted"></span></div>`;
 }
 document.addEventListener("change", (e) => { if (e.target.id === "aiProvider") { HUB.cfg.ai = { ...aiCfg(), ...aiReadForm(), provider: e.target.value }; renderAiSettings(); } });
@@ -12134,7 +11889,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "aiSave") {
     const ai = { ...aiCfg(), ...aiReadForm() };
     if (ai.on && !ai.key) { $("aiMsg").textContent = "Paste the API key first."; return; }
-    try { const w = await saveCfg({ ...HUB.cfg, ai }, "AI assist settings"); $("aiMsg").textContent = w === "shared" ? "Saved for everyone." : "Saved."; renderAiSettings(); $("aiMsg").textContent = "Saved."; }
+    try { const w = await saveCfg({ ...HUB.cfg, ai }, "AI assist settings"); $("aiMsg").textContent = "Saved."; renderAiSettings(); $("aiMsg").textContent = "Saved."; }
     catch (x) { $("aiMsg").textContent = x.message; }
   }
   if (e.target.id === "aiTest") {
@@ -13328,124 +13083,6 @@ $("work").addEventListener("click", async (e) => {
     const row = tabCrm() && tabCrm().rows[ci.key]; if (row) row.devops = [...new Set([...(row.devops || []), id])];
     await wAfterNs(); setTimeout(() => refresh(), 500);
   }, `DevOps ${id} is linked to case ${ci.key}.`);
-});
-
-/* =====================================================================
-   AHT Support Hub – how long each person is active on the Hub.
-   Only time is recorded, never what was done: a minute counts when the Hub is the visible tab and the
-   person clicked, typed or scrolled in the last 5 minutes. Each computer keeps its own totals and saves
-   them to the shared data repository (/activity/<email>.json, one entry per computer, kept 120 days).
-   The administrator sees everyone's totals under Team › Performance.
-   ===================================================================== */
-const ACT = { lastInput: Date.now(), dirty: 0, savedAt: 0, saving: false, files: {}, loadedAt: 0, loading: false, period: "week" };
-const ACT_IDLE = 5 * 60000;
-const actDev = () => { let d = store.get("sh.actDev", ""); if (!d) { d = Math.random().toString(36).slice(2, 10); store.set("sh.actDev", d); } return d; };
-const actDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const actHM = (d = new Date()) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-const actPath = (email) => `/activity/${lc(email).replace(/[^a-z0-9@._-]/g, "_")}.json`;
-const actLocal = () => store.get("sh.actDays", {});
-
-["mousemove", "mousedown", "keydown", "scroll", "touchstart", "wheel"].forEach((ev) => document.addEventListener(ev, () => { ACT.lastInput = Date.now(); }, { passive: true, capture: true }));
-/** One tick a minute: count it if the person is here. */
-function actTick(now = Date.now()) {
-  if (S.demo || !S.me || !S.me.email || document.visibilityState !== "visible" || now - ACT.lastInput > ACT_IDLE) return false;
-  const days = actLocal(), k = actDay(new Date(now)), d = days[k] || { min: 0, first: actHM(new Date(now)), last: "" };
-  d.min += 1; d.last = actHM(new Date(now)); days[k] = d;
-  const keep = actDay(new Date(now - 120 * 864e5));
-  Object.keys(days).forEach((x) => { if (x < keep) delete days[x]; });
-  store.set("sh.actDays", days); ACT.dirty++;
-  if (ACT.dirty >= 15 || now - ACT.savedAt > 20 * 60000) actSave();
-  return true;
-}
-/** Save this computer's totals to the shared repository (merged with the person's other computers). */
-async function actSave() {
-  if (ACT.saving || S.demo || !HUB.dataSrc || !S.me || !S.me.email || !ACT.dirty) return;
-  ACT.saving = true;
-  try {
-    const path = actPath(S.me.email);
-    let f = null; try { f = await readRepoJson(HUB.dataSrc, path); } catch (e) { f = null; }
-    const out = { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), devices: { ...((f && f.devices) || {}) } };
-    out.devices[actDev()] = { days: actLocal(), at: out.updatedAt };
-    await writeRepoJson(HUB.dataSrc, path, out, `AHT Support Hub: time active (${S.me.name || S.me.email})`, !!f);
-    ACT.dirty = 0; ACT.savedAt = Date.now();
-  } catch (e) { /* try again at the next save */ } finally { ACT.saving = false; }
-}
-setInterval(() => actTick(), 60000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && ACT.dirty) actSave(); });
-
-/* ---------- the administrator's view ---------- */
-/** Add up a person's computers: {date: {min, first, last}} */
-function actMerge(file) {
-  const out = {};
-  Object.values((file && file.devices) || {}).forEach((dv) => Object.entries(dv.days || {}).forEach(([k, d]) => {
-    const o = out[k] || { min: 0, first: "", last: "" };
-    o.min += Number(d.min) || 0;
-    if (d.first && (!o.first || d.first < o.first)) o.first = d.first;
-    if (d.last && d.last > o.last) o.last = d.last;
-    out[k] = o;
-  }));
-  return out;
-}
-/** Totals for a person: today, this week (Mon–today), last 30 days, average per active day, last seen, 14 days. */
-function actSummary(days, now = new Date()) {
-  const today = actDay(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const wk = actDay(mon), d30 = actDay(new Date(now.getTime() - 29 * 864e5));
-  const keys = Object.keys(days).sort();
-  const sum = (from) => keys.filter((k) => k >= from && k <= today).reduce((a, k) => a + days[k].min, 0);
-  const act30 = keys.filter((k) => k >= d30 && k <= today && days[k].min > 0);
-  const last = [...keys].reverse().find((k) => days[k].min > 0);
-  const spark = Array.from({ length: 14 }, (_, i) => { const k = actDay(new Date(now.getTime() - (13 - i) * 864e5)); return { k, min: days[k] ? days[k].min : 0 }; });
-  return { today: days[today] ? days[today].min : 0, todayFirst: days[today] ? days[today].first : "", week: sum(wk), month: sum(d30), days30: act30.length,
-    avg: act30.length ? Math.round(act30.reduce((a, k) => a + days[k].min, 0) / act30.length) : 0, last: last ? `${last}${days[last].last ? " " + days[last].last : ""}` : "", spark };
-}
-const actFmt = (m) => (!m ? "–" : m < 60 ? `${m}min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`);
-async function actLoadAll(force) {
-  if (ACT.loading || (!force && Date.now() - ACT.loadedAt < 5 * 60000)) return;
-  ACT.loading = true;
-  try {
-    const ps = people().filter((p) => p.email);
-    if (S.demo) ps.forEach((p, i) => { ACT.files[lc(p.email)] = demoActivity(i); });
-    else if (HUB.dataSrc) await Promise.all(ps.map(async (p) => { try { ACT.files[lc(p.email)] = await readRepoJson(HUB.dataSrc, actPath(p.email)); } catch (e) { ACT.files[lc(p.email)] = { err: e.message }; } }));
-    // this computer's own minutes count straight away, even before they're saved
-    if (S.me && S.me.email && !S.demo) { const f = ACT.files[lc(S.me.email)] || { devices: {} }; f.devices = { ...(f.devices || {}), [actDev()]: { days: actLocal() } }; ACT.files[lc(S.me.email)] = f; }
-    ACT.loadedAt = Date.now();
-  } finally { ACT.loading = false; }
-  renderActivity();
-}
-function demoActivity(i) {
-  const days = {}, now = new Date();
-  for (let n = 0; n < 40; n++) {
-    const d = new Date(now.getTime() - n * 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue;
-    if ((n + i) % 9 === 4) continue;                                         // a day off now and then
-    const min = n === 0 ? 40 + ((i * 37) % 150) : 120 + ((n * 53 + i * 71) % 300);
-    days[actDay(d)] = { min, first: `0${7 + (i % 2)}:${String((i * 13) % 60).padStart(2, "0")}`, last: n === 0 ? actHM(new Date(now.getTime() - i * 23 * 60000)) : `1${5 + (n % 3)}:${String((n * 7) % 60).padStart(2, "0")}` };
-  }
-  return { devices: { demo: { days } } };
-}
-function renderActivity() {
-  const host = $("vPerf"); if (!host || !isAdmin()) return;
-  let box = $("actPanel");
-  if (!box) { host.insertAdjacentHTML("beforeend", '<section class="panel" id="actPanel"></section>'); box = $("actPanel"); }
-  if (!ACT.loadedAt) { box.innerHTML = '<h2>Time on the Support Hub</h2><div class="muted">Loading…</div>'; actLoadAll(); return; }
-  const rows = people().filter((p) => p.email).map((p) => { const f = ACT.files[lc(p.email)]; return { p, f, s: actSummary(actMerge(f)) }; })
-    .sort((a, b) => b.s[ACT.period === "today" ? "today" : ACT.period === "week" ? "week" : "month"] - a.s[ACT.period === "today" ? "today" : ACT.period === "week" ? "week" : "month"] || String(a.p.name).localeCompare(b.p.name));
-  const max = Math.max(60, ...rows.flatMap((r) => r.s.spark.map((x) => x.min)));
-  const bar = (x) => `<span class="actbar ${x.min ? "" : "zero"}" style="height:${Math.max(2, Math.round((x.min / max) * 26))}px" title="${esc(dfmt(x.k))}: ${esc(actFmt(x.min))}"></span>`;
-  const lastTxt = (s) => { if (!s.last) return "Never"; const [d, t] = s.last.split(" "); return d === actDay() ? `Today ${t || ""}` : `${dfmt(d)}${t ? " " + t : ""}`; };
-  box.innerHTML = `<h2>Time on the Support Hub</h2>
-    <div class="help">How long each person had the Hub open and was using it: a minute counts when the Hub is the window they're looking at and they clicked, typed or scrolled in the last 5 minutes. Only the time is recorded, not what they did.</div>
-    <div class="seg" role="group" aria-label="Sort by" style="margin:6px 0 10px">${[["today", "Today"], ["week", "This week"], ["month", "Last 30 days"]].map(([k, l]) => `<button type="button" data-act-p="${k}" aria-pressed="${ACT.period === k}">${l}</button>`).join("")}</div>
-    <div class="tablebox"><table class="acttable"><thead><tr><th>Person</th><th>Today</th><th>This week</th><th>Last 30 days</th><th>Average a day</th><th>Last active</th><th>Last 14 days</th></tr></thead><tbody>
-    ${rows.map(({ p, f, s }) => `<tr><td><b>${esc(p.name || p.email)}</b><span class="muted" style="display:block;font-size:12px">${p.role === "admin" ? "Administrator" : "User"}${p.active === false ? " · inactive" : ""}</span></td>
-      <td>${actFmt(s.today)}${s.todayFirst ? `<span class="muted" style="display:block;font-size:12px">from ${esc(s.todayFirst)}</span>` : ""}</td><td>${actFmt(s.week)}</td><td>${actFmt(s.month)}<span class="muted" style="display:block;font-size:12px">${s.days30} day${s.days30 === 1 ? "" : "s"}</span></td><td>${actFmt(s.avg)}</td>
-      <td>${f && f.err ? `<span class="muted">Couldn't read</span>` : esc(lastTxt(s))}</td><td><span class="actspark" aria-label="Minutes a day, last 14 days">${s.spark.map(bar).join("")}</span></td></tr>`).join("")}
-    </tbody></table></div>
-    ${!S.demo && !HUB.dataSrc ? '<div class="help">Times are only shared once shared settings are set up under Settings › People &amp; access.</div>' : ""}
-    <div class="wrow"><button type="button" class="btn2 small" data-act-refresh>Refresh</button><span class="muted" style="font-size:12.5px">Each computer saves its time about every 15 minutes, so the latest minutes can take a while to show.</span></div>`;
-}
-$("vPerf").addEventListener("click", (e) => {
-  const p = e.target.closest("[data-act-p]"); if (p) { ACT.period = p.dataset.actP; renderActivity(); return; }
-  if (e.target.closest("[data-act-refresh]")) { ACT.loadedAt = 0; renderActivity(); actLoadAll(true); }
 });
 
 /* =====================================================================

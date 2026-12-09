@@ -1,8 +1,8 @@
 /* =====================================================================
    AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
    each consultant arranges with clients, with reminders.
-   Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and in the
-   shared data repository (/schedules/<email>.json), merged with their other computers (newest change wins).
+   Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and as events in
+   their NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it.
    ===================================================================== */
 const schedKey = (email) => (email ? "sh.sched:" + lc(email) : "sh.sched");
 /** Load the signed-in person's own schedule (never someone else's who used this browser before). */
@@ -27,6 +27,7 @@ S.scEdit = null;        // id being edited
 S.scType = "Callback";
 const TYPE_TITLE = { Callback: "Call back", "Follow-up": "Follow up with", Meeting: "Meeting with", Deadline: "Deadline:", Reminder: "Remember:", Other: "" };
 function saveSched() {
+  if (!S.demo && S.me && S.me.email && !S.schedOwner) S.schedOwner = lc(S.me.email);                // first time we know who it is: these are theirs
   if (!S.demo && S.me && S.me.email && lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);     // someone else signed in: don't mix schedules
   store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", S.schedGone || {});
   updateSchedCount(); queueSchedSync();
@@ -44,78 +45,177 @@ function mergeSched(a, b, gone = {}) {
   return [...m.values()].filter((x) => !gone[x.id] || new Date(gone[x.id]) < new Date(x.updatedAt || 0));
 }
 
-/* ---------- shared schedules (DevOps repo aht-support-hub-data, one file per person) ---------- */
-S.schedAs = store.get("sh.schedAs", "");
+/* ---------- kept in NetSuite: each arrangement is an event in the person's NetSuite calendar (connector version 7) ----------
+   Your own schedule works straight away in this browser; once NetSuite is connected with connector version 7 it's saved there too,
+   comes back on your other computers, and the administrator can see it. */
 HUB.otherSched = {};
-const schedPath = (email) => `/schedules/${lc(email).replace(/[^a-z0-9@._-]/g, "_")}.json`;
+S.schedNsGone = store.get("sh.schedNsGone", []);                                  // deleted here, still to cancel in NetSuite
+/** What the administrator chose under "Show schedule for": me, everyone, or chosen people. */
+S.schedSel = (() => {
+  const v = store.get("sh.schedSel", null); if (v && v.mode) return v;
+  const old = store.get("sh.schedAs", ""); return old ? { mode: "some", emails: [lc(old)] } : { mode: "me", emails: [] };
+})();
+const schedNsWhy = () => (S.demo ? "" : typeof nsLiveNow !== "function" || !nsLiveNow() ? "ns" : !nsCan("schedList") ? "connector" : "");
+const schedNsOk = () => !S.demo && !schedNsWhy();
+const schedRange = () => { const a = new Date(), b = new Date(); a.setDate(a.getDate() - 60); b.setDate(b.getDate() + 180); return { from: ymd(a), to: ymd(b) }; };
+/** A NetSuite event as a Hub arrangement. */
+function schedFromNs(x) {
+  const when = new Date(`${x.date}T${x.time || "09:00"}`);
+  return { id: x.id, nsId: x.nsId, type: x.type || "Other", title: x.title || "", when: isNaN(when) ? new Date().toISOString() : when.toISOString(), caseKey: x.caseKey || "", devopsId: Number(x.devopsId) || "",
+    client: x.client || "", notes: x.notes || "", done: !!x.done, remind: 15, nsModified: x.modified || "" };
+}
+/** A Hub arrangement for NetSuite (its local date and time). */
+function schedToNs(a) {
+  const d = new Date(a.when), ci = a.caseKey && typeof caseInfo === "function" ? caseInfo(a.caseKey) : null;
+  return { id: a.id, nsId: a.nsId || "", type: a.type, title: a.title, date: ymd(d), time: hm(d), minutes: a.type === "Meeting" ? 60 : 15, notes: a.notes || "", caseKey: a.caseKey || "", devopsId: a.devopsId || "",
+    client: a.client || "", done: !!a.done, caseId: (ci && ci.nsId) || "" };
+}
 let schedSyncT = null;
 function queueSchedSync() { clearTimeout(schedSyncT); schedSyncT = setTimeout(syncMySched, 2500); }
+/** Save what changed to NetSuite, cancel what was deleted, and bring in what was changed on other computers or in NetSuite. */
 async function syncMySched() {
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
+  if (!schedNsOk() || !S.me || !S.me.email || HUB.schedSyncing) return;
   if (lc(S.me.email) !== S.schedOwner) schedLoadFor(S.me.email);
+  HUB.schedSyncing = true;
+  const me = lc(S.me.email), justSaved = new Set();
   try {
-    // merge with what the person's other computers saved, so nothing is lost
-    let remote = null; try { remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email)); } catch (e) { remote = null; }
-    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
-    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
-    store.set(schedKey(S.schedOwner), S.sched); store.set(schedKey(S.schedOwner) + ":gone", gone);
-    const items = S.sched.filter((a) => !a.demo).map(({ notifiedFor, snoozeUntil, ...a }) => a);
-    const keep = Date.now() - 60 * 864e5, deleted = {}; Object.entries(gone).forEach(([k, v]) => { if (new Date(v).getTime() > keep) deleted[k] = v; });
-    await writeRepoJson(HUB.dataSrc, schedPath(S.me.email), { owner: { email: lc(S.me.email), name: S.me.name || "" }, updatedAt: new Date().toISOString(), items, deleted }, `AHT Support Hub: schedule of ${S.me.name || S.me.email}`, !!remote || HUB.schedFileExists);
-    HUB.schedFileExists = true; HUB.schedSyncAt = new Date().toISOString(); HUB.schedSyncErr = "";
+    for (const a of S.sched.filter((x) => !x.demo && (!x.nsId || !x.nsSynced || new Date(x.updatedAt || 0) > new Date(x.nsSynced)))) {
+      const r = await nsAct("schedSave", { email: me, item: schedToNs(a) });
+      a.nsId = r.nsId; a.nsSynced = a.updatedAt || new Date().toISOString(); justSaved.add(a.id);
+    }
+    for (const g of S.schedNsGone.slice()) {
+      try { await nsAct("schedCancel", { nsId: g.nsId, id: g.id }); } catch (e) { if (!/isn't this Hub arrangement|not valid/i.test(e.message)) throw e; }
+      S.schedNsGone = S.schedNsGone.filter((x) => x.nsId !== g.nsId); store.set("sh.schedNsGone", S.schedNsGone);
+    }
+    const res = await nsAct("schedList", { emails: [me], ...schedRange() });
+    const remote = ((res.people || {})[me] || {}).items || [];
+    const byId = new Map(S.sched.map((a) => [a.id, a])), seen = new Set();
+    let changed = false;
+    remote.forEach((x) => {
+      seen.add(x.id);
+      const a = byId.get(x.id);
+      if (x.cancelled) { if (a) { S.sched = S.sched.filter((y) => y.id !== x.id); changed = true; } return; }
+      if ((S.schedGone || {})[x.id]) return;
+      if (!a) { const t = new Date().toISOString(); S.sched.push({ ...schedFromNs(x), createdAt: t, updatedAt: t, nsSynced: t }); changed = true; return; }
+      // changed in NetSuite (or on another computer) since this computer last saved it, and not changed here since
+      const n = schedFromNs(x);
+      if (a.updatedAt === a.nsSynced && (a.title !== n.title || a.when !== n.when || a.done !== n.done || a.notes !== n.notes || a.type !== n.type)) {
+        Object.assign(a, { title: n.title, when: n.when, done: n.done, notes: n.notes, type: n.type, client: n.client || a.client, nsId: n.nsId });
+        if (a.when !== n.when) { a.notifiedFor = null; a.snoozeUntil = null; }
+        changed = true;
+      }
+    });
+    // saved in NetSuite before, but not there any more (deleted in NetSuite): gone here too, if it's in the period that was read
+    const { from, to } = schedRange();
+    S.sched = S.sched.filter((a) => { const k = ymd(new Date(a.when)); const keep = !a.nsId || seen.has(a.id) || justSaved.has(a.id) || k < from || k > to; if (!keep) changed = true; return keep; });
+    store.set(schedKey(S.schedOwner), S.sched);
+    HUB.schedSyncAt = new Date().toISOString(); HUB.schedSyncErr = "";
+    if (changed) { updateSchedCount(); if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDay(); }
   } catch (e) { HUB.schedSyncErr = e.message; }
-  updateSchedCount();
-  if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched();
+  finally { HUB.schedSyncing = false; store.set(schedKey(S.schedOwner), S.sched); }
 }
-/* after sign-in: on a new computer, bring the schedule back; otherwise make sure it's shared */
 async function initSchedSync() {
   if (S.demo) return;
   if (S.me && S.me.email && lc(S.me.email) !== S.schedOwner) { schedLoadFor(S.me.email); updateSchedCount(); }
   if (S.me && S.me.email) store.set("sh.schedOwner", lc(S.me.email));
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email || HUB.schedInit) return;
-  HUB.schedInit = true;
-  await pullSched();
+  return syncMySched();
 }
-/** Bring in what the person's other computers saved (on sign-in, every 5 minutes, and when coming back to the Hub). */
-async function pullSched() {
-  if (S.demo || !HUB.dataSrc || !S.me || !S.me.email) return;
-  try {
-    const remote = await readRepoJson(HUB.dataSrc, schedPath(S.me.email));
-    HUB.schedFileExists = !!remote;
-    const before = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
-    const gone = { ...((remote && remote.deleted) || {}), ...(S.schedGone || {}) };
-    S.sched = mergeSched(S.sched, remote && remote.items, gone); S.schedGone = gone;
-    store.set(schedKey(S.schedOwner), S.sched);
-    const after = JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]));
-    const remoteSame = remote && JSON.stringify((remote.items || []).map((a) => [a.id, a.updatedAt, a.done, a.when]).sort()) === JSON.stringify(S.sched.map((a) => [a.id, a.updatedAt, a.done, a.when]).sort());
-    if (!remoteSame && (S.sched.length || remote)) queueSchedSync();
-    if (before !== after) { updateSchedCount(); if (S.view === "sched") renderSched(); else if (S.view === "day" && typeof renderDaySched === "function") renderDaySched(); }
-  } catch (e) { HUB.schedSyncErr = e.message; }
-}
-setInterval(() => { if (document.visibilityState === "visible") pullSched(); }, 5 * 60000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && HUB.schedInit) pullSched(); });
-async function loadOtherSched(email, force) {
+const pullSched = syncMySched;
+setInterval(() => { if (document.visibilityState === "visible") syncMySched(); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncMySched(); });
+
+/** Other people's schedules, read from NetSuite. Requests close together go as one. */
+let schedQ = null;
+function loadOtherSched(email, force) {
   const k = lc(email);
-  if (!force && HUB.otherSched[k] && !HUB.otherSched[k].loading && Date.now() - HUB.otherSched[k].at < 60000) return;
-  HUB.otherSched[k] = { ...(HUB.otherSched[k] || {}), loading: true, at: Date.now() };
-  if (S.demo) HUB.otherSched[k] = { items: demoOtherSched(k), at: Date.now(), updatedAt: new Date().toISOString() };
-  else if (!HUB.dataSrc) HUB.otherSched[k] = { items: [], at: Date.now(), err: "setup" };
-  else {
-    try { const f = await readRepoJson(HUB.dataSrc, schedPath(k)); HUB.otherSched[k] = { items: (f && f.items) || [], at: Date.now(), updatedAt: f && f.updatedAt, none: !f }; }
-    catch (e) { HUB.otherSched[k] = { items: [], at: Date.now(), err: e.message }; }
+  if (!force && HUB.otherSched[k] && (HUB.otherSched[k].loading || Date.now() - HUB.otherSched[k].at < 120000)) return HUB.otherSched[k].p || Promise.resolve();
+  if (!schedQ) {
+    schedQ = { emails: new Set(), p: null };
+    const q = schedQ;
+    q.p = new Promise((done) => setTimeout(async () => {
+      schedQ = null;
+      const list = [...q.emails];
+      if (S.demo) list.forEach((e) => { HUB.otherSched[e] = { items: demoOtherSched(e), at: Date.now(), updatedAt: new Date().toISOString() }; });
+      else if (schedNsWhy()) list.forEach((e) => { HUB.otherSched[e] = { items: [], at: Date.now(), err: schedNsWhy() }; });
+      else {
+        try {
+          const res = await nsAct("schedList", { emails: list, ...schedRange() });
+          list.forEach((e) => { const x = (res.people || {})[e] || {}; HUB.otherSched[e] = { items: (x.items || []).filter((i) => !i.cancelled).map(schedFromNs), at: Date.now(), updatedAt: new Date().toISOString(), none: x.found === false ? "noemp" : "" }; });
+        } catch (er) { list.forEach((e) => { HUB.otherSched[e] = { items: [], at: Date.now(), err: er.message }; }); }
+      }
+      done();
+      setTimeout(() => { if (S.view === "sched") renderSched(); else if (S.view === "day") renderDay(); }, 0);
+    }, 40));
   }
-  setTimeout(() => { if (S.view === "sched") renderSched(); else if (S.view === "day") renderDay(); }, 0);
+  schedQ.emails.add(k);
+  HUB.otherSched[k] = { ...(HUB.otherSched[k] || { items: [] }), loading: true, at: Date.now(), p: schedQ.p };
+  return schedQ.p;
 }
+/** Whose schedule is shown: just me (everyone who isn't the administrator), or the people the administrator chose. */
 function schedView() {
-  if (isAdmin() && S.schedAs) { const p = people().find((x) => lc(x.email) === lc(S.schedAs)); if (p) return { person: p, self: false }; }
-  return { person: meP(), self: true };
+  const me = meP(), sel = S.schedSel || { mode: "me" };
+  if (!isAdmin() || sel.mode === "me") return { person: me, self: true, emails: [] };
+  const active = people().filter((p) => p.active !== false && p.email);
+  const emails = sel.mode === "all" ? active.map((p) => lc(p.email)) : (sel.emails || []).map(lc).filter((e) => active.some((p) => lc(p.email) === e) || (S.me && e === lc(S.me.email)));
+  if (!emails.length) return { person: me, self: true, emails: [] };
+  const myEmail = lc((S.me && S.me.email) || "");
+  if (emails.length === 1 && emails[0] === myEmail) return { person: me, self: true, emails: [] };
+  const one = emails.length === 1 ? active.find((p) => lc(p.email) === emails[0]) : null;
+  return { person: one || me, self: false, multi: emails.length > 1, all: sel.mode === "all", emails };
 }
+/** The arrangements to show: mine, or everyone chosen (mine included when chosen), each marked with whose it is. */
 function schedFor(view) {
   if (view.self) return { items: S.sched };
-  const k = lc(view.person.email);
-  if (!HUB.otherSched[k]) { loadOtherSched(k); return HUB.otherSched[k] || { items: [], loading: true }; }
-  return HUB.otherSched[k];
+  const myEmail = lc((S.me && S.me.email) || ""), out = { items: [], loading: false, errs: [], people: 0 };
+  view.emails.forEach((e) => {
+    const p = people().find((x) => lc(x.email) === e) || { name: e, email: e };
+    if (e === myEmail) { S.sched.forEach((a) => out.items.push({ ...a, _who: p.name || "Me", _mine: true })); return; }
+    const src = HUB.otherSched[e];
+    if (!src || (!src.loading && Date.now() - src.at > 120000)) loadOtherSched(e);
+    const cur = HUB.otherSched[e] || { loading: true, items: [] };
+    if (cur.loading) out.loading = true;
+    if (cur.err) out.errs.push(cur.err); if (cur.none === "noemp") out.errs.push("noemp:" + (p.name || e));
+    (cur.items || []).forEach((a) => out.items.push({ ...a, _who: p.name || e }));
+    if (cur.updatedAt && (!out.updatedAt || cur.updatedAt < out.updatedAt)) out.updatedAt = cur.updatedAt;
+  });
+  return out;
 }
+/** "Show schedule for" (Schedule, and My day's Today's schedule): Me, Everyone, Choose people…, or one person. */
+function schedPickerHtml(prefix) {
+  const sel = S.schedSel || { mode: "me" }, myEmail = lc((S.me && S.me.email) || "");
+  const ps = people().filter((p) => p.active !== false && p.email).sort((a, b) => String(a.name).localeCompare(b.name));
+  const single = sel.mode === "some" && (sel.emails || []).length === 1 ? lc(sel.emails[0]) : "";
+  const val = S[prefix + "Picking"] ? "pick" : sel.mode === "all" ? "all" : sel.mode === "some" && !single ? "pick" : single ? (single === myEmail ? "" : "p:" + single) : "";
+  const others = ps.filter((p) => lc(p.email) !== myEmail);
+  return { val, options: `<option value="">Me</option><option value="all">Everyone</option><option value="pick">Choose people…</option>${others.length ? `<optgroup label="One person">${others.map((p) => `<option value="p:${esc(lc(p.email))}">${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</optgroup>` : ""}`,
+    box: sel.mode === "some" && !single || S[prefix + "Picking"] ? `<div class="schedpick" role="group" aria-label="Choose whose schedule to show">${ps.map((p) => { const on = (sel.emails || []).map(lc).includes(lc(p.email)); return `<button type="button" class="aupill" data-sched-pick="${esc(lc(p.email))}" aria-pressed="${on}">${esc(lc(p.email) === myEmail ? "Me" : p.name || p.email)}</button>`; }).join("")}
+      <button type="button" class="linkbtn" data-sched-pick-all style="color:var(--accent);font-weight:600">Select all</button><button type="button" class="linkbtn" data-sched-pick-none style="color:var(--accent);font-weight:600">Clear</button></div>` : "" };
+}
+function setSchedSel(v) {
+  S.schedSel = v; store.set("sh.schedSel", v); S.scDay = "";
+  schedView().emails.forEach((e) => { if (!S.me || e !== lc(S.me.email)) loadOtherSched(e, true); });
+}
+function schedPickChange(value, prefix) {
+  S[prefix + "Picking"] = value === "pick";
+  if (value === "all") setSchedSel({ mode: "all", emails: [] });
+  else if (value === "pick") setSchedSel({ mode: "some", emails: (S.schedSel.mode === "some" ? S.schedSel.emails : []) || [] });
+  else if (value.startsWith("p:")) setSchedSel({ mode: "some", emails: [value.slice(2)] });
+  else setSchedSel({ mode: "me", emails: [] });
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "scAs") { schedPickChange(e.target.value, "sc"); busyThen(renderSched); }
+  if (e.target.id === "daySchedAs") { schedPickChange(e.target.value, "ds"); renderDay(); }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sched-pick], [data-sched-pick-all], [data-sched-pick-none]"); if (!b) return;
+  const cur = new Set(((S.schedSel && S.schedSel.mode === "some" && S.schedSel.emails) || []).map(lc));
+  if (b.dataset.schedPick) { const k = b.dataset.schedPick; if (cur.has(k)) cur.delete(k); else cur.add(k); }
+  if (b.dataset.schedPickAll !== undefined) people().filter((p) => p.active !== false && p.email).forEach((p) => cur.add(lc(p.email)));
+  if (b.dataset.schedPickNone !== undefined) cur.clear();
+  S.scPicking = S.dsPicking = true;
+  setSchedSel({ mode: "some", emails: [...cur] });
+  if (S.view === "sched") renderSched(); else renderDay();
+});
 const pad2 = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const hm = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -134,13 +234,13 @@ function schedRow(a, ro) {
   if (ro) return `<div class="srow ${a.done ? "done" : ""}">
     <span class="tm" style="${over ? "color:var(--red)" : ""}">${esc(w.time)}<small>${esc(w.day)}</small></span>
     <div class="main">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span>${over ? '<span class="pri red"><span class="dot"></span>Overdue</span>' : ""}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${a._who ? `<span class="chip schedwho" title="Whose arrangement">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span>${over ? '<span class="pri red"><span class="dot"></span>Overdue</span>' : ""}</div>
       <span class="m muted" style="font-size:13px">${[a.client ? esc(a.client) : "", schedLinks(a), a.notes ? esc(a.notes.length > 140 ? a.notes.slice(0, 140) + "…" : a.notes) : ""].filter(Boolean).join(" · ")}</span>
     </div></div>`;
   return `<div class="srow ${a.done ? "done" : ""}">
     <span class="tm" style="${over ? "color:var(--red)" : ""}">${esc(w.time)}<small>${esc(w.day)}</small></span>
     <div class="main">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${a._who ? `<span class="chip schedwho" title="Whose arrangement">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}">${esc(a.type)}</span><span class="t" style="font-weight:600;font-size:15px">${esc(a.title)}</span></div>
       <span class="m muted" style="font-size:13px">${[a.client ? esc(a.client) : "", schedLinks(a), a.notes ? esc(a.notes.length > 90 ? a.notes.slice(0, 90) + "…" : a.notes) : ""].filter(Boolean).join(" · ")}</span>
     </div>
     <span class="acts" style="display:flex;gap:6px;flex-wrap:wrap">
@@ -154,18 +254,26 @@ function schedRow(a, ro) {
 function renderSched() {
   const view = schedView(), src = schedFor(view), now = Date.now(), all = src.items || [], ro = !view.self;
   // the administrator's "Show schedule for" picker
-  if (isAdmin()) {
-    const opts = people().filter((p) => p.active !== false && lc(p.email) !== lc((S.me && S.me.email) || "")).sort((a, b) => String(a.name).localeCompare(b.name));
-    $("scAs").innerHTML = `<option value="">Me</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.schedAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
+  if (isAdmin()) { const pk = schedPickerHtml("sc"); $("scAs").innerHTML = pk.options; $("scAs").value = pk.val; $("scPick").innerHTML = pk.box; $("scPick").hidden = !pk.box; }
+  else $("scPick").hidden = true;
+  const firstName = (p) => String((p && (p.name || p.email)) || "").split(" ")[0];
+  $("scNew").hidden = ro && !view.emails.includes(lc((S.me && S.me.email) || "-"));
+  $("scHead").textContent = view.self ? "Your arrangements" : view.all ? "Everyone's arrangements" : view.multi ? `Arrangements of ${view.emails.length} people` : `${view.person.name || view.person.email}'s arrangements`;
+  $("scViewing").hidden = view.self;
+  if (!view.self) {
+    const errs = [...new Set(src.errs || [])];
+    const why = errs.includes("ns") ? "NetSuite isn't connected in this Hub, so other people's schedules can't be read. Connect NetSuite (top right) and they show here."
+      : errs.includes("connector") ? "Other people's schedules are kept in NetSuite once the NetSuite connector is updated to version 7 (see the NetSuite admin changes). Until then each schedule is only on that person's computer."
+      : errs.filter((x) => !/^noemp:/.test(x)).map((x) => "Couldn't read: " + x).join(" · ");
+    const noemp = errs.filter((x) => /^noemp:/.test(x)).map((x) => x.slice(6));
+    $("scViewing").innerHTML = `${view.multi ? `Showing the schedules of <b>${view.all ? "everyone" : esc(view.emails.length + " people")}</b>, with each person's name on their arrangements` : `You're looking at <b>${esc(view.person.name || view.person.email)}</b>'s schedule`} (read-only, from NetSuite)${src.loading ? " · loading…" : src.updatedAt ? ` · read ${esc(ago(new Date(src.updatedAt)))}` : ""}.
+      ${why ? `<div style="margin-top:6px">${esc(why)}</div>` : ""}${noemp.length ? `<div style="margin-top:6px">No active NetSuite employee has the email of ${esc(noemp.join(", "))}.</div>` : ""}
+      <div style="margin-top:6px;display:flex;gap:8px"><button type="button" class="btn2 small" id="scBack">Back to my schedule</button><button type="button" class="btn2 small" id="scRefreshOther">Refresh</button></div>`;
   }
-  $("scNew").hidden = ro; $("scHead").textContent = ro ? `${view.person.name || view.person.email}'s arrangements` : "Your arrangements";
-  $("scViewing").hidden = !ro;
-  if (ro) $("scViewing").innerHTML = src.err === "setup"
-    ? `Shared schedules aren't switched on yet, so ${esc((view.person.name || "this person").split(" ")[0])}'s schedule is only on their computer. See <b>Settings › People &amp; access</b> to switch it on. <button type="button" class="btn2 small" id="scBack" style="margin-left:8px">Back to my schedule</button>`
-    : `You're looking at <b>${esc(view.person.name || view.person.email)}</b>'s schedule (read-only)${src.updatedAt ? ` · last saved ${esc(ago(new Date(src.updatedAt)))}` : src.none ? " · they haven't saved anything to the shared schedule yet" : ""}${src.err && src.err !== "setup" ? ` · couldn't load: ${esc(src.err)}` : ""}. <button type="button" class="btn2 small" id="scRefreshOther" style="margin-left:8px">Reload</button><button type="button" class="btn2 small" id="scBack" style="margin-left:6px">Back to my schedule</button>`;
-  $("scStore").innerHTML = ro ? "" : S.demo ? "Sample schedule." : HUB.dataSrc
-    ? `Saved to the shared schedule${HUB.schedSyncAt ? ` · ${esc(ago(new Date(HUB.schedSyncAt)))}` : ""}${HUB.schedSyncErr ? ` · <b style="color:var(--red)">couldn't save: ${esc(HUB.schedSyncErr)}</b>` : ""}. Your administrator can see it. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.`
-    : "Your schedule is kept in this browser on this computer. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.";
+  $("scStore").innerHTML = !view.self ? "" : S.demo ? "Sample schedule." : schedNsOk()
+    ? `Saved in NetSuite as events in your calendar${HUB.schedSyncAt ? ` · ${esc(ago(new Date(HUB.schedSyncAt)))}` : ""}${HUB.schedSyncErr ? ` · <b style="color:var(--red)">couldn't save: ${esc(HUB.schedSyncErr)}</b>` : ""}. Your administrator can see it. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.`
+    : schedNsWhy() === "connector" ? "Kept in this browser for now. Once the NetSuite connector is updated to version 7, it's also saved in NetSuite, so it's on your other computers and your administrator can see it."
+    : "Kept in this browser. Connect NetSuite to save it there too, so it's on your other computers and your administrator can see it. Reminders pop up while the Hub is open.";
   // week strip
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   $("scWeek").innerHTML = Array.from({ length: 7 }, (_, i) => {
@@ -183,7 +291,7 @@ function renderSched() {
   if (S.scDay) list = list.filter((a) => ymd(new Date(a.when)) === S.scDay || (S.scDay === ymd(t0) && !a.done && new Date(a.when) < t0));
   const g = ENGINE.schedGroups(list, now, $("scDone").checked);
   const order = ["Overdue", "Today", "Tomorrow", "This week", "Later", "Done"];
-  const html = order.filter((k) => g[k].length).map((k) => `<div class="sgroup ${k === "Overdue" ? "over" : ""}">${k} · ${g[k].length}</div>${g[k].map((a) => schedRow(a, ro)).join("")}`).join("");
+  const html = order.filter((k) => g[k].length).map((k) => `<div class="sgroup ${k === "Overdue" ? "over" : ""}">${k} · ${g[k].length}</div>${g[k].map((a) => schedRow(a, ro && !a._mine)).join("")}`).join("");
   $("scList").innerHTML = html || `<div class="empty" style="padding:28px 0">${src.loading ? "Loading…" : all.length ? "Nothing matches." : ro ? "Nothing scheduled." : "Nothing scheduled yet. Click <b>+ New arrangement</b> when you promise a client a callback or follow-up."}</div>`;
   const today = g.Today.length + g.Overdue.length;
   $("scSub").textContent = `${today ? `${today} for today${g.Overdue.length ? ` (${g.Overdue.length} overdue)` : ""}` : "Nothing left for today"} · ${g.Tomorrow.length} tomorrow · ${g["This week"].length} later this week`;
@@ -191,15 +299,29 @@ function renderSched() {
   updateSchedCount();
 }
 function renderDaySched(view = { self: true, person: meP() }) {
-  const src = view.self ? { items: S.sched } : (HUB.otherSched[lc(view.person.email)] || (loadOtherSched(view.person.email), { items: [], loading: true }));
+  // the administrator's own "Show schedule for" on My day (the same choice as on the Schedule page)
+  const pickOn = isAdmin();
+  const asWrap = $("daySchedAs") && $("daySchedAs").closest("label");
+  if (asWrap) asWrap.hidden = !pickOn;
+  if (pickOn) { const pk = schedPickerHtml("ds"); $("daySchedAs").innerHTML = pk.options; $("daySchedAs").value = pk.val; $("daySchedPick").innerHTML = pk.box; $("daySchedPick").hidden = !pk.box; }
+  else if ($("daySchedPick")) $("daySchedPick").hidden = true;
+  const sv = pickOn ? schedView() : { self: true };
+  let src, title = "Today's schedule";
+  if (!sv.self) { src = schedFor(sv); view = { self: false, person: sv.person }; title = sv.all ? "Today's schedule: everyone" : sv.multi ? `Today's schedule: ${sv.emails.length} people` : `Today's schedule: ${(sv.person.name || sv.person.email).split(" ")[0]}`; }
+  else if (!view.self) { src = HUB.otherSched[lc(view.person.email)] && !HUB.otherSched[lc(view.person.email)].loading ? HUB.otherSched[lc(view.person.email)] : (loadOtherSched(view.person.email), HUB.otherSched[lc(view.person.email)] || { items: [], loading: true }); }
+  else src = { items: S.sched };
+  $("daySchedH").textContent = title;
   const now = Date.now(), g = ENGINE.schedGroups(src.items || [], now);
   const items = [...g.Overdue, ...g.Today];
   document.querySelector("#daySchedPanel [data-sched-new]").hidden = !view.self;
   if (!view.self) {
-    $("daySched").innerHTML = src.err === "setup" ? '<span class="muted">Shared schedules aren\'t switched on yet (Settings › People &amp; access).</span>'
-      : src.loading ? '<span class="muted">Loading…</span>'
-      : items.length ? items.slice(0, 8).map((a) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><span style="flex:0 0 46px;font-weight:700;${new Date(a.when) < new Date() ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span><span style="flex:1;min-width:0"><span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span></div>`).join("")
-      : `<span class="muted">Nothing scheduled for today.${g.Tomorrow.length ? ` ${g.Tomorrow.length} tomorrow.` : ""}</span>`;
+    const errs = [...new Set([...(src.errs || []), src.err].filter(Boolean))];
+    const why = errs.includes("ns") ? "Connect NetSuite to see other people's schedules." : errs.includes("connector") ? "Other people's schedules need NetSuite connector version 7." : errs.filter((x) => !/^noemp:/.test(x)).length ? "Couldn't read: " + errs.filter((x) => !/^noemp:/.test(x)).join(" · ") : "";
+    $("daySched").innerHTML = (why ? `<span class="muted">${esc(why)}</span>` : "")
+      + (src.loading && !items.length ? '<span class="muted">Loading…</span>'
+      : items.length ? items.slice(0, 12).map((a) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><span style="flex:0 0 46px;font-weight:700;${new Date(a.when) < new Date() ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span><span style="flex:1;min-width:0">${a._who ? `<span class="chip schedwho" style="margin-right:6px">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span></div>`).join("")
+        + (items.length > 12 ? `<button class="linkbtn" type="button" data-go="sched" style="color:var(--accent);font-weight:600">See all ${items.length}</button>` : "")
+      : why ? "" : `<span class="muted">Nothing scheduled for today.${g.Tomorrow.length ? ` ${g.Tomorrow.length} tomorrow.` : ""}</span>`);
     return;
   }
   $("daySched").innerHTML = items.length ? items.slice(0, 6).map((a) => {
@@ -278,6 +400,8 @@ $("arrCancel").addEventListener("click", () => $("arrDlg").close());
 $("arrDelete").addEventListener("click", () => {
   if (!S.scEdit || !confirm("Delete this arrangement?")) return;
   S.schedGone = { ...(S.schedGone || {}), [S.scEdit]: new Date().toISOString() };
+  const del = S.sched.find((x) => x.id === S.scEdit);
+  if (del && del.nsId) { S.schedNsGone = [...S.schedNsGone.filter((x) => x.nsId !== del.nsId), { id: del.id, nsId: del.nsId }]; store.set("sh.schedNsGone", S.schedNsGone); }
   S.sched = S.sched.filter((x) => x.id !== S.scEdit); saveSched(); $("arrDlg").close(); render();
 });
 $("arrForm").addEventListener("submit", (e) => {
@@ -328,10 +452,9 @@ document.addEventListener("click", (e) => {
   const tx = e.target.closest("[data-toast-close]"); if (tx) { dismissToast(tx.dataset.toastClose); }
 });
 $("scNew").addEventListener("click", () => openArr());
-$("scAs").addEventListener("change", () => { S.schedAs = $("scAs").value; store.set("sh.schedAs", S.schedAs); S.scDay = ""; if (S.schedAs) loadOtherSched(S.schedAs, true); busyThen(renderSched); });
 $("scViewing").addEventListener("click", (e) => {
-  if (e.target.closest("#scBack")) { S.schedAs = ""; store.set("sh.schedAs", ""); renderSched(); }
-  if (e.target.closest("#scRefreshOther") && S.schedAs) loadOtherSched(S.schedAs, true);
+  if (e.target.closest("#scBack")) { S.scPicking = S.dsPicking = false; setSchedSel({ mode: "me", emails: [] }); renderSched(); }
+  if (e.target.closest("#scRefreshOther")) { schedView().emails.forEach((x) => loadOtherSched(x, true)); renderSched(); }
 });
 $("scQ").addEventListener("input", renderSched);
 $("scType").addEventListener("change", renderSched);

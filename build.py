@@ -94,7 +94,7 @@ html = put(html, "<!--HUB2-ICON-->", "<!--/HUB2-ICON-->", '<link rel="icon" type
 html = once(html, "function show(view) {\n  S.view = view;", "function showOld(view) {\n  S.view = view;")
 html = once(html, 'function render() {\n  if (S.view === "team") renderTeam();', 'function renderOld() {\n  if (S.view === "team") renderTeam();')
 # refresh() itself now checks the shared settings and runs the automations (timed steps); nothing to patch here
-assert 'timed("Shared settings", hubGate)' in html and "  runAutomation();\n  render();\n  // the slower extra lookups" in html, "refresh() is not the expected one"
+assert 'timed("Settings", hubGate)' in html and "  runAutomation();\n  render();\n  // the slower extra lookups" in html, "refresh() is not the expected one"
 html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "demoMyReminders(); demoPrio(); hubGate(); runAutomation(); if (typeof demoSched === \"function\") demoSched(); $(\"settings\").close();")
 html = once(html, 'show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");', 'show(VIEW_SECTIONS[S.view] ? S.view : "day");')
 html = once(html, "if (S.org && S.pat) { schedule(); refresh(); }\nelse openSettings();", "if (S.org && S.pat) { schedule(); refresh(); }\nelse openLogin();")
@@ -113,7 +113,7 @@ html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventLi
 # Microsoft sign-in window: hand the result back to the Hub and stop (must run before anything else)
 html = put(html, "<!--HUB2-MSAUTH-->", "<!--/HUB2-MSAUTH-->", read("msauth.html"), anchor_before="<style>\n:root{")
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("msauth.js") + "\n" + read("lock.js") + "\n" + read("hub2.js") + "\n" + read("wistore.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("activity.js") + "\n" + read("emailpics.js") + "\n" + read("version.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("msauth.js") + "\n" + read("lock.js") + "\n" + read("hub2.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("emailpics.js") + "\n" + read("version.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")

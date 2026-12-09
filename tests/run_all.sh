@@ -17,6 +17,7 @@ run node work_engine.test.js
 run node auto_engine.test.js
 run node sl_test.js
 run node sl_v3_test.js
+run node sl_sched_test.js
 run node portal.test.js
 run node teams_portal.test.js
 run node work_portal.test.js
@@ -30,7 +31,6 @@ run node roles_activity.test.js
 run node anytype.test.js
 run node build_version.test.js
 run node pics_sched.test.js
-run node wistore.test.js
 run node msauth.test.js
 run node nsbg.test.js
 run node ns_dash_test.js

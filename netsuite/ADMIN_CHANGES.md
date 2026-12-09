@@ -70,6 +70,15 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 - **Check:** in the Hub, email yourself from a test case with a pasted screenshot. The picture shows inside the message, not as an attachment.
 - **Also in version 7:** emails are read with their formatting, so the Hub can show screenshots that clients put in the body of their emails. No setup is needed for that.
 
+### 5. Schedules in NetSuite: let consultants create events (part of version 7)
+- **Why:** the Hub's Schedule (callbacks, follow-ups, meetings, deadlines) is now saved as **events in each consultant's NetSuite calendar**, so it's on their other computers and Michael can see everyone's schedule. The Hub no longer keeps anything in DevOps.
+- **What to do:**
+  1. Upload connector version 7 (item 1). It includes the schedule actions.
+  2. On the consultants' role, and on Michael's: **Lists › Events: Full**. This permission lets the Hub create and update events, and set an event to Cancelled. Nothing is deleted.
+  3. To see other people's schedules, Michael's role must be able to see their events. Hub events are saved as **Public**, so the normal *Events* permission is enough. If his role only sees its own calendar, add **Lists › Employees: View** as well.
+  4. On each consultant's employee record, check that the **email** matches the one they use in the Hub, and that the **Time Zone** (under Preferences) is *(GMT+02:00) Harare, Pretoria*. Event times are written in the user's own time zone.
+- **Check:** in the Hub, add a callback in your Schedule. Within a few minutes it shows in your NetSuite calendar (Activities › Scheduling › Calendar) at the same time. Its message ends with `[AHT-Hub:…]`, so don't edit that last line. Then, as Michael, choose **Show schedule for › Everyone** on the Schedule page.
+
 ## Check with the administrator: may still be open from before 8 December
 
 These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.

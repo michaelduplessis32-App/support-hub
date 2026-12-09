@@ -64,33 +64,8 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // unlock for the rest
   t.E('store.set("sh.demoAs", "admin"); applyRole()');
 
-  // ---------- time on the Hub ----------
-  t.E('show("perf")'); await wait(1200);
-  const panel = t.d.getElementById("actPanel");
-  ok("activity: panel on Performance", !!panel && /Time on the Support Hub/.test(panel.textContent));
-  ok("activity: a row per person with totals", panel.querySelectorAll("tbody tr").length === t.E("people().filter((p) => p.email).length") && /h/.test(panel.querySelector("tbody").textContent));
-  ok("activity: 14 days of bars", panel.querySelector(".actspark").children.length === 14);
-  ok("activity: says only time is recorded", /Only the time is recorded/.test(panel.textContent));
-  panel.querySelector('[data-act-p="today"]').click(); await wait(50);
-  ok("activity: sort by today", t.d.querySelector('#actPanel [data-act-p="today"]').getAttribute("aria-pressed") === "true");
-  // the counter itself
-  t.E('S.demo = false; S.me = { email: "a@x.com", name: "A" }; HUB.dataSrc = null; localStorage.removeItem("sh.actDays")');
-  t.E("ACT.lastInput = Date.now()");
-  ok("counter: an active minute counts", t.E("actTick()") === true && t.E('Object.values(store.get("sh.actDays", {}))[0].min') === 1);
-  t.E("ACT.lastInput = Date.now() - 6 * 60000");
-  ok("counter: idle for 5 minutes doesn't count", t.E("actTick()") === false && t.E('Object.values(store.get("sh.actDays", {}))[0].min') === 1);
-  t.d.dispatchEvent(new t.w.Event("keydown"));
-  ok("counter: typing makes it count again", t.E("actTick()") === true);
-  // two computers add up; saving keeps the other computer's time
-  const s = JSON.parse(t.E(`JSON.stringify(actSummary(actMerge({ devices: { a: { days: { [actDay()]: { min: 30, first: "08:00", last: "09:00" } } }, b: { days: { [actDay()]: { min: 45, first: "07:30", last: "12:00" } } } } })))`));
-  ok("summary: computers add up", s.today === 75 && s.todayFirst === "07:30" && /12:00/.test(s.last), s);
-  t.E(`HUB.dataSrc = { project: "p", repoId: "r", branch: "refs/heads/main" }; window.__w = null;
-    readRepoJson = async () => ({ devices: { other: { days: { "2026-12-01": { min: 99 } } } } });
-    writeRepoJson = async (src, path, obj) => { window.__w = { path, obj }; };
-    ACT.dirty = 1; actSave();`);
-  await wait(100);
-  const w = JSON.parse(t.E("JSON.stringify(window.__w)"));
-  ok("save: to /activity/<email>.json, other computers kept", w && w.path === "/activity/a@x.com.json" && w.obj.devices.other.days["2026-12-01"].min === 99 && Object.keys(w.obj.devices).length === 2, w);
-  ok("save: nothing about what was done", !/case|devops|subject/i.test(JSON.stringify(w.obj.devices)));
+  // ---------- time on the Hub: removed with shared storage ----------
+  t.E('show("perf")'); await wait(300);
+  ok("no Hub-time panel any more", !t.d.getElementById("actPanel"));
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })();

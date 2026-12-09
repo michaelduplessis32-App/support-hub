@@ -4,7 +4,7 @@
    - They run from ONE administrator's Hub (the one who switched automations on), with that person's
      NetSuite login, DevOps token and Teams account, so every email, change and comment is recorded
      under their name.
-   - Anyone can exclude a case or DevOps item from automation (shared, with a reason).
+   - A case or DevOps item can be excluded from automation (with a reason), in the Hub that runs the automations.
    - "Ask me first" actions wait in "Waiting for your OK"; everything done is kept in the activity list.
    ===================================================================== */
 const AUTO = { later: store.get("sh.autoLater", {}), hist: store.get("sh.autoHist", []), excl: store.get("sh.autoExcl", []), snap: store.get("sh.autoSnap", null), slots: store.get("sh.autoSlots", {}), armed: store.get("sh.autoArmed", {}),
@@ -13,54 +13,20 @@ const AUTO_KEEP = 1500;
 const autoCfg = () => (HUB.cfg && HUB.cfg.automation) || { on: false, runnerHub: "", runnerName: "" };
 const autoList = () => (HUB.cfg && HUB.cfg.automations) || [];
 const autoHist = () => (S.demo ? AUTO.demoHist : AUTO.hist);
-const histPath = "/automation/history.json", exclPath = "/automation/exclusions.json";
 const iAmRunner = () => S.demo || (!!S.me && lc(autoCfg().runnerHub) === lc(S.me.email));
 const runnerName = () => (S.demo ? (S.me && S.me.name) || "You" : autoCfg().runnerName || autoCfg().runnerHub || "the administrator");
 
-/* ---------- shared storage (DevOps repo aht-support-hub-data) ---------- */
-async function loadExclusions(force) {
-  if (S.demo) return;
-  if (!force && Date.now() - AUTO.exclAt < 90000) return;
-  AUTO.exclAt = Date.now();
-  if (!HUB.dataSrc) return;
-  try { const f = await readRepoJson(HUB.dataSrc, exclPath); AUTO.excl = (f && f.items) || []; AUTO.exclExists = !!f; store.set("sh.autoExcl", AUTO.excl); }
-  catch (e) { AUTO.exclErr = e.message; }
-}
+/* ---------- exclusions and activity: kept in this browser ---------- */
+async function loadExclusions() { /* kept in this browser (AUTO.excl) */ }
 async function saveExclusions(mutate) {
-  if (S.demo) { mutate(AUTO.excl); return; }
-  if (!HUB.dataSrc) { mutate(AUTO.excl); store.set("sh.autoExcl", AUTO.excl); return "local"; }
-  let f = null; try { f = await readRepoJson(HUB.dataSrc, exclPath); } catch (e) { f = null; }
-  const items = (f && f.items) || [];
-  mutate(items);
-  await writeRepoJson(HUB.dataSrc, exclPath, { updatedAt: new Date().toISOString(), items }, `AHT Support Hub: automation exclusions (by ${(S.me && S.me.name) || ""})`, !!f);
-  AUTO.excl = items; store.set("sh.autoExcl", items); AUTO.exclAt = Date.now();
-  return "shared";
+  mutate(AUTO.excl);
+  if (!S.demo) store.set("sh.autoExcl", AUTO.excl);
+  return S.demo ? "demo" : "local";
 }
-async function loadHistory(force) {
-  if (S.demo || !HUB.dataSrc || !isAdmin()) return;
-  if (!force && Date.now() - AUTO.histAt < 120000) return;
-  AUTO.histAt = Date.now();
-  try {
-    const f = await readRepoJson(HUB.dataSrc, histPath);
-    if (f && Array.isArray(f.items)) {
-      const have = new Map(AUTO.hist.map((h) => [h.id, h]));
-      f.items.forEach((h) => { const mine = have.get(h.id); if (!mine || new Date(h.updatedAt || h.at) > new Date(mine.updatedAt || mine.at)) have.set(h.id, h); });
-      AUTO.hist = [...have.values()].sort((a, b) => new Date(a.at) - new Date(b.at)).slice(-AUTO_KEEP);
-      store.set("sh.autoHist", AUTO.hist);
-    }
-    AUTO.histExists = !!f;
-  } catch (e) { AUTO.histErr = e.message; }
-}
-let histSyncT = null;
+async function loadHistory() { /* kept in this browser (AUTO.hist) */ }
 function saveHistory() {
   if (S.demo) return;
   AUTO.hist = AUTO.hist.slice(-AUTO_KEEP); store.set("sh.autoHist", AUTO.hist);
-  if (!HUB.dataSrc) return;
-  clearTimeout(histSyncT);
-  histSyncT = setTimeout(async () => {
-    try { await writeRepoJson(HUB.dataSrc, histPath, { updatedAt: new Date().toISOString(), items: AUTO.hist }, `AHT Support Hub: automation activity`, !!AUTO.histExists); AUTO.histExists = true; AUTO.histErr = ""; }
-    catch (e) { AUTO.histErr = e.message; }
-  }, 3000);
 }
 function pushHist(h) { const list = autoHist(); h.id = h.id || "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); h.updatedAt = new Date().toISOString(); list.push(h); if (!S.demo) saveHistory(); return h; }
 
@@ -272,15 +238,13 @@ function followUpWhen(days, at) {
   if (days === 0 && d.getTime() < Date.now()) return new Date(Date.now() + 3600000);
   return d;
 }
-/** Put an arrangement in someone's schedule: in this Hub if it's the runner's own, otherwise in their shared schedule file (their Hub picks it up). */
+/** Put an arrangement in someone's schedule: in this Hub if it's the runner's own, otherwise in their NetSuite calendar (their Hub picks it up). */
 async function addToSchedule(o) {
   const item = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: o.kindOf, title: o.title, when: o.when, caseKey: o.caseKey, devopsId: o.devopsId, client: o.client, notes: o.notes, remind: 15,
     done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), by: `Automation: ${o.autoName || ""}`.trim() };
   if (S.demo || (S.me && lc(S.me.email) === lc(o.email))) { if (S.demo) item.demo = true; S.sched.push(item); saveSched(); return "own"; }
-  if (!HUB.dataSrc) throw new Error("Shared storage isn't set up, so the Hub can't put it in someone else's schedule.");
-  let f = null; try { f = await readRepoJson(HUB.dataSrc, schedPath(o.email)); } catch (e) { f = null; }
-  const next = { owner: (f && f.owner) || { email: lc(o.email), name: o.name || "" }, updatedAt: new Date().toISOString(), items: [...((f && f.items) || []), item], deleted: (f && f.deleted) || {} };
-  await writeRepoJson(HUB.dataSrc, schedPath(o.email), next, `AHT Support Hub: follow-up for ${o.name || o.email}`, !!f);
+  if (!schedNsOk()) throw new Error(schedNsWhy() === "connector" ? "Someone else's schedule is kept in NetSuite: the NetSuite connector needs version 7." : "NetSuite isn't connected, so the Hub can't put it in someone else's schedule.");
+  await nsAct("schedSave", { email: lc(o.email), item: schedToNs(item) });
   return "shared";
 }
 function teamsRecipients(to, ci, ds) {
@@ -468,7 +432,6 @@ function renderAutomations() {
     ["DevOps", connected() || S.demo, S.demo ? "Sample data" : connected() ? "Connected" : "Not connected"],
     ["NetSuite", nsLiveNow() && (S.demo || nsCan("sendEmail")), S.demo ? "Sample data" : !nsLiveNow() ? "Not connected: emails, status changes and tasks wait" : nsCan("sendEmail") ? "Connected" : "Connector needs version 3"],
     ["Teams", typeof msSignedIn === "function" && msSignedIn(), typeof msSignedIn === "function" && msSignedIn() ? "Connected" : "Not connected: Teams messages wait"],
-    ["Shared storage", S.demo || !!HUB.dataSrc, S.demo ? "Sample data" : HUB.dataSrc ? (HUB.dataSrc.kind === "wi" ? `Boards › ${String(HUB.dataSrc.area || "").split("\\").pop()}` : "aht-support-hub-data") : "Not set up: exclusions and activity stay on this computer (Settings › People & access)"],
   ];
   $("auMaster").innerHTML = `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
@@ -757,7 +720,7 @@ function renderAutoEditor() {
       <label class="field">About<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}" placeholder="e.g. Check {client} is happy with the fix"></label>${varChips(`aua-${i}-title`)}
       <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">In <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|inDays" value="${esc(x.inDays === undefined ? 1 : x.inDays)}"> working day(s), at <input class="inp small" type="time" data-aua="${i}|at" value="${esc(x.at || "09:00")}" style="width:120px"></div>
       <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label>
-      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule needs shared storage.</div>`;
+      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule is saved in their NetSuite calendar (connector version 7).</div>`;
     return `<div class="auact"><div class="auhead"><b>${i + 1}. ${esc(A ? A.label : x.type)}</b><span class="spacer"></span>${i ? `<button type="button" class="iconbtn" data-au-up="${i}" aria-label="Move up">↑</button>` : ""}<button type="button" class="iconbtn" data-au-delact="${i}" aria-label="Remove this action">✕</button></div>${body}</div>`;
   };
   $("auDlgBody").innerHTML = `
@@ -908,7 +871,7 @@ document.addEventListener("click", async (e) => {
   let reason = "";
   if (on) { reason = prompt("Why should automation leave this ticket alone? (shown to the administrator)", "Special arrangement with the client"); if (reason === null) return; }
   b.disabled = true;
-  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket${where === "local" ? " (saved on this computer only: shared storage isn't set up)" : ""}.` : "Automation can work on this ticket again."); }
+  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket.` : "Automation can work on this ticket again."); }
   catch (x) { banner("err", "Couldn't save: " + esc(x.message)); }
   b.disabled = false; if (W.open) wRender(); try { render(); } catch (x) { /* next refresh */ }
 });

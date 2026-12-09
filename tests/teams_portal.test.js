@@ -35,7 +35,7 @@ function world(opts = {}) {
   ];
   const cfg = { version: 1, people: PEOPLE, rules: [RULE(opts.rule, opts.mode)] };
   const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
-    w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
+    w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.cfgLocal", JSON.stringify(cfg)); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     if (opts.nsUrl !== false) w.localStorage.setItem("sh.nsUrl", JSON.stringify("https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
     if (!w.crypto || !w.crypto.subtle) Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto, configurable: true });
     w.TextEncoder = w.TextEncoder || TextEncoder;
@@ -129,7 +129,7 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   const pz = t.d.querySelector('[data-tm-pause="do:3002"]');
   ok("pause button per item", !!pz);
   pz.click(); await wait(300);
-  ok("pause saved to the shared settings", t.calls.pushes.some((p) => JSON.parse(p.commits[0].changes[0].newContent.content).rules.find((r) => r.id === "teamsRemind").params.skip["do:3002"]));
+  ok("pause saved in the settings", JSON.parse(t.w.localStorage.getItem("sh.cfgLocal")).rules.find((r) => r.id === "teamsRemind").params.skip["do:3002"]);
   // retry a failed one: still fails, error kept
   t.d.querySelector("[data-tm-retry]").click(); await wait(300);
   ok("retry keeps the failure visible", /Still couldn't send to Ghost User/.test(t.d.getElementById("banner").textContent));
@@ -214,7 +214,7 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   const st = t.d.querySelector('[data-tm="staleDays"]'); st.value = "12"; st.dispatchEvent(new t.w.Event("input", { bubbles: true }));
   const ov = t.d.querySelector('[data-tmon="overdue"]'); ov.checked = false; ov.dispatchEvent(new t.w.Event("change", { bubbles: true }));
   t.d.getElementById("auSave").click(); await wait(400);
-  const saved = JSON.parse(t.calls.pushes.slice(-1)[0].commits[0].changes[0].newContent.content).rules.find((r) => r.id === "teamsRemind").params;
+  const saved = JSON.parse(t.w.localStorage.getItem("sh.cfgLocal")).rules.find((r) => r.id === "teamsRemind").params;
   ok("time saved", saved.time === "07:45");
   ok("day toggled off", !saved.days.includes(6));
   ok("number saved as a number", saved.staleDays === 12);
@@ -279,7 +279,7 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   ok("verifier matches the challenge", chal === q.get("code_challenge"));
   ok("signed in", t.E("window.__err") === undefined && t.E("msSignedIn()") && t.E("!!MS.tok.refresh"), t.E("window.__err"));
   ok("sign-in lasts at most 24 hours", t.E("MS.tok.refreshExp - Date.now()") <= 24 * 3600000);
-  ok("tokens kept in this browser only (not in shared settings)", !t.calls.pushes.some((x) => /AT2|RT2/.test(JSON.stringify(x))));
+  ok("tokens not kept in the settings", !/AT2|RT2/.test(t.w.localStorage.getItem("sh.cfgLocal") || ""));
   t.E(`window.open = () => ({ closed: false, close() {}, location: {} });`);
   t.E(`msSignIn({ clientId: "11111111-2222-3333-4444-555555555555", tenantId: "66666666-7777-8888-9999-000000000000" }).catch((e) => { window.__err2 = e.message; })`);
   await wait(200); t.E(`MS.waiting && MS.waiting.cancel()`); await wait(50);

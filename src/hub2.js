@@ -7,8 +7,6 @@ const HUB = {
   cfg: null, mode: "local", src: null, role: "admin", err: "", cfgAt: 0,
   links: null, autoTodos: [], suggestions: [], draft: null,
 };
-const CFG_REPO = /^aht-support-hub-config$/i;
-const CFG_PATH = "/hub-config.json";
 /* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
 /* users (non-administrators) see only My day and Schedule, with their own work */
 const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
@@ -18,7 +16,7 @@ const VIEW_SECTIONS = { sched: "vSched", unas: "vUnas", day: "vDay", mine: "vMin
 const VIEW_GROUP = { sched: "sched", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
-/* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
+/* ---------- settings (kept in this browser) ---------- */
 function hubRules() {
   return [
     { id: "teamsRemind", name: "Remind staff in Teams", mode: "off", modes: ["off", "auto"],
@@ -82,92 +80,20 @@ function normaliseCfg(c) {
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
   return out;
 }
-const DATA_REPO = /^aht-support-hub-data$/i;     // staff can write here: shared schedules
-/* Where the shared settings live: a DevOps repository (aht-support-hub-config), or Boards work items (wistore.js),
-   which also work for Stakeholders. null = not set up yet; throws if it couldn't be checked. */
-async function findCfgRepo() {
-  let r = null, repoErr = null;
-  try { r = await ado(`_apis/git/repositories?api-version=${API}`); } catch (e) { repoErr = e; }   // Stakeholders can't list repositories
-  const dr = ((r && r.value) || []).find((x) => DATA_REPO.test(x.name || ""));
-  HUB.dataSrc = dr ? { repoId: dr.id, repoName: dr.name, project: dr.project && dr.project.name, branch: dr.defaultBranch || "refs/heads/main" } : null;
-  const repo = ((r && r.value) || []).find((x) => CFG_REPO.test(x.name || ""));
-  if (repo) return { repoId: repo.id, repoName: repo.name, project: repo.project && repo.project.name, branch: repo.defaultBranch || "refs/heads/main", exists: false };
-  let wi = null;
-  try { wi = await wiFindCfg(); } catch (e) { throw repoErr || e; }
-  return wi;
-}
-const repoBase = (src) => `${encodeURIComponent(src.project)}/_apis/git/repositories/${encodeURIComponent(src.repoId)}`;
-async function readCfgFile(src) {
-  if (src.kind === "wi") {
-    const c = await wiReadCfg(src);
-    const st = (c && c.storage) || {};
-    if (!HUB.dataSrc && c) HUB.dataSrc = { kind: "wi", project: st.project || src.project, area: st.dataArea || src.cfgArea, repoName: "Boards work items" };
-    return c;
-  }
-  try {
-    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(CFG_PATH)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
-    src.exists = true;
-    return JSON.parse(it.content || "{}");
-  } catch (e) {
-    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) { src.exists = false; return null; }
-    throw e;
-  }
-}
-async function writeCfgFile(src, cfg, comment) {
-  if (src.kind === "wi") { cfg.storage = cfg.storage || (HUB.cfg && HUB.cfg.storage) || undefined; return wiWriteCfg(src, cfg); }
-  const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
-  const head = (refs.value || []).find((x) => x.name === src.branch);
-  const body = {
-    refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
-    commits: [{ comment, changes: [{ changeType: src.exists ? "edit" : "add", item: { path: CFG_PATH }, newContent: { content: JSON.stringify(cfg, null, 2), contentType: "rawtext" } }] }],
-  };
-  await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  src.exists = true;
-}
-/* generic JSON files in a DevOps repository (used for shared schedules) */
-async function readRepoJson(src, path) {
-  if (src.kind === "wi") return wiRead(src, path);
-  try {
-    const it = await ado(`${repoBase(src)}/items?path=${encodeURIComponent(path)}&includeContent=true&versionDescriptor.version=${encodeURIComponent(src.branch.replace(/^refs\/heads\//, ""))}&versionDescriptor.versionType=branch&api-version=${API}`);
-    return JSON.parse(it.content || "null");
-  } catch (e) {
-    if (/^Not found/i.test(e.message) || /could not be found|TF401174|does not exist/i.test(e.message)) return null;
-    throw e;
-  }
-}
-async function writeRepoJson(src, path, obj, comment, exists) {
-  if (src.kind === "wi") return wiWrite(src, path, obj, src.area);
-  const push = async () => {
-    const refs = await ado(`${repoBase(src)}/refs?filter=${encodeURIComponent(src.branch.replace(/^refs\//, ""))}&api-version=${API}`);
-    const head = (refs.value || []).find((x) => x.name === src.branch);
-    await ado(`${repoBase(src)}/pushes?api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      refUpdates: [{ name: src.branch, oldObjectId: head ? head.objectId : "0000000000000000000000000000000000000000" }],
-      commits: [{ comment, changes: [{ changeType: exists ? "edit" : "add", item: { path }, newContent: { content: JSON.stringify(obj, null, 2), contentType: "rawtext" } }] }] }) });
-  };
-  try { await push(); }
-  catch (e) {                                                         // someone else saved at the same moment: try once more
-    if (/already exists|TF401028|TF401027|stale|conflict|not the current/i.test(e.message)) { exists = true; await push(); }
-    else if (!exists && /already exists/i.test(e.message)) { exists = true; await push(); }
-    else throw e;
-  }
-}
-
-/** Save the settings: to DevOps when shared settings are set up, otherwise on this computer. */
+/** Save the settings on this computer (they aren't shared with other computers). */
 async function saveCfg(cfg, what) {
   cfg.updatedAt = new Date().toISOString();
   cfg.updatedBy = (S.me && (S.me.name || S.me.email)) || "";
   if (S.demo) { HUB.cfg = cfg; return "demo"; }
-  if (HUB.mode === "shared" && HUB.src) {
-    try {
-      await writeCfgFile(HUB.src, cfg, `AHT Support Hub: ${what} (by ${cfg.updatedBy})`);
-    } catch (e) {
-      throw new Error(/not allowed|403|did not accept/i.test(e.message)
-        ? "DevOps didn't let you save the shared settings. Only the administrator can change them: check the repository permissions, and that your token has Code (Read & write)."
-        : e.message);
-    }
-    HUB.cfg = cfg; store.set("sh.cfgShared", cfg); return "shared";
-  }
   HUB.cfg = cfg; store.set("sh.cfgLocal", cfg); return "local";
+}
+/** This computer's settings (older cached settings are taken over once). */
+function localCfg() {
+  let c = store.get("sh.cfgLocal", null);
+  const old = store.get("sh.cfgShared", null);
+  if (!c && old) { c = old; store.set("sh.cfgLocal", c); }
+  if (old) store.del("sh.cfgShared");
+  return c;
 }
 
 /* ---------- sign-in gate ---------- */
@@ -181,42 +107,8 @@ async function hubGate(force) {
   if (S.demo) { HUB.cfg = normaliseCfg(demoCfg()); HUB.mode = "demo"; HUB.role = "admin"; applyCfg(); applyRole(); return true; }
   if (!force && HUB.cfg && Date.now() - HUB.cfgAt < 5 * 60000) return HUB.role !== null;
   HUB.err = "";
-  let src;
-  try { src = await findCfgRepo(); } catch (e) { src = undefined; HUB.err = e.message; }
-  if (src === undefined) {
-    const cached = store.get("sh.cfgShared", null);
-    if (cached) { HUB.cfg = normaliseCfg(cached); HUB.mode = "cached"; } else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local"; }
-  } else if (!src) {
-    HUB.src = null; HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "local";
-  } else {
-    HUB.src = src;
-    try {
-      const c = await readCfgFile(src);
-      if (c) { HUB.cfg = normaliseCfg(c); HUB.mode = "shared"; store.set("sh.cfgShared", c); }
-      else { HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null)); HUB.mode = "nofile"; }
-    } catch (e) {
-      HUB.err = e.message;
-      const cached = store.get("sh.cfgShared", null);
-      HUB.cfg = normaliseCfg(cached || store.get("sh.cfgLocal", null)); HUB.mode = cached ? "cached" : "local";
-    }
-  }
-  HUB.cfgAt = Date.now();
-  if (HUB.mode === "shared" || HUB.mode === "cached") {
-    const p = findPerson(S.me);
-    if (!p || p.active === false) {
-      HUB.role = null;
-      const admins = people().filter((x) => x.role === "admin" && x.active !== false).map((x) => x.name || x.email);
-      showDenied(!S.me || !S.me.email
-        ? "The Hub couldn't work out who you are from your DevOps token. Check the token and try again."
-        : `You're signed in as <b>${esc(S.me.name || S.me.email)}</b> (${esc(S.me.email)}), but you aren't on the AHT Support Hub access list${p ? " (your access is switched off)" : ""}. Ask the administrator${admins.length ? ` (${esc(admins.join(", "))})` : ""} to add you.`);
-      return false;
-    }
-    HUB.role = isUnlocked() ? "admin" : "staff";                       // the administrator sections open with the password (lock.js)
-  } else {
-    // no shared settings yet (not set up): this computer's own settings, single-user as before.
-    // But if the shared settings exist and just couldn't be checked, only the main administrator gets the admin screens.
-    HUB.role = isUnlocked() ? "admin" : "staff";
-  }
+  HUB.cfg = normaliseCfg(localCfg()); HUB.mode = "local"; HUB.cfgAt = Date.now();
+  HUB.role = isUnlocked() ? "admin" : "staff";                         // the administrator sections open with the password (lock.js)
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
@@ -226,10 +118,10 @@ function applyCfg() {
   const c = HUB.cfg; if (!c) return;
   if (c.netsuite && c.netsuite.connectorUrl && !store.get("sh.nsUrl", "") && typeof nsLinkOk === "function" && nsLinkOk(c.netsuite.connectorUrl)) { S.nsUrl = c.netsuite.connectorUrl; if (typeof renderNsInfo === "function") renderNsInfo(); }
   const st = document.querySelector('section[aria-labelledby="staffH"]');
-  if (st) st.hidden = (HUB.mode === "shared" || HUB.mode === "cached") && !S.demo;
-  if ((HUB.mode === "shared" || HUB.mode === "cached") && !S.demo) {
-    S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
-  }
+  // once People & access has been saved on this computer, it's the team list (the old Staff list is only used until then)
+  const saved = !S.demo && !!store.get("sh.cfgLocal", null);
+  if (st) st.hidden = saved;
+  if (saved) S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
 }
 function applyRole() {
   if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
@@ -238,7 +130,7 @@ function applyRole() {
   $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
     ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
-    : esc(HUB.role === "admin" ? (HUB.mode === "shared" || HUB.mode === "cached" ? "Administrator sections unlocked" : "Unlocked · settings on this computer") : HUB.role === "staff" ? "Administrator sections locked" : "");
+    : esc(HUB.role === "admin" ? "Administrator sections unlocked" : HUB.role === "staff" ? "Administrator sections locked" : "");
   document.querySelectorAll("#sideNav [data-view]").forEach((b) => { b.hidden = b.dataset.group === "prio"; });   // Enhancements is gone
   if (typeof lockApply === "function") lockApply();
   if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[S.view])) show("day");
@@ -415,8 +307,9 @@ S.dayAs = store.get("sh.dayAs", "");
 /** "Show My day for" is Michael's only (the main administrator, recognised by his own DevOps sign-in), locked or not. */
 function canViewOthersDay() {
   if (S.demo) return isAdmin();
-  const me = S.me || {}, owner = lc((HUB.cfg && HUB.cfg.owner) || "");
-  return !!((owner && lc(me.email) === owner) || /michael\s*du\s*plessis/i.test(me.name || ""));
+  // only Michael du Plessis (by his name, or his email on People & access); a computer with no settings makes its user the owner, so the owner alone doesn't count
+  const me = S.me || {};
+  return /michael\s*du\s*plessis/i.test(me.name || "") || people().some((p) => /michael\s*du\s*plessis/i.test(p.name || "") && me.email && lc(p.email) === lc(me.email));
 }
 function dayPerson() {
   if (canViewOthersDay() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
@@ -631,7 +524,7 @@ function renderPerf() {
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
       <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
-  if (typeof renderActivity === "function") renderActivity();
+
 }
 $("vPerf").addEventListener("click", (e) => {
   const b = e.target.closest("[data-perf-person]"); if (!b) return;
@@ -840,7 +733,7 @@ $("vAuto").addEventListener("input", (e) => {
 });
 $("auSave").addEventListener("click", async () => {
   const next = { ...HUB.cfg, rules: HUB.draftRules };
-  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "shared" ? "Teams reminder settings saved for everyone." : where === "local" ? "Rules saved on this computer. Set up shared settings to apply them to your team." : "Rules saved (sample)."); renderAuto(); }
+  try { const where = await saveCfg(next, "automation rules"); HUB.draftRules = null; HUB.draftDirty = false; runAutomation(); if (typeof tmPaint === "function") tmPaint(); banner("info", where === "local" ? "Saved on this computer." : "Rules saved (sample)."); renderAuto(); }
   catch (x) { banner("err", esc(x.message)); }
 });
 
@@ -851,36 +744,8 @@ function renderAccess() {
   const c = HUB.cfg;
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
-  const where = HUB.src ? (HUB.src.kind === "wi" ? `Azure DevOps › ${esc(HUB.src.project)} › Boards › work item ${esc(HUB.src.cfgId || "")} (area ${esc(HUB.src.cfgArea || "")})` : `Azure DevOps › ${esc(HUB.src.project)} › Repos › ${esc(HUB.src.repoName)} › hub-config.json`) : "";
-  $("cfgPanel").innerHTML = S.demo ? '<h2>Shared settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
-    : HUB.mode === "shared" || HUB.mode === "cached" ? `<h2>Shared settings</h2><div class="help">Stored in ${where || "DevOps"}${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Everyone's Hub reads these settings. ${HUB.src && HUB.src.kind === "wi" ? "Only changes made by people on the access list count: if anyone else edits the work item, the Hub ignores it." : "Only people with permission to change that repository can save them."}${HUB.mode === "cached" ? ` <b>Couldn't reach DevOps just now (${esc(HUB.err)}), showing the last copy.</b>` : ""}</div>${HUB.cfgTampered ? `<div class="banner warn">Someone who isn't on the access list (${esc(HUB.cfgTampered.by)}) changed the settings work item${HUB.cfgTampered.at ? ` on ${esc(dfmt(HUB.cfgTampered.at))}` : ""}. The Hub ignored that change and uses the last settings saved from the Hub. Click Save changes below to write them back.</div>` : ""}<div><button class="btn2 small" type="button" id="cfgReload">Reload</button></div>`
-    : HUB.mode === "nofile" ? `<h2>Shared settings: one step left</h2><div class="help">The repository <b>${esc(HUB.src.repoName)}</b> exists in ${esc(HUB.src.project)}. Click below to create the settings file with you as administrator. From then on, only people on the access list can sign in.</div><div><button class="btn" type="button" id="cfgCreate">Create the settings file</button></div>`
-    : `<h2>Set up shared settings (one time, about 5 minutes)</h2>
-      <div class="help">Right now these settings are only on this computer, so your team doesn't get them: their Hub shows every screen, and anyone with a DevOps token can use it. Shared settings are kept in Azure Boards work items, which everyone can read, Stakeholders too.</div>
-      <ol style="margin:0;padding-left:20px;line-height:1.7">
-        <li>Pick the project your support team uses. The Hub uses two areas in it, <b>Support Hub settings</b> and <b>Support Hub data</b>, and creates them if your DevOps account may. Otherwise create them first under <b>Project settings › Boards › Project configuration › Areas</b>.</li>
-        <li>Make sure everyone on the list below has the right email address and access. Then click <b>Set up shared settings</b>. You become the administrator.</li>
-        <li>Recommended: on the <b>Support Hub settings</b> area, deny <b>Edit work items in this node</b> to the Contributors group (see the steps below). Even without it, the Hub only accepts settings saved by an administrator.</li>
-      </ol>
-      <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-top:8px">
-        <label class="field" style="flex:1 1 220px">Project<select class="inp small" id="wiProj"><option value="">Loading projects…</option></select></label>
-        <label class="field" style="flex:1 1 200px">Settings area<input class="inp small" id="wiCfgArea" value="Support Hub settings"></label>
-        <label class="field" style="flex:1 1 200px">Data area<input class="inp small" id="wiDataArea" value="Support Hub data"></label>
-        <button class="btn" type="button" id="wiSetupBtn">Set up shared settings</button>
-      </div>
-      <details style="margin-top:8px"><summary style="cursor:pointer">Steps: only you can change the settings area</summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7">
-        <li>In DevOps, open the project › <b>Project settings</b> (bottom left) › <b>Boards</b> › <b>Project configuration</b> › <b>Areas</b>.</li>
-        <li>On <b>Support Hub settings</b>, click <b>⋯</b> › <b>Security</b>.</li>
-        <li>Select <b>Contributors</b> and set <b>Edit work items in this node</b> to <b>Deny</b>.</li>
-        <li>Click <b>Add</b> (search for yourself) and set <b>Edit work items in this node</b> to <b>Allow</b> for your own account. If you still can't save afterwards, ask a Project Administrator to check, because a Deny on a group you're in can win over your own Allow.</li>
-        <li>Leave <b>Support Hub data</b> as it is: everyone's Hub saves their schedule and Hub time there.</li></ol></details>
-      <details style="margin-top:6px"><summary style="cursor:pointer">Prefer a DevOps repository? (needs Basic access for everyone)</summary><div class="help">Create Git repositories named <b>aht-support-hub-config</b> (Contribute for you only) and <b>aht-support-hub-data</b> (Contribute for the team), each with a README. The Hub uses them instead of work items. Stakeholders can't read repositories.</div></details>
-      ${HUB.err ? `<div class="banner warn">${esc(HUB.err)}</div>` : ""}
-      <div style="margin-top:8px"><button class="btn2" type="button" id="cfgReload">Check again</button></div>`;
-  if (!S.demo) $("cfgPanel").innerHTML += HUB.dataSrc
-    ? `<div class="help" style="margin-top:6px"><b>Shared storage: on.</b> Each person's schedule and Hub time, and the automation exclusions, are saved to ${esc(HUB.dataSrc.project)} › ${HUB.dataSrc.kind === "wi" ? `Boards (area ${esc(HUB.dataSrc.area || "")})` : `Repos › ${esc(HUB.dataSrc.repoName)}`}, so you can see them under Schedule › Show schedule for and Team › Performance.</div>`
-    : `<div class="help" style="margin-top:6px"><b>Shared storage: off.</b> Schedules, Hub time and automation exclusions stay on each person's computer, so you can't see them. Setting up shared settings above switches this on too.</div>`;
-  if ($("wiProj") && !$("wiProj").dataset.loaded) { $("wiProj").dataset.loaded = "1"; wiProjects().then((ps) => { const cur = store.get("sh.wiProj", "") || (devopsAll()[0] && devopsAll()[0].project) || ""; $("wiProj").innerHTML = ps.map((p) => `<option ${p === cur ? "selected" : ""}>${esc(p)}</option>`).join("") || '<option value="">No projects found</option>'; }).catch((x) => { $("wiProj").innerHTML = `<option value="">Couldn't list projects</option>`; }); }
+  $("cfgPanel").innerHTML = S.demo ? '<h2>Settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
+    : `<h2>Settings on this computer</h2><div class="help">These settings are saved in this browser${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Staff use the Hub with their own email address, DevOps token and NetSuite link.</div>`;
   if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
   renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
   $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
@@ -898,36 +763,6 @@ $("vAccess").addEventListener("change", (e) => { if (e.target.matches("[data-pi]
 $("vAccess").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-pdel]");
   if (del) { HUB.draft.people.splice(Number(del.dataset.pdel), 1); renderAccess(); return; }
-  if (e.target.closest("#cfgReload")) { HUB.cfgAt = 0; HUB.draft = null; await hubGate(true); render(); return; }
-  if (e.target.closest("#wiSetupBtn")) {
-    const project = $("wiProj").value, ca = $("wiCfgArea").value.trim(), da = $("wiDataArea").value.trim();
-    if (!project) { banner("err", "Pick the project."); return; }
-    if (!ca || !da || ca === da) { banner("err", "Give the settings and the data area different names."); return; }
-    const me = S.me || {};
-    if (!me.email) { banner("err", "The Hub doesn't know who you are yet. Click Refresh first."); return; }
-    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
-    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
-    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
-    cfg.owner = lc(me.email);
-    if (!confirm(`Set up shared settings in ${project}? From then on only the ${cfg.people.filter((p) => p.active !== false).length} active people on the list can open the Hub, with the access set on their card.`)) return;
-    const btn = e.target.closest("#wiSetupBtn"); btn.disabled = true; btn.textContent = "Setting up…";
-    try {
-      store.set("sh.wiProj", project);
-      cfg.updatedAt = new Date().toISOString(); cfg.updatedBy = me.name || me.email;
-      await wiSetup(project, ca, da, cfg);
-      HUB.draft = null; HUB.cfgAt = 0; await hubGate(true); render();
-      banner("info", "Shared settings are set up. Your team gets them the next time their Hub refreshes.");
-    } catch (x) { banner("err", esc(x.message)); btn.disabled = false; btn.textContent = "Set up shared settings"; }
-    return;
-  }
-  if (e.target.closest("#cfgCreate")) {
-    const cfg = normaliseCfg({ ...HUB.cfg, people: HUB.draft ? HUB.draft.people : HUB.cfg.people });
-    const me = S.me || {};
-    if (!cfg.people.some((p) => lc(p.email) === lc(me.email))) cfg.people.unshift({ email: lc(me.email), name: me.name, role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: true, leaveFrom: "", leaveTo: "" });
-    cfg.people.forEach((p) => { if (lc(p.email) === lc(me.email)) { p.role = "admin"; p.active = true; } });
-    try { HUB.mode = "shared"; await saveCfg(cfg, "settings created"); HUB.draft = null; banner("info", "Shared settings created. You're the administrator. Add your team below."); await hubGate(true); render(); }
-    catch (x) { HUB.mode = "nofile"; banner("err", esc(x.message)); }
-  }
 });
 $("acAdd").addEventListener("click", () => { HUB.draft.people.push({ name: "", email: "", role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", seniority: "Mid" }); PA.open.add(HUB.draft.people.length - 1); PA.show = "all"; PA.q = ""; if ($("acSearch")) $("acSearch").value = ""; renderAccess(); const n = document.querySelectorAll('[data-k="name"]'); if (n.length) n[n.length - 1].focus(); });
 $("acImport").addEventListener("click", () => {
@@ -940,7 +775,6 @@ $("acSave").addEventListener("click", async () => {
   const emails = D.people.map((p) => lc(p.email));
   if (D.people.some((p) => !p.email || !/@/.test(p.email))) { banner("err", "Every person needs their DevOps sign-in email."); return; }
   if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
-  if (!S.demo && (HUB.mode === "shared") && !D.people.some((p) => lc(p.email) === lc(me.email) && p.active !== false) && !confirm("You're removing yourself from the access list, so you won't be able to open the Hub. Continue?")) return;
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
   const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
   if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }
@@ -950,7 +784,7 @@ $("acSave").addEventListener("click", async () => {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
     HUB.draft = null; applyCfg();
-    banner("info", where === "shared" ? "Saved. Everyone's Hub uses these settings from now on." : where === "local" ? "Saved on this computer. Set up shared settings (top of this page) to manage sign-in for your team." : "Saved (sample).");
+    banner("info", where === "local" ? "Saved on this computer." : "Saved (sample).");
     render();
   } catch (x) { banner("err", esc(x.message)); }
 });
@@ -1124,7 +958,7 @@ async function refreshAll() {
   try {
     // NetSuite: reload the live window, or open the connector once (it closes itself). Must start inside the click.
     if (S.nsUrl && !S.demo && connected()) { try { if (NSBG.mode === "frame") nsFrameReload(); else if (!nsRefreshQuiet()) getFromNetSuite(null, S.nsLive); } catch (e) { /* DevOps still refreshes */ } }
-    HUB.cfgAt = 0;                                                   // re-read shared settings too
+    HUB.cfgAt = 0;                                                   // re-read the settings too
     await refresh();
   } finally { b.disabled = false; b.querySelector("span").textContent = "Refresh"; }
 }
@@ -1147,12 +981,8 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
 
 /* ---------- start-up: use the last known role until DevOps confirms it ---------- */
 (function () {
-  const cached = store.get("sh.cfgShared", null);
   S.me = S.me || store.get("sh.me", null);
-  if (cached && S.me) {
-    HUB.cfg = normaliseCfg(cached); HUB.mode = "cached";
-    const p = findPerson(S.me); HUB.role = p && p.role === "admin" ? "admin" : "staff";
-  } else HUB.cfg = normaliseCfg(store.get("sh.cfgLocal", null));
+  HUB.cfg = normaliseCfg(localCfg());
   if (!store.get("sh.v2seen", false)) { S.view = "day"; store.set("sh.v2seen", true); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();

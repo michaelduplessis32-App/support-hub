@@ -180,7 +180,7 @@ function renderAiSettings() {
         : `<label class="field">Model <span class="muted" style="font-weight:400">(optional)</span><input class="inp" id="aiModel" value="${esc(c.model)}" placeholder="${esc(AI_DEFAULT_MODEL[c.provider])}"></label>`}
       <label class="field">API key<input class="inp" id="aiKey" type="password" value="${esc(c.key)}" autocomplete="off" placeholder="Paste the key"></label>
     </div>
-    <div class="help">The key is saved with the Hub's shared settings in DevOps, so everyone with access to the Hub can use it. Use a key made only for the Hub, with a monthly spending limit.</div>
+    <div class="help">The key is saved in this browser's settings, so AI assist works on this computer. Use a key made only for the Hub, with a monthly spending limit.</div>
     <div class="wrow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" id="aiSave">Save</button><button type="button" class="btn2" id="aiTest">Test it</button><span id="aiMsg" class="muted"></span></div>`;
 }
 document.addEventListener("change", (e) => { if (e.target.id === "aiProvider") { HUB.cfg.ai = { ...aiCfg(), ...aiReadForm(), provider: e.target.value }; renderAiSettings(); } });
@@ -194,7 +194,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "aiSave") {
     const ai = { ...aiCfg(), ...aiReadForm() };
     if (ai.on && !ai.key) { $("aiMsg").textContent = "Paste the API key first."; return; }
-    try { const w = await saveCfg({ ...HUB.cfg, ai }, "AI assist settings"); $("aiMsg").textContent = w === "shared" ? "Saved for everyone." : "Saved."; renderAiSettings(); $("aiMsg").textContent = "Saved."; }
+    try { const w = await saveCfg({ ...HUB.cfg, ai }, "AI assist settings"); $("aiMsg").textContent = "Saved."; renderAiSettings(); $("aiMsg").textContent = "Saved."; }
     catch (x) { $("aiMsg").textContent = x.message; }
   }
   if (e.target.id === "aiTest") {

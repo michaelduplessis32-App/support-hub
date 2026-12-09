@@ -32,7 +32,8 @@
       </section>
       <aside class="daybottom">
         <section class="panel" aria-labelledby="daySchedH" id="daySchedPanel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="daySchedH">Today's schedule</h2><button class="btn2 small" type="button" data-sched-new>+ Add</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="daySchedH">Today's schedule</h2><span style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="field" data-admin style="font-size:12.5px;min-width:180px" hidden>Show schedule for<select class="inp small" id="daySchedAs"></select></label><button class="btn2 small" type="button" data-sched-new>+ Add</button></span></div>
+          <div id="daySchedPick" hidden></div>
           <div id="daySched" style="display:flex;flex-direction:column;gap:8px"></div>
         </section>
         <section class="panel" aria-labelledby="dayTodoH">
@@ -57,11 +58,12 @@
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
       <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:22px;font-weight:700" id="scHead">Your arrangements</span><span class="muted" id="scSub">Callbacks, follow-ups and meetings you've promised clients.</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-        <label class="field" data-admin style="min-width:240px;font-size:13px">Show schedule for <span class="muted">(administrators only)</span><select class="inp" id="scAs"></select></label>
+        <label class="field" data-admin style="min-width:240px;font-size:13px">Show schedule for<select class="inp" id="scAs"></select></label>
         <button class="btn2" type="button" id="scAlerts">Turn on desktop alerts</button>
         <button class="btn" type="button" id="scNew">+ New arrangement</button>
       </div>
     </div>
+    <div id="scPick" hidden></div>
     <div class="nextbox" id="scViewing" hidden></div>
     <div class="weekstrip" id="scWeek" role="group" aria-label="Next 7 days"></div>
     <section class="panel">

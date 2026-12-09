@@ -334,7 +334,7 @@ async function asSaveSetup() {
     return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", max: Number(x.max) || p.max,
       products: ENGINE.listOf(x.products), categories: ENGINE.listOf(x.categories), strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "" };
   });
-  try { const where = await saveCfg(cfg, "auto-assign setup"); AS.draft = null; banner("info", where === "shared" ? "Auto-assign setup saved for everyone." : "Auto-assign setup saved."); }
+  try { const where = await saveCfg(cfg, "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
   catch (e) { banner("err", esc(e.message)); return; }
   renderAssign();
 }

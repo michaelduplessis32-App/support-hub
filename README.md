@@ -38,9 +38,9 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 
 ## AHT Support Hub portal (December 2026)
 
-**Sections** (left menu): My day · Schedule · CRM Cases · Team (admin) · Enhancements (admin) · Automation (admin) · Settings (admin).
+**Sections** (left menu): My day · Schedule · Not assigned (locked) · Team (locked) · CRM Cases (locked) · Automation (locked) · Settings (locked).
 
-- **Sign-in and access.** People sign in with their DevOps token. The Hub reads the access list from a shared settings file (`hub-config.json`) in a DevOps Git repository named `aht-support-hub-config`. Only listed, active people get in; **Admin** sees everything, **Staff** see My day, Cases and Enhancements. DevOps repository permissions decide who can change the settings. Until that repository exists, the Hub works as before (single user, settings on this computer).
+- **Sign-in and access.** People sign in with their DevOps token and their own email address, and add their NetSuite connector link. There's no shared access list: the administrator sections are locked with a password (see below). Settings (People & access, automations, reminders, AI assist…) are kept in the browser of the computer they're saved on.
 - **My day.** Cases and DevOps items in one list, most urgent first, each with a reason and one action. My scorecard and to-dos (own, reminders, automatic).
 - **Insights.** Click any case or DevOps number: linked items, a summary written from the facts, the next step, and a history (DevOps changes and comments; NetSuite emails and status changes through the connector's live window).
 - **Links.** Cases › Link check compares the case number on DevOps items with the DevOps number on NetSuite cases and offers fixes.
@@ -107,9 +107,8 @@ Everyone on the access list sees every section. **Not assigned, Team, CRM Cases,
 - **Not assigned** (below Schedule) lists open CRM cases with nobody, Corporate Support or Dealer Support as the owner, oldest first, to assign or close.
 - It stays unlocked in that browser until the browser is closed, **🔒 Lock** (bottom left) is clicked, or the Hub isn't used for 15 minutes.
 - After 5 wrong tries, the Hub waits 30 seconds before letting anyone try again.
-- **Changing the password:** unlock, then go to Settings › People & access › Administrator password. With shared settings set up, everyone uses the new password from their next refresh.
+- **Changing the password:** unlock, then go to Settings › People & access › Administrator password. The new password applies on that computer only; other computers keep the built-in password.
 - **Only a scrambled check value (PBKDF2-SHA256) is kept, never the password itself.** Because the Hub is a web page, someone with the know-how could still get past the lock. What each person can see and change in DevOps and NetSuite is still decided by their own token and NetSuite login.
-- The access list (People & access) still decides who can use the Hub at all.
 
 ### Activities and time on a case
 In a case, the **Work** tab has one form, **Log an activity**: what you did, the time spent (h:mm, optional) and notes.
@@ -153,18 +152,11 @@ Staff sign in with their **Altron work account** (the same as Outlook and Teams)
 - **If Altron requires approval:** when people see "Need admin approval", someone in IT clicks **Grant admin consent for Altron** on the app's API permissions page once.
 - `"allowTokens": false` in `auth-config.json` removes the token sign-in, so everyone has to use Microsoft.
 
-### Shared settings without Repos (Boards work items)
-If your team are Stakeholders in DevOps, they can't read repositories. The Hub can then keep the shared settings and team data in **Azure Boards work items**, which Stakeholders can read and edit.
-- **Setup:** done once by the administrator, under **Settings › People & access › Set up shared settings**.
-  1. Pick the project.
-  2. The Hub makes two areas, *Support Hub settings* and *Support Hub data*, if your account is allowed to (otherwise create them under Project settings › Boards › Project configuration › Areas).
-  3. It then creates the settings work item, with you as administrator.
-- **What's stored:**
-  - The settings (access list, roles, KPIs, key clients…) are in one work item in the settings area.
-  - Each person's schedule and Hub time, and the automation exclusions and history, are in their own work items in the data area.
-  - All of them are tagged `aht-support-hub-storage`, titled *AHT Support Hub storage: …*, and set to *Removed*, so they don't appear on boards. They never show in the Hub's work lists.
-- **Only administrators can change the settings.** The Hub only uses settings saved by someone who was an administrator, and ignores any other edit (the administrator is told). For extra safety, deny **Edit work items in this node** to the Contributors group on the *Support Hub settings* area.
-- If the `aht-support-hub-config` / `aht-support-hub-data` repositories exist, the Hub uses them instead.
+### Where things are kept
+There's no shared storage in DevOps (no repositories, no storage work items).
+- **Settings** (People & access, targets, key clients, automations, Teams reminder settings, AI assist, the administrator password) are kept in the browser of the computer they're saved on. Once People & access is saved, it's the team list on that computer.
+- **Schedules** are kept in this browser and, once NetSuite connector version 7 is uploaded, in NetSuite as events in each consultant's NetSuite calendar. That's how they come back on a person's other computers and how the administrator sees everyone's schedule (see *Schedule* below).
+- **Automation exclusions and activity** are kept on the computer whose Hub runs the automations.
 
 ### Build number
 The bottom left of the Hub shows the build it's running, for example **Build 39 · 08 Dec 15:58 SAST**.
@@ -226,7 +218,7 @@ A minute counts when the Hub is the window being looked at and the person clicke
 
 The administrator switches it on under **Settings › Connections & data › AI assist**. Choose the service, paste an API key, then click **Test it** and **Save**:
 - **Claude (Anthropic)**, **Azure OpenAI** or **OpenAI**
-- The key is stored with the shared settings, so use a key made for the Hub with a spending limit.
+- The key is stored in the settings of the browser it's saved on, so use a key made for the Hub with a spending limit.
 
 Consultants then get:
 - **In a case (Overview):** Summarise the case, What should I do next?, Draft a reply to the client, Client update on the DevOps progress, and Note for the developers.
@@ -301,7 +293,12 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - **Send a Teams message** goes to the case owner, the DevOps owner, both, **specific people** (any email in the organisation) or **a Teams group chat** the connected Teams account is in. Group chats are read with the Chat.Read permission the Teams connection already has; no new permission is needed. Teams *channels* are not offered: they need extra Microsoft permissions (ChannelMessage.Send, Team.ReadBasic.All).
 - **Only if** has more criteria: CRM priority, category, escalated to, not assigned yet, key client, owner on leave, hours idle or open, number of linked DevOps items, a linked DevOps item overdue, DevOps due date set, number of comments, created by and remaining work.
 - **When › Every few hours** runs every 1 to 9 hours between 08:00 and 17:00 (SAST) on the chosen days. **How often › At most every N hours** never acts outside 08:00 to 17:00.
-- A follow-up for someone else is written to their schedule in shared storage; their Hub shows it within 5 minutes.
+- A follow-up for someone else is saved in their NetSuite calendar (connector version 7); their Hub shows it within 5 minutes.
+
+### Schedule: who can see whose
+- Each consultant's arrangements are saved in this browser straight away and, with connector version 7, as **events in their NetSuite calendar** (public, with the Hub's details at the end of the event's message). They come back on their other computers within 5 minutes. A change made to the event in NetSuite comes back to the Hub, and an arrangement deleted in the Hub is set to *Cancelled* in NetSuite (nothing is deleted).
+- **Show schedule for** (Schedule page, and *Today's schedule* on My day), for the administrator (unlocked): **Me**, **Everyone**, **Choose people…** (tick the people you want), or one person. Several people show together, with each person's name on their arrangements. The choice is shared by both pages and remembered.
+- Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 
 ### Teams messages from automations
 
@@ -459,7 +456,7 @@ The editor starts from ready-made ideas that can be changed freely: keep the cli
 
 **Done as the administrator.** Automations run from the Hub of the administrator who switched them on, while that Hub is open. They use that person's NetSuite login, DevOps token and Teams account, so every automated email, NetSuite change and DevOps comment is recorded under their name (Michael du Plessis). Another administrator can take over with **Run them from my Hub instead**.
 
-**Excluding tickets.** In the case workspace, anyone can click **Exclude it from automation** and give a reason. Automations then skip that ticket and the tickets linked to it. Excluded tickets show **No automation** next to their number everywhere, and the administrator sees the list (with who excluded each one and why) on the Automation screen. Exclusions, and the record of what automations did, are kept in the `aht-support-hub-data` repository.
+**Excluding tickets.** In the case workspace, anyone can click **Exclude it from automation** and give a reason. Automations then skip that ticket and the tickets linked to it. Excluded tickets show **No automation** next to their number everywhere, and the administrator sees the list (with who excluded each one and why) on the Automation screen. Exclusions, and the record of what automations did, are kept in the browser of the Hub that runs the automations, so exclude tickets from that Hub.
 
 The earlier built-in rules (automatic to-dos, escalations, the allocation rule and the two placeholders) and the older per-person "automatic reminders" that posted DevOps comments were retired. **Teams reminders** stay as before, at the bottom of the Automation screen.
 

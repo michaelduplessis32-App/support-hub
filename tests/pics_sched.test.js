@@ -77,15 +77,28 @@ const fire = (t, el, ev) => el.dispatchEvent(new t.w.Event(ev, { bubbles: true }
   ok("schedule: Today is their own (empty)", /Nothing left for today/.test(t.d.getElementById("scSub").textContent));
   t.E('S.me = { email: "anna@x.com", name: "Anna" }; initSchedSync()'); await wait(50);
   ok("schedule: back to Anna, her arrangement is there", t.E("S.sched.map((a) => a.id).join()") === "anna1");
-  // merging with another computer
-  t.E(`HUB.dataSrc = { project: "p", repoId: "r", branch: "refs/heads/main" }; window.__w = null;
-    readRepoJson = async () => ({ items: [${mk("other1", 22)}, Object.assign(${mk("anna1", 21)}, { updatedAt: new Date(Date.now() + 60000).toISOString(), title: "moved on laptop" })], deleted: {} });
-    writeRepoJson = async (src, path, obj) => { window.__w = { path, obj }; };`);
-  await t.E("pullSched()"); await wait(2800);
-  ok("schedule: the other computer's arrangements come in; newest change wins", t.E("S.sched.find((a) => a.id === 'other1') !== undefined") && t.E("S.sched.find((a) => a.id === 'anna1').title") === "moved on laptop");
-  t.E('S.schedGone = { ...S.schedGone, other1: new Date(Date.now() + 120000).toISOString() }; S.sched = S.sched.filter((a) => a.id !== "other1"); saveSched();'); await wait(2800);
-  const w = JSON.parse(t.E("JSON.stringify(window.__w)"));
-  ok("schedule: saved per person, deletions remembered", w && w.path === "/schedules/anna@x.com.json" && !w.obj.items.some((a) => a.id === "other1") && !!w.obj.deleted.other1, w && { items: w.obj.items.map((a) => a.id), del: w.obj.deleted });
+  // kept in NetSuite: the other computer's (or NetSuite's) changes come in
+  const today = (h, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
+  const ymdL = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  t.E(`S.nsWin = { closed: false }; S.nsLive = true; NSCAP.actions = ["case", "schedList", "schedSave", "schedCancel"]; window.__ns = [];
+    nsAct = async (a, p) => { window.__ns.push({ a, p: JSON.parse(JSON.stringify(p)) });
+      if (a === "schedSave") return { nsId: p.item.nsId || "n-" + p.item.id };
+      if (a === "schedCancel") return { ok: true };
+      if (a === "schedList") return { people: { "anna@x.com": { found: true, items: window.__remote } } };
+      return {}; };
+    window.__remote = [];`);
+  await t.E("syncMySched()");
+  ok("schedule: saved to NetSuite as Anna's event", t.E("__ns.some((x) => x.a === 'schedSave' && x.p.email === 'anna@x.com' && x.p.item.id === 'anna1')") && t.E("S.sched[0].nsId") === "n-anna1");
+  t.E(`window.__remote = [{ id: "anna1", nsId: "n-anna1", type: "Callback", title: "moved on laptop", date: "${ymdL(today(21))}", time: "21:00" }, { id: "other1", nsId: "n-other1", type: "Meeting", title: "other1", date: "${ymdL(today(22))}", time: "22:00" }]`);
+  await t.E("syncMySched()");
+  ok("schedule: the other computer's arrangements come in; NetSuite's change wins when not changed here", t.E("S.sched.find((a) => a.id === 'other1') !== undefined") && t.E("S.sched.find((a) => a.id === 'anna1').title") === "moved on laptop" && t.E("new Date(S.sched.find((a) => a.id === 'anna1').when).getHours()") === 21);
+  t.E(`openArr({ id: "other1" })`); t.d.getElementById("arrDelete").click();
+  t.E(`window.__remote = window.__remote.filter((x) => x.id !== "other1").concat([{ id: "other1", nsId: "n-other1", cancelled: true }])`);
+  await t.E("syncMySched()");
+  ok("schedule: deleting cancels it in NetSuite, and it stays deleted", t.E("__ns.some((x) => x.a === 'schedCancel' && x.p.nsId === 'n-other1' && x.p.id === 'other1')") && !t.E("S.sched.some((a) => a.id === 'other1')") && t.E("S.schedNsGone.length") === 0);
+  t.E(`window.__remote = []`); await t.E("syncMySched()");
+  ok("schedule: removed in NetSuite, removed here", t.E("S.sched.length") === 0);
+  t.E(`window.__remote = [{ id: "anna1", nsId: "n-anna1", type: "Callback", title: "moved on laptop", date: "${ymdL(today(23, 30))}", time: "23:30" }]`); await t.E("syncMySched()");
   t.E('show("day")'); await wait(100);
   t.E("renderDaySched()");
   ok("My day: Today's schedule shows the person's own items", /moved on laptop/.test(t.d.getElementById("daySched").textContent));

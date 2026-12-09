@@ -1,4 +1,4 @@
-// Portal tests: sign-in gate, roles, shared settings, My day, insights, automation, allocation, link fix.
+// Portal tests: roles, settings on this computer, My day, insights, automation, allocation, link fix.
 // Run: node tests/portal.test.js
 const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
 const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
@@ -20,6 +20,7 @@ function world(opts) {
   ];
   const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!opts.locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html); w.localStorage.setItem("sh.dayMode", JSON.stringify("table"));
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
+    if (opts.repo) w.localStorage.setItem("sh.cfgLocal", JSON.stringify({ version: 1, people, targets: { closePerWeek: 1 } }));
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
     w.confirm = () => true; w.alert = () => {}; w.open = (u) => { calls.urls.push(u); return { closed: false, close() {}, postMessage() {} }; };
     w.fetch = async (url, o = {}) => {
@@ -49,12 +50,11 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ] });
 
 (async () => {
-  // 1. Not on the access list
-  let t = world({ repo: true, meName: "Stranger Danger", meEmail: "stranger@x.com" });
+  // 1. No access list any more: anyone with a DevOps token uses the Hub, administrator sections locked
+  let t = world({ locked: true, repo: true, meName: "Stranger Danger", meEmail: "stranger@x.com" });
   await wait(900);
-  ok("not listed: no-access screen", !t.d.getElementById("denied").hidden && /aren't on the AHT Support Hub access list/.test(t.d.getElementById("deniedText").textContent));
-  ok("not listed: names the administrator", /Michael du Plessis/.test(t.d.getElementById("deniedText").textContent));
-  ok("not listed: no work loaded", t.E("S.items.length") === 0);
+  ok("no access list: no no-access screen", t.d.getElementById("denied").hidden && t.E("HUB.role") === "staff" && t.E("HUB.mode") === "local");
+  ok("no shared storage asked for", !t.calls.pushes.length && !t.E("typeof wiSetup !== 'undefined' || typeof readRepoJson !== 'undefined' || typeof findCfgRepo !== 'undefined'"));
 
   // 2. Staff member
   t = world({ locked: true, repo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
@@ -121,7 +121,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   // 3. Administrator with shared settings
   t = world({ repo: true, meName: "Michael du Plessis", meEmail: "boss@x.com" });
   await wait(900);
-  ok("admin: role", t.E("HUB.role") === "admin" && t.E("HUB.mode") === "shared");
+  ok("admin: role", t.E("HUB.role") === "admin" && t.E("HUB.mode") === "local");
   t.w.dispatchEvent(new t.w.MessageEvent("message", { data: nsPayload("Petunia Thipe"), origin: "https://8589638.app.netsuite.com" }));
   await wait(500);
   // "Show My day for" (administrators only)
@@ -140,7 +140,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const asText = t.d.getElementById("asList").textContent;
   ok("admin: unassigned case with suggestion and reason", /10502/.test(asText) && /Suggested: Petunia Thipe/.test(asText) && /Knows Payroll/.test(asText), asText.slice(0, 300));
   t.d.querySelector('[data-as-go="10502"]').click(); await wait(300);
-  ok("admin: allocation opens the case and is saved to the shared settings", t.calls.urls.some((u) => /9003/.test(u)) && t.calls.pushes.length === 1 && /case 10502 assigned to Petunia Thipe/.test(t.calls.pushes[0].commits[0].comment));
+  ok("admin: allocation opens the case and is saved in this browser's settings", t.calls.urls.some((u) => /9003/.test(u)) && !t.calls.pushes.length && JSON.parse(t.w.localStorage.getItem("sh.cfgLocal")).allocations.some((a) => a.caseKey === "10502" && a.toName === "Petunia Thipe"));
   t.E("show('links')"); await wait(100);
   const lk = t.d.getElementById("lkRows").textContent;
   ok("admin: link check finds case listing a DevOps item without case nr", /Case 10501 lists DevOps 2002, but the DevOps item has no case number/.test(lk), lk.slice(0, 300));
@@ -154,53 +154,87 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const setv = (k, v) => { const el = last.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); };
   setv("name", "Sipho N."); setv("email", "Sipho@X.com"); setv("products", "Procure, Payroll");
   t.d.getElementById("acSave").click(); await wait(300);
-  const saved = JSON.parse(t.calls.pushes[t.calls.pushes.length - 1].commits[0].changes[0].newContent.content);
-  ok("admin: saving pushes the settings file", t.calls.pushes[t.calls.pushes.length - 1].refUpdates[0].oldObjectId === "abc123" && saved.people.some((p) => p.email === "sipho@x.com" && p.products.join() === "Procure,Payroll"));
+  const saved = JSON.parse(t.w.localStorage.getItem("sh.cfgLocal"));
+  ok("admin: saving keeps the settings in this browser", !t.calls.pushes.length && saved.people.some((p) => p.email === "sipho@x.com" && p.products.join() === "Procure,Payroll") && /Saved on this computer/.test(t.d.getElementById("banner").textContent));
   t.E("show('auto')"); await wait(100);
   ok("admin: new Automation screen with the master switch and Teams reminders", !!t.d.getElementById("auMasterOn") && !!t.d.getElementById("tmCard") && !t.d.querySelector('[data-rule][data-mode="suggest"]'));
   ok("admin: assignment recorded in the log", /Case 10502 to be assigned to Petunia Thipe/.test(t.E("JSON.stringify(S.autoLog)")));
 
-  // 3b. Shared schedules
-  t = world({ locked: true, repo: true, dataRepo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
+  // 3b. Schedules kept in NetSuite (connector version 7)
+  const NSE = {};                                                     // pretend NetSuite events: email -> [items]
+  const fakeNs = (t, opts2 = {}) => t.E(`S.nsWin = { closed: false, postMessage() {} }; S.nsLive = true; NSCAP.actions = ${JSON.stringify(opts2.old ? ["case"] : ["case", "schedList", "schedSave", "schedCancel"])};
+    window.__ns = []; nsAct = async (a, p) => { window.__ns.push({ a, p: JSON.parse(JSON.stringify(p)) }); return window.__nsReply(a, p); };`);
+  const nsReply = (a, p) => {
+    if (a === "schedSave") { const l = (NSE[p.email] = NSE[p.email] || []); const i = l.findIndex((x) => x.id === p.item.id); const it = { ...p.item, nsId: p.item.nsId || String(600 + l.length) }; if (i >= 0) l[i] = it; else l.push(it); return { ok: true, nsId: it.nsId }; }
+    if (a === "schedCancel") { Object.values(NSE).forEach((l) => l.forEach((x) => { if (x.nsId === p.nsId) x.cancelled = true; })); return { ok: true }; }
+    if (a === "schedList") { const people = {}; p.emails.forEach((e) => { people[e] = { email: e, found: e !== "ghost@x.com", items: (NSE[e] || []).map((x) => ({ ...x })) }; }); return { people }; }
+    return {};
+  };
+  t = world({ locked: true, repo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
   await wait(900);
+  t.w.__nsReply = nsReply; fakeNs(t);
   t.E("show('sched'); openArr({})");
   t.d.getElementById("arrTitle").value = "Call Hopelands about payslips";
   t.d.getElementById("arrForm").dispatchEvent(new t.w.Event("submit", { cancelable: true }));
   await wait(3200);
-  const sp = t.calls.pushes.find((p) => p.commits[0].changes[0].item.path === "/schedules/petunia@x.com.json");
-  ok("shared schedule: consultant's schedule saved to DevOps", !!sp && JSON.parse(sp.commits[0].changes[0].newContent.content).items.some((a) => a.title === "Call Hopelands about payslips"));
-  ok("shared schedule: says the administrator can see it", /Your administrator can see it/.test(t.d.getElementById("scStore").textContent));
-  ok("shared schedule: staff have no 'Show schedule for' picker", t.E("getComputedStyle(document.getElementById('scAs').closest('label')).display") === "none");
-  const savedFiles = t.calls.files;
-  t = world({ repo: true, dataRepo: true, meName: "Michael du Plessis", meEmail: "boss@x.com", files: savedFiles });
-  await wait(900); t.E("show('sched')"); await wait(100);
-  ok("admin: 'Show schedule for' lists staff", [...t.d.querySelectorAll("#scAs option")].some((o) => o.value === "petunia@x.com"));
-  t.d.getElementById("scAs").value = "petunia@x.com"; t.d.getElementById("scAs").dispatchEvent(new t.w.Event("change")); await wait(400);
-  ok("admin: sees Petunia's schedule, read-only", /Call Hopelands about payslips/.test(t.d.getElementById("scList").textContent) && !t.d.querySelector("#scList [data-sc-done]") && t.d.getElementById("scNew").hidden && /Petunia Thipe's arrangements/.test(t.d.getElementById("scHead").textContent));
+  ok("NetSuite schedule: the consultant's arrangement is saved in NetSuite", (NSE["petunia@x.com"] || []).some((a) => a.title === "Call Hopelands about payslips" && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && /^\d{2}:\d{2}$/.test(a.time)), NSE);
+  ok("NetSuite schedule: the NetSuite ID is kept", t.E("S.sched[0].nsId") === "600");
+  ok("NetSuite schedule: says the administrator can see it", /Saved in NetSuite/.test(t.d.getElementById("scStore").textContent) && /administrator can see it/.test(t.d.getElementById("scStore").textContent));
+  ok("NetSuite schedule: staff have no 'Show schedule for' picker", t.E("getComputedStyle(document.getElementById('scAs').closest('label')).display") === "none");
+  // changed in NetSuite: comes back here
+  NSE["petunia@x.com"][0].time = "16:30";
+  t.E("syncMySched()"); await wait(200);
+  ok("NetSuite schedule: a change made in NetSuite comes back", t.E("new Date(S.sched[0].when).getHours()") === 16);
+  // deleted here: cancelled in NetSuite
+  t.E("openArr({ id: S.sched[0].id })"); t.d.getElementById("arrDelete").click(); await wait(3200);
+  ok("NetSuite schedule: deleting cancels the NetSuite event", NSE["petunia@x.com"][0].cancelled === true && t.E("S.sched.length") === 0);
+  NSE["petunia@x.com"] = [{ id: "p1", nsId: "701", type: "Callback", title: "Call Hopelands about payslips", date: new Date().toISOString().slice(0, 10), time: "23:50", done: false, client: "Hopelands" },
+    { id: "p2", nsId: "702", type: "Meeting", title: "Clover check-in", date: new Date(Date.now() + 864e5).toISOString().slice(0, 10), time: "10:00", done: false }];
+  NSE["boss@x.com"] = [];
+  NSE["sipho@x.com"] = [{ id: "s1", nsId: "801", type: "Follow-up", title: "Follow up with Kgosi Foods", date: new Date().toISOString().slice(0, 10), time: "23:55", done: false }];
+  // the administrator
+  const three = [{ email: "boss@x.com", name: "Michael du Plessis", role: "admin", active: true }, { email: "petunia@x.com", name: "Petunia Thipe", role: "staff", active: true }, { email: "sipho@x.com", name: "Sipho Ndlovu", role: "staff", active: true }];
+  t = world({ repo: true, people: three, meName: "Michael du Plessis", meEmail: "boss@x.com" });
+  await wait(900); t.w.__nsReply = nsReply; fakeNs(t); t.E("show('sched')"); await wait(100);
+  const opts = () => [...t.d.querySelectorAll("#scAs option")].map((o) => o.value);
+  ok("admin: 'Show schedule for' has Me, Everyone, Choose people and each person", ["", "all", "pick", "p:petunia@x.com", "p:sipho@x.com"].every((v) => opts().includes(v)), opts());
+  const pickAs = async (v) => { t.d.getElementById("scAs").value = v; t.d.getElementById("scAs").dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(400); };
+  await pickAs("p:petunia@x.com");
+  ok("admin: one person's schedule, read-only", /Call Hopelands about payslips/.test(t.d.getElementById("scList").textContent) && !t.d.querySelector("#scList [data-sc-done]") && t.d.getElementById("scNew").hidden && /Petunia Thipe's arrangements/.test(t.d.getElementById("scHead").textContent), t.d.getElementById("scHead").textContent);
+  await pickAs("all");
+  const allTxt = t.d.getElementById("scList").textContent;
+  ok("admin: Everyone shows all schedules, each with the person's name", /Everyone's arrangements/.test(t.d.getElementById("scHead").textContent) && /Call Hopelands about payslips/.test(allTxt) && /Follow up with Kgosi Foods/.test(allTxt) && /Petunia Thipe/.test(allTxt) && /Sipho Ndlovu/.test(allTxt), allTxt.slice(0, 300));
+  ok("admin: everyone's read in one NetSuite request", t.E("__ns.filter((x) => x.a === 'schedList' && x.p.emails.length >= 2).length") >= 1);
+  await pickAs("pick");
+  ok("admin: Choose people shows a person picker", t.d.querySelectorAll("#scPick [data-sched-pick]").length === 3 && !t.d.getElementById("scPick").hidden);
+  t.d.querySelector('#scPick [data-sched-pick="sipho@x.com"]').click(); await wait(400);
+  t.d.querySelector('#scPick [data-sched-pick="petunia@x.com"]').click(); await wait(400);
+  const someTxt = t.d.getElementById("scList").textContent;
+  ok("admin: chosen people only", /Arrangements of 2 people/.test(t.d.getElementById("scHead").textContent) && /Kgosi Foods/.test(someTxt) && /Clover check-in/.test(someTxt), t.d.getElementById("scHead").textContent);
+  ok("admin: the choice is remembered", JSON.stringify(t.E("JSON.parse(localStorage.getItem('sh.schedSel'))").emails.sort()) === JSON.stringify(["petunia@x.com", "sipho@x.com"]));
   t.d.getElementById("scBack").click(); await wait(100);
   ok("admin: back to own schedule", /Your arrangements/.test(t.d.getElementById("scHead").textContent) && !t.d.getElementById("scNew").hidden);
-  t.E("show('day')"); await wait(100);
-  t.d.getElementById("dayAs").value = "petunia@x.com"; t.d.getElementById("dayAs").dispatchEvent(new t.w.Event("change")); await wait(400);
-  ok("admin: Show My day for also shows their schedule today", /Petunia's schedule today/.test(t.d.getElementById("daySchedH").textContent));
-  t = world({ repo: true, dataRepo: false, meName: "Michael du Plessis", meEmail: "boss@x.com" });
-  await wait(900); t.E("S.schedAs = 'petunia@x.com'; show('sched')"); await wait(200);
-  ok("admin: explains when shared schedules aren't set up", /Shared schedules aren't switched on yet/.test(t.d.getElementById("scViewing").textContent));
+  // My day: the same picker on Today's schedule
+  t.E("show('day')"); await wait(200);
+  ok("My day: 'Show schedule for' on Today's schedule", !!t.d.getElementById("daySchedAs") && !t.d.getElementById("daySchedAs").closest("label").hidden && [...t.d.querySelectorAll("#daySchedAs option")].some((o) => o.value === "all"));
+  t.d.getElementById("daySchedAs").value = "all"; t.d.getElementById("daySchedAs").dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(400);
+  const dsTxt = t.d.getElementById("daySched").textContent;
+  ok("My day: everyone's schedule today, with names", /everyone/.test(t.d.getElementById("daySchedH").textContent) && /Call Hopelands about payslips/.test(dsTxt) && /Kgosi Foods/.test(dsTxt) && /Sipho Ndlovu/.test(dsTxt) && !/Clover check-in/.test(dsTxt), dsTxt.slice(0, 300));
+  t.d.getElementById("daySchedAs").value = "p:sipho@x.com"; t.d.getElementById("daySchedAs").dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(400);
+  ok("My day: one person", /Sipho/.test(t.d.getElementById("daySchedH").textContent) && /Kgosi Foods/.test(t.d.getElementById("daySched").textContent) && !/Hopelands/.test(t.d.getElementById("daySched").textContent));
+  ok("My day: same choice as on the Schedule page", t.E("JSON.stringify(S.schedSel)") === JSON.stringify({ mode: "some", emails: ["sipho@x.com"] }));
+  // without connector version 7
+  t = world({ repo: true, people: three, meName: "Michael du Plessis", meEmail: "boss@x.com" });
+  await wait(900); t.w.__nsReply = nsReply; fakeNs(t, { old: true }); t.E("setSchedSel({ mode: 'all', emails: [] }); show('sched')"); await wait(300); t.E("renderSched()");
+  ok("admin: explains when the connector isn't version 7", /connector is updated to version 7/.test(t.d.getElementById("scViewing").textContent), t.d.getElementById("scViewing").textContent);
+  t = world({ repo: true, people: three, meName: "Michael du Plessis", meEmail: "boss@x.com" });
+  await wait(900); t.E("setSchedSel({ mode: 'all', emails: [] }); show('sched')"); await wait(300); t.E("renderSched()");
+  ok("admin: explains when NetSuite isn't connected", /NetSuite isn't connected/.test(t.d.getElementById("scViewing").textContent));
 
-  // 4. Settings save refused by DevOps permissions
-  t = world({ repo: true, meName: "Michael du Plessis", meEmail: "boss@x.com", pushDenied: true });
-  await wait(900); t.E("show('access')"); await wait(100);
-  t.d.getElementById("acSave").click(); await wait(300);
-  ok("refused save explains permissions", /Only the administrator can change them/.test(t.d.getElementById("banner").textContent));
-
-  // 5. Not set up yet
+  // 4. Settings: on this computer, no setup steps
   t = world({ repo: false, meName: "Michael du Plessis", meEmail: "boss@x.com" });
   await wait(900); t.E("show('access')"); await wait(100);
-  ok("no settings repo: works as before, admin, with setup steps", t.E("HUB.mode") === "local" && t.E("HUB.role") === "admin" && /aht-support-hub-config/.test(t.d.getElementById("cfgPanel").textContent));
-  t = world({ repo: true, file: false, meName: "Michael du Plessis", meEmail: "boss@x.com" });
-  await wait(900); t.E("show('access')"); await wait(100);
-  ok("repo without file: offers to create it", t.E("HUB.mode") === "nofile" && !!t.d.getElementById("cfgCreate"));
-  t.d.getElementById("cfgCreate").click(); await wait(400);
-  ok("create file: pushed as a new file with me as admin", t.calls.pushes.length >= 1 && t.calls.pushes[0].commits[0].changes[0].changeType === "add" && JSON.parse(t.calls.pushes[0].commits[0].changes[0].newContent.content).people.some((p) => p.email === "boss@x.com" && p.role === "admin"));
+  ok("settings on this computer, no shared-settings setup", t.E("HUB.mode") === "local" && t.E("HUB.role") === "admin" && /Settings on this computer/.test(t.d.getElementById("cfgPanel").textContent) && !/aht-support-hub|Set up shared/i.test(t.d.getElementById("vAccess").textContent));
 
   console.log(`${pass}/${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

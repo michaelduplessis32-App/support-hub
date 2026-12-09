@@ -2,6 +2,16 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 48 · 2026-12-09 22:23
+- Shared storage removed: no DevOps repositories or storage work items, and no *Set up shared settings* under Settings › People & access. Settings stay in the browser of the computer they're saved on; once People & access is saved there, it's the team list
+- There's no access list check any more: anyone with a DevOps token uses the Hub, and the administrator sections stay locked with the password
+- *Time on the Support Hub* (Team › Performance) removed: it could only work with shared storage
+- Schedule: kept in NetSuite as events in each consultant's NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it; a change made in NetSuite comes back to the Hub, and a deleted arrangement is set to Cancelled in NetSuite
+- Schedule › Show schedule for: **Me**, **Everyone**, **Choose people…** (pick several) or one person; with several people, each arrangement shows whose it is
+- My day › Today's schedule: the same *Show schedule for* picker for the administrator
+- *Show My day for* is only for Michael du Plessis, also on computers with no saved settings
+- Automation follow-ups for someone else go to their NetSuite calendar
+
 ## Build 47 · 2026-12-09 21:50
 - Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)
 - "Add a CRM task" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)

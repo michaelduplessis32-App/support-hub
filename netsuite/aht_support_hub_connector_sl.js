@@ -9,6 +9,8 @@
  *       and pictures can be put in the body of emails sent from the Hub (custscript_aht_shc_img_folder).
  *       The client's contacts are read for the email address book. Emails can be sent from a shared support
  *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
+ *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
+ *       everyone's schedule: schedList / schedSave / schedCancel. A deleted arrangement is set to Cancelled, never deleted.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -153,8 +155,8 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 7;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact'];
-  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
   const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
@@ -206,6 +208,32 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
    * The company is set before the case, because setting the company afterwards clears the case in NetSuite.
    * Completed unless done is false. Returns the task's internal ID.
    */
+  /* ---------- the Hub's Schedule as NetSuite events ---------- */
+  // the Hub's own details ride along at the end of the event's message: [AHT-Hub:id|type|case|devops|done|client]
+  const SCHED_MARK = /\n*\[AHT-Hub:([A-Za-z0-9_-]{1,40})\|([^|\]]{0,20})\|([^|\]]{0,20})\|([^|\]]{0,12})\|([01])\|([^\]]{0,120})\]\s*$/;
+  const SCHED_TYPES = ['Callback', 'Follow-up', 'Meeting', 'Deadline', 'Reminder', 'Other'];
+  const employeeByEmail = (em) => {
+    let emp = null;
+    search.create({ type: search.Type.EMPLOYEE, filters: [['email', 'is', em], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid', 'email'] })
+      .run().getRange({ start: 0, end: 2 }).forEach((r) => { if (!emp) emp = { id: String(r.id), name: r.getValue('entityid') || '', email: em }; });
+    return emp;
+  };
+  const hhmm = (v) => {                                   // "9:30 am", "14:05" or a Date → "09:30"
+    if (v instanceof Date) return `${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
+    const m = /(\d{1,2})[:h.](\d{2})\s*([ap])?\.?\s*m?/i.exec(String(v || '')); if (!m) return '';
+    let h = Number(m[1]) % 24; if (m[3]) { if (/p/i.test(m[3]) && h < 12) h += 12; if (/a/i.test(m[3]) && h === 12) h = 0; }
+    return `${String(h).padStart(2, '0')}:${m[2]}`;
+  };
+  const ymdOf = (v) => { if (!v) return ''; let d = v; if (!(d instanceof Date)) { try { d = format.parse({ value: String(v), type: format.Type.DATE }); } catch (e) { return ''; } } return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const markClean = (v, n) => clean(v, n).replace(/[\[\]|]/g, ' ').trim().slice(0, n);
+  /** Set a date / time of day field from the Hub's local values ("2026-12-10", "09:30"), in the user's own formats. */
+  const setWhen = (rec, fieldId, date, time) => {
+    const [y, mo, d] = date.split('-').map(Number), [h, mi] = (time || '00:00').split(':').map(Number);
+    const local = new Date(y, mo - 1, d, h, mi, 0, 0);
+    const type = time === undefined ? format.Type.DATE : format.Type.TIMEOFDAY;
+    tryRun([() => rec.setText({ fieldId, text: format.format({ value: local, type }) }), () => rec.setValue({ fieldId, value: local })]);
+  };
+
   const caseTask = (caseId, o) => {
     const user = runtime.getCurrentUser();
     const start = o.date ? ymd(o.date) : new Date(), due = o.due ? ymd(o.due) : null;      // bad dates are refused before anything is saved
@@ -428,6 +456,66 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const cid = String(c.save({ ignoreMandatoryFields: true }));
       if (p.setOnCase) record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { contact: cid }, options: { ignoreMandatoryFields: true } });
       return { ok: true, id: cid };
+    },
+    /* Schedules of one or more people (max 60), from–to (yyyy-mm-dd). Only arrangements made in the Hub. */
+    schedList: (p) => {
+      const emails = [...new Set((Array.isArray(p.emails) ? p.emails : []).map((e) => String(e || '').trim().toLowerCase()).filter((e) => EMAIL.test(e)))].slice(0, 60);
+      if (!emails.length) throw Object.assign(new Error('Give at least one email address.'), { name: 'AHT_BAD_VALUE' });
+      const from = ymd(p.from), to = ymd(p.to);
+      if (to - from > 400 * 864e5 || to < from) throw Object.assign(new Error('Pick a period of at most about a year.'), { name: 'AHT_BAD_DATE' });
+      const emps = {}, people = {};
+      emails.forEach((em) => { const e = employeeByEmail(em); people[em] = { email: em, name: e ? e.name : '', found: !!e, items: [] }; if (e) emps[e.id] = em; });
+      const ids = Object.keys(emps);
+      if (ids.length) {
+        const s2 = search.create({ type: search.Type.CALENDAR_EVENT,
+          filters: [['organizer', 'anyof', ids], 'AND', ['startdate', 'within', format.format({ value: from, type: format.Type.DATE }), format.format({ value: to, type: format.Type.DATE })], 'AND', ['message', 'contains', '[AHT-Hub:']],
+          columns: ['title', 'startdate', 'starttime', 'organizer', 'message', 'status', 'lastmodifieddate'] });
+        s2.run().each((r) => {
+          const em = emps[String(r.getValue('organizer'))]; if (!em) return true;
+          const msg = String(r.getValue('message') || ''), m = SCHED_MARK.exec(msg); if (!m) return true;
+          const st = String(r.getValue('status') || '').toUpperCase();
+          if (st === 'CANCELLED') { people[em].items.push({ id: m[1], nsId: String(r.id), cancelled: true }); return true; }
+          people[em].items.push({ id: m[1], nsId: String(r.id), type: SCHED_TYPES.includes(m[2]) ? m[2] : 'Other', title: r.getValue('title') || '', date: ymdOf(r.getValue('startdate')), time: hhmm(r.getText('starttime') || r.getValue('starttime')),
+            caseKey: m[3], devopsId: m[4], done: m[5] === '1', client: m[6], notes: msg.replace(SCHED_MARK, '').trim().slice(0, 2000), modified: toIso(r.getValue('lastmodifieddate')) });
+          return true;
+        });
+      }
+      return { people };
+    },
+    /* Create or update one arrangement as an event of the person (organizer). */
+    schedSave: (p) => {
+      const it = p.item || {}, em = String(p.email || '').trim().toLowerCase();
+      if (!EMAIL.test(em)) throw Object.assign(new Error('Give the person\'s email address.'), { name: 'AHT_BAD_VALUE' });
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(String(it.id || ''))) throw Object.assign(new Error('The arrangement has no valid ID.'), { name: 'AHT_BAD_VALUE' });
+      if (!/^\d{2}:\d{2}$/.test(String(it.time || ''))) throw Object.assign(new Error('Pick a valid time.'), { name: 'AHT_BAD_DATE' });
+      ymd(it.date);                                                       // refuses a bad date
+      const emp = employeeByEmail(em);
+      if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${em}.`), { name: 'AHT_NO_EMPLOYEE' });
+      const rec = it.nsId ? record.load({ type: record.Type.CALENDAR_EVENT, id: id12(it.nsId), isDynamic: true }) : record.create({ type: record.Type.CALENDAR_EVENT, isDynamic: true });
+      if (it.nsId) { const old = String(rec.getValue({ fieldId: 'message' }) || ''); const m = SCHED_MARK.exec(old); if (!m || m[1] !== it.id) throw Object.assign(new Error('That NetSuite event isn\'t this Hub arrangement.'), { name: 'AHT_BAD_ID' }); }
+      rec.setValue({ fieldId: 'title', value: markClean(it.title, 200) || 'Arrangement' });
+      try { rec.setValue({ fieldId: 'organizer', value: emp.id }); } catch (e) { /* the user's own event */ }
+      try { rec.setValue({ fieldId: 'timedevent', value: true }); } catch (e) { /* older accounts */ }
+      setWhen(rec, 'startdate', it.date);
+      const [h, mi] = it.time.split(':').map(Number), mins = Math.max(5, Math.min(480, Number(it.minutes) || 15)), end = h * 60 + mi + mins;
+      setWhen(rec, 'starttime', it.date, it.time);
+      setWhen(rec, 'endtime', it.date, `${String(Math.min(23, Math.floor(end / 60))).padStart(2, '0')}:${String(end >= 24 * 60 ? 59 : end % 60).padStart(2, '0')}`);
+      try { rec.setValue({ fieldId: 'status', value: 'CONFIRMED' }); } catch (e) { /* default */ }
+      try { rec.setValue({ fieldId: 'accesslevel', value: 'PUBLIC' }); } catch (e) { /* default */ }
+      if (it.caseId && /^\d{1,12}$/.test(String(it.caseId))) { try { rec.setValue({ fieldId: 'supportcase', value: String(it.caseId) }); } catch (e) { /* optional */ } }
+      const type = SCHED_TYPES.includes(it.type) ? it.type : 'Other';
+      rec.setValue({ fieldId: 'message', value: `${String(it.notes || '').slice(0, 3000)}\n\n[AHT-Hub:${it.id}|${type}|${markClean(it.caseKey, 20)}|${markClean(it.devopsId, 12)}|${it.done ? 1 : 0}|${markClean(it.client, 120)}]` });
+      const id = String(rec.save({ ignoreMandatoryFields: true }));
+      return { ok: true, nsId: id, employee: emp.name };
+    },
+    /* A deleted arrangement: the event is set to Cancelled (nothing is deleted in NetSuite). */
+    schedCancel: (p) => {
+      const id = id12(p.nsId);
+      const r = search.lookupFields({ type: search.Type.CALENDAR_EVENT, id, columns: ['message'] });
+      const m = SCHED_MARK.exec(String(r.message || ''));
+      if (!m || m[1] !== String(p.id || '')) throw Object.assign(new Error('That NetSuite event isn\'t this Hub arrangement.'), { name: 'AHT_BAD_ID' });
+      record.submitFields({ type: record.Type.CALENDAR_EVENT, id, values: { status: 'CANCELLED' }, options: { ignoreMandatoryFields: true } });
+      return { ok: true };
     },
     completeTask: (p) => {
       record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });

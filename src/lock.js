@@ -95,7 +95,7 @@ function lockPanel() {
       <label class="field" style="flex:1 1 220px">Type it again<input class="inp small" type="password" id="lockNew2" autocomplete="new-password"></label>
       <button class="btn" type="button" id="lockChange">Change the password</button>
     </div>
-    ${HUB.mode === "shared" || HUB.mode === "cached" ? "" : '<div class="help">Shared settings aren\'t set up, so a new password only applies on this computer. Everyone else keeps the first password.</div>'}
+    <div class="help">A new password applies on this computer only. Other computers keep the built-in password.</div>
   </section>`;
 }
 document.addEventListener("click", async (e) => {
