@@ -93,9 +93,8 @@ html = put(html, "<!--HUB2-ICON-->", "<!--/HUB2-ICON-->", '<link rel="icon" type
 # 6. hook the new navigation and the sign-in gate into the existing code
 html = once(html, "function show(view) {\n  S.view = view;", "function showOld(view) {\n  S.view = view;")
 html = once(html, 'function render() {\n  if (S.view === "team") renderTeam();', 'function renderOld() {\n  if (S.view === "team") renderTeam();')
-html = once(html, "  await detectCrmFields();\n  await loadMe();\n",
-            "  await detectCrmFields();\n  await loadMe();\n  if (!(await hubGate())) { setStatus(\"err\", \"No access\"); return; }\n")
-html = once(html, "  render();\n  fillAssignedDates();", "  runAutomation();\n  render();\n  fillAssignedDates();")
+# refresh() itself now checks the shared settings and runs the automations (timed steps); nothing to patch here
+assert 'timed("Shared settings", hubGate)' in html and "  runAutomation();\n  render();\n  // the slower extra lookups" in html, "refresh() is not the expected one"
 html = once(html, "demoMyReminders(); demoPrio(); $(\"settings\").close();", "demoMyReminders(); demoPrio(); hubGate(); runAutomation(); if (typeof demoSched === \"function\") demoSched(); $(\"settings\").close();")
 html = once(html, 'show(["mine", "team", "crm", "prio", "follow", "admin"].includes(S.view) ? S.view : "mine");', 'show(VIEW_SECTIONS[S.view] ? S.view : "day");')
 html = once(html, "if (S.org && S.pat) { schedule(); refresh(); }\nelse openSettings();", "if (S.org && S.pat) { schedule(); refresh(); }\nelse openLogin();")

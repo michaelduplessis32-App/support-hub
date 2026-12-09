@@ -415,6 +415,7 @@ function wEmails() {
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
     <label class="field">Message<textarea class="inp" data-wf="eBody" rows="${store.get("sh.wMax", false) ? 18 : 9}" style="font-family:inherit">${esc(body)}</textarea></label>
     ${typeof picRow === "function" ? picRow("eBody", "Add a picture to the message") : ""}
+    ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && Number(NSCAP.version) < 7 && (typeof picsSent === "function" && picsSent("eBody").length) ? `<div class="help" style="color:var(--amber)">Your NetSuite connector is version ${esc(String(NSCAP.version))}, which can't put pictures inside the message. They're sent as attachments instead, with a note in the text where each one goes. Connector version 7 shows them inside the message.</div>` : ""}
     ${typeof aiEmailBar === "function" ? aiEmailBar() : ""}
     <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
@@ -684,8 +685,15 @@ document.addEventListener("click", async (e) => {
         const attachments = [];
         for (const f of W.f.eFiles || []) attachments.push({ name: f.name, base64: await fileToB64(f) });
         const inline = [];
-        for (const p of (typeof picsSent === "function" ? picsSent("eBody") : [])) inline.push({ marker: p.marker, name: p.name, base64: await fileToB64(p.file) });
-        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wAddrs(wf("eCc")).join(", "), subject, body, attachments, inline, status: wf("eStatus") || "" });
+        let text = body;
+        // pictures in the message: connector version 7 puts them in the body; an older connector would drop them, so they go as attachments
+        const oldConn = !S.demo && typeof NSCAP !== "undefined" && !(Number(NSCAP.version) >= 7);
+        for (const p of (typeof picsSent === "function" ? picsSent("eBody") : [])) {
+          const b64 = await fileToB64(p.file);
+          if (oldConn) { attachments.push({ name: p.name, base64: b64 }); text = text.split(p.marker).join(`(see the attached picture: ${p.name})`); }
+          else inline.push({ marker: p.marker, name: p.name, base64: b64 });
+        }
+        await nsAct("sendEmail", { caseId: wNsId(), to, cc: wAddrs(wf("eCc")).join(", "), subject, body: text, attachments, inline, status: wf("eStatus") || "" });
         W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles", "eBodyPics", "eBodyPicN"].forEach((k) => delete W.f[k]);
         await wAfterNs();
       }, `Email sent to ${to} and saved on the case.`);

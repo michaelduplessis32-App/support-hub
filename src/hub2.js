@@ -280,6 +280,8 @@ function render() {
   else if (S.view === "access") renderAccess();
   else renderOld();
   if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
+  if (S.view === "admin") renderRefreshTimes();
+  if (S.view === "admin") renderRefreshTimes();
   updateNsState();
 }
 function updateNsState() {
@@ -596,6 +598,18 @@ document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-insight-case]"); if (c) { (typeof openWork === "function" ? openWork : openInsight)({ caseKey: c.dataset.insightCase, tab: c.dataset.wtabOpen }); return; }
   const d = e.target.closest("[data-insight-do]"); if (d) { (typeof openWork === "function" ? openWork : openInsight)({ devopsId: Number(d.dataset.insightDo), tab: d.dataset.wtabOpen }); }
 });
+
+/* ---------- how long the last DevOps refresh took (Settings › Connections & data) ---------- */
+function renderRefreshTimes() {
+  const host = $("vAdmin"); if (!host) return;
+  let box = $("rtPanel");
+  if (!box) { host.insertAdjacentHTML("afterbegin", '<section class="panel" id="rtPanel"></section>'); box = $("rtPanel"); }
+  const r = S.refreshTimes, st = (r && r.steps) || {};
+  const rows = Object.entries(st).filter(([k]) => k !== "total").sort((a, b) => b[1] - a[1]);
+  const sec = (ms) => (ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms");
+  box.innerHTML = `<h2>How long the last refresh took</h2>${!r ? '<div class="muted">No refresh yet. Click Refresh at the top.</div>' : `<div class="help" style="margin-top:0">${esc(dfmt(r.at))}: the screen was up to date after <b>${sec(st.total || 0)}</b>. Lookups marked "after" ran in the background.</div>
+    <div class="tablebox"><table><thead><tr><th>Step</th><th>Time</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}${/point to|titles/.test(k) ? ' <span class="muted">(after)</span>' : ""}</td><td class="nowrap">${sec(v)}</td></tr>`).join("")}</tbody></table></div>`}`;
+}
 
 /* ---------- Performance (admin) ---------- */
 function renderPerf() {

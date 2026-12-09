@@ -23,7 +23,7 @@ const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaeldu
       if (/Custom\.CRMCase\] IN/.test(q) && /141770/.test(q)) return j({ workItems: [{ id: 119432 }] });
       if (/System\.Title\] CONTAINS '141790'/.test(q)) return j({ workItems: [{ id: 5555 }] });
       return j({ workItems: [] }); }
-    if (url.includes("workitemsbatch")) { const b = JSON.parse(o.body); return j({ value: b.ids.filter((id) => ITEMS[id]).map((id) => ({ id, fields: ITEMS[id] })) }); }
+    if (url.includes("workitemsbatch")) { const b = JSON.parse(o.body); calls.batch = (calls.batch || []).concat([b]); if (b.errorPolicy !== "Omit" && b.ids.some((id) => !ITEMS[id])) return j({ message: "TF401232: Work item 99999 does not exist" }, 404); return j({ value: b.ids.filter((id) => ITEMS[id]).map((id) => ({ id, fields: ITEMS[id] })) }); }
     if (/workitems\/\d+\?api-version/.test(url) && o.method === "PATCH") { const id = Number(/workitems\/(\d+)/.exec(url)[1]); const op = JSON.parse(o.body)[0]; calls.patch.push({ id, path: op.path });
       if (id === 2002 && op.path === "/fields/Custom.CaseNumber") return j({ message: "TF51535: Cannot find field Custom.CaseNumber." }, 400);
       return j({ id }); }
@@ -38,7 +38,8 @@ const w = dom.window, d = w.document, E = (x) => w.eval(x);
   E(`S.crmData = { fileName: "x", importedAt: new Date().toISOString(), cols: ["Number","Subject","Status"], rows: {
     "141770": { status: "In Progress", subject: "Payroll export", client: "A" },
     "141780": { status: "In Progress", subject: "Duplicates on import", client: "B", devops: [2002] },
-    "141790": { status: "In Progress", subject: "Report totals", client: "C" } } }; refresh();`);
+    "141790": { status: "In Progress", subject: "Report totals", client: "C" },
+    "141800": { status: "In Progress", subject: "Old link", client: "D", devops: [99999] } } }; refresh();`);
   await wait(2500);
   const f = JSON.parse(E("JSON.stringify(crmFieldList())"));
   ok("fields: case number fields of every type are found", f.includes("Custom.CaseNumber") && f.includes("Custom.CRMCase") && !f.includes("Custom.UseCaseTitle") && !f.includes("Custom.TestCaseId"), f);
@@ -53,6 +54,15 @@ const w = dom.window, d = w.document, E = (x) => w.eval(x);
   calls.patch.length = 0; E('S.linked.push({ id: 2003, type: "Bug", project: "Finance", crm: "" })');
   await E('setCaseNrOnDevops(2003, "141780")');
   ok("the field that worked for the type is tried first next time", calls.patch[0].path === "/fields/Custom.CRMCase", calls.patch);
+  // a second refresh: quick, nothing asked twice
+  const titleQ = () => calls.wiql.filter((q) => /System\.Title\] CONTAINS/.test(q)).length;
+  const asked99999 = () => (calls.batch || []).filter((b) => b.ids.includes(99999)).length;
+  ok("batch reads skip numbers that aren't DevOps items (no one-by-one retries)", (calls.batch || []).every((b) => b.errorPolicy === "Omit") && asked99999() === 1, calls.batch && calls.batch.map((b) => b.ids));
+  const t1 = titleQ();
+  await E("refresh()"); await wait(1500);
+  ok("second refresh: the title search waits an hour", titleQ() === t1);
+  ok("second refresh: a number that isn't a DevOps item isn't asked again today", asked99999() === 1);
+  ok("refresh times are kept", E("!!(S.refreshTimes && S.refreshTimes.steps.total >= 0 && S.refreshTimes.steps['My work'] >= 0)"));
   E('S.crmField = "Custom.SupportCase, Custom.NSCase"');
   ok("several field names can be typed", E("JSON.stringify(manualCrmFields())") === '["Custom.SupportCase","Custom.NSCase"]');
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

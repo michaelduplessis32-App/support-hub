@@ -132,6 +132,13 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   const se = nsCalls(t, "sendEmail")[0];
   ok("email sent through NetSuite", se && se.m.params.to === "thandi@hopelands.co.za" && /fix is in testing/.test(se.m.params.body) && se.m.params.status === "1" && se.m.params.caseId === "9100");
   ok("confirmation shown", /Email sent to thandi@hopelands.co.za/.test(body(t).textContent));
+  // a picture pasted into the message, with an older connector (version 3): sent as an attachment, not dropped
+  click(t, '[data-w="reply"]'); await wait(50);
+  t.E(`W.f.eBody = "See this:\\n«Picture 1»\\nThanks"; W.f.eBodyPics = [{ marker: "«Picture 1»", name: "screenshot.png", file: new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }), url: "" }]; wRender()`); await wait(50);
+  ok("older connector: says pictures go as attachments", /sent as attachments instead/.test(body(t).textContent));
+  click(t, '[data-w="sendEmail"]'); await wait(600);
+  const se2 = nsCalls(t, "sendEmail")[1];
+  ok("older connector: the picture is attached, with a note where it goes", se2 && se2.m.params.attachments.some((a) => a.name === "screenshot.png" && a.base64) && /\(see the attached picture: screenshot\.png\)/.test(se2.m.params.body) && !/«Picture/.test(se2.m.params.body) && !(se2.m.params.inline || []).length, se2 && se2.m.params);
   // attachment download
   ok("a picture attached to the email is shown in the email", nsCalls(t, "file").some((c) => c.m.params.fileId === "f1") && !!body(t).querySelector('.wpics [data-pic-file="f1"]'));
   const before = nsCalls(t, "file").length;

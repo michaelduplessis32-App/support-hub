@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 45 · 2026-12-09 17:30
+- Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)
+- Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour
+- The screen updates as soon as your work and the team's work are in; the extra lookups follow in the background
+- Settings › Connections & data shows how long each step of the last refresh took
+
 ## Build 44 · 2026-12-09 17:11
 - Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case
 - New tasks are saved as Completed unless "Still to do: keep it open" is ticked
