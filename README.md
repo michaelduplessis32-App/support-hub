@@ -102,7 +102,8 @@ How it stays safe:
 
 ### Who sees what: the administrator password
 Everyone on the access list sees every section. **Not assigned, Team, CRM Cases, Automation and Settings** are locked (🔒), and open only with the administrator password.
-- Click a locked section and type the password. Unlocking also shows *Show My day for* on My day.
+- Click a locked section and type the password.
+- *Show My day for* on My day is only for Michael du Plessis (recognised by his own DevOps sign-in), locked or not. Nobody else sees it.
 - **Not assigned** (below Schedule) lists open CRM cases with nobody, Corporate Support or Dealer Support as the owner, oldest first, to assign or close.
 - It stays unlocked in that browser until the browser is closed, **🔒 Lock** (bottom left) is clicked, or the Hub isn't used for 15 minutes.
 - After 5 wrong tries, the Hub waits 30 seconds before letting anyone try again.

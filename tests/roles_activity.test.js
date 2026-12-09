@@ -54,6 +54,13 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // lock again
   t.d.getElementById("lockBtn").click(); await wait(300);
   ok("Lock: back to My day, sections locked", t.E("S.view") === "day" && t.E("HUB.role") === "staff" && !!t.d.querySelector('#sideNav [data-view="team"] .navlock'));
+  // "Show My day for": Michael only, locked or not
+  const asShown = () => !t.d.getElementById("dayAs").closest("label").hidden;
+  t.E('S.demo = false; HUB.role = "staff"; S.me = { name: "Michael du Plessis", email: "michael@altron.com" }; renderDay()');
+  ok("Show My day for: Michael sees it, even locked", asShown() && /Me/.test(t.d.getElementById("dayAs").textContent));
+  t.E('HUB.role = "admin"; S.me = { name: "Lerato Mokoena", email: "lerato@altron.com" }; S.dayAs = "you@example.com"; renderDay()');
+  ok("Show My day for: nobody else, even unlocked", !asShown() && t.E("dayPerson().self") === true);
+  t.E('S.demo = true; S.me = { name: "You", email: "you@example.com" }; S.dayAs = ""');
   // unlock for the rest
   t.E('store.set("sh.demoAs", "admin"); applyRole()');
 

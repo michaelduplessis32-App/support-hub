@@ -410,8 +410,14 @@ S.dayKind = ""; S.dayLimit = 25;
 S.autoDone = store.get("sh.autoDone", {});
 /* Whose day is shown: the signed-in person, or (administrators only) the staff member picked in "Show My day for". */
 S.dayAs = store.get("sh.dayAs", "");
+/** "Show My day for" is Michael's only (the main administrator, recognised by his own DevOps sign-in), locked or not. */
+function canViewOthersDay() {
+  if (S.demo) return isAdmin();
+  const me = S.me || {}, owner = lc((HUB.cfg && HUB.cfg.owner) || "");
+  return !!((owner && lc(me.email) === owner) || /michael\s*du\s*plessis/i.test(me.name || ""));
+}
 function dayPerson() {
-  if (isAdmin() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
+  if (canViewOthersDay() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
   return { person: meP(), self: true };
 }
 function itemsOf(p, self) {
@@ -466,8 +472,9 @@ function dayTodos(view = dayPerson()) {
 }
 function renderDay() {
   const view = dayPerson(), me = view.person;
-  // the administrator's "Show My day for" picker
-  if (isAdmin()) {
+  // Michael's "Show My day for" picker
+  const asWrap = $("dayAs").closest("label"); if (asWrap) asWrap.hidden = !canViewOthersDay();
+  if (canViewOthersDay()) {
     const opts = people().filter((p) => p.active !== false && lc(p.email) !== lc((S.me && S.me.email) || "")).sort((a, b) => String(a.name).localeCompare(b.name));
     $("dayAs").innerHTML = `<option value="">Me</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.dayAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
     if (S.dayAs && !opts.some((p) => lc(p.email) === lc(S.dayAs))) { S.dayAs = ""; store.set("sh.dayAs", ""); }

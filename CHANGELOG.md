@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 43 · 2026-12-09 16:51
+- "Show My day for" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking
+
 ## Build 42 · 2026-12-09 11:32
 - "Not assigned yet" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password
 - Shows the number of unassigned cases next to it once unlocked
