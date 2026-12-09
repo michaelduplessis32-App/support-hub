@@ -5,7 +5,7 @@
    ===================================================================== */
 const RM = { pick: {}, note: "", sending: false, msg: "" };   // pick: { [email]: Set of keys } (missing = everything ticked)
 const rmKey = (r) => (r.kind === "case" ? "case:" + r.nr : "do:" + r.id);
-function rmRows(p) { return doNextRows({ person: p, self: false }); }
+function rmRows(p) { return doNextRows({ person: p, self: false }).filter((r) => !(typeof reminderSkipped === "function" && reminderSkipped(r.kind === "case" ? { kind: "case", nr: r.nr } : { kind: "do", caseNr: r.caseNr || (doById(r.id) && doById(r.id).crm ? caseKey(doById(r.id).crm) : "") }))); }
 function rmPicked(email, rows) { const s = RM.pick[email]; return s ? rows.filter((r) => s.has(rmKey(r))) : rows; }
 function rmLastReminded(email, r) {
   const k = rmKey(r);

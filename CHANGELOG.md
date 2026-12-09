@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 46 · 2026-12-09 21:23
+- Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items
+- The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any
+- Applies to the automatic Teams reminders and to the Reminders list under Team
+
 ## Build 45 · 2026-12-09 17:30
 - Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)
 - Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour

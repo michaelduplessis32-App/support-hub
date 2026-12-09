@@ -324,6 +324,32 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   t.E('show("follow")'); await wait(200);
   ok("sample: Teams reminders tab shows them", t.d.querySelectorAll("#tmLogRows tr").length > 0 && /Delivered/.test(t.d.getElementById("tmLogRows").textContent));
 
+  // ---------- words that stop reminders ----------
+  t.E('show("auto")'); await wait(200);
+  const win = t.d.getElementById("tmWordIn");
+  ok("words: a box like the email address box", !!win && !!t.d.getElementById("tmWordBox"));
+  const key = (k) => win.dispatchEvent(new t.w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+  win.value = "Training"; key("Enter");
+  win.value = "data fix"; key(",");
+  win.value = "training"; key("Enter");                                // the same word again is ignored
+  win.value = "Test"; key("Tab");
+  const chips = () => [...t.d.querySelectorAll("#tmWordBox .wordchip")].map((c) => c.firstChild.textContent);
+  ok("words: Enter, comma and Tab add a word; no doubles", JSON.stringify(chips()) === '["Training","data fix","Test"]', chips());
+  win.value = ""; key("Backspace");
+  ok("words: Backspace removes the last one", JSON.stringify(chips()) === '["Training","data fix"]', chips());
+  t.d.querySelector('[data-tmword-rm="1"]').click();
+  ok("words: ✕ removes one", JSON.stringify(chips()) === '["Training"]' && t.E("HUB.draftDirty") === true);
+  ok("words: kept with the rules", t.E("JSON.stringify(tmSettings(tmDraft()).excludeWords)") === '["Training"]');
+  ok("words: whole words, any capitals", t.E('reminderSkipWord("TRAINING session for new users", ["training"])') === "training" && t.E('reminderSkipWord("Constraining the export", ["training"])') === "" && t.E('reminderSkipWord("Year-end data fix please", ["Data Fix"])') === "Data Fix");
+  // a case with the word in its subject: no reminders about it or its DevOps item
+  const ck = t.E("Object.keys(tabCrm().rows).find((k) => devopsOfCase(k).length && !tabCrm().rows[k].closed)"), doId = t.E(`devopsOfCase("${ck}")[0]`);
+  t.E(`tabCrm().rows["${ck}"].subject = "Training: " + tabCrm().rows["${ck}"].subject; hubPrepare()`);
+  t.E('HUB.cfg.rules = HUB.draftRules');
+  const keys = JSON.parse(t.E("JSON.stringify(people().flatMap((p) => tmItemsFor(p).map((x) => x.key)))"));
+  ok("words: the case gets no reminders, nor its DevOps item", !keys.includes("case:" + ck) && !keys.includes("do:" + doId) && keys.length > 0, { ck, doId });
+  const rm = JSON.parse(t.E("JSON.stringify(people().flatMap((p) => rmRows(p).map((r) => r.kind + ':' + r.nr)))"));
+  ok("words: left out of the Reminders list too", !rm.includes("case:" + ck) && !rm.includes("do:" + doId) && rm.length > 0);
+
   console.log(`${pass}/${pass + fail} passed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL crashed", e && e.stack); process.exit(1); });

@@ -118,6 +118,13 @@ In a case, the **Work** tab has one form, **Log an activity**: what you did, the
 - Time can't be logged on its own, only as part of an activity. To add time to an activity that's still open, choose *More time on: …* under *This is*.
 - On My day, **Log activity** does the same in one line.
 
+### Words that stop reminders
+Under **Automation › Teams reminders › Leave out cases whose subject contains**, the administrator lists words or short phrases, for example *Training* or *Data fix*.
+- Type one and press Enter, a comma or Tab, the same as adding an email address. Backspace in the empty box removes the last one, and ✕ removes any one.
+- A case whose subject contains one of them (any capitals, whole words: *test* doesn't match *attestation*) gets no reminders, and neither do its DevOps items.
+- It applies to the automatic Teams reminders and to the Reminders list under Team.
+- Click **Save rules** to keep the changes.
+
 ### Pictures in emails
 - **Reading:** emails show with their formatting. A screenshot the client put in the body appears where they put it, and other pictures attached to the email show as pictures. Click one to see it full size or to download it. Pictures from the internet aren't loaded automatically; there's a link to open them.
 - **Writing:** paste a screenshot into the message (Ctrl+V), drop a picture on it, or click **Add a picture to the message**. «Picture 1» marks where it goes. If the CRM administrator has set the picture folder (`netsuite/ADMIN_CHANGES.md` item 4), the client sees it inside the message; otherwise it's attached.

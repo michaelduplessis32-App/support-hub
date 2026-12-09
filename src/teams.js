@@ -19,7 +19,7 @@ const tmRuleOf = (rules) => (rules || []).find((r) => r.id === "teamsRemind") ||
 const tmRule = () => tmRuleOf(HUB.cfg && HUB.cfg.rules);
 function tmSettings(r = tmRule()) {
   const p = (r && r.params) || {};
-  return { ...ENGINE.TEAMS_DEFAULTS, ...p, on: { ...ENGINE.TEAMS_DEFAULTS.on, ...(p.on || {}) }, skip: { ...(p.skip || {}) }, exclude: (p.exclude || []).map(lc), days: (p.days || ENGINE.TEAMS_DEFAULTS.days).map(Number) };
+  return { ...ENGINE.TEAMS_DEFAULTS, ...p, on: { ...ENGINE.TEAMS_DEFAULTS.on, ...(p.on || {}) }, skip: { ...(p.skip || {}) }, exclude: (p.exclude || []).map(lc), excludeWords: tmWords(p.excludeWords), days: (p.days || ENGINE.TEAMS_DEFAULTS.days).map(Number) };
 }
 const msRedirect = () => location.origin + location.pathname;
 const myTeamsLog = () => S.teamsLog.filter((e) => !!e.demo === !!S.demo);
@@ -171,6 +171,24 @@ async function teamsSendTo(email, html) {
   return { chatId: chat.id, chatUrl: chat.url, messageId: m.id || "", at: m.createdDateTime || new Date().toISOString() };
 }
 
+/* ---------- words in a case subject that mean "no reminders about this case" ---------- */
+const tmWords = (list) => [...new Set((Array.isArray(list) ? list : String(list || "").split(/[,;\n]/)).map((w) => String(w).replace(/\s+/g, " ").trim().slice(0, 60)).filter(Boolean).map((w) => w))];
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The excluded word (or phrase) in this case subject, or "". Whole words, any capitals: "test" matches "TEST case", not "attestation". */
+function reminderSkipWord(subject, words) {
+  const list = words || (typeof tmRule === "function" && tmRule() ? tmSettings(tmRule()).excludeWords : []);
+  const s = String(subject || "");
+  if (!s || !list || !list.length) return "";
+  return list.find((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${reEsc(w)}(?=$|[^\\p{L}\\p{N}])`, "iu").test(s)) || "";
+}
+/** No reminders about a case whose subject has an excluded word, nor about its DevOps items. */
+function reminderSkipped(item) {
+  const ck = item.kind === "case" ? item.nr : item.caseNr;
+  if (!ck) return "";
+  const ci = caseInfo(ck);
+  return ci ? reminderSkipWord(ci.subject) : "";
+}
+
 /* ---------- what each person should be reminded about ---------- */
 function tmItemsFor(p) {
   const out = [];
@@ -186,7 +204,7 @@ function tmItemsFor(p) {
       overdueDays: 0, dueInDays: null, idleDays: c.modified ? ageDays(c.modified) : 0,
       closeCase: ds.length > 0 && ds.every(isDoClosed), devopsNrs: ds.map((d) => String(d.id)), devopsIds: ds.map((d) => d.id), caseNr: c.key, project: ds[0] ? ds[0].project : "" });
   });
-  return out;
+  return out.filter((x) => !reminderSkipped(x));
 }
 const tmHist = (email) => myTeamsLog().filter((e) => e.status === "sent" && lc(e.to) === lc(email)).flatMap((e) => (e.items || []).map((x) => ({ key: x.key, at: e.at })));
 const nsAgeMin = () => (S.crmData && S.crmData.importedAt ? (Date.now() - new Date(S.crmData.importedAt)) / 60000 : Infinity);
@@ -483,6 +501,9 @@ function tmCard(r, i) {
       <div class="help">Sent while your Hub is open. If the Hub is closed at that time, the reminders go out as soon as you open it the same day. Days that are missed completely are skipped, so nobody gets a reminder at an odd hour.</div></div>
     <div class="tmstep"><h4>3 · What to remind people about</h4><div style="display:flex;flex-direction:column;gap:6px">${onRows}</div>
       <div class="help">Only work that is assigned to the person counts. The Hub checks each DevOps item again just before sending. Anything closed, reassigned or updated in the meantime is left out. Reminders about cases need NetSuite cases from the last hour.</div></div>
+    <div class="tmstep"><h4>Leave out cases whose subject contains</h4>
+      <div class="wordbox" id="tmWordBox" role="group" aria-label="Words that stop reminders">${tmWordChips(s.excludeWords)}<input class="wordin" id="tmWordIn" data-tmword placeholder="${s.excludeWords.length ? "Add another…" : "Type a word and press Enter, e.g. Training"}" aria-label="Add a word" autocomplete="off" spellcheck="false"></div>
+      <div class="help">Type a word or a few words and press <b>Enter</b>, a comma or Tab, the same as adding an email address. Backspace in the empty box removes the last one. A case whose subject contains one of them (any capitals, whole words only) gets no reminders, and neither do its DevOps items. This applies to the automatic Teams reminders and to the Reminders list under Team.</div></div>
     <div class="tmstep"><h4>4 · How often</h4>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:14px">
         <span>Remind about the same item again after ${numIn("repeatDays", s.repeatDays, 1, 20)} working days if it still needs attention.</span>
@@ -504,6 +525,34 @@ function tmCard(r, i) {
     ${HUB.draftDirty ? '<div class="banner warn" style="margin:0">You have unsaved changes. Click <b>Save rules</b> at the top to use them.</div>' : ""}
   </div>`;
 }
+function tmWordChips(words) { return (words || []).map((w, i) => `<span class="wordchip">${esc(w)}<button type="button" data-tmword-rm="${i}" aria-label="Remove ${esc(w)}">✕</button></span>`).join(""); }
+/** Add (or remove) words, then redraw only the chips so typing carries on in the same box. */
+function tmWordsSet(fn) {
+  const r = tmDraft(); if (!r) return;
+  r.params.excludeWords = tmWords(fn(tmSettings(r).excludeWords.slice()));
+  HUB.draftDirty = true;
+  const box = $("tmWordBox"), inp = $("tmWordIn"); if (!box || !inp) return;
+  box.querySelectorAll(".wordchip").forEach((c) => c.remove());
+  inp.insertAdjacentHTML("beforebegin", tmWordChips(r.params.excludeWords));
+  inp.placeholder = r.params.excludeWords.length ? "Add another…" : "Type a word and press Enter, e.g. Training";
+}
+const tmWordAdd = (text) => { const add = tmWords(text); if (add.length) tmWordsSet((cur) => [...cur, ...add.filter((w) => !cur.some((c) => lc(c) === lc(w)))]); };
+document.addEventListener("keydown", (e) => {
+  const inp = e.target.closest && e.target.closest("#tmWordIn"); if (!inp) return;
+  if ((e.key === "Enter" || e.key === "," || e.key === ";" || (e.key === "Tab" && inp.value.trim())) && inp.value.trim()) { e.preventDefault(); tmWordAdd(inp.value); inp.value = ""; return; }
+  if (e.key === "Enter") { e.preventDefault(); return; }
+  if (e.key === "Backspace" && !inp.value) { tmWordsSet((cur) => cur.slice(0, -1)); }
+});
+document.addEventListener("paste", (e) => {
+  const inp = e.target.closest && e.target.closest("#tmWordIn"); if (!inp) return;
+  const t = (e.clipboardData && e.clipboardData.getData("text")) || "";
+  if (/[,;\n]/.test(t)) { e.preventDefault(); tmWordAdd(inp.value + t); inp.value = ""; }
+});
+document.addEventListener("focusout", (e) => { const inp = e.target.closest && e.target.closest("#tmWordIn"); if (inp && inp.value.trim()) { tmWordAdd(inp.value); inp.value = ""; } });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-tmword-rm]"); if (b) { const i = Number(b.dataset.tmwordRm); tmWordsSet((cur) => cur.filter((_w, k) => k !== i)); $("tmWordIn") && $("tmWordIn").focus(); return; }
+  const box = e.target.closest && e.target.closest("#tmWordBox"); if (box && !e.target.closest("button")) $("tmWordIn").focus();
+});
 const myRuns = () => S.tmRuns.filter((x) => !!x.demo === !!S.demo);
 const runText = (x) => x.error ? "failed: " + x.error : `${plural(x.sent, "message")} sent${x.failed ? `, ${x.failed} not sent` : ""}${x.held ? `, ${plural(x.held, "item")} held back` : ""}`;
 function tmDraft() { const r = tmRuleOf(HUB.draftRules); if (r) { r.params.on = r.params.on || { ...ENGINE.TEAMS_DEFAULTS.on }; } return r; }

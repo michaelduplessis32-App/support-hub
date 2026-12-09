@@ -446,3 +446,10 @@ dialog#auDlg{max-width:860px}
 .navlock{margin-left:auto;font-size:12px;opacity:.75}
 .lockdlg{border:0;border-radius:16px;padding:0;width:min(440px,calc(100% - 32px));box-shadow:0 20px 60px rgba(0,0,0,.25);background:var(--surface);color:var(--ink)}
 .lockdlg::backdrop{background:rgba(0,0,0,.45)}
+/* word chips (like email addresses) */
+.wordbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:text;min-height:42px}
+.wordbox:focus-within{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.wordchip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:13px}
+.wordchip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px;border-radius:50%}
+.wordchip button:hover{color:var(--ink)}
+.wordin{flex:1 1 160px;border:0;outline:0;background:transparent;font:inherit;color:var(--ink);min-width:140px;padding:4px}
