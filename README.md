@@ -295,6 +295,14 @@ Type **@** and part of a name in *Add to the discussion*, then pick the person f
 
 When you post, each picked name becomes a real DevOps mention, so that person gets DevOps's notification. A name typed without picking, like @Bruwer, is looked up and tagged if exactly one person matches. If nobody matches, the Hub asks before posting it untagged. The message under the box shows who will be tagged.
 
+### More automation options (build 47)
+
+- **Then** can also assign the CRM case (to a person, or to whoever auto-assign suggests), assign the DevOps item, add a DevOps tag, change the DevOps priority, put a follow-up in someone's Schedule, or log a completed activity on the case.
+- **Send a Teams message** goes to the case owner, the DevOps owner, both, **specific people** (any email in the organisation) or **a Teams group chat** the connected Teams account is in. Group chats are read with the Chat.Read permission the Teams connection already has; no new permission is needed. Teams *channels* are not offered: they need extra Microsoft permissions (ChannelMessage.Send, Team.ReadBasic.All).
+- **Only if** has more criteria: CRM priority, category, escalated to, not assigned yet, key client, owner on leave, hours idle or open, number of linked DevOps items, a linked DevOps item overdue, DevOps due date set, number of comments, created by and remaining work.
+- **When › Every few hours** runs every 1 to 9 hours between 08:00 and 17:00 (SAST) on the chosen days. **How often › At most every N hours** never acts outside 08:00 to 17:00.
+- A follow-up for someone else is written to their schedule in shared storage; their Hub shows it within 5 minutes.
+
 ### Teams messages from automations
 
 A Teams message sent by an automation is listed under **Team › Teams reminders** (marked *Automation: name*). It's tracked like the other reminders:

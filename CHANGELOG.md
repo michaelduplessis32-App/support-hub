@@ -2,6 +2,15 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 47 · 2026-12-09 21:50
+- Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)
+- "Add a CRM task" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)
+- Send a Teams message: also to **specific people** (anyone in the organisation: pick from People & access and the people in your Teams chats, or type an email; added like email addresses) or to **a Teams group chat** the connected account is in
+- Automation › Only if: new criteria: CRM priority, CRM category, escalated to, case not assigned yet, key client, case owner on leave, hours since the case was updated / opened, number of linked DevOps items, a linked DevOps item overdue, hours since DevOps changed, DevOps has a due date, number of DevOps comments, DevOps created by, DevOps remaining work
+- Automation › When: **Every few hours** (1, 2, 3, 4, 5, 6 or 9) between 08:00 and 17:00 SAST on the chosen days
+- Automation › How often: **At most every N hours per ticket, only between 08:00 and 17:00**; a change outside those hours is handled at 08:00
+- Two new ready-made automations: "Alert the team about cases nobody has" and "Cover cases while the owner is on leave"
+
 ## Build 46 · 2026-12-09 21:23
 - Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items
 - The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any

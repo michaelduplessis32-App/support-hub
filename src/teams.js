@@ -171,6 +171,42 @@ async function teamsSendTo(email, html) {
   return { chatId: chat.id, chatUrl: chat.url, messageId: m.id || "", at: m.createdDateTime || new Date().toISOString() };
 }
 
+/** Send to a Teams group chat the connected account is in. */
+async function teamsSendToChat(chatId, html) {
+  if (S.demo) { await sleep(60); return { chatId, chatUrl: "", messageId: "m" + Date.now(), at: new Date().toISOString() }; }
+  let m;
+  try { m = await graph(`/chats/${encodeURIComponent(chatId)}/messages`, { method: "POST", body: { body: { contentType: "html", content: html } } }); }
+  catch (e) {
+    if (e.status === 404) throw new Error("That Teams group chat wasn't found. The connected account may have left it: choose the chat again in the automation.");
+    if (e.status === 403) throw new Error("Microsoft didn't allow the Hub to post in that chat (ChatMessage.Send).");
+    throw e;
+  }
+  return { chatId, chatUrl: "", messageId: m.id || "", at: m.createdDateTime || new Date().toISOString() };
+}
+/** The connected Teams account's chats: group chats to send to, and everyone in them (to suggest people). */
+async function teamsDirectory(force) {
+  if (MS.dir && !force && Date.now() - MS.dir.at < 10 * 60000) return MS.dir;
+  if (S.demo) {
+    MS.dir = { at: Date.now(), groups: [{ id: "demo-g1", name: "Support team" }, { id: "demo-g2", name: "Support managers" }, { id: "demo-g3", name: "DevOps – AHT development" }],
+      people: (S.demoStaff || []).map((x) => ({ email: lc(x.email), name: x.name })) };
+    return MS.dir;
+  }
+  if (!msSignedIn()) throw new Error("Connect Teams first (Automation › Teams reminders).");
+  const me = msAccount(), groups = [], ppl = new Map();
+  let url = "/me/chats?$expand=members&$top=50", pages = 0;
+  while (url && pages++ < 4) {
+    const r = await graph(url);
+    (r.value || []).forEach((c) => {
+      const mem = (c.members || []).filter((m) => m.email && (!me || lc(m.email) !== lc(me.email)));
+      mem.forEach((m) => { if (!ppl.has(lc(m.email))) ppl.set(lc(m.email), { email: lc(m.email), name: m.displayName || m.email }); });
+      if (c.chatType === "group" || c.chatType === "meeting") groups.push({ id: c.id, name: c.topic || mem.map((m) => (m.displayName || m.email).split(" ")[0]).slice(0, 4).join(", ") + (mem.length > 4 ? ` +${mem.length - 4}` : ""), url: c.webUrl || "" });
+    });
+    url = r["@odata.nextLink"] ? r["@odata.nextLink"].replace(/^https:\/\/graph\.microsoft\.com\/v1\.0/, "") : "";
+  }
+  MS.dir = { at: Date.now(), groups: groups.sort((a, b) => a.name.localeCompare(b.name)), people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+  return MS.dir;
+}
+
 /* ---------- words in a case subject that mean "no reminders about this case" ---------- */
 const tmWords = (list) => [...new Set((Array.isArray(list) ? list : String(list || "").split(/[,;\n]/)).map((w) => String(w).replace(/\s+/g, " ").trim().slice(0, 60)).filter(Boolean).map((w) => w))];
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

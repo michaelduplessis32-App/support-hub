@@ -7,7 +7,7 @@
    - Anyone can exclude a case or DevOps item from automation (shared, with a reason).
    - "Ask me first" actions wait in "Waiting for your OK"; everything done is kept in the activity list.
    ===================================================================== */
-const AUTO = { hist: store.get("sh.autoHist", []), excl: store.get("sh.autoExcl", []), snap: store.get("sh.autoSnap", null), slots: store.get("sh.autoSlots", {}), armed: store.get("sh.autoArmed", {}),
+const AUTO = { later: store.get("sh.autoLater", {}), hist: store.get("sh.autoHist", []), excl: store.get("sh.autoExcl", []), snap: store.get("sh.autoSnap", null), slots: store.get("sh.autoSlots", {}), armed: store.get("sh.autoArmed", {}),
   running: false, lastCheck: null, lastErr: "", exclAt: 0, histAt: 0, edit: null, histFilter: "", demoHist: [] };
 const AUTO_KEEP = 1500;
 const autoCfg = () => (HUB.cfg && HUB.cfg.automation) || { on: false, runnerHub: "", runnerName: "" };
@@ -78,6 +78,15 @@ const exclBadge = (o) => { const x = exclusionFor(o); return x ? ` <span class="
 
 /* ---------- facts about a ticket, for the conditions ---------- */
 const sprintOf = (it) => { const p = String((it && it.iteration) || ""); return p.includes("\\") ? p.split("\\").pop() : ""; };
+const hoursSince = (t) => Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 3600000));
+/** Is the person with this name (or email) on leave today, per People & access? */
+function ownerOnLeave(who) {
+  const w = lc(who || ""); if (!w) return false;
+  const p = people().find((x) => lc(x.email) === w || lc(x.name) === w || (typeof ENGINE.samePerson === "function" && ENGINE.samePerson(who, x)));
+  if (!p) return false;
+  const t = new Date().toISOString().slice(0, 10);
+  return !!((p.leaveFrom || p.leaveTo) && (!p.leaveFrom || t >= p.leaveFrom) && (!p.leaveTo || t <= p.leaveTo)) || !!p.leave;
+}
 function subjectFacts(kind, key) {
   let ci = null, ds = [], cases = [];
   if (kind === "case") { ci = caseInfo(String(key)); ds = devopsOfCase(String(key)).map(doById).filter(Boolean); cases = ci ? [ci.key] : []; }
@@ -92,6 +101,15 @@ function subjectFacts(kind, key) {
     "do.owner": ds.map((d) => d.assignedName || null), "do.priority": ds.map((d) => d.priority), "do.sprint": ds.map((d) => sprintOf(d) || null), "do.tags": ds.map((d) => d.tags || null),
     "do.title": ds.map((d) => d.title), "do.daysIdle": ds.map((d) => (d.changed ? ageDays(d.changed) : null)), "do.daysOpen": ds.map((d) => (d.created ? ageDays(d.created) : null)),
     "do.overdue": ds.map((d) => !!isOver(d)), "do.dueInDays": ds.map((d) => (d.due ? dayDiff(d.due) : null)), "do.hasCase": cases.length > 0,
+    // more criteria
+    "case.priority": ci ? ci.priority || null : null, "case.category": ci ? ci.category || null : null, "case.escalatedTo": ci ? ci.escalatedTo || null : null,
+    "case.unassigned": ci ? (typeof isUnassignedOwner === "function" ? !!isUnassignedOwner(ci.assigned) : !ci.assigned) : null,
+    "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci ? ci.client : ds[0].client) : false) : null,
+    "case.ownerOnLeave": ci ? ownerOnLeave(ci.assigned) : null,
+    "case.hoursIdle": ci && ci.modified ? hoursSince(ci.modified) : null, "case.hoursOpen": ci && ci.created ? hoursSince(ci.created) : null,
+    "case.devopsCount": kind === "case" ? ds.length : null, "case.devopsOverdue": ds.some((d) => !isDoClosed(d) && !!isOver(d)),
+    "do.hoursIdle": ds.map((d) => (d.changed ? hoursSince(d.changed) : null)), "do.hasDue": ds.map((d) => !!d.due), "do.comments": ds.map((d) => Number(d.comments) || 0),
+    "do.createdBy": ds.map((d) => d.createdByName || null), "do.remaining": ds.map((d) => (d.remaining === undefined || d.remaining === null || d.remaining === "" ? null : Number(d.remaining))),
   };
   return { facts: f, ci, ds, cases };
 }
@@ -137,10 +155,15 @@ async function runOne(a, events) {
   if (t.type === "change") {
     Object.entries(events).forEach(([sk, evs]) => { if (!sk.startsWith(kind + ":")) return; evs.filter((e) => ENGINE.eventMatches(t, e)).forEach((e) => cands.push({ key: sk.slice(kind.length + 1), sig: e.sig, change: e })); });
   } else {
-    const slot = ENGINE.teamsSlotDue({ days: t.days || [], time: t.time || "08:00" }, AUTO.slots[a.id] || null);
+    const slot = Number(t.every) > 0 ? ENGINE.everySlotDue(t, AUTO.slots[a.id] || null) : ENGINE.teamsSlotDue({ days: t.days || [], time: t.time || "08:00" }, AUTO.slots[a.id] || null);
     if (!slot) return;
     AUTO.slots[a.id] = new Date().toISOString(); if (!S.demo) store.set("sh.autoSlots", AUTO.slots);
-    allSubjects(kind).forEach((key) => cands.push({ key, sig: "slot:" + dateIsoA(slot), change: null }));
+    allSubjects(kind).forEach((key) => cands.push({ key, sig: "slot:" + (Number(t.every) > 0 ? new Date(slot).toISOString().slice(0, 13) : dateIsoA(slot)), change: null }));
+  }
+  // changes that happened outside 08:00–17:00 for "every few hours": done once working hours start
+  if (t.type === "change" && (a.repeat || {}).mode === "hours" && ENGINE.inWorkHours()) {
+    Object.entries(AUTO.later).filter(([k]) => k.startsWith(a.id + "|")).forEach(([k, c]) => { if (!cands.some((x) => x.key === c.key)) cands.push(c); delete AUTO.later[k]; });
+    if (!S.demo) store.set("sh.autoLater", AUTO.later);
   }
   if (!cands.length) return;
   const armed = AUTO.armed[a.id] === (a.activeFrom || "");
@@ -152,7 +175,8 @@ async function runOne(a, events) {
     if (!armed && a.startWith === "new" && t.type !== "change") { pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, c.key), at: new Date().toISOString(), status: "seen", sig: c.sig, by: runnerName(), note: "Already matched when the automation was switched on" }); continue; }
     const ex = exclusionFor(kind === "case" ? { caseKey: c.key } : { devopsId: Number(c.key) });
     if (ex) { if (!autoHist().some((h) => h.auto === a.id && h.key === hk && h.status === "excluded" && h.sig === c.sig)) pushHist({ auto: a.id, autoName: a.name, key: hk, refs: refsFor(kind, c.key), at: new Date().toISOString(), status: "excluded", sig: c.sig, by: runnerName(), note: `Excluded by ${ex.byName || ex.by}: ${ex.reason || "no reason given"}` }); continue; }
-    if (!ENGINE.repeatAllows(a, hk, autoHist(), Date.now(), c.sig).ok) continue;
+    const ra = ENGINE.repeatAllows(a, hk, autoHist(), Date.now(), c.sig);
+    if (!ra.ok) { if (ra.later && t.type === "change") { AUTO.later[a.id + "|" + c.key] = c; if (!S.demo) store.set("sh.autoLater", AUTO.later); } continue; }
     if (++acted > 100) { AUTO.lastErr = `"${a.name}" matched more than 100 tickets at once. The rest wait for the next run.`; break; }
     if (a.approval === "review") {
       const plan = await planActions(a, kind, c.key, c.change).catch((e) => ({ err: e.message }));
@@ -197,10 +221,67 @@ async function planActions(a, kind, key, change) {
     if (x.type === "devopsComment") { o.text = fill(x.text); o.ids = v.ds.filter((d) => !isDoClosed(d)).map((d) => d.id); if (!o.ids.length) o.ids = v.ds.map((d) => d.id); }
     if (x.type === "caseStatus") o.status = x.status;
     if (x.type === "devopsState") { o.state = x.state; o.ids = v.ds.map((d) => d.id); }
-    if (x.type === "caseTask") { o.title = fill(x.title); o.notes = fill(x.notes || ""); o.dueDays = Number(x.dueDays) || 1; }
-    if (x.type === "teamsMessage") { o.to = x.to || "caseOwner"; o.text = fill(x.text); o.recipients = teamsRecipients(o.to, v.ci, v.ds); o.autoName = a.name || ""; }
+    if (x.type === "caseTask") { o.title = fill(x.title); o.notes = fill(x.notes || ""); o.dueDays = Number(x.dueDays) || (x.dueDays === 0 ? 0 : 1); o.done = !!x.done; }
+    if (x.type === "teamsMessage") {
+      o.to = x.to || "caseOwner"; o.text = fill(x.text); o.autoName = a.name || "";
+      if (o.to === "chat") { o.chatId = x.chatId || ""; o.chatName = x.chatName || ""; o.recipients = []; }
+      else o.recipients = o.to === "people" ? (x.people || []).map(personOf) : teamsRecipients(o.to, v.ci, v.ds);
+    }
+    if (x.type === "assignCase") {
+      const who = x.who === "suggested" || !x.who ? suggestedFor(v.ci) : autoPersonOf(x.who);
+      o.email = who ? who.email : ""; o.name = who ? who.name : ""; o.why = who && who.why ? who.why : "";
+    }
+    if (x.type === "assignDevops") {
+      const who = x.who === "caseOwner" ? (v.ci && v.ci.assigned ? autoPersonByName(v.ci.assigned) : null) : autoPersonOf(x.who);
+      o.email = who ? who.email : ""; o.name = who ? who.name : ""; o.ids = v.ds.filter((d) => !isDoClosed(d)).map((d) => d.id);
+    }
+    if (x.type === "devopsTag") { o.tag = fill(x.tag).replace(/;/g, ",").trim(); o.ids = v.ds.map((d) => d.id); }
+    if (x.type === "devopsPriority") { o.priority = Number(x.priority) || 2; o.ids = v.ds.filter((d) => !isDoClosed(d)).map((d) => d.id); }
+    if (x.type === "scheduleFollowUp") {
+      const who = x.who === "devopsOwner" ? (() => { const d = v.ds.find((y) => !isDoClosed(y)) || v.ds[0]; return d ? (d.assignedEmail ? { email: lc(d.assignedEmail), name: d.assignedName } : autoPersonByName(d.assignedName)) : null; })()
+        : x.who === "me" ? { email: lc((S.me && S.me.email) || autoCfg().runnerHub || ""), name: runnerName() }
+        : /@/.test(String(x.who || "")) ? autoPersonOf(x.who) : (v.ci && v.ci.assigned ? autoPersonByName(v.ci.assigned) : null);
+      o.email = who ? who.email : ""; o.name = who ? who.name : "";
+      o.title = fill(x.title); o.notes = fill(x.notes || ""); o.kindOf = x.kindOf || "Follow-up"; o.autoName = a.name || "";
+      o.when = followUpWhen(Number(x.inDays) || 0, x.at || "09:00").toISOString();
+      o.caseKey = v.ci ? v.ci.key : ""; o.devopsId = v.ds[0] ? v.ds[0].id : ""; o.client = v.ci ? v.ci.client || "" : (v.ds[0] && v.ds[0].client) || "";
+    }
     return o;
   });
+}
+/** A person from People & access (or the Teams directory) by email; an unknown email still works. */
+function autoPersonOf(email) {
+  const e = lc(String(email || "").trim()); if (!e) return null;
+  const p = people().find((x) => lc(x.email) === e) || ((MS.dir && MS.dir.people) || []).find((x) => lc(x.email) === e);
+  return { email: e, name: p ? p.name : e };
+}
+function autoPersonByName(name) { const p = people().find((x) => ENGINE.samePerson(name, x) || lc(x.email) === lc(name)); return p ? { email: lc(p.email), name: p.name } : null; }
+/** Who auto-assign would pick for this case right now. */
+function suggestedFor(ci) {
+  if (!ci || typeof assignCtx !== "function") return null;
+  try {
+    const s = asCfg(), r = ENGINE.assignBatch([asCase(ci)], asPeople(), assignCtx(s), s)[0];
+    return r && r.pick ? { email: lc(r.pick.email), name: r.pick.name, why: (r.pick.reasons || []).slice(0, 2).join(", ") } : null;
+  } catch (e) { return null; }
+}
+/** N working days from today (Mon–Fri) at HH:MM. 0 = today. */
+function followUpWhen(days, at) {
+  const d = new Date(); let n = Math.max(0, days);
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; }
+  const [h, m] = String(at || "09:00").split(":").map(Number); d.setHours(h || 9, m || 0, 0, 0);
+  if (days === 0 && d.getTime() < Date.now()) return new Date(Date.now() + 3600000);
+  return d;
+}
+/** Put an arrangement in someone's schedule: in this Hub if it's the runner's own, otherwise in their shared schedule file (their Hub picks it up). */
+async function addToSchedule(o) {
+  const item = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: o.kindOf, title: o.title, when: o.when, caseKey: o.caseKey, devopsId: o.devopsId, client: o.client, notes: o.notes, remind: 15,
+    done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), by: `Automation: ${o.autoName || ""}`.trim() };
+  if (S.demo || (S.me && lc(S.me.email) === lc(o.email))) { if (S.demo) item.demo = true; S.sched.push(item); saveSched(); return "own"; }
+  if (!HUB.dataSrc) throw new Error("Shared storage isn't set up, so the Hub can't put it in someone else's schedule.");
+  let f = null; try { f = await readRepoJson(HUB.dataSrc, schedPath(o.email)); } catch (e) { f = null; }
+  const next = { owner: (f && f.owner) || { email: lc(o.email), name: o.name || "" }, updatedAt: new Date().toISOString(), items: [...((f && f.items) || []), item], deleted: (f && f.deleted) || {} };
+  await writeRepoJson(HUB.dataSrc, schedPath(o.email), next, `AHT Support Hub: follow-up for ${o.name || o.email}`, !!f);
+  return "shared";
 }
 function teamsRecipients(to, ci, ds) {
   const out = [];
@@ -234,8 +315,41 @@ async function runPlan(plan, kind, key) {
       } else if (o.type === "caseTask") {
         if (!ci) throw new Error("No CRM case is linked.");
         const n = await nsCase(); const due = new Date(); due.setDate(due.getDate() + Math.max(0, o.dueDays));
-        await nsAct("addTask", { caseId, title: o.title, due: dateIsoA(due), priority: "MEDIUM", notes: o.notes, assigned: n.case.assigned || "" });
-        results.push({ type: o.type, ok: true, detail: `Task "${o.title}" for ${n.case.assignedText || "the case owner"}` });
+        await nsAct("addTask", { caseId, title: o.title, due: dateIsoA(due), priority: "MEDIUM", notes: o.notes, assigned: n.case.assigned || "", done: !!o.done });
+        results.push({ type: o.type, ok: true, detail: o.done ? `Completed activity "${o.title}" logged on the case` : `Task "${o.title}" for ${n.case.assignedText || "the case owner"}` });
+      } else if (o.type === "assignCase") {
+        if (!ci) throw new Error("No CRM case is linked.");
+        if (!o.email) throw new Error("Auto-assign couldn't suggest anyone for this case (see Team › Auto-assign).");
+        if (ci.assigned && ENGINE.samePerson(ci.assigned, { email: o.email, name: o.name })) { results.push({ type: o.type, ok: true, detail: `Already with ${o.name}` }); continue; }
+        if (!S.demo && !nsCan("assignCase")) throw new Error("The NetSuite connector needs updating before the Hub can assign cases.");
+        await nsAct("assignCase", { caseId, email: o.email });
+        const d = tabCrm(); if (d && d.rows[ci.key]) d.rows[ci.key].assigned = o.name;
+        results.push({ type: o.type, ok: true, detail: `CRM case assigned to ${o.name}${o.why ? ` (${o.why})` : ""}` });
+      } else if (o.type === "assignDevops") {
+        if (!o.ids.length) throw new Error("No open DevOps item is linked.");
+        if (!o.email) throw new Error("Nobody to assign it to: the case owner isn't in People & access.");
+        const done = [];
+        for (const id of o.ids) { const it = doById(id); if (it && lc(it.assignedEmail) === lc(o.email)) continue; await doPatch(id, [{ op: "add", path: "/fields/System.AssignedTo", value: o.email }]); if (it) { it.assignedEmail = o.email; it.assignedName = o.name; } done.push(id); }
+        results.push({ type: o.type, ok: true, detail: done.length ? `DevOps ${done.join(", ")} assigned to ${o.name}` : `Already with ${o.name}` });
+      } else if (o.type === "devopsTag") {
+        if (!o.ids.length) throw new Error("No DevOps item is linked.");
+        const done = [];
+        for (const id of o.ids) {
+          const it = doById(id), cur = String((it && it.tags) || "").split(";").map((x) => x.trim()).filter(Boolean);
+          if (cur.some((x) => lc(x) === lc(o.tag))) continue;
+          const tags = [...cur, o.tag].join("; ");
+          await doPatch(id, [{ op: "add", path: "/fields/System.Tags", value: tags }]); if (it) it.tags = tags; done.push(id);
+        }
+        results.push({ type: o.type, ok: true, detail: done.length ? `Tag "${o.tag}" added to DevOps ${done.join(", ")}` : `Already tagged "${o.tag}"` });
+      } else if (o.type === "devopsPriority") {
+        if (!o.ids.length) throw new Error("No open DevOps item is linked.");
+        const done = [];
+        for (const id of o.ids) { const it = doById(id); if (it && Number(it.priority) === o.priority) continue; await doPatch(id, [{ op: "add", path: "/fields/Microsoft.VSTS.Common.Priority", value: o.priority }]); if (it) it.priority = o.priority; done.push(id); }
+        results.push({ type: o.type, ok: true, detail: done.length ? `DevOps ${done.join(", ")} set to priority ${o.priority}` : `Already priority ${o.priority}` });
+      } else if (o.type === "scheduleFollowUp") {
+        if (!o.email) throw new Error("Nobody to give the follow-up to: the owner isn't in People & access.");
+        const where = await addToSchedule(o);
+        results.push({ type: o.type, ok: true, detail: `Follow-up "${o.title}" in ${o.name}'s schedule for ${new Date(o.when).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${where === "shared" ? " (shows in their Hub within 5 minutes)" : ""}` });
       } else if (o.type === "devopsComment") {
         if (!o.ids.length) throw new Error("No DevOps item is linked.");
         for (const id of o.ids) { const it = doById(id); await doComment(id, it ? it.project : "", o.text); }
@@ -245,9 +359,14 @@ async function runPlan(plan, kind, key) {
         const done = [];
         for (const id of o.ids) { const it = doById(id); if (it && lc(it.state) === lc(o.state)) continue; await doPatch(id, [{ op: "add", path: "/fields/System.State", value: o.state }]); done.push(id); }
         results.push({ type: o.type, ok: true, detail: done.length ? `DevOps ${done.join(", ")} set to ${o.state}` : `Already ${o.state}` });
+      } else if (o.type === "teamsMessage" && o.to === "chat") {
+        if (!o.chatId) throw new Error("No Teams group chat chosen.");
+        if (!S.demo && !msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
+        await teamsSendToChat(o.chatId, `<p>${esc(o.text).replace(/\r?\n/g, "<br>")}</p>`);
+        results.push({ type: o.type, ok: true, detail: `Teams message to the group chat "${o.chatName}"` });
       } else if (o.type === "teamsMessage") {
-        if (!o.recipients.length) throw new Error("Nobody to send it to: the owner isn't in People & access.");
-        if (!msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
+        if (!o.recipients.length) throw new Error(o.to === "people" ? "No people chosen to send it to." : "Nobody to send it to: the owner isn't in People & access.");
+        if (!S.demo && !msSignedIn()) throw new Error("Teams isn't connected (Automation › Teams reminders).");
         const html = `<p>${esc(o.text).replace(/\r?\n/g, "<br>")}</p>`;
         const tmIds = [];
         for (const p of o.recipients) { const res = await teamsSendTo(p.email, html); tmIds.push(autoTeamsTrack(p, o, kind, key, res, html)); }
@@ -297,6 +416,16 @@ setInterval(() => autoTick(), 60000);
 
 /* ---------- starting points ---------- */
 const AUTO_TEMPLATES = [
+  { key: "unas", name: "Alert the team about cases nobody has", desc: "Every 2 hours during the working day, a Teams message about open cases that still aren't assigned after 2 hours.",
+    a: { subject: "case", trigger: { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:00", every: 2 }, match: "all",
+      conditions: [{ field: "case.closed", op: "no" }, { field: "case.unassigned", op: "yes" }, { field: "case.hoursOpen", op: "gte", value: "2" }],
+      actions: [{ type: "teamsMessage", to: "people", people: [], text: "CRM {case} for {client} still has nobody assigned: {caseTitle}" }],
+      repeat: { mode: "hours", hours: 2 }, approval: "auto" } },
+  { key: "owneraway", name: "Cover cases while the owner is on leave", desc: "Every 3 hours, put a follow-up in my schedule for open cases whose owner is on leave and that the client updated.",
+    a: { subject: "case", trigger: { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:00", every: 3 }, match: "all",
+      conditions: [{ field: "case.closed", op: "no" }, { field: "case.ownerOnLeave", op: "yes" }, { field: "case.hoursIdle", op: "lte", value: "3" }],
+      actions: [{ type: "scheduleFollowUp", who: "me", kindOf: "Follow-up", title: "Cover {case} for {caseOwner} ({client})", inDays: 0, at: "09:00", notes: "" }],
+      repeat: { mode: "days", days: 1 }, approval: "auto" } },
   { key: "busy", name: "Keep the client updated while we work on it", desc: "Every Monday, a short update to clients whose case is waiting on DevOps and hasn't been updated for a week.",
     a: { subject: "case", trigger: { type: "schedule", days: [1], time: "09:00" }, match: "all",
       conditions: [{ field: "case.closed", op: "no" }, { field: "case.hasDevops", op: "yes" }, { field: "case.allDevopsClosed", op: "no" }, { field: "case.daysIdle", op: "gte", value: "7" }],
@@ -393,8 +522,13 @@ function auPlanHtml(o, hid, j) {
     <label class="field">Subject<input class="inp small" data-auq-f="${esc(hid)}|${j}|subject" value="${esc(o.subject)}"></label>
     <label class="field">Message<textarea class="inp" rows="6" data-auq-f="${esc(hid)}|${j}|body" style="font-family:inherit">${esc(o.body)}</textarea></label>`;
   if (o.type === "devopsComment") return `<b>${esc(A.label)}</b> on DevOps ${esc((o.ids || []).join(", "))}<label class="field">Comment<textarea class="inp" rows="3" data-auq-f="${esc(hid)}|${j}|text" style="font-family:inherit">${esc(o.text)}</textarea></label>`;
-  if (o.type === "teamsMessage") return `<b>${esc(A.label)}</b> to ${esc((o.recipients || []).map((p) => p.name || p.email).join(", ") || "nobody found")}<label class="field">Message<textarea class="inp" rows="3" data-auq-f="${esc(hid)}|${j}|text" style="font-family:inherit">${esc(o.text)}</textarea></label>`;
-  if (o.type === "caseTask") return `<b>${esc(A.label)}</b>: ${esc(o.title)} (due in ${o.dueDays} day${o.dueDays === 1 ? "" : "s"})`;
+  if (o.type === "teamsMessage") return `<b>${esc(A.label)}</b> to ${esc(o.to === "chat" ? `the group chat "${o.chatName || "?"}"` : (o.recipients || []).map((p) => p.name || p.email).join(", ") || "nobody found")}<label class="field">Message<textarea class="inp" rows="3" data-auq-f="${esc(hid)}|${j}|text" style="font-family:inherit">${esc(o.text)}</textarea></label>`;
+  if (o.type === "caseTask") return o.done ? `<b>Log a completed activity on the case</b>: ${esc(o.title)}` : `<b>${esc(A.label)}</b>: ${esc(o.title)} (due in ${o.dueDays} day${o.dueDays === 1 ? "" : "s"})`;
+  if (o.type === "assignCase") return `<b>${esc(A.label)}</b> to ${esc(o.name || "nobody found")}${o.why ? ` <span class="muted">(${esc(o.why)})</span>` : ""}`;
+  if (o.type === "assignDevops") return `<b>${esc(A.label)}</b> ${esc((o.ids || []).join(", "))} to ${esc(o.name || "nobody found")}`;
+  if (o.type === "devopsTag") return `<b>${esc(A.label)}</b> "${esc(o.tag)}" on DevOps ${esc((o.ids || []).join(", "))}`;
+  if (o.type === "devopsPriority") return `<b>${esc(A.label)}</b> of DevOps ${esc((o.ids || []).join(", "))} to ${esc(o.priority)}`;
+  if (o.type === "scheduleFollowUp") return `<b>${esc(A.label)}</b>: ${esc(o.kindOf)} "${esc(o.title)}" for ${esc(o.name || "nobody found")}, ${esc(new Date(o.when).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}`;
   if (o.type === "caseStatus") return `<b>${esc(A.label)}</b> to ${esc(o.status)}`;
   if (o.type === "devopsState") return `<b>${esc(A.label)}</b> of DevOps ${esc((o.ids || []).join(", "))} to ${esc(o.state)}`;
   return esc(o.type);
@@ -475,6 +609,9 @@ const COND_SAY = {
   "do.state": "The DevOps state", "do.type": "The DevOps type", "do.project": "The DevOps project", "do.owner": "The DevOps item is assigned to", "do.priority": ["The DevOps priority is", ""],
   "do.sprint": "The DevOps sprint", "do.tags": "The DevOps tags", "do.title": "The DevOps title", "do.daysIdle": ["The DevOps item hasn't changed for", "days"], "do.daysOpen": ["The DevOps item was created", "days ago"],
   "do.dueInDays": ["The DevOps due date is", "days away"],
+  "case.priority": "The CRM priority", "case.category": "The CRM category", "case.escalatedTo": "The case is escalated to",
+  "case.hoursIdle": ["The case hasn't been updated for", "hours"], "case.hoursOpen": ["The case has been open for", "hours"], "case.devopsCount": ["The number of linked DevOps items is", ""],
+  "do.hoursIdle": ["The DevOps item hasn't changed for", "hours"], "do.comments": ["The number of DevOps comments is", ""], "do.createdBy": "The DevOps item was created by", "do.remaining": ["The DevOps remaining work is", "hours"],
 };
 const COND_ENUM_OPS = [["oneOf", "is"], ["notOneOf", "is not"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
 const COND_TEXT_OPS = [["contains", "contains"], ["notContains", "doesn't contain"], ["empty", "is blank"], ["notEmpty", "is filled in"]];
@@ -503,12 +640,47 @@ function valuesFor(field) {
   if (field.startsWith("do.")) devopsAll().forEach((i) => add(subjectFacts("devops", String(i.id)).facts[field]));
   return [...set].sort((a, b) => a.localeCompare(b)).slice(0, 300);
 }
+/* ---------- Teams: specific people, or a group chat ---------- */
+function teamsPeopleBox(x, i) {
+  const dir = (MS.dir && MS.dir.people) || [], all = new Map();
+  people().filter((p) => p.email && p.active !== false).forEach((p) => all.set(lc(p.email), p.name || p.email)); dir.forEach((p) => { if (!all.has(lc(p.email))) all.set(lc(p.email), p.name); });
+  const chosen = x.people || [];
+  return `<div class="field"><span>People</span><div class="tmwords" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+    ${chosen.map((em) => `<span class="chip">${esc(all.get(lc(em)) || em)} <button type="button" class="iconbtn" data-au-ppl-rm="${i}|${esc(em)}" aria-label="Remove ${esc(em)}">✕</button></span>`).join("")}
+    <input class="inp small" style="flex:1 1 220px" data-au-ppl-in="${i}" list="aup-${i}" placeholder="Name or email, then Enter" aria-label="Add a person"><datalist id="aup-${i}">${[...all.entries()].map(([e, n]) => `<option value="${esc(e)}">${esc(n)}</option>`).join("")}</datalist>
+    <button type="button" class="btn2 small" data-au-ppl-add="${i}">Add</button></div>
+    <div class="help">Anyone in your organisation's Teams: pick from People &amp; access and the people in your Teams chats, or type an email address. Each gets their own 1:1 chat message.</div></div>`;
+}
+function teamsChatBox(x, i) {
+  const g = (MS.dir && MS.dir.groups) || [];
+  const has = x.chatId && !g.some((c) => c.id === x.chatId);
+  return `<div class="wrow" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="flex:1 1 280px">Group chat<select class="inp small" data-aua-chat="${i}"><option value="">${MS.dirErr ? "Couldn't load your chats" : g.length ? "Choose…" : "Loading your Teams chats…"}</option>
+    ${has ? `<option value="${esc(x.chatId)}" selected>${esc(x.chatName || "Chosen chat")}</option>` : ""}${g.map((c) => `<option value="${esc(c.id)}" ${x.chatId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+    <button type="button" class="btn2 small" data-au-dir-load>Reload chats</button></div>
+    ${MS.dirErr ? `<div class="banner warn">${esc(MS.dirErr)}</div>` : ""}
+    <div class="help">The group chats of the Teams account connected under Teams reminders. The message is posted in the chat for everyone in it.</div>`;
+}
+async function auLoadDir(force) {
+  try { MS.dirErr = ""; await teamsDirectory(force); } catch (e) { MS.dirErr = e.message; }
+  if (AUTO.edit && $("auDlg").open) renderAutoEditor();
+}
+function auAddPerson(i) {
+  const inp = document.querySelector(`[data-au-ppl-in="${i}"]`), x = AUTO.edit.actions[i]; if (!inp || !x) return;
+  const raw = inp.value.trim().replace(/[,;]+$/, ""); if (!raw) return;
+  let em = raw;
+  if (!/@/.test(raw)) { const p = people().find((q) => lc(q.name) === lc(raw)) || ((MS.dir && MS.dir.people) || []).find((q) => lc(q.name) === lc(raw)); em = p ? p.email : ""; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { inp.setCustomValidity("Type an email address or choose someone from the list."); inp.reportValidity(); return; }
+  x.people = [...new Set([...(x.people || []), lc(em)])];
+  renderAutoEditor(); const n = document.querySelector(`[data-au-ppl-in="${i}"]`); if (n) n.focus();
+}
+const knownTags = () => { const s = new Set(["Support Hub"]); devopsAll().forEach((d) => String(d.tags || "").split(";").map((t) => t.trim()).filter(Boolean).forEach((t) => s.add(t))); return [...s].sort((a, b) => a.localeCompare(b)).slice(0, 300); };
 function openAutoEditor(a, isCopy) {
   AUTO.edit = JSON.parse(JSON.stringify(a || blankAuto()));
   AUTO.editIsNew = !a || isCopy;
   AUTO.editStep = a ? "edit" : "pick";
   renderAutoEditor();
   if (!$("auDlg").open) $("auDlg").showModal();
+  if ((AUTO.edit.actions || []).some((x) => x.type === "teamsMessage" && (x.to === "chat" || x.to === "people"))) auLoadDir();
 }
 function renderAutoEditor() {
   const a = AUTO.edit;
@@ -567,9 +739,25 @@ function renderAutoEditor() {
     if (x.type === "devopsState") body = `<label class="field" style="max-width:340px">New DevOps state<input class="inp small" data-aua="${i}|state" list="auds-${i}" value="${esc(x.state || "")}"><datalist id="auds-${i}">${doStates.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></label>`;
     if (x.type === "caseTask") body = `<label class="field">Task<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}"></label>${varChips(`aua-${i}-title`)}
       <div class="wrow" style="display:flex;gap:8px;align-items:center">Due in <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|dueDays" value="${esc(x.dueDays === undefined ? 1 : x.dueDays)}"> days</div>
-      <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label><div class="help">Assigned to whoever has the case in NetSuite.</div>`;
-    if (x.type === "teamsMessage") body = `<label class="field" style="max-width:340px">Send to<select class="inp small" data-aua="${i}|to">${[["caseOwner", "Who has the CRM case"], ["devopsOwner", "Who has the DevOps item"], ["both", "Both"]].map(([k, l]) => `<option value="${k}" ${(x.to || "caseOwner") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label>
+      <label class="check"><input type="checkbox" data-aua-chk="${i}|done" ${x.done ? "checked" : ""}> Log it as a completed activity (a record of what was done, not a to-do)</label>
+      <div class="help">On the case, assigned to whoever has the case in NetSuite.</div>`;
+    if (x.type === "teamsMessage") body = `<label class="field" style="max-width:340px">Send to<select class="inp small" data-aua="${i}|to">${[["caseOwner", "Who has the CRM case"], ["devopsOwner", "Who has the DevOps item"], ["both", "Both owners"], ["people", "Specific people…"], ["chat", "A Teams group chat…"]].map(([k, l]) => `<option value="${k}" ${(x.to || "caseOwner") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${x.to === "people" ? teamsPeopleBox(x, i) : ""}${x.to === "chat" ? teamsChatBox(x, i) : ""}
       <label class="field">Message<textarea class="inp" rows="3" data-aua="${i}|text" id="aua-${i}-text" style="font-family:inherit">${esc(x.text || "")}</textarea></label>${varChips(`aua-${i}-text`)}<div class="help">Sent from ${esc(runnerName())}'s Teams account (connect it under Teams reminders below).</div>`;
+    const pplOpts = (sel, first) => `${first}${people().filter((p) => p.active !== false && p.email).map((p) => `<option value="${esc(lc(p.email))}" ${lc(sel) === lc(p.email) ? "selected" : ""}>${esc(p.name || p.email)}</option>`).join("")}`;
+    if (x.type === "assignCase") body = `<label class="field" style="max-width:380px">Give the case to<select class="inp small" data-aua="${i}|who">${pplOpts(x.who, `<option value="suggested" ${!x.who || x.who === "suggested" ? "selected" : ""}>The consultant auto-assign suggests</option>`)}</select></label>
+      <div class="help">Assigned in NetSuite. "Auto-assign suggests" uses the rules under Team › Auto-assign (product, workload, leave, fair share).</div>`;
+    if (x.type === "assignDevops") body = `<label class="field" style="max-width:380px">Give the DevOps item to<select class="inp small" data-aua="${i}|who">${pplOpts(x.who, `<option value="caseOwner" ${!x.who || x.who === "caseOwner" ? "selected" : ""}>Whoever has the CRM case</option>`)}</select></label><div class="help">Only open DevOps items are changed.</div>`;
+    if (x.type === "devopsTag") body = `<label class="field" style="max-width:340px">Tag<input class="inp small" data-aua="${i}|tag" list="audt-${i}" value="${esc(x.tag || "")}" placeholder="e.g. Waiting on client"><datalist id="audt-${i}">${knownTags().map((t) => `<option value="${esc(t)}">`).join("")}</datalist></label><div class="help">Added to the tags already there; nothing is removed.</div>`;
+    if (x.type === "devopsPriority") body = `<label class="field" style="max-width:240px">New priority<select class="inp small" data-aua="${i}|priority">${["", "1", "2", "3", "4"].map((v) => `<option value="${v}" ${String(x.priority || "") === v ? "selected" : ""}>${v ? `${v}${v === "1" ? " (highest)" : v === "4" ? " (lowest)" : ""}` : "Choose…"}</option>`).join("")}</select></label>`;
+    if (x.type === "scheduleFollowUp") body = `<div class="wrow" style="display:flex;gap:10px;flex-wrap:wrap">
+        <label class="field" style="flex:1 1 220px">For<select class="inp small" data-aua="${i}|who">${[["caseOwner", "Whoever has the CRM case"], ["devopsOwner", "Whoever has the DevOps item"], ["me", "Me"]].map(([k, l]) => `<option value="${k}" ${(x.who || "caseOwner") === k ? "selected" : ""}>${l}</option>`).join("")}${pplOpts(x.who, "")}</select></label>
+        <label class="field" style="flex:0 1 160px">Kind<select class="inp small" data-aua="${i}|kindOf">${["Follow-up", "Callback", "Reminder", "Deadline"].map((k) => `<option ${(x.kindOf || "Follow-up") === k ? "selected" : ""}>${k}</option>`).join("")}</select></label></div>
+      <label class="field">About<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}" placeholder="e.g. Check {client} is happy with the fix"></label>${varChips(`aua-${i}-title`)}
+      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">In <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|inDays" value="${esc(x.inDays === undefined ? 1 : x.inDays)}"> working day(s), at <input class="inp small" type="time" data-aua="${i}|at" value="${esc(x.at || "09:00")}" style="width:120px"></div>
+      <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label>
+      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule needs shared storage.</div>`;
     return `<div class="auact"><div class="auhead"><b>${i + 1}. ${esc(A ? A.label : x.type)}</b><span class="spacer"></span>${i ? `<button type="button" class="iconbtn" data-au-up="${i}" aria-label="Move up">↑</button>` : ""}<button type="button" class="iconbtn" data-au-delact="${i}" aria-label="Remove this action">✕</button></div>${body}</div>`;
   };
   $("auDlgBody").innerHTML = `
@@ -581,8 +769,10 @@ function renderAutoEditor() {
         ${(ENGINE.AUTO_EVENTS.find((e) => e.id === t.event) || {}).fromTo ? `<div class="wrow" style="display:flex;gap:10px;flex-wrap:wrap"><label class="field" style="flex:1 1 200px">From <span class="muted">(optional, separate with commas)</span><input class="inp small" data-auf="from" value="${esc((t.from || []).join(", "))}" placeholder="any"></label><label class="field" style="flex:1 1 200px">To <span class="muted">(optional)</span><input class="inp small" data-auf="to" value="${esc((t.to || []).join(", "))}" placeholder="any"></label></div>` : ""}
         <div class="help">Changes are noticed each time the Hub refreshes (every few minutes) while ${esc(runnerName())}'s Hub is open.</div>`
       : `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div class="seg" role="group" aria-label="Days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-auf-day="${d}" aria-pressed="${(t.days || []).includes(d)}">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]}</button>`).join("")}</div>
-        <label class="check">at <input class="inp small" type="time" data-auf="time" value="${esc(t.time || "08:00")}" style="width:120px"></label></div>
-        <div class="help">If the Hub is closed at that time, it runs when it's next opened that day.</div>`}</section>
+        <div class="seg" role="group" aria-label="Time">${[["at", "At a set time"], ["every", "Every few hours"]].map(([k, l]) => `<button type="button" data-auf-tmode="${k}" aria-pressed="${(Number(t.every) > 0) === (k === "every")}">${l}</button>`).join("")}</div>
+        ${Number(t.every) > 0 ? `<label class="check">every <select class="inp small" data-auf="every" aria-label="Hours">${[1, 2, 3, 4, 5, 6, 9].map((h) => `<option value="${h}" ${Number(t.every) === h ? "selected" : ""}>${h} hour${h === 1 ? "" : "s"}</option>`).join("")}</select> between 08:00 and 17:00</label>`
+          : `<label class="check">at <input class="inp small" type="time" data-auf="time" value="${esc(t.time || "08:00")}" style="width:120px"></label>`}</div>
+        <div class="help">${Number(t.every) > 0 ? `Runs at ${ENGINE.everySlots(t.every).join(", ")} on the chosen days (SAST), never outside 08:00 to 17:00. If the Hub is closed at a run time, it catches up once when it's next opened.` : "If the Hub is closed at that time, it runs when it's next opened that day."}</div>`}</section>
     <section class="austep"><h4>Only if</h4>
       <div class="help" style="margin-top:0">Narrow down which ${kind === "case" ? "CRM cases" : "DevOps items"} this is for. Leave it empty to include all of them.</div>
       ${(a.conditions || []).length > 1 ? `<div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Run when</span><div class="seg" role="group" aria-label="How the conditions combine">${[["all", "all of these are true"], ["any", "any one of these is true"]].map(([k, l]) => `<button type="button" data-auf-match="${k}" aria-pressed="${(a.match || "all") === k}">${l}</button>`).join("")}</div></div>` : ""}
@@ -593,7 +783,8 @@ function renderAutoEditor() {
       <div class="auacts">${(a.actions || []).map(actRow).join("") || '<span class="muted">Nothing yet. Add what should happen.</span>'}</div>
       <div class="wrow" style="display:flex;gap:6px;flex-wrap:wrap">${ENGINE.ACTION_TYPES.map((x) => `<button class="btn2 small" type="button" data-au-addact="${x.id}">+ ${esc(x.label)}</button>`).join("")}</div></section>
     <section class="austep"><h4>How often</h4>
-      <div class="aurep">${[["once", "Once per ticket"], ["each", t.type === "change" ? "Each time it happens" : "At every scheduled run"], ["days", "At most every"]].map(([k, l]) => `<label class="check"><input type="radio" name="aurep" data-auf-rep="${k}" ${(a.repeat || {}).mode === k ? "checked" : ""}> ${l}${k === "days" ? ` <input class="inp small" type="number" min="1" max="365" style="width:70px" data-auf="repDays" value="${esc((a.repeat || {}).days || 7)}"> days per ticket` : ""}</label>`).join("")}</div></section>
+      <div class="aurep">${[["once", "Once per ticket"], ["each", t.type === "change" ? "Each time it happens" : "At every scheduled run"], ["hours", "At most every"], ["days", "At most every"]].map(([k, l]) => `<label class="check"><input type="radio" name="aurep" data-auf-rep="${k}" ${(a.repeat || {}).mode === k ? "checked" : ""}> ${l}${k === "days" ? ` <input class="inp small" type="number" min="1" max="365" style="width:70px" data-auf="repDays" value="${esc((a.repeat || {}).days || 7)}"> days per ticket` : ""}${k === "hours" ? ` <input class="inp small" type="number" min="1" max="9" style="width:70px" data-auf="repHours" value="${esc((a.repeat || {}).hours || 2)}"> hours per ticket, only between 08:00 and 17:00` : ""}</label>`).join("")}</div>
+      ${(a.repeat || {}).mode === "hours" ? `<div class="help">Nothing is done before 08:00 or after 17:00 (SAST).${t.type === "change" ? " A change that happens outside those hours is handled at 08:00." : ""}</div>` : ""}</section>
     <section class="austep"><h4>Approval</h4>
       <div class="aurep"><label class="check"><input type="radio" name="auappr" data-auf-appr="review" ${a.approval === "review" ? "checked" : ""}> <span><b>Ask me first.</b> Each one waits under "Waiting for your OK", where you can check and edit it before it's done.</span></label>
         <label class="check"><input type="radio" name="auappr" data-auf-appr="auto" ${a.approval !== "review" ? "checked" : ""}> <span><b>Do it automatically.</b></span></label></div></section>
@@ -619,12 +810,14 @@ $("auDlg").addEventListener("input", (e) => {
     if (k === "time") a.trigger.time = f.value;
     if (k === "from" || k === "to") a.trigger[k] = f.value.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
     if (k === "repDays") a.repeat = { mode: "days", days: Math.max(1, Number(f.value) || 7) };
+    if (k === "repHours") a.repeat = { mode: "hours", hours: Math.max(1, Math.min(9, Number(f.value) || 2)) };
     renderAutoPreview(); return;
   }
   if (f.dataset.auc) { const [i, k] = f.dataset.auc.split("|"); a.conditions[Number(i)][k] = f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 300); return; }
-  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 400); }
+  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" || k === "inDays" ? Number(f.value) : f.value; clearTimeout(AUTO.prevT); AUTO.prevT = setTimeout(renderAutoPreview, 400); }
 });
 $("auDlg").addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === "," || e.key === ";") && e.target.dataset && e.target.dataset.auPplIn !== undefined) { e.preventDefault(); auAddPerson(Number(e.target.dataset.auPplIn)); return; }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.aucAdd !== undefined) { e.preventDefault(); const b = document.querySelector(`[data-au-addval="${e.target.dataset.aucAdd}"]`); if (b) b.click(); }
 });
 $("auDlg").addEventListener("change", (e) => {
@@ -638,8 +831,11 @@ $("auDlg").addEventListener("change", (e) => {
     if (k === "field") { const fd = ENGINE.AUTO_FIELDS.find((x) => x.id === f.value); c.op = ENGINE.AUTO_OPS[fd.type][0][0]; c.value = ""; }
     renderAutoEditor(); return;
   }
-  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" ? Number(f.value) : f.value; renderAutoPreview(); return; }
-  if (f.dataset.aufRep) { a.repeat = { mode: f.dataset.aufRep, days: (a.repeat || {}).days || 7 }; renderAutoPreview(); return; }
+  if (f.dataset.auf === "every") { a.trigger.every = Number(f.value) || 2; renderAutoEditor(); return; }
+  if (f.dataset.auaChk) { const [i, k] = f.dataset.auaChk.split("|"); a.actions[Number(i)][k] = f.checked; renderAutoPreview(); return; }
+  if (f.dataset.auaChat !== undefined) { const x = a.actions[Number(f.dataset.auaChat)], g = ((MS.dir && MS.dir.groups) || []).find((c) => c.id === f.value); x.chatId = f.value; x.chatName = g ? g.name : ""; renderAutoPreview(); return; }
+  if (f.dataset.aua) { const [i, k] = f.dataset.aua.split("|"); a.actions[Number(i)][k] = k === "dueDays" || k === "inDays" ? Number(f.value) : f.value; if (k === "to") { renderAutoEditor(); if (f.value === "chat" || f.value === "people") auLoadDir(); return; } renderAutoPreview(); return; }
+  if (f.dataset.aufRep) { a.repeat = { mode: f.dataset.aufRep, days: (a.repeat || {}).days || 7, hours: (a.repeat || {}).hours || 2 }; renderAutoEditor(); return; }
   if (f.dataset.aufAppr) { a.approval = f.dataset.aufAppr; renderAutoPreview(); return; }
   if (f.dataset.aufStart) { a.startWith = f.dataset.aufStart; }
 });
@@ -652,13 +848,19 @@ $("auDlg").addEventListener("click", async (e) => {
   if (d.aufTtype) { a.trigger = d.aufTtype === "change" ? { type: "change", event: "", from: [], to: [] } : { type: "schedule", days: [1, 2, 3, 4, 5], time: "08:00" }; if (d.aufTtype === "change" && a.repeat.mode === "once") a.repeat = { mode: "each" }; renderAutoEditor(); return; }
   if (d.aufDay !== undefined) { const n = Number(d.aufDay), s = new Set(a.trigger.days || []); if (s.has(n)) s.delete(n); else s.add(n); a.trigger.days = [...s].sort(); b.setAttribute("aria-pressed", String(s.has(n))); renderAutoPreview(); return; }
   if (d.aufMatch) { a.match = d.aufMatch; renderAutoEditor(); return; }
+  if (d.aufTmode) { if (d.aufTmode === "every") a.trigger.every = Number(a.trigger.every) || 2; else delete a.trigger.every; renderAutoEditor(); return; }
+  if (d.auPplAdd !== undefined) { auAddPerson(Number(d.auPplAdd)); return; }
+  if (d.auPplRm !== undefined) { const [i, em] = [Number(d.auPplRm.split("|")[0]), d.auPplRm.slice(d.auPplRm.indexOf("|") + 1)]; a.actions[i].people = (a.actions[i].people || []).filter((x) => lc(x) !== lc(em)); renderAutoEditor(); return; }
+  if (d.auDirLoad !== undefined) { auLoadDir(true); return; }
   if (d.au === "addCond") { a.conditions.push({ field: a.subject === "devops" ? "do.state" : "case.status", op: "is", value: "" }); renderAutoEditor(); return; }
   if (d.auPill !== undefined) { const [i, v] = [Number(d.auPill.split("|")[0]), d.auPill.slice(d.auPill.indexOf("|") + 1)]; const c = a.conditions[i]; const cur = condVals(c); const has = cur.some((x) => x.toLowerCase() === v.toLowerCase());
     c.value = (has ? cur.filter((x) => x.toLowerCase() !== v.toLowerCase()) : [...cur, v]).join(", "); renderAutoEditor(); return; }
   if (d.auAddval !== undefined) { const i = Number(d.auAddval), inp = document.querySelector(`[data-auc-add="${i}"]`), v = inp ? inp.value.trim() : ""; if (v) { const c = a.conditions[i]; const cur = condVals(c); if (!cur.some((x) => x.toLowerCase() === v.toLowerCase())) c.value = [...cur, v].join(", "); } renderAutoEditor(); const n = document.querySelector(`[data-auc-add="${i}"]`); if (n) n.focus(); return; }
   if (d.auDelcond !== undefined) { a.conditions.splice(Number(d.auDelcond), 1); renderAutoEditor(); return; }
   if (d.auAddact) {
-    const def = { emailClient: { subject: "Update on your case {case}", body: "Hi {contact},\n\n\n\nKind regards\n{me}" }, devopsComment: { text: "" }, caseStatus: { status: "" }, devopsState: { state: "" }, caseTask: { title: "", dueDays: 1, notes: "" }, teamsMessage: { to: "caseOwner", text: "" } }[d.auAddact];
+    const def = { emailClient: { subject: "Update on your case {case}", body: "Hi {contact},\n\n\n\nKind regards\n{me}" }, devopsComment: { text: "" }, caseStatus: { status: "" }, devopsState: { state: "" }, caseTask: { title: "", dueDays: 1, notes: "", done: false }, teamsMessage: { to: "caseOwner", text: "" },
+      assignCase: { who: "suggested" }, assignDevops: { who: "caseOwner" }, devopsTag: { tag: "" }, devopsPriority: { priority: "" },
+      scheduleFollowUp: { who: "caseOwner", kindOf: "Follow-up", title: "Follow up on {case} with {client}", inDays: 1, at: "09:00", notes: "" } }[d.auAddact];
     a.actions.push({ type: d.auAddact, ...def }); renderAutoEditor(); return;
   }
   if (d.auDelact !== undefined) { a.actions.splice(Number(d.auDelact), 1); renderAutoEditor(); return; }

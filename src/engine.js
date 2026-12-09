@@ -484,6 +484,16 @@ const ENGINE = (() => {
     { id: "case.subject", label: "Case subject", group: "CRM case", type: "text" },
     { id: "case.daysOpen", label: "Days since the case was opened", group: "CRM case", type: "number" },
     { id: "case.daysIdle", label: "Days since the case was last updated", group: "CRM case", type: "number" },
+    { id: "case.priority", label: "CRM priority", group: "CRM case", type: "enum" },
+    { id: "case.category", label: "CRM category", group: "CRM case", type: "enum" },
+    { id: "case.escalatedTo", label: "Escalated to", group: "CRM case", type: "enum" },
+    { id: "case.unassigned", label: "Case is not assigned yet", yes: "the case isn't assigned to a consultant yet (nobody, or a support queue)", no: "the case is assigned to a consultant", group: "CRM case", type: "bool" },
+    { id: "case.keyClient", label: "Key client", yes: "the client is a key client", no: "the client isn't a key client", group: "CRM case", type: "bool" },
+    { id: "case.ownerOnLeave", label: "Case owner is on leave", yes: "whoever has the case is on leave", no: "whoever has the case isn't on leave", group: "CRM case", type: "bool" },
+    { id: "case.hoursIdle", label: "Hours since the case was last updated", group: "CRM case", type: "number" },
+    { id: "case.hoursOpen", label: "Hours since the case was opened", group: "CRM case", type: "number" },
+    { id: "case.devopsCount", label: "Number of linked DevOps items", group: "CRM case", type: "number" },
+    { id: "case.devopsOverdue", label: "A linked DevOps item is overdue", yes: "a linked DevOps item is past its due date", no: "no linked DevOps item is past its due date", group: "CRM case", type: "bool" },
     { id: "case.hasDevops", label: "Case has a linked DevOps item", yes: "the case has a linked DevOps item", no: "the case has no linked DevOps item", group: "CRM case", type: "bool" },
     { id: "case.allDevopsClosed", label: "All linked DevOps items are closed", yes: "all linked DevOps items are closed", no: "not all linked DevOps items are closed", group: "CRM case", type: "bool" },
     { id: "do.state", label: "DevOps state", group: "DevOps", type: "enum" },
@@ -499,6 +509,11 @@ const ENGINE = (() => {
     { id: "do.daysOpen", label: "Days since DevOps was created", group: "DevOps", type: "number" },
     { id: "do.overdue", label: "DevOps is past its due or target date", yes: "the DevOps item is past its due or target date", no: "the DevOps item isn't past its due or target date", group: "DevOps", type: "bool" },
     { id: "do.dueInDays", label: "Days until the DevOps due or target date", group: "DevOps", type: "number" },
+    { id: "do.hoursIdle", label: "Hours since DevOps was last changed", group: "DevOps", type: "number" },
+    { id: "do.hasDue", label: "DevOps has a due or target date", yes: "the DevOps item has a due or target date", no: "the DevOps item has no due or target date", group: "DevOps", type: "bool" },
+    { id: "do.comments", label: "Number of DevOps comments", group: "DevOps", type: "number" },
+    { id: "do.createdBy", label: "DevOps created by", group: "DevOps", type: "enum" },
+    { id: "do.remaining", label: "DevOps remaining work (hours)", group: "DevOps", type: "number" },
     { id: "do.hasCase", label: "DevOps item has a linked CRM case", yes: "the DevOps item has a linked CRM case", no: "the DevOps item has no linked CRM case", group: "DevOps", type: "bool" },
   ];
   const AUTO_OPS = {
@@ -605,6 +620,12 @@ const ENGINE = (() => {
       const n = Math.max(1, Number(r.days) || 7);
       if (last && now - new Date(last.at).getTime() < n * DAY) return { ok: false, why: `Done ${Math.floor((now - new Date(last.at).getTime()) / DAY)} day(s) ago. Next time after ${n} days` };
     }
+    if (r.mode === "hours") {
+      const last = mine.slice().sort((x, y) => new Date(y.at) - new Date(x.at))[0];
+      const n = Math.max(1, Number(r.hours) || 2);
+      if (last && now - new Date(last.at).getTime() < n * 3600000) return { ok: false, why: `Done ${Math.floor((now - new Date(last.at).getTime()) / 3600000)} hour(s) ago. Next time after ${n} hours` };
+      if (!inWorkHours(now)) return { ok: false, why: "Only between 08:00 and 17:00", later: true };
+    }
     if (r.mode === "each" && sig && mine.some((h) => h.sig === sig)) return { ok: false, why: "Already done for this change" };
     return { ok: true, why: "" };
   }
@@ -624,7 +645,27 @@ const ENGINE = (() => {
     { id: "devopsState", label: "Change the DevOps state", needs: "devops", subject: "devops" },
     { id: "caseTask", label: "Add a CRM task for the case owner", needs: "netsuite", subject: "case" },
     { id: "teamsMessage", label: "Send a Teams message", needs: "teams", subject: "any" },
+    { id: "assignCase", label: "Assign the CRM case", needs: "netsuite", subject: "case" },
+    { id: "assignDevops", label: "Assign the DevOps item", needs: "devops", subject: "devops" },
+    { id: "devopsTag", label: "Add a DevOps tag", needs: "devops", subject: "devops" },
+    { id: "devopsPriority", label: "Change the DevOps priority", needs: "devops", subject: "devops" },
+    { id: "scheduleFollowUp", label: "Put a follow-up in someone's schedule", needs: "", subject: "any" },
   ];
+  /* Working hours for "every few hours": 08:00 to 17:00 */
+  const WORK_FROM = 8, WORK_TO = 17;
+  const inWorkHours = (now = Date.now()) => { const d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); return m >= WORK_FROM * 60 && m <= WORK_TO * 60; };
+  /** "Every N hours between 08:00 and 17:00" on the chosen days: the latest slot that has passed today and hasn't run yet, or null. */
+  function everySlotDue(t, lastRun, now = Date.now()) {
+    const n = new Date(now), h = Math.max(1, Math.min(9, Number(t.every) || 1));
+    if (!(t.days || []).includes(n.getDay())) return null;
+    let slot = null;
+    for (let m = WORK_FROM * 60; m <= WORK_TO * 60; m += h * 60) { const x = new Date(n); x.setHours(Math.floor(m / 60), m % 60, 0, 0); if (x.getTime() <= now) slot = x; }
+    if (!slot) return null;
+    if (lastRun && new Date(lastRun) >= slot) return null;
+    return slot;
+  }
+  /** The slots of one day, for the description: 08:00, 10:00, … 16:00 */
+  const everySlots = (every) => { const h = Math.max(1, Math.min(9, Number(every) || 1)), out = []; for (let m = WORK_FROM * 60; m <= WORK_TO * 60; m += h * 60) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`); return out; };
   const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const daysWords = (days) => { const d = (days || []).slice().sort(); const k = d.join(","); return k === "1,2,3,4,5" ? "every weekday" : k === "0,1,2,3,4,5,6" ? "every day" : d.length ? "every " + d.map((x) => DAYN[x]).join(", ") : "on no days"; };
   /** The automation in one plain sentence. */
@@ -633,12 +674,20 @@ const ENGINE = (() => {
     const t = a.trigger || {};
     let when;
     if (t.type === "change") { const e = AUTO_EVENTS.find((x) => x.id === t.event); when = `As soon as ${e ? e.label : "something changes"}${(t.from || []).length ? ` from ${t.from.join(" or ")}` : ""}${(t.to || []).length ? ` to ${t.to.join(" or ")}` : ""}`; }
+    else if (Number(t.every) > 0) when = `${daysWords(t.days).replace(/^./, (c) => c.toUpperCase())}, every ${t.every} hour${Number(t.every) === 1 ? "" : "s"} between 08:00 and 17:00 (${everySlots(t.every).join(", ")})`;
     else when = `${daysWords(t.days).replace(/^./, (c) => c.toUpperCase())} at ${t.time || "08:00"}`;
     const conds = (a.conditions || []).filter((c) => c.field && c.op).map((c) => { const f = fieldOf(c.field);
       if (f && f.type === "bool") return c.op === "no" ? f.no : f.yes;
       const op = ((AUTO_OPS[f ? f.type : "text"] || []).find((o) => o[0] === c.op) || [c.op, c.op])[1]; return `${f ? f.label : c.field} ${op}${NO_VALUE_OPS.has(c.op) ? "" : ` ${c.value}`}${f && f.type === "number" && /^days/i.test(f.label) && !NO_VALUE_OPS.has(c.op) ? "" : ""}`; });
-    const acts = (a.actions || []).map((x) => { const at = ACTION_TYPES.find((y) => y.id === x.type); let s = at ? at.label.toLowerCase() : x.type; if (x.type === "caseStatus") s = `set the CRM status to ${x.status || "?"}`; if (x.type === "devopsState") s = `set the DevOps state to ${x.state || "?"}`; if (x.type === "teamsMessage") s = `send a Teams message to ${x.to === "devopsOwner" ? "the DevOps owner" : x.to === "both" ? "both owners" : "the case owner"}`; return s; });
-    const rep = (a.repeat || {}).mode === "days" ? `at most every ${a.repeat.days} days per ticket` : (a.repeat || {}).mode === "each" ? (t.type === "change" ? "each time it happens" : "at every scheduled run") : "once per ticket";
+    const acts = (a.actions || []).map((x) => { const at = ACTION_TYPES.find((y) => y.id === x.type); let s = at ? at.label.toLowerCase() : x.type; if (x.type === "caseStatus") s = `set the CRM status to ${x.status || "?"}`; if (x.type === "devopsState") s = `set the DevOps state to ${x.state || "?"}`; if (x.type === "teamsMessage") s = `send a Teams message to ${x.to === "devopsOwner" ? "the DevOps owner" : x.to === "both" ? "both owners" : x.to === "people" ? (x.people || []).join(", ") || "chosen people" : x.to === "chat" ? `the Teams group chat "${x.chatName || "?"}"` : "the case owner"}`;
+      if (x.type === "assignCase") s = `assign the CRM case to ${x.who === "suggested" || !x.who ? "the consultant auto-assign suggests" : x.who}`;
+      if (x.type === "assignDevops") s = `assign the DevOps item to ${x.who === "caseOwner" ? "whoever has the case" : x.who || "?"}`;
+      if (x.type === "devopsTag") s = `add the DevOps tag "${x.tag || "?"}"`;
+      if (x.type === "devopsPriority") s = `set the DevOps priority to ${x.priority || "?"}`;
+      if (x.type === "scheduleFollowUp") s = `put a follow-up in ${x.who === "devopsOwner" ? "the DevOps owner's" : x.who === "me" ? "my" : "the case owner's"} schedule`;
+      if (x.type === "caseTask" && x.done) s = "log a completed activity on the case";
+      return s; });
+    const rep = (a.repeat || {}).mode === "hours" ? `at most every ${a.repeat.hours || 2} hours per ticket, only between 08:00 and 17:00` : (a.repeat || {}).mode === "days" ? `at most every ${a.repeat.days} days per ticket` : (a.repeat || {}).mode === "each" ? (t.type === "change" ? "each time it happens" : "at every scheduled run") : "once per ticket";
     return `${when}, for ${subj}${conds.length ? ` where ${conds.join(a.match === "any" ? " or " : " and ")}` : ""}: ${acts.length ? acts.join(", then ") : "(no action yet)"}. ${rep.replace(/^./, (c) => c.toUpperCase())}${a.approval === "review" ? ", after you approve it" : ""}.`;
   }
   function validateAutomation(a) {
@@ -646,7 +695,9 @@ const ENGINE = (() => {
     if (!String(a.name || "").trim()) errs.push("Give the automation a name.");
     const t = a.trigger || {};
     if (t.type === "change" && !AUTO_EVENTS.some((e) => e.id === t.event)) errs.push("Choose what change starts it.");
-    if (t.type !== "change" && (!(t.days || []).length || !/^\d{2}:\d{2}$/.test(t.time || ""))) errs.push("Choose at least one day and a time.");
+    if (t.type !== "change" && (!(t.days || []).length || (!(Number(t.every) > 0) && !/^\d{2}:\d{2}$/.test(t.time || "")))) errs.push("Choose at least one day and a time.");
+    if (t.type !== "change" && Number(t.every) > 9) errs.push("Every few hours: at most every 9 hours, between 08:00 and 17:00.");
+    if ((a.repeat || {}).mode === "hours" && !(Number(a.repeat.hours) >= 1)) errs.push("How often: give the number of hours.");
     (a.conditions || []).forEach((c, i) => { const f = fieldOf(c.field); if (!f) errs.push(`Condition ${i + 1}: choose a field.`); else if (!NO_VALUE_OPS.has(c.op) && String(c.value == null ? "" : c.value).trim() === "") errs.push(`Condition ${i + 1}: fill in a value for "${f.label}".`); else if (f.type === "number" && !NO_VALUE_OPS.has(c.op) && !isFinite(Number(c.value))) errs.push(`Condition ${i + 1}: "${f.label}" needs a number.`); });
     if (!(a.actions || []).length) errs.push("Add at least one action under Then.");
     (a.actions || []).forEach((x, i) => {
@@ -656,6 +707,13 @@ const ENGINE = (() => {
       if (x.type === "devopsState" && !String(x.state || "").trim()) errs.push(`Action ${i + 1}: choose the DevOps state.`);
       if (x.type === "caseTask" && !String(x.title || "").trim()) errs.push(`Action ${i + 1}: give the task a title.`);
       if (x.type === "teamsMessage" && !String(x.text || "").trim()) errs.push(`Action ${i + 1}: write the Teams message.`);
+      if (x.type === "teamsMessage" && x.to === "people" && !(x.people || []).length) errs.push(`Action ${i + 1}: add at least one person to send the Teams message to.`);
+      if (x.type === "teamsMessage" && x.to === "chat" && !x.chatId) errs.push(`Action ${i + 1}: choose the Teams group chat.`);
+      if (x.type === "assignCase" && x.who !== "suggested" && !/@/.test(String(x.who || ""))) errs.push(`Action ${i + 1}: choose who gets the case.`);
+      if (x.type === "assignDevops" && x.who !== "caseOwner" && !/@/.test(String(x.who || ""))) errs.push(`Action ${i + 1}: choose who gets the DevOps item.`);
+      if (x.type === "devopsTag" && !String(x.tag || "").trim()) errs.push(`Action ${i + 1}: type the tag.`);
+      if (x.type === "devopsPriority" && !/^[1-4]$/.test(String(x.priority || ""))) errs.push(`Action ${i + 1}: choose the priority (1 to 4).`);
+      if (x.type === "scheduleFollowUp" && !String(x.title || "").trim()) errs.push(`Action ${i + 1}: write what the follow-up is about.`);
     });
     return errs;
   }
@@ -906,7 +964,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
