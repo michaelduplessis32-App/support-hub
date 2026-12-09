@@ -300,6 +300,14 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - **Show schedule for** (Schedule page, and *Today's schedule* on My day), for the administrator (unlocked): **Me**, **Everyone**, **Choose people…** (tick the people you want), or one person. Several people show together, with each person's name on their arrangements. The choice is shared by both pages and remembered.
 - Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 
+### Auto-assign (Team › Assign cases)
+- **Who gets a case:** only people ticked under *Who gets cases*, who are not on leave and have room. Among them the best fit wins (product, category, seniority, the client's recent consultant, workload, finish date, fair share).
+- **Limits (never flood people):** max active support cases (team default, or per person), max new cases a day, and max days of work already waiting. At a limit: nothing new. Everyone full: the case waits, says why, and goes out as soon as someone has room.
+- **Active support work:** a person's open cases, except cases whose linked DevOps items are all still with the developers. It counts again once a DevOps item is closed, assigned to the consultant, or in one of the listed states (default: Resolved, Done, Closed, Ready for Testing, Waiting for Support, Info Required, More Info Required, Feedback).
+- **Priority & client rules:** a client is matched by name (or part of it), an exact email address, or an @domain. The email comes from the case's *Email* column in the NetSuite saved search. The people are ranked; the first with room gets the case. *Only these people* or *Prefer these people*. **Priority** clients jump the queue, are assigned without the automatic wait, and may go over a limit for their own consultants (can be switched off under Limits).
+- **Subject rules:** whole words or phrases in the case subject send it to chosen people, in order (*only* or *preferably*).
+- All lists (words, clients, emails, people, DevOps states, "not assigned yet" names) are typed like email addresses: Enter, comma or Tab adds one, ✕ removes it, ◀ moves a person up.
+
 ### Teams messages from automations
 
 A Teams message sent by an automation is listed under **Team › Teams reminders** (marked *Automation: name*). It's tracked like the other reminders:

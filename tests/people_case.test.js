@@ -46,25 +46,21 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   setv(t, t.d.querySelector('[data-kt="escalated"]'), "2");
   const oc = t.d.querySelector('[data-kon="oldCases"]'); oc.checked = true; fire(t, oc, "change"); await wait(20);
   setv(t, t.d.querySelector('[data-kd="oldCases"]'), "45");
-  // key clients
-  t.d.querySelector("[data-kadd]").click(); await wait(20);
-  setv(t, t.d.querySelector('[data-kr="0"][data-k="client"]'), "Clover");
-  const firstSel = t.d.querySelector('[data-kr="0"][data-kp="0"]');
-  const email = firstSel.options[2].value; setv(t, firstSel, email, "change");
-  setv(t, t.d.querySelector('[data-kr="0"][data-k="mode"]'), "always", "change");
+  // client rules moved to Team › Assign cases › Set up; People & access points there and keeps them
+  t.E('HUB.cfg.clientRules = [{ client: "Clover", match: ["Clover"], people: [HUB.cfg.people[1].email], mode: "always", priority: true }]');
+  t.E("renderAccess()");
+  ok("People & access points to the client rules", /Team › Assign cases › Set up › Priority &? ?(&amp;)?\s*client rules|Priority & client rules/.test(t.d.getElementById("acKey").textContent) && !!t.d.querySelector("[data-go-asclients]"));
+  const email = t.E("HUB.cfg.people[1].email");
   t.d.getElementById("acSave").click(); await wait(600);
   const cfg = JSON.parse(t.E("JSON.stringify(HUB.cfg)"));
   const p = cfg.people.find((x) => x.name === name);
   ok("save: person settings kept", p && p.hoursPerDay === 5 && p.seniority === "Senior" && p.workDays.includes("6") && p.kpiTargets.overdue === 1, p);
   ok("save: KPIs kept", cfg.kpis.find((x) => x.k === "escalated").on !== false && cfg.kpis.find((x) => x.k === "escalated").target === 2 && cfg.kpis.find((x) => x.k === "oldCases").days === 45);
-  ok("save: key client rule kept", cfg.clientRules.length === 1 && cfg.clientRules[0].client === "Clover" && cfg.clientRules[0].people[0] === email && cfg.clientRules[0].mode === "always", cfg.clientRules);
-  ok("key client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));
-  // a key client rule without a consultant is refused
-  t.d.querySelector("[data-kadd]").click(); await wait(20);
-  setv(t, t.d.querySelector('[data-kr="1"][data-k="client"]'), "Nobody Ltd");
-  t.d.getElementById("acSave").click(); await wait(300);
-  ok("save: key client needs a consultant", /Choose at least one consultant/.test(t.d.getElementById("banner").textContent));
-  t.d.querySelector('[data-kdel="1"]').click(); await wait(20);
+  ok("save: client rules kept as they were", cfg.clientRules.length === 1 && cfg.clientRules[0].client === "Clover" && cfg.clientRules[0].people[0] === email && cfg.clientRules[0].priority === true, cfg.clientRules);
+  ok("client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));
+  t.d.querySelector("[data-go-asclients]").click(); await wait(300);
+  ok("Open it: goes to the client rules tab", t.E("S.view") === "assign" && t.d.querySelector('[data-as-tab="clients"]').getAttribute("aria-selected") === "true");
+  t.E('show("access")'); await wait(100);
   // performance uses the admin's KPIs
   t.E('show("team")'); await wait(300);
   ok("performance: escalated KPI appears", /Escalated cases/.test(t.d.body.textContent));

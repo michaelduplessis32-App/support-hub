@@ -730,6 +730,11 @@ const ENGINE = (() => {
     effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
     defaultDifficulty: "Medium", difficultyRules: [],
     preferDevopsCreator: true, requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
+    // don't flood people: a hard limit on active support cases, and on days of work already waiting
+    maxActive: 12, maxBacklogDays: 5, priorityOverLimit: true,
+    // a case whose linked DevOps items are all still with the developers isn't active support work, unless an item is in one of these states (or closed, or assigned to the consultant)
+    devopsBackStates: ["Resolved", "Done", "Closed", "Ready for Testing", "Waiting for Support", "Info Required", "More Info Required", "Feedback"],
+    subjectRules: [],
   };
   const ASSIGN_PRESETS = {
     balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
@@ -750,6 +755,33 @@ const ENGINE = (() => {
     ["fairness", "Fair share of new work", "Who has received less new work than their share over the last two weeks, in hours and allowing for leave and part-time."],
   ];
   const LEVELS = ["Easy", "Medium", "Hard"];
+  /** Does the text contain one of the words or phrases (whole words, any case)? Returns the word, or "". */
+  function wordHit(text, words) {
+    const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9@._-]+/g, " ") + " ";
+    return (words || []).find((w) => { const x = String(w || "").toLowerCase().replace(/[^a-z0-9@._-]+/g, " ").trim(); return x && t.includes(" " + x + " "); }) || "";
+  }
+  /** The first subject rule whose words are in the case subject: { words, people, mode, hit }. */
+  function subjectRuleFor(c, rules) {
+    for (const r of rules || []) { const hit = wordHit(c && c.subject, r.words); if (hit && (r.people || []).length) return { ...r, hit }; }
+    return null;
+  }
+  /** The first client rule that matches the case: by client name (or part of it), an email address, or @domain on the case. */
+  function clientRuleFor(c, rules) {
+    const name = low(c && c.client), em = low(c && c.email);
+    for (const r of rules || []) {
+      const keys = (Array.isArray(r.match) && r.match.length ? r.match : [r.client]).map(low).filter(Boolean);
+      const hit = keys.find((k) => (k.includes("@") ? (k.startsWith("@") ? em.endsWith(k) : em === k || em.split(/[;,\s]+/).includes(k)) : name && (name === k || name.includes(k))));
+      if (hit) return { ...r, hit };
+    }
+    return null;
+  }
+  /** Is this open case active support work for this consultant? Not when every linked open DevOps item is still with the developers. */
+  function isSupportWork(dos, email, backStates) {
+    const open = (dos || []).filter((d) => d && !d.closed);
+    if (!(dos || []).length || open.length < (dos || []).length) return true;              // no DevOps, or one is closed: back with support
+    const back = (backStates || ASSIGN_DEFAULTS.devopsBackStates).map(low);
+    return open.some((d) => back.includes(low(d.state)) || (email && low(d.assignedEmail) === low(email)));
+  }
   /** Difficulty from the administrator's rules: the first rule that matches wins. */
   function caseDifficulty(c, rules = [], def = "Medium") {
     for (const r of rules || []) {
@@ -831,9 +863,16 @@ const ENGINE = (() => {
       Object.assign(r, { start: plan.start, finish: plan.finish, backlogDays: plan.backlogDays, leaveSoon: plan.leaveSoon, pace: pf, effortH: Math.round(effortH * 10) / 10 });
       const ex = (why) => { r.excluded = true; r.why = why; return r; };
       if (onLeave(p, now)) return ex("On leave today");
-      const open = (ctx.open && ctx.open[k]) || 0, max = Number(p.max) || 0;
-      if (max && open >= max) { r.full = true; r.why = `Already has ${open} of ${max} open cases`; }
-      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { r.full = true; r.why = `Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`; }
+      // preferred people: client rules and subject rules (their place in the list = their rank)
+      const kpos0 = c.keyRule ? (c.keyRule.people || []).map(low).indexOf(k) : -1, spos0 = c.subjectRule ? (c.subjectRule.people || []).map(low).indexOf(k) : -1;
+      if (c.subjectRule && c.subjectRule.mode !== "prefer" && spos0 < 0) return ex(`The subject has "${c.subjectRule.hit}": only for ${(c.subjectRule.names || c.subjectRule.people).join(", ")}`);
+      const overOk = !!(c.prioClient && s.priorityOverLimit && (kpos0 >= 0 || !(c.keyRule && (c.keyRule.people || []).length)));
+      // limits: never more than they can handle (priority clients may go over for their own consultants)
+      const active = (ctx.active && ctx.active[k]) || 0, maxA = Number(p.maxActive) || Number(s.maxActive) || 0;
+      r.active = active; r.maxActive = maxA;
+      if (maxA && active >= maxA) { if (overOk) r.warnings.push(`Over their limit (${active} of ${maxA} active support cases): priority client`); else return ex(`At their limit: ${active} of ${maxA} active support cases`); }
+      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { if (overOk) r.warnings.push("Over the daily limit: priority client"); else return ex(`Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`); }
+      if (Number(s.maxBacklogDays) > 0 && plan.backlogDays > Number(s.maxBacklogDays)) { if (overOk) r.warnings.push(`${plan.backlogDays} days of work waiting: priority client`); else return ex(`Already has ${plan.backlogDays} days of work waiting (limit ${s.maxBacklogDays})`); }
       const knowsProduct = c.product ? hasMatch(p.products, c.product) : null;
       if (s.requireProduct && c.product && !knowsProduct) return ex(`Doesn't know ${c.product}`);
       if (s.hardSeniorOnly && diff.level === "Hard" && low(r.seniority) === "junior") return ex("Hard case: juniors don't get these");
@@ -881,20 +920,21 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
-      const kr = c.keyRule, kpos = kr ? (kr.people || []).map(low).indexOf(k) : -1;
-      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`Key client: ${kpos === 0 ? "first choice" : kpos === 1 ? "backup" : "second backup"} for ${c.client}`); }
+      const kr = c.keyRule, kpos = kpos0;
+      const nth = (n) => (n === 0 ? "first choice" : n === 1 ? "backup" : `choice ${n + 1}`);
+      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`${c.prioClient ? "Priority client" : "Client rule"}: ${nth(kpos)} for ${c.client || kr.hit}`); }
+      if (c.subjectRule && spos0 >= 0) { r.subjPos = spos0; r.reasons.unshift(`Subject has "${c.subjectRule.hit}": ${nth(spos0)}`); }
       const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
       if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
       if (!canMeetTarget) r.warnings.push(`Would take ${daysToFinish} working days (target ${targetD})`);
       return r;
     });
-    // too slow, or full: only if nobody better is available
-    const ok = out.filter((x) => !x.excluded && !x.full);
+    // too slow: only if nobody better is available
+    const ok = out.filter((x) => !x.excluded);
     const inTime = ok.filter((x) => x.daysToFinish <= targetD * 2);
     out.forEach((x) => {
       if (x.excluded) return;
-      if (x.full && ok.length) { x.excluded = true; return; }
       const fx = ctx.fair && ctx.fair[low(x.email)], wellOver = fx && fx.ratio > 1.5 && fx.received - fx.expected >= 2 * (Number(s.effort.Medium) || 6);
       if (s.fairCap && wellOver && ok.some((y) => y !== x && !(y.fairRatio > 1.5) && y.daysToFinish <= targetD && (y.parts.product || 0) >= (x.parts.product || 0) && (y.parts.seniority || 0) >= Math.min(0.6, x.parts.seniority || 0))) { x.excluded = true; x.why = `Has had ${Math.round(x.fairRatio * 100)}% of their fair share of new work`; }
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
@@ -909,18 +949,23 @@ const ENGINE = (() => {
     }
     const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
     const key = (x) => (x.keyPos === undefined || x.excluded ? 99 : x.keyPos);
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
-    return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
+    const subj = (x) => (x.subjPos === undefined || x.excluded ? 99 : x.subjPos);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (subj(a) - subj(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    const waitWhy = ranked.some((x) => !x.excluded) ? "" : !ranked.length ? "Nobody can be given cases (Team › Assign cases › Set up › Who gets cases)."
+      : ranked.every((x) => /limit|work waiting|new cases? today/i.test(x.why || "") || /On leave/.test(x.why || "")) ? "Everyone who could take it is at their limit or on leave. It's assigned as soon as someone has room."
+      : c.subjectRule && c.subjectRule.mode !== "prefer" ? `Waits for ${(c.subjectRule.names || c.subjectRule.people).join(", ")} (subject has "${c.subjectRule.hit}").` : "Nobody suitable is available right now.";
+    return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked, waitWhy };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
   /** Assign several cases at once, oldest first; each assignment adds to that person's backlog before the next. */
   function assignBatch(cases, people, ctx, settings, now = Date.now()) {
     const c2 = { ...ctx, received: ctx && ctx.received ? { ...ctx.received } : null, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
-    return (cases || []).slice().sort((a, b) => new Date(a.created || now) - new Date(b.created || now)).map((c) => {
+    // priority clients jump the queue; then oldest first
+    return (cases || []).slice().sort((a, b) => (!!b.prioClient - !!a.prioClient) || (new Date(a.created || now) - new Date(b.created || now))).map((c) => {
       const res = rankConsultants(c, people, c2, settings, now);
       const pick = res.ranked.find((x) => !x.excluded) || null;
       if (pick) {
-        const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.today[k] = (c2.today[k] || 0) + 1;
+        const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.active = { ...(c2.active || {}), [k]: ((c2.active || {})[k] || 0) + 1 }; c2.today[k] = (c2.today[k] || 0) + 1;
         if (c2.received) { c2.received = { ...c2.received, [k]: (c2.received[k] || 0) + pick.effortH / (pick.pace || 1) }; c2.fair = fairShare(people, c2.received, settings, now).people; }
       }
       return { c, pick, ...res };
@@ -964,7 +1009,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

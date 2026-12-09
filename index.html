@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="48">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 48, "at": "2026-12-09 22:23", "recent": [{"n": 48, "at": "2026-12-09 22:23", "notes": ["Shared storage removed: no DevOps repositories or storage work items, and no *Set up shared settings* under Settings › People & access. Settings stay in the browser of the computer they're saved on; once People & access is saved there, it's the team list", "There's no access list check any more: anyone with a DevOps token uses the Hub, and the administrator sections stay locked with the password", "*Time on the Support Hub* (Team › Performance) removed: it could only work with shared storage", "Schedule: kept in NetSuite as events in each consultant's NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it; a change made in NetSuite comes back to the Hub, and a deleted arrangement is set to Cancelled in NetSuite", "Schedule › Show schedule for: **Me**, **Everyone**, **Choose people…** (pick several) or one person; with several people, each arrangement shows whose it is", "My day › Today's schedule: the same *Show schedule for* picker for the administrator", "*Show My day for* is only for Michael du Plessis, also on computers with no saved settings", "Automation follow-ups for someone else go to their NetSuite calendar"]}, {"n": 47, "at": "2026-12-09 21:50", "notes": ["Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)", "\"Add a CRM task\" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)", "Send a Teams message: also to **specific people** (anyone in the organisation: pick from People & access and the people in your Teams chats, or type an email; added like email addresses) or to **a Teams group chat** the connected account is in", "Automation › Only if: new criteria: CRM priority, CRM category, escalated to, case not assigned yet, key client, case owner on leave, hours since the case was updated / opened, number of linked DevOps items, a linked DevOps item overdue, hours since DevOps changed, DevOps has a due date, number of DevOps comments, DevOps created by, DevOps remaining work", "Automation › When: **Every few hours** (1, 2, 3, 4, 5, 6 or 9) between 08:00 and 17:00 SAST on the chosen days", "Automation › How often: **At most every N hours per ticket, only between 08:00 and 17:00**; a change outside those hours is handled at 08:00", "Two new ready-made automations: \"Alert the team about cases nobody has\" and \"Cover cases while the owner is on leave\""]}, {"n": 46, "at": "2026-12-09 21:23", "notes": ["Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items", "The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any", "Applies to the automatic Teams reminders and to the Reminders list under Team"]}, {"n": 45, "at": "2026-12-09 17:30", "notes": ["Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)", "Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour", "The screen updates as soon as your work and the team's work are in; the extra lookups follow in the background", "Settings › Connections & data shows how long each step of the last refresh took"]}, {"n": 44, "at": "2026-12-09 17:11", "notes": ["Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case", "New tasks are saved as Completed unless \"Still to do: keep it open\" is ticked", "One form, \"Log an activity\": what you did, time spent and notes go into one task; time can no longer be logged on its own, only as part of an activity (a new one, or more time on an open one)", "My day's quick \"Log activity\" needs what you did, and keeps what was typed if saving fails"]}, {"n": 43, "at": "2026-12-09 16:51", "notes": ["\"Show My day for\" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking"]}, {"n": 42, "at": "2026-12-09 11:32", "notes": ["\"Not assigned yet\" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password", "Shows the number of unassigned cases next to it once unlocked"]}, {"n": 41, "at": "2026-12-09 10:40", "notes": ["Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password", "Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use", "The password can be changed under Settings › People & access; only a scrambled check value is kept, never the password", "No more Administrator/User access per person: the password decides", "The Enhancements section is removed"]}, {"n": 40, "at": "2026-12-09 09:33", "notes": ["Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)", "DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself", "Clear messages when Microsoft refuses (approval needed, not assigned, wrong set-up, expired)", "Token sign-in still available until the administrator switches it off"]}, {"n": 39, "at": "2026-12-08 15:58", "notes": ["All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock", "Build times are SAST and shown as such; the times of builds 36 to 38 are corrected"]}, {"n": 38, "at": "2026-12-08 15:56", "notes": ["Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)", "One-time setup under Settings › People & access: pick the project; the Hub makes the \"Support Hub settings\" and \"Support Hub data\" areas (if allowed) and the settings work item", "Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told", "The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists", "A DevOps repository still works if you have one"]}, {"n": 37, "at": "2026-12-08 14:57", "notes": ["Emails show the client's screenshots: pictures in the email body appear where the client put them, other attached pictures show as pictures; click one to see it full size", "Pictures in the message of an email from the Hub: paste a screenshot (Ctrl+V), drop it or choose it; it goes where «Picture N» is (needs connector version 7 and the new picture folder setting, otherwise it's attached)", "Maximise the case workspace (for long emails)", "New DevOps items: type Support request and priority 3 by default", "DevOps form: all fields under Information, Client Information, Tariff Information and Conversion Information, filled in from the case where possible (case number, client, client code, practice number, contact, email, phone)", "DevOps tags: choose from the project's tags or type new ones", "Screenshots in the DevOps description (pasted, or the client's pictures from the case) are uploaded to DevOps and shown in the description", "Schedule: each person has their own schedule, also when several people use the same computer; changes from a person's other computers are merged in instead of overwritten, so Today is right everywhere"]}]};</script>
+<meta name="hub-build" content="49">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 49, "at": "2026-12-09 22:46", "recent": [{"n": 49, "at": "2026-12-09 22:46", "notes": ["Team › Assign cases reworked: summary at the top (waiting, priority clients, with a suggestion, nobody has room); priority cases first, marked ★; each case that can't be assigned says why", "Set up is now in tabs, each showing what's set: Who gets cases · Limits · Priority & client rules · Subject rules · What matters most · Case size · Working time", "Limits: max **active support cases** per person (team default 12, or per person), max new cases a day, and max days of work already waiting. Someone at a limit gets nothing new; if everyone is full the case waits and is assigned as soon as someone has room", "Active support work = open cases, except those whose linked DevOps items are all still with the developers. A case counts again when a DevOps item is closed, assigned to the consultant, or in a state like Resolved or Waiting for Support (the list can be changed)", "Priority & client rules: match a client by name, email address or @domain (from the case's Email column); ranked consultants (first choice first, ◀ moves up); \"Only these people\" or \"Prefer these people\"; **Priority** makes their cases jump the queue, skip the automatic wait, and may go over a limit for their own consultants", "Subject rules: if the case subject contains certain words, it goes only (or preferably) to chosen people, in order", "Words, client names, emails, people, DevOps states and the \"not assigned yet\" names are typed like email addresses (Enter, comma or Tab adds one; ✕ removes it)", "The \"not assigned yet\" names (Working time) are a full-width field", "Key clients moved from Settings › People & access to these client rules (existing ones are kept)", "Workload table shows active support cases against each person's limit"]}, {"n": 48, "at": "2026-12-09 22:23", "notes": ["Shared storage removed: no DevOps repositories or storage work items, and no *Set up shared settings* under Settings › People & access. Settings stay in the browser of the computer they're saved on; once People & access is saved there, it's the team list", "There's no access list check any more: anyone with a DevOps token uses the Hub, and the administrator sections stay locked with the password", "*Time on the Support Hub* (Team › Performance) removed: it could only work with shared storage", "Schedule: kept in NetSuite as events in each consultant's NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it; a change made in NetSuite comes back to the Hub, and a deleted arrangement is set to Cancelled in NetSuite", "Schedule › Show schedule for: **Me**, **Everyone**, **Choose people…** (pick several) or one person; with several people, each arrangement shows whose it is", "My day › Today's schedule: the same *Show schedule for* picker for the administrator", "*Show My day for* is only for Michael du Plessis, also on computers with no saved settings", "Automation follow-ups for someone else go to their NetSuite calendar"]}, {"n": 47, "at": "2026-12-09 21:50", "notes": ["Automation › Then: five new actions: **Assign the CRM case** (to a chosen consultant, or to whoever auto-assign suggests), **Assign the DevOps item** (to a person, or to whoever has the case), **Add a DevOps tag**, **Change the DevOps priority**, and **Put a follow-up in someone's schedule** (the case owner, the DevOps owner, me or anyone, in N working days at a set time)", "\"Add a CRM task\" can now log a completed activity instead of a to-do; automation tasks that are to-dos stay open (they were being closed by connector version 7)", "Send a Teams message: also to **specific people** (anyone in the organisation: pick from People & access and the people in your Teams chats, or type an email; added like email addresses) or to **a Teams group chat** the connected account is in", "Automation › Only if: new criteria: CRM priority, CRM category, escalated to, case not assigned yet, key client, case owner on leave, hours since the case was updated / opened, number of linked DevOps items, a linked DevOps item overdue, hours since DevOps changed, DevOps has a due date, number of DevOps comments, DevOps created by, DevOps remaining work", "Automation › When: **Every few hours** (1, 2, 3, 4, 5, 6 or 9) between 08:00 and 17:00 SAST on the chosen days", "Automation › How often: **At most every N hours per ticket, only between 08:00 and 17:00**; a change outside those hours is handled at 08:00", "Two new ready-made automations: \"Alert the team about cases nobody has\" and \"Cover cases while the owner is on leave\""]}, {"n": 46, "at": "2026-12-09 21:23", "notes": ["Reminders: the administrator can list words (Automation › Teams reminders › Leave out cases whose subject contains); a case whose subject contains one gets no reminders, and neither do its DevOps items", "The words are typed like email addresses: Enter, comma or Tab adds one, Backspace removes the last, ✕ removes any", "Applies to the automatic Teams reminders and to the Reminders list under Team"]}, {"n": 45, "at": "2026-12-09 17:30", "notes": ["Pictures pasted into an email are no longer lost with the current NetSuite connector: they're sent as attachments, with a note in the text where each one goes (inside the message once connector version 7 is uploaded)", "Faster DevOps refresh: one DevOps number that doesn't exist no longer makes the Hub ask for up to 200 items one by one; numbers that don't exist aren't asked again for a day; DevOps items of old closed cases are no longer looked up; the search for case numbers in DevOps titles runs at most once an hour", "The screen updates as soon as your work and the team's work are in; the extra lookups follow in the background", "Settings › Connections & data shows how long each step of the last refresh took"]}, {"n": 44, "at": "2026-12-09 17:11", "notes": ["Tasks are always created on the case itself (connector version 7): the company is set before the case, and the Hub checks the task really sits on the case", "New tasks are saved as Completed unless \"Still to do: keep it open\" is ticked", "One form, \"Log an activity\": what you did, time spent and notes go into one task; time can no longer be logged on its own, only as part of an activity (a new one, or more time on an open one)", "My day's quick \"Log activity\" needs what you did, and keeps what was typed if saving fails"]}, {"n": 43, "at": "2026-12-09 16:51", "notes": ["\"Show My day for\" is back for Michael, whether the administrator sections are locked or not; no one else sees it, even after unlocking"]}, {"n": 42, "at": "2026-12-09 11:32", "notes": ["\"Not assigned yet\" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password", "Shows the number of unassigned cases next to it once unlocked"]}, {"n": 41, "at": "2026-12-09 10:40", "notes": ["Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password", "Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use", "The password can be changed under Settings › People & access; only a scrambled check value is kept, never the password", "No more Administrator/User access per person: the password decides", "The Enhancements section is removed"]}, {"n": 40, "at": "2026-12-09 09:33", "notes": ["Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)", "DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself", "Clear messages when Microsoft refuses (approval needed, not assigned, wrong set-up, expired)", "Token sign-in still available until the administrator switches it off"]}, {"n": 39, "at": "2026-12-08 15:58", "notes": ["All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock", "Build times are SAST and shown as such; the times of builds 36 to 38 are corrected"]}, {"n": 38, "at": "2026-12-08 15:56", "notes": ["Shared settings and team data can be kept in Azure Boards work items, so they work for Stakeholders (no Repos or Basic licences needed)", "One-time setup under Settings › People & access: pick the project; the Hub makes the \"Support Hub settings\" and \"Support Hub data\" areas (if allowed) and the settings work item", "Settings are only accepted from an administrator: an edit by anyone else is ignored and the administrator is told", "The storage work items are hidden from boards (Removed state) and never appear in the Hub's work lists", "A DevOps repository still works if you have one"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -630,6 +630,30 @@ dialog#auDlg{max-width:860px}
 #daySchedPick .schedpick{margin:8px 0;padding:8px}
 .schedwho{background:#E6F4F4;color:#0B5C61;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 
+/* auto-assign: tabs, rule cards, summary tiles, chip fields */
+.astabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.astabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer;text-align:left;min-width:150px}
+.astabs button span{font-size:12px;color:var(--muted)}
+.astabs button[aria-selected="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg));box-shadow:inset 0 -3px 0 var(--accent)}
+.astabbody{padding:4px 2px 8px}
+.assave{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.asrules{display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
+.asrulecard{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.asrulecard.prio{border-color:color-mix(in srgb,var(--red) 45%,var(--line));background:color-mix(in srgb,var(--red) 4%,var(--surface))}
+.asrulehead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chipbox.wide{width:100%}
+.wordchip.person{background:color-mix(in srgb,var(--blue,#2563eb) 12%,transparent)}
+.chiprank{font-size:12px;color:var(--muted)}
+.asteam td{vertical-align:top}
+.astiles{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.astile{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:120px;background:var(--surface)}
+.astile b{font-size:22px;line-height:1.1}.astile span{font-size:12.5px;color:var(--muted)}
+.astile.prio{border-color:color-mix(in srgb,var(--red) 50%,var(--line))}.astile.prio b{color:var(--red)}
+.astile.warn b{color:var(--amber)}.astile.ok b{color:var(--green)}
+.asrow.asprio{background:color-mix(in srgb,var(--red) 4%,transparent)}
+.chipbox .wordchip{display:inline-flex!important;flex-direction:row!important;align-items:center;white-space:nowrap;width:auto}
+.chipbox .wordchip b,.chipbox .wordchip button{display:inline!important}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -795,7 +819,7 @@ dialog#auDlg{max-width:860px}
       <h2>Workload and speed</h2>
       <p class="help" style="margin-top:0">Open work in hours (how long each case is likely to take, at each person's pace), when they could start something new, how much new work they got compared with their fair share, and how fast they close cases. A fair share allows for leave and part-time hours.</p>
       <p class="help" id="asCapSum" style="margin-top:0"></p>
-      <div class="tablebox"><table class="astable" style="min-width:1000px"><thead><tr><th>Consultant</th><th>Open cases</th><th>Work waiting</th><th>Free to start</th><th title="Hours of new work received, and that as a % of their fair share">New work vs fair share</th><th>Last 30 days</th><th title="Median days from opened to closed, last 3 months">Time to close</th><th>Pace</th><th>Appointments (7 days)</th><th>Leave</th></tr></thead><tbody id="asCap"></tbody></table></div>
+      <div class="tablebox"><table class="astable" style="min-width:1000px"><thead><tr><th>Consultant</th><th title="Open cases, except those whose DevOps items are all still with the developers">Active support</th><th>Open cases</th><th>Work waiting</th><th>Free to start</th><th title="Hours of new work received, and that as a % of their fair share">New work vs fair share</th><th>Last 30 days</th><th title="Median days from opened to closed, last 3 months">Time to close</th><th>Pace</th><th>Appointments (7 days)</th><th>Leave</th></tr></thead><tbody id="asCap"></tbody></table></div>
     </section>
     <section class="panel">
       <h2>Recent assignments</h2>
@@ -878,8 +902,7 @@ dialog#auDlg{max-width:860px}
       <div id="acKpis"></div>
     </section>
     <section class="panel">
-      <h2>Key clients</h2>
-      <div class="help">Clients who should always go to the same consultants. Auto-assign gives their new cases to the first available consultant in the list, then the backups. With <b>Always</b>, only those people can get the case; with <b>Prefer</b>, others can take it when those people are away or full.</div>
+      <h2>Clients and their consultants</h2>
       <div id="acKey"></div>
       <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Client types (advanced)</summary>
         <div class="help">Client types used by auto-assign, one per line, like <b>Clover = Strategic</b> or <b>Hopelands = Dealer</b>.</div>
@@ -6744,6 +6767,11 @@ const ENGINE = (() => {
     effort: { Easy: 2, Medium: 6, Hard: 16 }, targetDays: { Easy: 2, Medium: 5, Hard: 10 },
     defaultDifficulty: "Medium", difficultyRules: [],
     preferDevopsCreator: true, requireProduct: false, hardSeniorOnly: true, easyToJuniors: true, strategicTrustedOnly: false, maxPerDay: 0,
+    // don't flood people: a hard limit on active support cases, and on days of work already waiting
+    maxActive: 12, maxBacklogDays: 5, priorityOverLimit: true,
+    // a case whose linked DevOps items are all still with the developers isn't active support work, unless an item is in one of these states (or closed, or assigned to the consultant)
+    devopsBackStates: ["Resolved", "Done", "Closed", "Ready for Testing", "Waiting for Support", "Info Required", "More Info Required", "Feedback"],
+    subjectRules: [],
   };
   const ASSIGN_PRESETS = {
     balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
@@ -6764,6 +6792,33 @@ const ENGINE = (() => {
     ["fairness", "Fair share of new work", "Who has received less new work than their share over the last two weeks, in hours and allowing for leave and part-time."],
   ];
   const LEVELS = ["Easy", "Medium", "Hard"];
+  /** Does the text contain one of the words or phrases (whole words, any case)? Returns the word, or "". */
+  function wordHit(text, words) {
+    const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9@._-]+/g, " ") + " ";
+    return (words || []).find((w) => { const x = String(w || "").toLowerCase().replace(/[^a-z0-9@._-]+/g, " ").trim(); return x && t.includes(" " + x + " "); }) || "";
+  }
+  /** The first subject rule whose words are in the case subject: { words, people, mode, hit }. */
+  function subjectRuleFor(c, rules) {
+    for (const r of rules || []) { const hit = wordHit(c && c.subject, r.words); if (hit && (r.people || []).length) return { ...r, hit }; }
+    return null;
+  }
+  /** The first client rule that matches the case: by client name (or part of it), an email address, or @domain on the case. */
+  function clientRuleFor(c, rules) {
+    const name = low(c && c.client), em = low(c && c.email);
+    for (const r of rules || []) {
+      const keys = (Array.isArray(r.match) && r.match.length ? r.match : [r.client]).map(low).filter(Boolean);
+      const hit = keys.find((k) => (k.includes("@") ? (k.startsWith("@") ? em.endsWith(k) : em === k || em.split(/[;,\s]+/).includes(k)) : name && (name === k || name.includes(k))));
+      if (hit) return { ...r, hit };
+    }
+    return null;
+  }
+  /** Is this open case active support work for this consultant? Not when every linked open DevOps item is still with the developers. */
+  function isSupportWork(dos, email, backStates) {
+    const open = (dos || []).filter((d) => d && !d.closed);
+    if (!(dos || []).length || open.length < (dos || []).length) return true;              // no DevOps, or one is closed: back with support
+    const back = (backStates || ASSIGN_DEFAULTS.devopsBackStates).map(low);
+    return open.some((d) => back.includes(low(d.state)) || (email && low(d.assignedEmail) === low(email)));
+  }
   /** Difficulty from the administrator's rules: the first rule that matches wins. */
   function caseDifficulty(c, rules = [], def = "Medium") {
     for (const r of rules || []) {
@@ -6845,9 +6900,16 @@ const ENGINE = (() => {
       Object.assign(r, { start: plan.start, finish: plan.finish, backlogDays: plan.backlogDays, leaveSoon: plan.leaveSoon, pace: pf, effortH: Math.round(effortH * 10) / 10 });
       const ex = (why) => { r.excluded = true; r.why = why; return r; };
       if (onLeave(p, now)) return ex("On leave today");
-      const open = (ctx.open && ctx.open[k]) || 0, max = Number(p.max) || 0;
-      if (max && open >= max) { r.full = true; r.why = `Already has ${open} of ${max} open cases`; }
-      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { r.full = true; r.why = `Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`; }
+      // preferred people: client rules and subject rules (their place in the list = their rank)
+      const kpos0 = c.keyRule ? (c.keyRule.people || []).map(low).indexOf(k) : -1, spos0 = c.subjectRule ? (c.subjectRule.people || []).map(low).indexOf(k) : -1;
+      if (c.subjectRule && c.subjectRule.mode !== "prefer" && spos0 < 0) return ex(`The subject has "${c.subjectRule.hit}": only for ${(c.subjectRule.names || c.subjectRule.people).join(", ")}`);
+      const overOk = !!(c.prioClient && s.priorityOverLimit && (kpos0 >= 0 || !(c.keyRule && (c.keyRule.people || []).length)));
+      // limits: never more than they can handle (priority clients may go over for their own consultants)
+      const active = (ctx.active && ctx.active[k]) || 0, maxA = Number(p.maxActive) || Number(s.maxActive) || 0;
+      r.active = active; r.maxActive = maxA;
+      if (maxA && active >= maxA) { if (overOk) r.warnings.push(`Over their limit (${active} of ${maxA} active support cases): priority client`); else return ex(`At their limit: ${active} of ${maxA} active support cases`); }
+      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { if (overOk) r.warnings.push("Over the daily limit: priority client"); else return ex(`Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`); }
+      if (Number(s.maxBacklogDays) > 0 && plan.backlogDays > Number(s.maxBacklogDays)) { if (overOk) r.warnings.push(`${plan.backlogDays} days of work waiting: priority client`); else return ex(`Already has ${plan.backlogDays} days of work waiting (limit ${s.maxBacklogDays})`); }
       const knowsProduct = c.product ? hasMatch(p.products, c.product) : null;
       if (s.requireProduct && c.product && !knowsProduct) return ex(`Doesn't know ${c.product}`);
       if (s.hardSeniorOnly && diff.level === "Hard" && low(r.seniority) === "junior") return ex("Hard case: juniors don't get these");
@@ -6895,20 +6957,21 @@ const ENGINE = (() => {
       r.reasons.push(plan.start === dayKey(now) ? `Can start today, done by ${dShortK(plan.finish)}` : `Can start ${dShortK(plan.start)}, done by ${dShortK(plan.finish)}`);
       if (plan.backlogDays > 0.1) r.reasons.push(`${plan.backlogDays} day${plan.backlogDays === 1 ? "" : "s"} of work already`);
       if (pf < 0.95) r.reasons.push("Works faster than the team"); else if (pf > 1.1) r.warnings.push("Works slower than the team");
-      const kr = c.keyRule, kpos = kr ? (kr.people || []).map(low).indexOf(k) : -1;
-      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`Key client: ${kpos === 0 ? "first choice" : kpos === 1 ? "backup" : "second backup"} for ${c.client}`); }
+      const kr = c.keyRule, kpos = kpos0;
+      const nth = (n) => (n === 0 ? "first choice" : n === 1 ? "backup" : `choice ${n + 1}`);
+      if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`${c.prioClient ? "Priority client" : "Client rule"}: ${nth(kpos)} for ${c.client || kr.hit}`); }
+      if (c.subjectRule && spos0 >= 0) { r.subjPos = spos0; r.reasons.unshift(`Subject has "${c.subjectRule.hit}": ${nth(spos0)}`); }
       const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
       if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
       if (!canMeetTarget) r.warnings.push(`Would take ${daysToFinish} working days (target ${targetD})`);
       return r;
     });
-    // too slow, or full: only if nobody better is available
-    const ok = out.filter((x) => !x.excluded && !x.full);
+    // too slow: only if nobody better is available
+    const ok = out.filter((x) => !x.excluded);
     const inTime = ok.filter((x) => x.daysToFinish <= targetD * 2);
     out.forEach((x) => {
       if (x.excluded) return;
-      if (x.full && ok.length) { x.excluded = true; return; }
       const fx = ctx.fair && ctx.fair[low(x.email)], wellOver = fx && fx.ratio > 1.5 && fx.received - fx.expected >= 2 * (Number(s.effort.Medium) || 6);
       if (s.fairCap && wellOver && ok.some((y) => y !== x && !(y.fairRatio > 1.5) && y.daysToFinish <= targetD && (y.parts.product || 0) >= (x.parts.product || 0) && (y.parts.seniority || 0) >= Math.min(0.6, x.parts.seniority || 0))) { x.excluded = true; x.why = `Has had ${Math.round(x.fairRatio * 100)}% of their fair share of new work`; }
       if (inTime.length && x.daysToFinish > targetD * 2) { x.excluded = true; x.why = `Would sit on their name too long (${x.daysToFinish} working days)`; }
@@ -6923,18 +6986,23 @@ const ENGINE = (() => {
     }
     const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
     const key = (x) => (x.keyPos === undefined || x.excluded ? 99 : x.keyPos);
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
-    return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked };
+    const subj = (x) => (x.subjPos === undefined || x.excluded ? 99 : x.subjPos);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (subj(a) - subj(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    const waitWhy = ranked.some((x) => !x.excluded) ? "" : !ranked.length ? "Nobody can be given cases (Team › Assign cases › Set up › Who gets cases)."
+      : ranked.every((x) => /limit|work waiting|new cases? today/i.test(x.why || "") || /On leave/.test(x.why || "")) ? "Everyone who could take it is at their limit or on leave. It's assigned as soon as someone has room."
+      : c.subjectRule && c.subjectRule.mode !== "prefer" ? `Waits for ${(c.subjectRule.names || c.subjectRule.people).join(", ")} (subject has "${c.subjectRule.hit}").` : "Nobody suitable is available right now.";
+    return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked, waitWhy };
   }
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
   /** Assign several cases at once, oldest first; each assignment adds to that person's backlog before the next. */
   function assignBatch(cases, people, ctx, settings, now = Date.now()) {
     const c2 = { ...ctx, received: ctx && ctx.received ? { ...ctx.received } : null, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
-    return (cases || []).slice().sort((a, b) => new Date(a.created || now) - new Date(b.created || now)).map((c) => {
+    // priority clients jump the queue; then oldest first
+    return (cases || []).slice().sort((a, b) => (!!b.prioClient - !!a.prioClient) || (new Date(a.created || now) - new Date(b.created || now))).map((c) => {
       const res = rankConsultants(c, people, c2, settings, now);
       const pick = res.ranked.find((x) => !x.excluded) || null;
       if (pick) {
-        const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.today[k] = (c2.today[k] || 0) + 1;
+        const k = low(pick.email); c2.backlog[k] = (c2.backlog[k] || 0) + pick.effortH; c2.open[k] = (c2.open[k] || 0) + 1; c2.active = { ...(c2.active || {}), [k]: ((c2.active || {})[k] || 0) + 1 }; c2.today[k] = (c2.today[k] || 0) + 1;
         if (c2.received) { c2.received = { ...c2.received, [k]: (c2.received[k] || 0) + pick.effortH / (pick.pace || 1) }; c2.fair = fairShare(people, c2.received, settings, now).people; }
       }
       return { c, pick, ...res };
@@ -6978,7 +7046,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
@@ -7416,7 +7484,7 @@ const isDoClosed = (i) => CLOSED.includes(i.state);
 function crmCols() {
   const d = tabCrm(); const cols = (d && d.cols) || [];
   const find = (re) => cols.findIndex((c) => re.test(c));
-  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i) };
+  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i) };
 }
 function caseInfo(k) {
   const d = tabCrm(); if (!d || !d.rows[k]) return null;
@@ -7425,7 +7493,7 @@ function caseInfo(k) {
   const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
   const clientType = at(ci.clientType) || clientTypeOf(r.client);
-  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 function clientTypeOf(client) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
@@ -7989,10 +8057,8 @@ $("acSave").addEventListener("click", async () => {
   if (D.people.some((p) => !p.email || !/@/.test(p.email))) { banner("err", "Every person needs their DevOps sign-in email."); return; }
   if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
-  const badRule = (D.clientRules || []).find((r) => String(r.client || "").trim() && !(r.people || []).some(Boolean));
-  if (badRule) { banner("err", `Choose at least one consultant for the key client “${esc(badRule.client)}”.`); return; }
   const stale = (D.kpis || []).find((x) => x.k === "stale");
-  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, clientRules: (D.clientRules || []).filter((r) => String(r.client || "").trim()).map((r) => ({ client: String(r.client).trim(), people: (r.people || []).filter(Boolean).map(lc), mode: r.mode === "prefer" ? "prefer" : "always" })), clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
+  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, clientRules: HUB.cfg.clientRules || [], clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
   try {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }
@@ -8200,6 +8266,84 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();
 })();
+
+/* =====================================================================
+   AHT Support Hub – fields that work like an email "To" box:
+   type, then Enter, comma, semicolon or Tab adds it; Backspace on an empty box removes the last one; ✕ removes any.
+   kind "person": each entry is a person from People & access (type a name or an email); "ranked" numbers them, ◀ moves one up.
+   chipField(key, values, opts) returns the HTML; opts.onChange(newValues) is called on every change.
+   ===================================================================== */
+const CHIP = {};
+const chipNorm = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, 120);
+function chipPeople() { return people().filter((p) => p.email && p.active !== false); }
+function chipLabel(o, v) {
+  if (o.kind !== "person") return v;
+  const p = people().find((x) => lc(x.email) === lc(v)); return p ? p.name || p.email : v;
+}
+function chipField(key, values, opts = {}) {
+  CHIP[key] = { opts, values: [...(values || [])] };
+  const vals = CHIP[key].values, listId = "chl-" + key.replace(/[^a-z0-9_-]/gi, "_");
+  const sugg = opts.kind === "person" ? chipPeople().filter((p) => !vals.some((v) => lc(v) === lc(p.email))).map((p) => `<option value="${esc(p.name || p.email)}">${esc(p.email)}</option>`)
+    : (opts.list || []).filter((x) => !vals.some((v) => lc(v) === lc(x))).slice(0, 400).map((x) => `<option value="${esc(x)}">`);
+  return `<div class="wordbox chipbox${opts.wide ? " wide" : ""}" data-chipbox="${esc(key)}" role="group" aria-label="${esc(opts.label || "Values")}">
+    ${vals.map((v, i) => `<span class="wordchip${opts.kind === "person" ? " person" : ""}">${opts.ranked ? `<b class="chiprank">${i + 1}.</b> ` : ""}${esc(chipLabel(opts, v))}${opts.ranked && i ? `<button type="button" data-chip-up="${esc(key)}|${i}" aria-label="Move ${esc(chipLabel(opts, v))} up" title="Move up">◀</button>` : ""}<button type="button" data-chip-rm="${esc(key)}|${i}" aria-label="Remove ${esc(chipLabel(opts, v))}">✕</button></span>`).join("")}
+    <input class="wordin" data-chip-in="${esc(key)}" ${sugg.length ? `list="${listId}"` : ""} placeholder="${esc(vals.length ? opts.more || "Add another…" : opts.placeholder || "Type and press Enter")}" aria-label="${esc(opts.label || "Add")}">
+    ${sugg.length ? `<datalist id="${listId}">${sugg.join("")}</datalist>` : ""}</div>`;
+}
+function chipSet(key, vals, focus = true) {
+  const c = CHIP[key]; if (!c) return;
+  c.values = vals;
+  if (c.opts.onChange) c.opts.onChange(vals.slice());
+  const box = document.querySelector(`[data-chipbox="${CSS && CSS.escape ? CSS.escape(key) : key}"]`);
+  if (box) { box.outerHTML = chipField(key, vals, c.opts); if (focus) { const i = document.querySelector(`[data-chip-in="${CSS && CSS.escape ? CSS.escape(key) : key}"]`); if (i) i.focus(); } }
+}
+/** Add what was typed; a person is found by name or email. Returns false when it isn't valid (the box says why). */
+function chipAdd(key, text, inp) {
+  const c = CHIP[key]; if (!c) return true;
+  const parts = String(text || "").split(/[,;\n]/).map(chipNorm).filter(Boolean); if (!parts.length) return true;
+  const next = c.values.slice();
+  for (const raw of parts) {
+    let v = raw;
+    if (c.opts.kind === "person") {
+      const p = chipPeople().find((x) => lc(x.email) === lc(raw) || lc(x.name) === lc(raw)) || chipPeople().filter((x) => lc(x.name).includes(lc(raw)))[0];
+      if (!p) { if (inp) { inp.setCustomValidity(`"${raw}" isn't on People & access.`); inp.reportValidity(); setTimeout(() => inp.setCustomValidity(""), 2500); } return false; }
+      v = lc(p.email);
+    } else if (c.opts.validate) { const err = c.opts.validate(raw); if (err) { if (inp) { inp.setCustomValidity(err); inp.reportValidity(); setTimeout(() => inp.setCustomValidity(""), 2500); } return false; } }
+    if (!next.some((x) => lc(x) === lc(v))) next.push(v);
+  }
+  chipSet(key, next);
+  return true;
+}
+document.addEventListener("keydown", (e) => {
+  const inp = e.target.closest && e.target.closest("[data-chip-in]"); if (!inp) return;
+  const key = inp.dataset.chipIn;
+  if ((e.key === "Enter" || e.key === "," || e.key === ";" || (e.key === "Tab" && inp.value.trim())) && inp.value.trim()) { e.preventDefault(); if (chipAdd(key, inp.value, inp)) inp.value = ""; return; }
+  if (e.key === "Enter") { e.preventDefault(); return; }
+  if (e.key === "Backspace" && !inp.value && CHIP[key] && CHIP[key].values.length) { e.preventDefault(); chipSet(key, CHIP[key].values.slice(0, -1)); }
+});
+document.addEventListener("paste", (e) => {
+  const inp = e.target.closest && e.target.closest("[data-chip-in]"); if (!inp) return;
+  const t = (e.clipboardData || window.clipboardData).getData("text");
+  if (/[,;\n]/.test(t)) { e.preventDefault(); chipAdd(inp.dataset.chipIn, inp.value + t, inp); }
+});
+document.addEventListener("change", (e) => {                     // picked from the suggestions
+  const inp = e.target.closest && e.target.closest("[data-chip-in]"); if (!inp || !inp.value.trim()) return;
+  const c = CHIP[inp.dataset.chipIn]; if (!c || c.opts.kind !== "person") return;
+  if (chipPeople().some((p) => lc(p.name) === lc(inp.value.trim()) || lc(p.email) === lc(inp.value.trim()))) { const v = inp.value; inp.value = ""; chipAdd(inp.dataset.chipIn, v, inp); }
+});
+document.addEventListener("focusout", (e) => {
+  const inp = e.target.closest && e.target.closest("[data-chip-in]"); if (!inp || !inp.value.trim()) return;
+  const key = inp.dataset.chipIn, v = inp.value;
+  setTimeout(() => { const still = document.querySelector(`[data-chip-in="${CSS && CSS.escape ? CSS.escape(key) : key}"]`); if (still && still.value === v && CHIP[key]) { const c = CHIP[key]; if (c.opts.kind !== "person" || chipPeople().some((p) => lc(p.name) === lc(v.trim()) || lc(p.email) === lc(v.trim()))) { still.value = ""; chipAdd(key, v, null); } } }, 0);
+});
+document.addEventListener("click", (e) => {
+  const rm = e.target.closest && e.target.closest("[data-chip-rm]");
+  if (rm) { const [key, i] = [rm.dataset.chipRm.slice(0, rm.dataset.chipRm.lastIndexOf("|")), Number(rm.dataset.chipRm.split("|").pop())]; const c = CHIP[key]; if (c) chipSet(key, c.values.filter((_v, k) => k !== i)); return; }
+  const up = e.target.closest && e.target.closest("[data-chip-up]");
+  if (up) { const [key, i] = [up.dataset.chipUp.slice(0, up.dataset.chipUp.lastIndexOf("|")), Number(up.dataset.chipUp.split("|").pop())]; const c = CHIP[key]; if (c && i > 0) { const v = c.values.slice(); [v[i - 1], v[i]] = [v[i], v[i - 1]]; chipSet(key, v, false); } return; }
+  const box = e.target.closest && e.target.closest("[data-chipbox]");
+  if (box && !e.target.closest("button")) { const i = box.querySelector("[data-chip-in]"); if (i) i.focus(); }
+});
 
 /* =====================================================================
    AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
@@ -10473,7 +10617,7 @@ function subjectFacts(kind, key) {
     // more criteria
     "case.priority": ci ? ci.priority || null : null, "case.category": ci ? ci.category || null : null, "case.escalatedTo": ci ? ci.escalatedTo || null : null,
     "case.unassigned": ci ? (typeof isUnassignedOwner === "function" ? !!isUnassignedOwner(ci.assigned) : !ci.assigned) : null,
-    "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci ? ci.client : ds[0].client) : false) : null,
+    "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci || { client: ds[0].client }) : false) : null,
     "case.ownerOnLeave": ci ? ownerOnLeave(ci.assigned) : null,
     "case.hoursIdle": ci && ci.modified ? hoursSince(ci.modified) : null, "case.hoursOpen": ci && ci.created ? hoursSince(ci.created) : null,
     "case.devopsCount": kind === "case" ? ds.length : null, "case.devopsOverdue": ds.some((d) => !isDoClosed(d) && !!isOver(d)),
@@ -11317,8 +11461,12 @@ function unassignedCases() {
 }
 /** The case's facts for ranking, including who created its linked DevOps items (they should get the case). */
 /** The key-client rule for this client (first match: the rule's text appears in the client's name). */
-const keyRuleFor = (client) => { const n = lc(client); if (!n) return null; return ((HUB.cfg && HUB.cfg.clientRules) || []).find((r) => r.client && (n === lc(r.client) || n.includes(lc(r.client)))) || null; };
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client), keyRule: keyRuleFor(c.client),
+/** The client rule for a case (or a client name): matched on the client's name, the case's email address or @domain. */
+const keyRuleFor = (c) => ENGINE.clientRuleFor(typeof c === "string" ? { client: c } : c, (HUB.cfg && HUB.cfg.clientRules) || []);
+const nameOf = (email) => { const p = people().find((x) => lc(x.email) === lc(email)); return p ? p.name || p.email : email; };
+/** What auto-assign knows about a case: client and subject rules, priority, who made its DevOps items. */
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
+  subjectRule: (() => { const r = ENGINE.subjectRuleFor(c, asCfg().subjectRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
@@ -11362,7 +11510,7 @@ function loadTeamScheds() {
 /** Everything the ranking needs, in one go. */
 function assignCtx(settings) {
   const s = settings || asCfg(), ps = asPeople();
-  const backlog = {}, open = {}, history = {}, appts = {}, today = {}, closedDays = {}, received = {}, speed = {};
+  const backlog = {}, open = {}, active = {}, history = {}, appts = {}, today = {}, closedDays = {}, received = {}, speed = {};
   const since = Date.now() - 180 * 864e5, fairFrom = Date.now() - (Number(s.fairDays) || 14) * 864e5;
   const med = (a) => { const x = a.slice().sort((p, q) => p - q), m = Math.floor(x.length / 2); return x.length ? Math.round((x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) * 10) / 10 : null; };
   ps.forEach((p) => { closedDays[lc(p.email)] = casesOf(p).filter((c) => c.closed && c.created && c.closedAt && new Date(c.closedAt) >= since).map((c) => (new Date(c.closedAt) - new Date(c.created)) / 864e5); });
@@ -11378,6 +11526,8 @@ function assignCtx(settings) {
     devopsAll().filter((i) => !isDoClosed(i) && (lc(i.assignedEmail) === k || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)))).forEach((i) => { h += ENGINE.hoursLeft({ kind: "devops", remaining: i.remaining }, s, pf); });
     backlog[k] = Math.round(h * 10) / 10;
     open[k] = openCases.length;
+    // active support work: open cases, but not those whose DevOps items are all still with the developers
+    active[k] = openCases.filter((c) => ENGINE.isSupportWork(devopsOfCase(c.key).map(doById).filter(Boolean).map((d) => ({ state: d.state, closed: isDoClosed(d), assignedEmail: d.assignedEmail })), p.email, s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)).length;
     history[k] = mine.filter((c) => c.client).map((c) => ({ client: c.client, at: c.modified || c.closedAt || c.created || new Date(0).toISOString() }));
     appts[k] = apptsOf(p);
     // new work received lately, in hours (whoever assigned it: the Hub, NetSuite or by hand)
@@ -11392,7 +11542,7 @@ function assignCtx(settings) {
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   (HUB.cfg.allocations || []).filter((a) => new Date(a.at) >= t0).forEach((a) => { today[lc(a.to)] = (today[lc(a.to)] || 0) + 1; });
   const fair = ENGINE.fairShare(ps, received, s);
-  return { backlog, open, history, appts, today, received, fair: fair.people, fairDays: fair.days, speed, pace: pace.people, teamMedian: pace.team };
+  return { backlog, open, active, history, appts, today, received, fair: fair.people, fairDays: fair.days, speed, pace: pace.people, teamMedian: pace.team };
 }
 /** Suggestions for every new case, oldest first; each pick counts towards the next. */
 function assignPlan(settings) {
@@ -11442,7 +11592,7 @@ async function assignTick() {
       if (n >= 10) break;
       const c = x.c, k = c.key;
       if (!x.pick || (AS.tried[k] && Date.now() - AS.tried[k] < 30 * 60000)) continue;
-      if (grace && c.created && Date.now() - new Date(c.created) < grace) continue;
+      if (grace && !c.prioClient && c.created && Date.now() - new Date(c.created) < grace) continue;          // priority clients: straight away
       if (typeof exclusionFor === "function" && exclusionFor({ caseKey: k })) continue;
       AS.tried[k] = Date.now();
       try { await assignCaseTo(c, x.pick, "auto"); n++; }
@@ -11469,19 +11619,24 @@ function renderAssign() {
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`);
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const batch = assignPlan(s).batch.slice().sort(byAge);
+    const batch = assignPlan(s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
-    $("asList").innerHTML = (batch.length ? `<div style="display:flex;justify-content:flex-end;margin:4px 0 8px"><button type="button" class="btn small" data-as-all ${batch.some((x) => x.pick) ? "" : "disabled"}>Assign all as suggested (${batch.filter((x) => x.pick).length})</button></div>` : "")
+    const nPrio = batch.filter((x) => x.c.prioClient).length, nWait = batch.filter((x) => !x.pick).length, nGo = batch.filter((x) => x.pick).length;
+    const tile = (n, l, cls, help) => `<div class="astile ${cls || ""}" title="${esc(help || "")}"><b>${n}</b><span>${esc(l)}</span></div>`;
+    $("asList").innerHTML = (batch.length ? `<div class="astiles">${tile(batch.length, "waiting for an owner")}${tile(nPrio, "priority clients", nPrio ? "prio" : "", "They jump the queue and are assigned first")}${tile(nGo, "have a suggestion", "ok")}${tile(nWait, "nobody has room", nWait ? "warn" : "", "Everyone who could take them is at a limit or on leave")}
+      <span class="spacer"></span><button type="button" class="btn" data-as-all ${nGo ? "" : "disabled"}>Assign all as suggested (${nGo})</button></div>` : "")
       + batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
-        return `<div class="drow asrow">
-        <span class="bar ${c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
-        <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
+        return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}">
+        <span class="bar ${c.prioClient ? "red" : c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
+        <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
+          ${c.subjectRule ? `<span class="m">Subject has "<b>${esc(c.subjectRule.hit)}</b>": ${c.subjectRule.mode === "prefer" ? "preferably" : "only"} for ${esc(c.subjectRule.names.join(", "))}</span>` : ""}
+          ${c.keyRule && !c.prioClient ? `<span class="m">Client rule (${esc(c.keyRule.hit)}): ${esc((c.keyRule.people || []).map(nameOf).join(", "))}</span>` : ""}
           <span class="m">${caseAgeHtml(c)} ${caseEscHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>
           ${devopsCreatedLine(c) ? `<span class="m">${devopsCreatedLine(c)}</span>` : ""}
           <span class="m"><span class="pill ${tag}" title="${esc(x.difficulty.why)}">${x.difficulty.level}</span> about ${esc(String(s.effort[x.difficulty.level]))}h of work · target ${x.targetDays} working days${excl ? ' · <b>No automation</b>' : ""}</span></div>
-        <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : "Nobody available"}
+        <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : `<span style="color:var(--amber)"><b>Waiting:</b> ${esc(x.waitWhy || "Nobody available")}</span>`}
           ${done ? `<span style="display:block;color:var(--green)">${done.done ? "Assigned" : "Sent to NetSuite for"} ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}
           <button type="button" class="linkbtn" data-as-why="${esc(c.key)}" aria-expanded="${AS.why.has(c.key)}">${AS.why.has(c.key) ? "Hide the comparison" : "Why? Compare everyone"}</button></span>
         <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? ` – ${esc(r.why || "busy")}` : ` – ${r.score}`}</option>`).join("")}</select>
@@ -11513,7 +11668,8 @@ function renderCapacity(s) {
     const sp = ctx.speed[k] || {}, f = ctx.fair[k];
     const trend = sp.med90 != null && sp.medPrev != null ? (sp.med90 < sp.medPrev * 0.9 ? ' <span style="color:var(--green)" title="Faster than the 3 months before">▲ faster</span>' : sp.med90 > sp.medPrev * 1.1 ? ' <span style="color:var(--amber)" title="Slower than the 3 months before">▼ slower</span>' : ' <span class="muted">steady</span>') : "";
     return `<tr><td class="nowrap"><b>${esc(p.name)}</b> <span class="muted">${esc(p.seniority || "Mid")}</span></td>
-      <td>${ctx.open[k] || 0}${p.max ? ` / ${p.max}` : ""}</td><td class="nowrap">${ctx.backlog[k] || 0}h <span class="muted">(${plan.backlogDays} days)</span></td>
+      <td class="nowrap">${(() => { const n = ctx.active[k] || 0, m = Number(p.maxActive) || Number(s.maxActive) || 0; return `<span class="pill ${m && n >= m ? "warn" : "ok"}" title="${m && n >= m ? "At their limit: gets no new cases" : ""}">${n}${m ? ` / ${m}` : ""}</span>`; })()}</td>
+      <td>${ctx.open[k] || 0}</td><td class="nowrap">${ctx.backlog[k] || 0}h <span class="muted">(${plan.backlogDays} days)</span></td>
       <td class="nowrap">${plan.start ? dK(plan.start) : "—"}</td>
       <td class="nowrap">${f ? `${f.received}h` : "—"} ${fairTag(f)}</td>
       <td class="nowrap">${sp.new30 || 0} new · ${sp.closed30 || 0} closed</td>
@@ -11521,7 +11677,7 @@ function renderCapacity(s) {
       <td class="nowrap">${pf < 0.95 ? "Fast" : pf > 1.1 ? "Slower" : "Normal"} <span class="muted">${p.pace ? "(set)" : pace.measured ? `(measured)` : "(not enough history)"}</span></td>
       <td>${wk}</td><td>${esc(leave)}</td></tr>`;
   });
-  $("asCap").innerHTML = rows.join("") || '<tr><td colspan="10" class="empty">Nobody can be assigned cases yet. Add people under Settings › People &amp; access.</td></tr>';
+  $("asCap").innerHTML = rows.join("") || '<tr><td colspan="11" class="empty">Nobody can be assigned cases yet. Add people under Settings › People &amp; access.</td></tr>';
   const fs = Object.values(ctx.fair).filter((f) => f.expected > 0);
   const over = asPeople().filter((p) => ctx.fair[lc(p.email)] && ctx.fair[lc(p.email)].expected > 0 && ctx.fair[lc(p.email)].ratio > 1.3).map((p) => p.name);
   const under = asPeople().filter((p) => ctx.fair[lc(p.email)] && ctx.fair[lc(p.email)].expected > 0 && ctx.fair[lc(p.email)].ratio < 0.7).map((p) => p.name);
@@ -11531,9 +11687,26 @@ function renderCapacity(s) {
 const onLeaveNow = (p) => { const t = new Date().toISOString().slice(0, 10); return (p.leaveFrom || p.leaveTo) && (!p.leaveFrom || t >= p.leaveFrom) && (!p.leaveTo || t <= p.leaveTo); };
 
 /* ---------- setup ---------- */
+const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
+AS.tab = store.get("sh.asTab", "team");
 function asDraftNew() {
-  const s = JSON.parse(JSON.stringify(asCfg()));
-  return { s, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", max: p.max || "", products: ENGINE.listOf(p.products).join(", "), categories: ENGINE.listOf(p.categories).join(", "), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "" })) };
+  const s = JSON.parse(JSON.stringify({ ...ENGINE.ASSIGN_DEFAULTS, ...asCfg() }));
+  s.subjectRules = (s.subjectRules || []).map((r) => ({ words: [...(r.words || [])], people: [...(r.people || [])], mode: r.mode === "prefer" ? "prefer" : "only" }));
+  s.devopsBackStates = [...(s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)];
+  s.queueList = ENGINE.listOf(s.queueNames);
+  const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
+  return { s, clientRules, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "" })) };
+}
+/** One line per tab: what's set, so the administrator sees it all without opening each tab. */
+function asTabSummary(d, tab) {
+  const s = d.s, on = d.people.filter((p) => p.active && p.assignable).length;
+  return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases`,
+    limits: `${Number(s.maxActive) ? `Max ${s.maxActive} active support cases` : "No case limit"}${Number(s.maxPerDay) ? ` · ${s.maxPerDay} a day` : ""}${Number(s.maxBacklogDays) ? ` · ${s.maxBacklogDays} days of work` : ""}`,
+    clients: `${d.clientRules.filter((r) => r.priority).length} priority · ${d.clientRules.filter((r) => !r.priority).length} other`,
+    subject: `${s.subjectRules.length} rule${s.subjectRules.length === 1 ? "" : "s"}`,
+    weights: (Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f]))) || [null, { label: "Custom" }])[1].label,
+    size: `${(s.difficultyRules || []).length} difficulty rule${(s.difficultyRules || []).length === 1 ? "" : "s"}`,
+    time: `${Number(s.hoursPerDay) || 6}h a day · ${s.queueList.length} "not assigned" name${s.queueList.length === 1 ? "" : "s"}` }[tab];
 }
 function renderAssignSetup() {
   const box = $("asSetup"); if (!box) return;
@@ -11542,65 +11715,90 @@ function renderAssignSetup() {
   box.hidden = !AS.open;
   if (!AS.open) return;
   if (!AS.draft) AS.draft = asDraftNew();
-  const d = AS.draft, s = d.s;
-  const preset = Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f])));
-  const sel = (name, val, opts, attrs = "") => `<select class="inp small" ${attrs}>${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(l)}</option>`; }).join("")}</select>`;
+  const d = AS.draft, s = d.s, tab = AS_TABS.some(([k]) => k === AS.tab) ? AS.tab : "team";
+  const sel = (val, opts, attrs = "") => `<select class="inp small" ${attrs}>${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(l)}</option>`; }).join("")}</select>`;
   const chk = (k, label, help) => `<label class="ascheck"><input type="checkbox" data-as-s="${k}" ${s[k] ? "checked" : ""}> <span><b>${label}</b>${help ? `<span class="muted" style="display:block;font-weight:400">${help}</span>` : ""}</span></label>`;
-  box.innerHTML = `
-  <div class="asstep"><h3>1. What matters most?</h3>
-    <p class="help">Start from a preset, then fine-tune with the sliders. Higher means it counts more. Set a slider to 0 to ignore that factor.</p>
+  const num = (k, label, help, min, max, step = 1) => `<label class="asnum"><b>${label}</b><input class="inp small" type="number" min="${min}" max="${max}" step="${step}" data-as-s="${k}" value="${esc(s[k] === undefined ? "" : s[k])}"><span class="muted">${help}</span></label>`;
+  const ctx = assignCtx(s);
+  const clients = [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.client).filter(Boolean))].sort();
+  const doStates = [...new Set([...devopsAll().map((x) => x.state).filter(Boolean), ...ENGINE.ASSIGN_DEFAULTS.devopsBackStates])].sort();
+  let body = "";
+  if (tab === "team") body = `<p class="help">Tick who gets new cases. <b>Max active</b> is the most active support cases that person may have; leave it empty to use the team limit (${Number(s.maxActive) || "none"}, under Limits). Pace "Auto" is measured from how fast they closed cases over the last 6 months.</p>
+    <div class="tablebox"><table class="astable asteam"><thead><tr><th>Gets cases</th><th>Name</th><th>Active now</th><th>Max active</th><th>Seniority</th><th>Pace</th><th>Case hours a day</th><th>Products</th><th>Categories</th><th>Strategic clients</th><th>Leave</th></tr></thead><tbody>
+    ${d.people.map((p, i) => `<tr class="${p.active ? "" : "muted"}"><td><input type="checkbox" data-as-p="${i}" data-k="assignable" ${p.assignable ? "checked" : ""} aria-label="${esc(p.name)} gets cases"></td><td class="nowrap"><b>${esc(p.name)}</b>${p.active ? "" : " (inactive)"}</td>
+      <td class="nowrap">${(() => { const n = ctx.active[lc(p.email)] || 0, m = Number(p.maxActive) || Number(s.maxActive) || 0; return `<span class="pill ${m && n >= m ? "warn" : "ok"}">${n}${m ? ` / ${m}` : ""}</span>`; })()}</td>
+      <td><input class="inp small" type="number" min="0" max="200" style="width:74px" data-as-p="${i}" data-k="maxActive" value="${esc(p.maxActive)}" placeholder="${esc(Number(s.maxActive) || "")}" aria-label="Max active support cases"></td>
+      <td>${sel(p.seniority, ["Junior", "Mid", "Senior"], `data-as-p="${i}" data-k="seniority" aria-label="Seniority"`)}</td>
+      <td>${sel(p.pace, [["auto", "Auto"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], `data-as-p="${i}" data-k="pace" aria-label="Pace"`)}</td>
+      <td><input class="inp small" type="number" min="0" max="12" step="0.5" style="width:70px" data-as-p="${i}" data-k="hoursPerDay" value="${esc(p.hoursPerDay)}" placeholder="${Number(s.hoursPerDay) || 6}" aria-label="Hours a day"></td>
+      <td style="min-width:200px">${chipField(`p${i}-products`, p.products, { label: `${p.name}: products`, placeholder: "e.g. Payroll", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.product).filter(Boolean))], onChange: (v) => { p.products = v; } })}</td>
+      <td style="min-width:200px">${chipField(`p${i}-cats`, p.categories, { label: `${p.name}: categories`, placeholder: "e.g. Payslips", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.category).filter(Boolean))], onChange: (v) => { p.categories = v; } })}</td>
+      <td><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Strategic clients"></td>
+      <td class="nowrap"><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to"></td></tr>`).join("")}</tbody></table></div>`;
+  if (tab === "limits") body = `<p class="help">The Hub never gives someone more than they can get to. Someone at a limit gets no new cases until they have room; if everyone is full, the case waits at the top of the list and is assigned as soon as someone has room.</p>
+    <div class="asgrid">
+      ${num("maxActive", "Max active support cases per person", "0 = no limit. Each person can have their own under Who gets cases.", 0, 200)}
+      ${num("maxPerDay", "Max new cases per person per day", "0 = no limit", 0, 50)}
+      ${num("maxBacklogDays", "Max days of work already waiting", "Someone with more open work than this (in days, at their pace) gets nothing new. 0 = no limit", 0, 60)}
+      ${chk("priorityOverLimit", "Priority clients may go over a limit", "Only for the people named on that client's rule, so priority cases never wait.")}
+    </div>
+    <h4 style="margin:16px 0 4px">What counts as active support work</h4>
+    <p class="help" style="margin-top:0">Every open case the person has, <b>except</b> cases whose linked DevOps items are all still with the developers. A case counts again as soon as one of its DevOps items is closed, assigned to the consultant, or in one of these states:</p>
+    ${chipField("backStates", s.devopsBackStates, { label: "DevOps states that mean it's back with support", placeholder: "Type a DevOps state and press Enter", list: doStates, wide: true, onChange: (v) => { s.devopsBackStates = v; } })}`;
+  if (tab === "clients") body = `<p class="help">Cases from these clients go to the people named, in that order (the first one who has room gets it). Match a client by <b>name</b> (or part of it), an <b>email address</b>, or a whole <b>@domain</b>; the email is read from the case's Email column in the NetSuite saved search. Tick <b>Priority</b> to make their unassigned cases jump the queue and get assigned straight away.</p>
+    <div class="asrules">${d.clientRules.map((r, i) => `<div class="asrulecard ${r.priority ? "prio" : ""}">
+      <div class="asrulehead"><b>${r.priority ? "★ Priority client" : "Client rule"} ${i + 1}</b><span class="spacer"></span><label class="check"><input type="checkbox" data-as-cr="${i}" data-k="priority" ${r.priority ? "checked" : ""}> Priority: jump the queue</label><button type="button" class="btn2 small" data-as-crdel="${i}">Remove</button></div>
+      <label class="field"><span>Cases from <span class="muted">(client names, email addresses or @domains)</span></span>${chipField(`cr${i}-match`, r.match, { label: "Client names or email addresses", placeholder: "e.g. Clover, @toyota.co.za or ceo@acme.co.za", list: clients, wide: true, onChange: (v) => { r.match = v; } })}</label>
+      <label class="field"><span>Go to <span class="muted">(first choice first; ◀ moves someone up)</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
+      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sel(r.mode, [["always", "Only these people (if one has room)"], ["prefer", "Prefer these people, otherwise anyone"]], `data-as-cr="${i}" data-k="mode" aria-label="How strict"`)}</div>
+    </div>`).join("") || '<p class="muted">No client rules yet.</p>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2 small" data-as-cradd="1">+ Add a priority client</button><button type="button" class="btn2 small" data-as-cradd="0">+ Add a client rule</button></div>`;
+  if (tab === "subject") body = `<p class="help">When a case subject contains one of the words, it goes to the people named, in that order. Words are matched as whole words, in any case ("tax" doesn't match "taxonomy"). The first rule that matches counts.</p>
+    <div class="asrules">${s.subjectRules.map((r, i) => `<div class="asrulecard">
+      <div class="asrulehead"><b>Subject rule ${i + 1}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-srdel="${i}">Remove</button></div>
+      <label class="field"><span>If the subject contains</span>${chipField(`sr${i}-words`, r.words, { label: "Words in the subject", placeholder: "e.g. payslip, data fix", wide: true, onChange: (v) => { r.words = v; } })}</label>
+      <label class="field"><span>Give it to <span class="muted">(first choice first)</span></span>${chipField(`sr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
+      ${sel(r.mode, [["only", "Only these people (the case waits until one has room)"], ["prefer", "Prefer these people, otherwise anyone"]], `data-as-sr="${i}" data-k="mode" aria-label="How strict"`)}
+    </div>`).join("") || '<p class="muted">No subject rules yet.</p>'}</div>
+    <button type="button" class="btn2 small" data-as-sradd>+ Add a subject rule</button>`;
+  if (tab === "weights") {
+    const preset = Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f])));
+    body = `<p class="help">Among the people who are allowed and have room, these decide who fits best. Start from a preset, then fine-tune: higher counts more, 0 ignores it.</p>
     <div class="seg" role="group" aria-label="Presets" style="flex-wrap:wrap;width:fit-content">${Object.entries(ENGINE.ASSIGN_PRESETS).map(([k, p]) => `<button type="button" data-as-preset="${k}" aria-pressed="${preset && preset[0] === k}">${esc(p.label)}</button>`).join("")}</div>
     <div class="asgrid">${ENGINE.ASSIGN_FACTORS.map(([f, l, h]) => `<label class="asslider"><span><b>${esc(l)}</b><span class="muted" style="display:block;font-weight:400;font-size:12.5px">${esc(h)}</span></span>
       <input type="range" min="0" max="100" step="5" value="${Number(s.weights[f]) || 0}" data-as-w="${f}" aria-label="${esc(l)}"><output>${Number(s.weights[f]) || 0}</output></label>`).join("")}</div>
-  </div>
-  <div class="asstep"><h3>2. Rules that always apply</h3>
+    <h4 style="margin:16px 0 6px">Rules that always apply</h4>
     <div class="asgrid">
-      ${chk("preferDevopsCreator", "Whoever created the linked DevOps item gets the case", "As long as they're available and can finish in time.")}
+      ${chk("preferDevopsCreator", "Whoever created the linked DevOps item gets the case", "As long as they have room and can finish in time.")}
       ${chk("hardSeniorOnly", "Hard cases never go to juniors")}
       ${chk("easyToJuniors", "Easy cases go to juniors first", "Keeps seniors free for harder work.")}
       ${chk("requireProduct", "Only to people who know the product", "Otherwise product knowledge is a preference.")}
-      ${chk("strategicTrustedOnly", "Strategic clients only to trusted staff", "People ticked as Strategic in the team table.")}
-      ${chk("notifyTeams", "Tell the consultant in Teams", "A short Teams message with the case and why they got it.")}
+      ${chk("strategicTrustedOnly", "Strategic clients only to trusted staff", "People ticked under Who gets cases.")}
       ${chk("fairCap", "Keep it fair", "Skip anyone who has had 50% more than their share of new work, unless nobody else can finish in time.")}
-      <label class="asnum"><b>Fair share is measured over</b><input class="inp small" type="number" min="3" max="60" data-as-s="fairDays" value="${Number(s.fairDays) || 14}"><span class="muted">days</span></label>
-      <label class="asnum"><b>Max new cases per person per day</b><input class="inp small" type="number" min="0" max="50" data-as-s="maxPerDay" value="${Number(s.maxPerDay) || 0}"><span class="muted">0 = no limit</span></label>
-      <label class="asnum"><b>"Helped recently" means within</b><input class="inp small" type="number" min="7" max="365" data-as-s="continuityDays" value="${Number(s.continuityDays) || 90}"><span class="muted">days</span></label>
-      <label class="asnum"><b>Automatic: wait before assigning</b><input class="inp small" type="number" min="0" max="240" data-as-s="graceMinutes" value="${Number(s.graceMinutes) || 0}"><span class="muted">minutes (time to pick it up by hand)</span></label>
-    </div>
-  </div>
-  <div class="asstep"><h3>3. How big is a case?</h3>
-    <p class="help">Hours of hands-on work for a normal-paced consultant, and how many working days it may take before it's sitting too long. Slow and fast workers are adjusted automatically.</p>
+      ${num("fairDays", "Fair share is measured over", "days", 3, 60)}
+      ${num("continuityDays", '"Helped recently" means within', "days", 7, 365)}
+    </div>`;
+  }
+  if (tab === "size") body = `<p class="help">Hours of hands-on work for a normal-paced consultant, and how many working days a case may take before it's sitting too long.</p>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Difficulty</th><th>Hours of work</th><th>Target (working days)</th></tr></thead><tbody>
       ${["Easy", "Medium", "Hard"].map((l) => `<tr><td><b>${l}</b></td><td><input class="inp small" type="number" min="0.5" max="200" step="0.5" data-as-effort="${l}" value="${Number(s.effort[l])}" aria-label="${l} hours"></td><td><input class="inp small" type="number" min="1" max="60" data-as-target="${l}" value="${Number(s.targetDays[l])}" aria-label="${l} target days"></td></tr>`).join("")}
     </tbody></table></div>
-    <h4 style="margin:14px 0 6px">Difficulty rules <span class="muted" style="font-weight:400">(the first rule that matches wins; otherwise <label>${sel("", s.defaultDifficulty, ["Easy", "Medium", "Hard"], 'data-as-s="defaultDifficulty" aria-label="Default difficulty"')}</label>)</span></h4>
-    <div id="asRules">${(s.difficultyRules || []).map((r, i) => `<div class="asrule">If ${sel("", r.field, Object.entries(asFieldNames), `data-as-r="${i}" data-k="field" aria-label="Field"`)} ${sel("", r.op, [["is", "is"], ["contains", "contains"], ["oneOf", "is one of"]], `data-as-r="${i}" data-k="op" aria-label="Test"`)}
-      <input class="inp small" data-as-r="${i}" data-k="value" value="${esc(r.value || "")}" placeholder="e.g. Data migration" aria-label="Value"> then it's ${sel("", r.level, ["Easy", "Medium", "Hard"], `data-as-r="${i}" data-k="level" aria-label="Difficulty"`)}
+    <h4 style="margin:14px 0 6px">Difficulty rules <span class="muted" style="font-weight:400">(the first rule that matches wins; otherwise <label>${sel(s.defaultDifficulty, ["Easy", "Medium", "Hard"], 'data-as-s="defaultDifficulty" aria-label="Default difficulty"')}</label>)</span></h4>
+    <div id="asRules">${(s.difficultyRules || []).map((r, i) => `<div class="asrule">If ${sel(r.field, Object.entries(asFieldNames), `data-as-r="${i}" data-k="field" aria-label="Field"`)} ${sel(r.op, [["is", "is"], ["contains", "contains"], ["oneOf", "is one of"]], `data-as-r="${i}" data-k="op" aria-label="Test"`)}
+      <input class="inp small" data-as-r="${i}" data-k="value" value="${esc(r.value || "")}" placeholder="e.g. Data migration" aria-label="Value"> then it's ${sel(r.level, ["Easy", "Medium", "Hard"], `data-as-r="${i}" data-k="level" aria-label="Difficulty"`)}
       <button type="button" class="btn2 small" data-as-rdel="${i}" aria-label="Remove rule">Remove</button></div>`).join("") || '<p class="muted" style="margin:0">No rules yet: every case counts as the default.</p>'}</div>
-    <button type="button" class="btn2 small" data-as-radd style="margin-top:8px">+ Add a difficulty rule</button>
-  </div>
-  <div class="asstep"><h3>4. Working time</h3>
-    <div class="asgrid">
-      <label class="asnum"><b>Hours a day spent on cases</b><input class="inp small" type="number" min="1" max="12" step="0.5" data-as-s="hoursPerDay" value="${Number(s.hoursPerDay) || 6}"><span class="muted">per person, unless set below</span></label>
-      <label class="asnum"><b>Each appointment takes</b><input class="inp small" type="number" min="0" max="240" step="5" data-as-s="meetingMinutes" value="${Number(s.meetingMinutes) || 45}"><span class="muted">minutes (callbacks, follow-ups, meetings in My schedule)</span></label>
-      <label class="asnum" style="grid-column:1/-1"><b>NetSuite names that mean "not assigned yet"</b><input class="inp" data-as-s="queueNames" value="${esc(s.queueNames || "")}" placeholder="Corporate Support, Dealer Support"></label>
+    <button type="button" class="btn2 small" data-as-radd style="margin-top:8px">+ Add a difficulty rule</button>`;
+  if (tab === "time") body = `<div class="asgrid">
+      ${num("hoursPerDay", "Hours a day spent on cases", "per person, unless set under Who gets cases", 1, 12, 0.5)}
+      ${num("meetingMinutes", "Each appointment takes", "minutes (callbacks, follow-ups, meetings in the Schedule)", 0, 240, 5)}
+      ${num("graceMinutes", "Automatic: wait before assigning", "minutes, so someone can pick it up by hand (priority clients don't wait)", 0, 240)}
+      ${chk("notifyTeams", "Tell the consultant in Teams", "A short Teams message with the case and why they got it.")}
     </div>
-  </div>
-  <div class="asstep"><h3>5. The team</h3>
-    <p class="help">Pace "Auto" is measured from how fast each person closed cases over the last 6 months (needs 5 closed cases). Leave and appointments come from each person's schedule.</p>
-    <div class="tablebox"><table class="astable" style="min-width:1100px"><thead><tr><th>Gets cases</th><th>Name</th><th>Seniority</th><th>Pace</th><th>Case hours a day</th><th>Max open</th><th>Products</th><th>Categories</th><th>Strategic</th><th>Leave from</th><th>Leave to</th></tr></thead><tbody>
-    ${d.people.map((p, i) => `<tr class="${p.active ? "" : "muted"}"><td><input type="checkbox" data-as-p="${i}" data-k="assignable" ${p.assignable ? "checked" : ""} aria-label="${esc(p.name)} gets cases"></td><td class="nowrap"><b>${esc(p.name)}</b>${p.active ? "" : " (inactive)"}</td>
-      <td>${sel("", p.seniority, ["Junior", "Mid", "Senior"], `data-as-p="${i}" data-k="seniority" aria-label="Seniority"`)}</td>
-      <td>${sel("", p.pace, [["auto", "Auto"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], `data-as-p="${i}" data-k="pace" aria-label="Pace"`)}</td>
-      <td><input class="inp small" type="number" min="0" max="12" step="0.5" style="width:70px" data-as-p="${i}" data-k="hoursPerDay" value="${esc(p.hoursPerDay)}" placeholder="${Number(s.hoursPerDay) || 6}" aria-label="Hours a day"></td>
-      <td><input class="inp small" type="number" min="0" max="200" style="width:70px" data-as-p="${i}" data-k="max" value="${esc(p.max)}" aria-label="Max open cases"></td>
-      <td><input class="inp small" data-as-p="${i}" data-k="products" value="${esc(p.products)}" placeholder="Payroll, Finance" aria-label="Products"></td>
-      <td><input class="inp small" data-as-p="${i}" data-k="categories" value="${esc(p.categories)}" placeholder="Payslips, Tax" aria-label="Categories"></td>
-      <td><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Strategic clients"></td>
-      <td><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"></td>
-      <td><input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to"></td></tr>`).join("")}</tbody></table></div>
-  </div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-as-save>Save setup</button><button type="button" class="btn2" data-as-cancel>Undo changes</button><span class="muted" id="asSaved"></span></div>`;
+    <label class="field" style="margin-top:12px"><span><b>NetSuite names that mean "not assigned yet"</b> <span class="muted">A case whose Assigned To is empty or one of these counts as new and unassigned.</span></span>
+      ${chipField("queues", s.queueList, { label: 'NetSuite names that mean "not assigned yet"', placeholder: "Type a name, e.g. Corporate Support, and press Enter", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.assigned).filter(Boolean))], wide: true, onChange: (v) => { s.queueList = v; } })}</label>`;
+  box.innerHTML = `<div class="astabs" role="tablist" aria-label="Auto-assign setup">${AS_TABS.map(([k, l]) => `<button type="button" role="tab" data-as-tab="${k}" aria-selected="${tab === k}"><b>${esc(l)}</b><span>${esc(asTabSummary(d, k))}</span></button>`).join("")}</div>
+    <div class="astabbody" role="tabpanel">${body}</div>
+    <div class="assave"><button type="button" class="btn" data-as-save>Save setup</button><button type="button" class="btn2" data-as-cancel>Undo changes</button><span class="muted" id="asSaved">Changes on every tab are saved together.</span></div>`;
 }
 function asReadInput(t) {
   const d = AS.draft; if (!d) return;
@@ -11611,19 +11809,29 @@ function asReadInput(t) {
   else if (t.dataset.asTarget) d.s.targetDays[t.dataset.asTarget] = Number(t.value);
   else if (t.dataset.asR !== undefined) d.s.difficultyRules[Number(t.dataset.asR)][t.dataset.k] = t.value;
   else if (t.dataset.asP !== undefined) d.people[Number(t.dataset.asP)][t.dataset.k] = val;
+  else if (t.dataset.asCr !== undefined) d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val;
+  else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
 }
 async function asSaveSetup() {
   const d = AS.draft; if (!d) return;
+  // typed but not added yet: add it
+  document.querySelectorAll("#asSetup [data-chip-in]").forEach((inp) => { if (inp.value.trim()) { chipAdd(inp.dataset.chipIn, inp.value, inp); inp.value = ""; } });
+  const bad = d.clientRules.findIndex((r) => r.match.length && !r.people.length), badS = d.s.subjectRules.findIndex((r) => r.words.length && !r.people.length);
+  if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Client rule ${bad + 1}: add at least one person to give those cases to.`); }
+  if (badS >= 0) { AS.tab = "subject"; renderAssignSetup(); return banner("err", `Subject rule ${badS + 1}: add at least one person to give those cases to.`); }
   const cfg = JSON.parse(JSON.stringify(HUB.cfg));
   const keepMode = { mode: cfg.assign.mode, runnerHub: cfg.assign.runnerHub, runnerName: cfg.assign.runnerName };
-  cfg.assign = { ...d.s, ...keepMode, difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()) };
+  const { queueList, ...rest } = d.s;
+  cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
+    subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
+  cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
     const x = by.get(lc(p.email)); if (!x) return p;
-    return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", max: Number(x.max) || p.max,
-      products: ENGINE.listOf(x.products), categories: ENGINE.listOf(x.categories), strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "" };
+    return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", maxActive: Number(x.maxActive) || "",
+      products: x.products, categories: x.categories, strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "" };
   });
-  try { const where = await saveCfg(cfg, "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
+  try { await saveCfg(normaliseCfg(cfg), "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
   catch (e) { banner("err", esc(e.message)); return; }
   renderAssign();
 }
@@ -11642,11 +11850,16 @@ async function asSetMode(mode) {
 function asWire() {
   const v = $("vAssign"); if (!v || v.dataset.wired) return; v.dataset.wired = "1";
   v.addEventListener("input", (e) => { if (e.target.closest("#asSetup")) asReadInput(e.target); });
-  v.addEventListener("change", (e) => { if (e.target.closest("#asSetup")) { asReadInput(e.target); if (e.target.dataset.asW === undefined && e.target.dataset.asS !== "queueNames") renderAssignSetup(); } });
+  v.addEventListener("change", (e) => { if (e.target.closest("#asSetup") && !e.target.dataset.chipIn) { asReadInput(e.target); if (e.target.dataset.asW === undefined && e.target.type !== "number" && e.target.type !== "date") renderAssignSetup(); } });
   v.addEventListener("click", async (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.asMode) return asSetMode(t.dataset.asMode);
     if (t.id === "asSetupBtn") { AS.open = !AS.open; store.set("sh.asOpen", AS.open); if (!AS.open) AS.draft = null; return renderAssignSetup(); }
+    if (t.dataset.asTab) { AS.tab = t.dataset.asTab; store.set("sh.asTab", AS.tab); return renderAssignSetup(); }
+    if (t.dataset.asCradd !== undefined) { AS.draft.clientRules.push({ match: [], people: [], mode: t.dataset.asCradd === "1" ? "prefer" : "always", priority: t.dataset.asCradd === "1" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in^="cr"][data-chip-in$="-match"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asCrdel !== undefined) { AS.draft.clientRules.splice(Number(t.dataset.asCrdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asPreset) { AS.draft.s.weights = { ...ENGINE.ASSIGN_PRESETS[t.dataset.asPreset].w }; return renderAssignSetup(); }
     if (t.dataset.asRadd !== undefined) { AS.draft.s.difficultyRules.push({ field: "category", op: "is", value: "", level: "Hard" }); renderAssignSetup(); const last = [...document.querySelectorAll('#asRules [data-k="value"]')].pop(); if (last) last.focus(); return; }
     if (t.dataset.asRdel !== undefined) { AS.draft.s.difficultyRules.splice(Number(t.dataset.asRdel), 1); return renderAssignSetup(); }
@@ -12378,7 +12591,7 @@ function renderPeopleCards(D) {
     const open = PA.open.has(i) || !p.email;
     const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
-    const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
+    const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
     const chips = [ p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
@@ -12441,19 +12654,11 @@ function renderKpiSetup(D) {
   $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
 }
 
-function renderKeyClients(D) {
-  const ps = D.people.filter((p) => p.active !== false && p.email);
-  const clients = [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.client).filter(Boolean))].sort().slice(0, 2000);
-  const rules = D.clientRules || [];
-  $("acKey").innerHTML = `<datalist id="acClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-    ${rules.map((r, i) => `<div class="krule">
-      <label class="field" style="flex:2 1 260px">Client (name, or part of it)<input class="inp small" list="acClientList" data-kr="${i}" data-k="client" value="${esc(r.client || "")}" placeholder="e.g. Clover or M_21179"></label>
-      ${[0, 1, 2].map((n) => `<label class="field" style="flex:1 1 160px">${n === 0 ? "First choice" : n === 1 ? "Backup" : "Second backup"}<select class="inp small" data-kr="${i}" data-kp="${n}"><option value="">${n ? "(none)" : "Choose…"}</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${lc((r.people || [])[n] || "") === lc(p.email) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}
-      <label class="field" style="flex:0 1 150px">Rule<select class="inp small" data-kr="${i}" data-k="mode"><option value="always" ${r.mode !== "prefer" ? "selected" : ""}>Always</option><option value="prefer" ${r.mode === "prefer" ? "selected" : ""}>Prefer</option></select></label>
-      <button type="button" class="btn2 small" data-kdel="${i}" aria-label="Remove this client rule" style="align-self:flex-end">Remove</button>
-    </div>`).join("") || '<div class="muted" style="margin-bottom:8px">No key clients yet.</div>'}
-    <button type="button" class="btn2 small" data-kadd>+ Add a key client</button>`;
+function renderKeyClients() {
+  const n = ((HUB.cfg && HUB.cfg.clientRules) || []).length;
+  $("acKey").innerHTML = `<p class="help" style="margin:0">Which consultants get which clients' cases, and priority clients that jump the queue, are now set under <b>Team › Assign cases › Set up › Priority &amp; client rules</b>${n ? ` (${n} rule${n === 1 ? "" : "s"})` : ""}. <button type="button" class="btn2 small" data-go-asclients>Open it</button></p>`;
 }
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asclients]")) { AS.open = true; AS.tab = "clients"; store.set("sh.asTab", "clients"); show("assign"); } });
 
 /* ---------- editing ---------- */
 $("vAccess").addEventListener("click", (e) => {

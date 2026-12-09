@@ -46,7 +46,7 @@ ok("recent helper preferred", r.ranked[0].name === "Johan", r.ranked.map((x) => 
 ok("reasons in plain words", r.ranked[0].reasons.some((x) => /Helped Hopelands 5 days ago/.test(x)) && r.ranked[0].reasons.some((x) => /Knows Payroll/.test(x)) && r.ranked[0].reasons.some((x) => /done by/.test(x)), r.ranked[0].reasons);
 // recent helper is overloaded -> someone else, as allowed
 r = E.rankConsultants(caseA, P, { history: { "johan@x": [{ client: "Hopelands", at: ago(5) }] }, backlog: { "johan@x": 60 } }, {}, NOW);
-ok("recent helper too busy: goes to another", r.ranked[0].name !== "Johan" && r.ranked.find((x) => x.name === "Johan").reasons.concat(r.ranked.find((x) => x.name === "Johan").why || "").join(" ").match(/can't finish within the target|too long/), r.ranked.map((x) => [x.name, x.score, x.excluded, x.why, x.daysToFinish]));
+ok("recent helper too busy: goes to another", r.ranked[0].name !== "Johan" && r.ranked.find((x) => x.name === "Johan").reasons.concat(r.ranked.find((x) => x.name === "Johan").why || "").join(" ").match(/can't finish within the target|too long|work waiting/), r.ranked.map((x) => [x.name, x.score, x.excluded, x.why, x.daysToFinish]));
 // hard cases and juniors
 const hard = { ...caseA, category: "Data migration" };
 r = E.rankConsultants(hard, P, {}, { difficultyRules: rules }, NOW);
@@ -60,8 +60,8 @@ ok("easy: junior preferred", r.ranked[0].name === "Ayesha", r.ranked.map((x) => 
 r = E.rankConsultants({ ...caseA, product: "Finance" }, P, {}, { requireProduct: true }, NOW);
 ok("only people who know the product", r.ranked.filter((x) => !x.excluded).every((x) => /Johan|Ayesha/.test(x.name)));
 // full
-r = E.rankConsultants(caseA, P.map((p) => ({ ...p, max: 3 })), { open: { "lerato@x": 3 } }, {}, NOW);
-ok("full person skipped while others have room", r.ranked.find((x) => x.name === "Lerato").excluded);
+r = E.rankConsultants(caseA, P.map((p) => ({ ...p, maxActive: 3 })), { active: { "lerato@x": 3 } }, {}, NOW);
+ok("person at their limit skipped", r.ranked.find((x) => x.name === "Lerato").excluded && /At their limit: 3 of 3 active support cases/.test(r.ranked.find((x) => x.name === "Lerato").why));
 r = E.rankConsultants(caseA, P.map((p) => ({ ...p, max: 1 })), { open: { "lerato@x": 1, "johan@x": 1, "ayesha@x": 1 } }, {}, NOW);
 ok("everyone full: still a pick", r.ranked.some((x) => !x.excluded));
 // leave coming up vs a free colleague
@@ -117,7 +117,7 @@ ok("creator on leave: explained, someone else suggested", r.ranked[0].name !== "
 // key clients
 const keyC = { ...caseA, client: "Clover Industries", keyRule: { client: "Clover", people: ["ayesha@x", "johan@x"], mode: "always" } };
 r = E.rankConsultants(keyC, P, { history: { "lerato@x": [{ client: "Clover Industries", at: ago(1) }] } }, {}, NOW);
-ok("key client: first choice gets it", r.ranked[0].name === "Ayesha" && /Key client: first choice/.test(r.ranked[0].reasons[0]), r.ranked.map((y) => [y.name, y.excluded, y.why]));
+ok("key client: first choice gets it", r.ranked[0].name === "Ayesha" && /Client rule: first choice/.test(r.ranked[0].reasons[0]), r.ranked.map((y) => [y.name, y.excluded, y.why]));
 ok("key client always: others can't", r.ranked.find((y) => y.name === "Lerato").excluded && /goes to its own consultants/.test(r.ranked.find((y) => y.name === "Lerato").why));
 r = E.rankConsultants({ ...keyC, keyRule: { ...keyC.keyRule, people: ["sipho@x"] } }, P, {}, {}, NOW);
 ok("key client always, but their consultant is away: someone else, with a warning", !r.ranked[0].excluded && r.ranked[0].name !== "Sipho" && r.ranked[0].warnings.some((w) => /own consultants aren't available/.test(w)));
@@ -136,5 +136,43 @@ ok("KPIs: own target wins", kr.rows[0].value === 1 && kr.rows[0].target === 1 &&
 ok("KPIs: escalated, time to close, closed in 14 days", kr.rows[1].value === 1 && kr.rows[1].status !== "ok" && kr.rows[2].value === 6.5 && kr.rows[3].value === 2 && /14 days/.test(kr.rows[3].s), kr.rows);
 ok("KPIs: old targets carry over", E.kpisFromTargets({ closePerWeek: 8, updateDays: 5 }).find((y) => y.k === "closedWeek").target === 8 && E.kpisFromTargets({ updateDays: 5 }).find((y) => y.k === "stale").days === 5);
 ok("presets exist", Object.keys(E.ASSIGN_PRESETS).length === 5 && E.ASSIGN_FACTORS.length === 9);
+// ---------- limits, active support work, subject and priority rules ----------
+r = E.rankConsultants(caseA, P, { active: { "johan@x": 12, "lerato@x": 12, "ayesha@x": 12 } }, {}, NOW);
+ok("everyone at the default limit (12): nobody, and the case waits with a reason", r.ranked.every((x) => x.excluded) && /at their limit/.test(r.waitWhy), r.waitWhy);
+r = E.rankConsultants(caseA, P.map((p) => (p.name === "Ayesha" ? { ...p, maxActive: 20 } : p)), { active: { "johan@x": 12, "lerato@x": 12, "ayesha@x": 12 } }, {}, NOW);
+ok("a personal limit beats the team default", r.ranked[0].name === "Ayesha" && !r.ranked[0].excluded);
+r = E.rankConsultants(caseA, P, {}, { maxActive: 0 }, NOW);
+ok("limit 0 = no limit", r.ranked.filter((x) => !x.excluded).length === 3);
+r = E.rankConsultants(caseA, P, { backlog: { "johan@x": 60 } }, { maxBacklogDays: 3 }, NOW);
+ok("flood guard: too many days of work waiting", r.ranked.find((x) => x.name === "Johan").excluded && /days of work waiting \(limit 3\)/.test(r.ranked.find((x) => x.name === "Johan").why));
+ok("whole words in the subject", E.wordHit("Payslips missing TAX line", ["tax"]) === "tax" && !E.wordHit("Taxonomy report", ["tax"]) && E.wordHit("Need a data fix today", ["Data fix"]) === "Data fix");
+const sr = E.subjectRuleFor({ subject: "Month-end journal won't post" }, [{ words: ["payslip"], people: ["a@x"] }, { words: ["journal", "month-end"], people: ["lerato@x", "johan@x"], mode: "only" }]);
+ok("subject rule found", sr && sr.hit === "journal" && sr.people[0] === "lerato@x");
+r = E.rankConsultants({ ...caseA, subjectRule: { ...sr, names: ["Lerato", "Johan"] } }, P, {}, {}, NOW);
+ok("subject rule (only): only those people, in their order", r.ranked[0].name === "Lerato" && r.ranked.find((x) => x.name === "Ayesha").excluded && /only for Lerato, Johan/.test(r.ranked.find((x) => x.name === "Ayesha").why) && /Subject has "journal": first choice/.test(r.ranked[0].reasons[0]), r.ranked.map((x) => [x.name, x.why]));
+r = E.rankConsultants({ ...caseA, subjectRule: { ...sr, mode: "prefer" } }, P, { active: { "lerato@x": 12, "johan@x": 12 } }, {}, NOW);
+ok("subject rule (prefer): someone else when they're full", r.ranked[0].name === "Ayesha" && !r.ranked[0].excluded);
+r = E.rankConsultants({ ...caseA, subjectRule: { ...sr, names: ["Lerato", "Johan"] } }, P, { active: { "lerato@x": 12, "johan@x": 12 } }, {}, NOW);
+ok("subject rule (only), all full: waits for them", r.ranked.every((x) => x.excluded) && /at their limit|Waits for Lerato/.test(r.waitWhy), r.waitWhy);
+const cr = [{ match: ["@toyota.co.za", "Toyota"], people: ["ayesha@x", "johan@x"], mode: "prefer", priority: true }, { match: ["Clover"], people: ["lerato@x"] }];
+ok("client rule by email domain", E.clientRuleFor({ client: "TSA Holdings", email: "it@toyota.co.za" }, cr).hit === "@toyota.co.za");
+ok("client rule by name", E.clientRuleFor({ client: "Clover Industries", email: "" }, cr).people[0] === "lerato@x" && !E.clientRuleFor({ client: "Acme" }, cr));
+ok("client rule by exact email", E.clientRuleFor({ client: "x", email: "boss@acme.com" }, [{ match: ["boss@acme.com"], people: ["a@x"] }]) !== null && !E.clientRuleFor({ client: "x", email: "other@acme.com" }, [{ match: ["boss@acme.com"], people: ["a@x"] }]));
+const vip = { ...caseA, client: "TSA Holdings", email: "it@toyota.co.za", prioClient: true, keyRule: E.clientRuleFor({ client: "TSA Holdings", email: "it@toyota.co.za" }, cr) };
+r = E.rankConsultants(vip, P, { active: { "ayesha@x": 12 } }, {}, NOW);
+ok("priority client: its first consultant even over the limit", r.ranked[0].name === "Ayesha" && r.ranked[0].warnings.some((w) => /priority client/.test(w)) && /Priority client: first choice/.test(r.ranked[0].reasons[0]), r.ranked.map((x) => [x.name, x.why, x.warnings]));
+r = E.rankConsultants(vip, P, { active: { "ayesha@x": 12 } }, { priorityOverLimit: false }, NOW);
+ok("priority client, over the limit not allowed: the backup", r.ranked[0].name === "Johan");
+r = E.rankConsultants({ ...vip }, P, { active: { "lerato@x": 12 } }, {}, NOW);
+ok("priority over the limit only for its own consultants", r.ranked.find((x) => x.name === "Lerato").excluded);
+const bq = E.assignBatch([{ ...caseA, key: "old", created: ago(5) }, { ...vip, key: "vip", created: ago(0.1) }], P, {}, {}, NOW);
+ok("priority clients jump the queue", bq[0].c.key === "vip" && bq[1].c.key === "old");
+// active support work
+const BACK = E.ASSIGN_DEFAULTS.devopsBackStates;
+ok("no DevOps: support work", E.isSupportWork([], "a@x", BACK));
+ok("DevOps still with the developers: not support work", !E.isSupportWork([{ state: "Active", closed: false, assignedEmail: "dev@x" }], "a@x", BACK));
+ok("DevOps resolved: back with support", E.isSupportWork([{ state: "Resolved", closed: false }], "a@x", BACK));
+ok("DevOps assigned to the consultant: support work", E.isSupportWork([{ state: "Active", closed: false, assignedEmail: "A@x" }], "a@x", BACK));
+ok("one DevOps closed: support work", E.isSupportWork([{ state: "Closed", closed: true }, { state: "Active", closed: false }], "a@x", BACK));
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

@@ -2,6 +2,18 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 49 · 2026-12-09 22:46
+- Team › Assign cases reworked: summary at the top (waiting, priority clients, with a suggestion, nobody has room); priority cases first, marked ★; each case that can't be assigned says why
+- Set up is now in tabs, each showing what's set: Who gets cases · Limits · Priority & client rules · Subject rules · What matters most · Case size · Working time
+- Limits: max **active support cases** per person (team default 12, or per person), max new cases a day, and max days of work already waiting. Someone at a limit gets nothing new; if everyone is full the case waits and is assigned as soon as someone has room
+- Active support work = open cases, except those whose linked DevOps items are all still with the developers. A case counts again when a DevOps item is closed, assigned to the consultant, or in a state like Resolved or Waiting for Support (the list can be changed)
+- Priority & client rules: match a client by name, email address or @domain (from the case's Email column); ranked consultants (first choice first, ◀ moves up); "Only these people" or "Prefer these people"; **Priority** makes their cases jump the queue, skip the automatic wait, and may go over a limit for their own consultants
+- Subject rules: if the case subject contains certain words, it goes only (or preferably) to chosen people, in order
+- Words, client names, emails, people, DevOps states and the "not assigned yet" names are typed like email addresses (Enter, comma or Tab adds one; ✕ removes it)
+- The "not assigned yet" names (Working time) are a full-width field
+- Key clients moved from Settings › People & access to these client rules (existing ones are kept)
+- Workload table shows active support cases against each person's limit
+
 ## Build 48 · 2026-12-09 22:23
 - Shared storage removed: no DevOps repositories or storage work items, and no *Set up shared settings* under Settings › People & access. Settings stay in the browser of the computer they're saved on; once People & access is saved there, it's the team list
 - There's no access list check any more: anyone with a DevOps token uses the Hub, and the administrator sections stay locked with the password

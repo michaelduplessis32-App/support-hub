@@ -70,7 +70,7 @@ function subjectFacts(kind, key) {
     // more criteria
     "case.priority": ci ? ci.priority || null : null, "case.category": ci ? ci.category || null : null, "case.escalatedTo": ci ? ci.escalatedTo || null : null,
     "case.unassigned": ci ? (typeof isUnassignedOwner === "function" ? !!isUnassignedOwner(ci.assigned) : !ci.assigned) : null,
-    "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci ? ci.client : ds[0].client) : false) : null,
+    "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci || { client: ds[0].client }) : false) : null,
     "case.ownerOnLeave": ci ? ownerOnLeave(ci.assigned) : null,
     "case.hoursIdle": ci && ci.modified ? hoursSince(ci.modified) : null, "case.hoursOpen": ci && ci.created ? hoursSince(ci.created) : null,
     "case.devopsCount": kind === "case" ? ds.length : null, "case.devopsOverdue": ds.some((d) => !isDoClosed(d) && !!isOver(d)),

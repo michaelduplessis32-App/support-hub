@@ -79,6 +79,11 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   4. On each consultant's employee record, check that the **email** matches the one they use in the Hub, and that the **Time Zone** (under Preferences) is *(GMT+02:00) Harare, Pretoria*. Event times are written in the user's own time zone.
 - **Check:** in the Hub, add a callback in your Schedule. Within a few minutes it shows in your NetSuite calendar (Activities › Scheduling › Calendar) at the same time. Its message ends with `[AHT-Hub:…]`, so don't edit that last line. Then, as Michael, choose **Show schedule for › Everyone** on the Schedule page.
 
+### 6. The case's Email on the saved search (for priority clients)
+- **Why:** priority clients can be recognised by the email address on the case (for example everyone from @toyota.co.za), so their new cases jump the queue.
+- **What to do:** on the connector's saved search (`customsearch_aht_case_alert_ss_4_2_2__72`), Results subtab, add the case's **Email** field (the customer's email on the support case). Name the column *Email*.
+- **Check:** in the Hub, CRM Cases shows an Email column after the next refresh.
+
 ## Check with the administrator: may still be open from before 8 December
 
 These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.

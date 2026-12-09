@@ -16,7 +16,7 @@ function renderPeopleCards(D) {
     const open = PA.open.has(i) || !p.email;
     const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
-    const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => r.client);
+    const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
     const chips = [ p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
@@ -79,19 +79,11 @@ function renderKpiSetup(D) {
   $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
 }
 
-function renderKeyClients(D) {
-  const ps = D.people.filter((p) => p.active !== false && p.email);
-  const clients = [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.client).filter(Boolean))].sort().slice(0, 2000);
-  const rules = D.clientRules || [];
-  $("acKey").innerHTML = `<datalist id="acClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-    ${rules.map((r, i) => `<div class="krule">
-      <label class="field" style="flex:2 1 260px">Client (name, or part of it)<input class="inp small" list="acClientList" data-kr="${i}" data-k="client" value="${esc(r.client || "")}" placeholder="e.g. Clover or M_21179"></label>
-      ${[0, 1, 2].map((n) => `<label class="field" style="flex:1 1 160px">${n === 0 ? "First choice" : n === 1 ? "Backup" : "Second backup"}<select class="inp small" data-kr="${i}" data-kp="${n}"><option value="">${n ? "(none)" : "Choose…"}</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${lc((r.people || [])[n] || "") === lc(p.email) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}
-      <label class="field" style="flex:0 1 150px">Rule<select class="inp small" data-kr="${i}" data-k="mode"><option value="always" ${r.mode !== "prefer" ? "selected" : ""}>Always</option><option value="prefer" ${r.mode === "prefer" ? "selected" : ""}>Prefer</option></select></label>
-      <button type="button" class="btn2 small" data-kdel="${i}" aria-label="Remove this client rule" style="align-self:flex-end">Remove</button>
-    </div>`).join("") || '<div class="muted" style="margin-bottom:8px">No key clients yet.</div>'}
-    <button type="button" class="btn2 small" data-kadd>+ Add a key client</button>`;
+function renderKeyClients() {
+  const n = ((HUB.cfg && HUB.cfg.clientRules) || []).length;
+  $("acKey").innerHTML = `<p class="help" style="margin:0">Which consultants get which clients' cases, and priority clients that jump the queue, are now set under <b>Team › Assign cases › Set up › Priority &amp; client rules</b>${n ? ` (${n} rule${n === 1 ? "" : "s"})` : ""}. <button type="button" class="btn2 small" data-go-asclients>Open it</button></p>`;
 }
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asclients]")) { AS.open = true; AS.tab = "clients"; store.set("sh.asTab", "clients"); show("assign"); } });
 
 /* ---------- editing ---------- */
 $("vAccess").addEventListener("click", (e) => {

@@ -98,7 +98,7 @@
       <h2>Workload and speed</h2>
       <p class="help" style="margin-top:0">Open work in hours (how long each case is likely to take, at each person's pace), when they could start something new, how much new work they got compared with their fair share, and how fast they close cases. A fair share allows for leave and part-time hours.</p>
       <p class="help" id="asCapSum" style="margin-top:0"></p>
-      <div class="tablebox"><table class="astable" style="min-width:1000px"><thead><tr><th>Consultant</th><th>Open cases</th><th>Work waiting</th><th>Free to start</th><th title="Hours of new work received, and that as a % of their fair share">New work vs fair share</th><th>Last 30 days</th><th title="Median days from opened to closed, last 3 months">Time to close</th><th>Pace</th><th>Appointments (7 days)</th><th>Leave</th></tr></thead><tbody id="asCap"></tbody></table></div>
+      <div class="tablebox"><table class="astable" style="min-width:1000px"><thead><tr><th>Consultant</th><th title="Open cases, except those whose DevOps items are all still with the developers">Active support</th><th>Open cases</th><th>Work waiting</th><th>Free to start</th><th title="Hours of new work received, and that as a % of their fair share">New work vs fair share</th><th>Last 30 days</th><th title="Median days from opened to closed, last 3 months">Time to close</th><th>Pace</th><th>Appointments (7 days)</th><th>Leave</th></tr></thead><tbody id="asCap"></tbody></table></div>
     </section>
     <section class="panel">
       <h2>Recent assignments</h2>
@@ -181,8 +181,7 @@
       <div id="acKpis"></div>
     </section>
     <section class="panel">
-      <h2>Key clients</h2>
-      <div class="help">Clients who should always go to the same consultants. Auto-assign gives their new cases to the first available consultant in the list, then the backups. With <b>Always</b>, only those people can get the case; with <b>Prefer</b>, others can take it when those people are away or full.</div>
+      <h2>Clients and their consultants</h2>
       <div id="acKey"></div>
       <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Client types (advanced)</summary>
         <div class="help">Client types used by auto-assign, one per line, like <b>Clover = Strategic</b> or <b>Hopelands = Dealer</b>.</div>
