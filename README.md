@@ -126,6 +126,20 @@ Each person in **Settings › People & access** is an **Administrator** or a **U
 ### Schedule for each person
 Each person's schedule is their own, also when several people use the same computer: it's kept under their name. When someone uses more than one computer, the Hub merges the changes (newest wins; deleted stays deleted) instead of one computer overwriting the other. It checks every 5 minutes and when you come back to the Hub, so **Today** (on Schedule and on My day) is the same everywhere.
 
+### Sign in with Microsoft
+Staff sign in with their **Altron work account** (the same as Outlook and Teams) instead of a DevOps token.
+- The Hub signs in the standard way for web pages (authorisation code with PKCE). It never sees a password, and it uses Azure DevOps on the person's behalf, so every change is still recorded under their own name.
+- **Who gets in, and their access level,** are set in Settings › People & access, as before. Untick *Can sign in to the Hub* to block someone straight away. Passwords, two-step verification and leavers are handled by Altron's Microsoft accounts.
+- **Setting it up:** register the Hub once in Microsoft Entra, then put the two IDs in `auth-config.json`. Neither ID is a secret.
+  1. Go to **entra.microsoft.com**, or **portal.azure.com › Microsoft Entra ID**. Open **App registrations › New registration**:
+     - Name: *AHT Support Hub*
+     - Supported account types: *Accounts in this organizational directory only*
+     - Redirect URI: platform **Single-page application (SPA)**, address `https://michaelduplessis32-app.github.io/support-hub/`
+  2. On the app's **API permissions** page, click **Add a permission › Azure DevOps › Delegated › user_impersonation › Add permissions**. For the Teams connection, also add **Microsoft Graph** delegated *User.Read, Chat.Create, ChatMessage.Send, Chat.Read*.
+  3. Copy the **Application (client) ID** and **Directory (tenant) ID** from **Overview** into `auth-config.json`.
+- **If Altron requires approval:** when people see "Need admin approval", someone in IT clicks **Grant admin consent for Altron** on the app's API permissions page once.
+- `"allowTokens": false` in `auth-config.json` removes the token sign-in, so everyone has to use Microsoft.
+
 ### Shared settings without Repos (Boards work items)
 If your team are Stakeholders in DevOps, they can't read repositories. The Hub can then keep the shared settings and team data in **Azure Boards work items**, which Stakeholders can read and edit.
 - **Setup:** done once by the administrator, under **Settings › People & access › Set up shared settings**.

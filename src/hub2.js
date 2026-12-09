@@ -1113,7 +1113,7 @@ $("signOutBtn").addEventListener("click", () => {
   if (!confirm("Sign out of the AHT Support Hub on this computer?")) return;
   store.del("sh.pat"); try { sessionStorage.removeItem("sh.pat"); } catch (e) {}
   store.del("sh.cfgShared"); store.del("sh.me");
-  S.pat = ""; location.reload();
+  if (typeof msaSignOut === "function") msaSignOut(); S.pat = ""; location.reload();
 });
 $("deniedRetry").addEventListener("click", () => { HUB.cfgAt = 0; refresh(); });
 $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); });

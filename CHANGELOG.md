@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 40 · 2026-12-09 09:33
+- Sign in with Microsoft: staff sign in with their Altron work account instead of a DevOps token (switched on once the app registration's two IDs are in auth-config.json)
+- DevOps is used with that sign-in, so changes are still recorded under each person's name; the sign-in renews itself
+- Clear messages when Microsoft refuses (approval needed, not assigned, wrong set-up, expired)
+- Token sign-in still available until the administrator switches it off
+
 ## Build 39 · 2026-12-08 15:58
 - All dates and times in the Hub are shown in South African time (SAST), whatever the computer's time zone, with a 24-hour clock
 - Build times are SAST and shown as such; the times of builds 36 to 38 are corrected

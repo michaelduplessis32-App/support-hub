@@ -30,6 +30,7 @@ run node anytype.test.js
 run node build_version.test.js
 run node pics_sched.test.js
 run node wistore.test.js
+run node msauth.test.js
 run node nsbg.test.js
 run node ns_dash_test.js
 run node prio_accept2.js

@@ -18,7 +18,7 @@ async function mnSearch(q) {
   MENTION.searched[lc(q)] = true;
   try {
     const r = await fetch(`https://vssps.dev.azure.com/${encodeURIComponent(S.org)}/_apis/identities?searchFilter=General&filterValue=${encodeURIComponent(q)}&queryMembership=None&api-version=7.1`,
-      { headers: { Authorization: "Basic " + btoa(":" + S.pat), Accept: "application/json" } });
+      { headers: { Authorization: await adoAuthHeader(), Accept: "application/json" } });
     if (!r.ok) return;
     const j = await r.json(); (j.value || []).filter((x) => x.isActive !== false).slice(0, 20).forEach(mnAdd);
   } catch (e) { /* the list from loaded items still works */ }

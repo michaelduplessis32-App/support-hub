@@ -68,7 +68,7 @@ _sast = _dt.timezone(_dt.timedelta(hours=2))
 if _dt.datetime.strptime(BUILD["at"], "%Y-%m-%d %H:%M").replace(tzinfo=_sast) > _dt.datetime.now(_sast) + _dt.timedelta(minutes=15):
     sys.exit(f"CHANGELOG.md: build {BUILD['n']} has a time in the future ({BUILD['at']} SAST)")
 html = put(html, "<!--HUB2-BUILD-->", "<!--/HUB2-BUILD-->",
-           f'<meta name="hub-build" content="{BUILD["n"]}">\n<script>' + SAST_JS + 'window.HUB_BUILD = ' + json.dumps({"n": BUILD["n"], "at": BUILD["at"], "recent": _builds[:12]}, ensure_ascii=False).replace("</", "<\\/") + ';</script>',
+           f'<meta name="hub-build" content="{BUILD["n"]}">\n<script>' + SAST_JS + 'window.HUB_AUTH = ' + json.dumps({k: v for k, v in json.loads((ROOT / "auth-config.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}) + ';window.HUB_BUILD = ' + json.dumps({"n": BUILD["n"], "at": BUILD["at"], "recent": _builds[:12]}, ensure_ascii=False).replace("</", "<\\/") + ';</script>',
            anchor_before="<title>AHT Support Hub</title>")
 
 # 1. styles
@@ -114,7 +114,7 @@ html = once(html, 'document.querySelectorAll(".tab").forEach((t) => t.addEventLi
 # Microsoft sign-in window: hand the result back to the Hub and stop (must run before anything else)
 html = put(html, "<!--HUB2-MSAUTH-->", "<!--/HUB2-MSAUTH-->", read("msauth.html"), anchor_before="<style>\n:root{")
 # 7. the portal code itself
-html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("hub2.js") + "\n" + read("wistore.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("activity.js") + "\n" + read("emailpics.js") + "\n" + read("version.js"), anchor_before="/* ---------- start ---------- */")
+html = put(html, "/*HUB2-JS*/", "/*/HUB2-JS*/", read("engine.js") + "\n" + read("msauth.js") + "\n" + read("hub2.js") + "\n" + read("wistore.js") + "\n" + read("sched.js") + "\n" + read("teams.js") + "\n" + read("work.js") + "\n" + read("auto.js") + "\n" + read("assign.js") + "\n" + read("ai.js") + "\n" + read("day.js") + "\n" + read("remind.js") + "\n" + read("mention.js") + "\n" + read("people.js") + "\n" + read("docreate.js") + "\n" + read("caseedit.js") + "\n" + read("autolink.js") + "\n" + read("activity.js") + "\n" + read("emailpics.js") + "\n" + read("version.js"), anchor_before="/* ---------- start ---------- */")
 
 INDEX.write_text(html, encoding="utf-8")
 print("index.html built:", len(html.splitlines()), "lines")

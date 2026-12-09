@@ -1,0 +1,7 @@
+{
+  "_help": "Microsoft sign-in for the AHT Support Hub. Fill in the two IDs from the app registration in Microsoft Entra (Overview page). Neither is a secret. Leave them empty to sign in with DevOps tokens only.",
+  "tenantId": "",
+  "clientId": "",
+  "org": "altron-healthtech",
+  "allowTokens": true
+}

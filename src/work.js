@@ -98,7 +98,7 @@ async function doCreate({ project, type, title, description, priority, caseKey: 
 async function doDownload(url, name) {
   if (S.demo || !url) { saveBlob(new Blob([`Sample attachment "${name}" from the Support Hub sample data.`], { type: "text/plain" }), name.replace(/\.[^.]+$/, "") + ".txt"); return; }
   let res;
-  try { res = await fetch(url + (url.includes("?") ? "&" : "?") + "download=true&api-version=" + API, { headers: { Authorization: "Basic " + btoa(":" + S.pat) } }); }
+  try { res = await fetch(url + (url.includes("?") ? "&" : "?") + "download=true&api-version=" + API, { headers: { Authorization: await adoAuthHeader() } }); }
   catch (e) { throw new Error("The browser couldn't reach Azure DevOps."); }
   if (!res.ok) throw new Error(`DevOps didn't return the file (${res.status}).`);
   saveBlob(await res.blob(), name);
