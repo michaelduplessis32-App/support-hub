@@ -155,7 +155,12 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t = start("admin");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
   t.E('show("day")'); await wait(300);
-  const du = () => t.d.getElementById("dayUnassigned");
+  ok("administrator: My day no longer has Not assigned yet", !t.d.getElementById("dayUnassigned").textContent.trim());
+  const navs = [...t.d.querySelectorAll("#sideNav .navbtn")].filter((b) => !b.hidden).map((b) => b.dataset.view);
+  ok("Not assigned: its own section, right below Schedule", navs.indexOf("unas") === navs.indexOf("sched") + 1, navs);
+  ok("Not assigned: number of cases next to it", /^\d+$/.test(t.d.getElementById("unasCount").textContent) && !t.d.getElementById("unasCount").hidden);
+  t.E('show("unas")'); await wait(300);
+  const du = () => t.d.getElementById("unasBody");
   const nDu = du().querySelectorAll(".wkcard").length;
   ok("administrator: unassigned cases on My day, with a suggestion", nDu >= 3 && /Not assigned yet/.test(du().textContent) && /Suggested:/.test(du().textContent), du().textContent.slice(0, 300));
   const cardDo = [...du().querySelectorAll(".wkcard")].find((c) => /created by/.test(c.textContent));

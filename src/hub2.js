@@ -14,9 +14,9 @@ const CFG_PATH = "/hub-config.json";
 const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
 const staffBlocked = (v) => !STAFF_VIEWS.has(v);
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
-const VIEW_SECTIONS = { sched: "vSched", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
-const VIEW_GROUP = { sched: "sched", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
-const GROUP_TITLE = { sched: "Schedule", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+const VIEW_SECTIONS = { sched: "vSched", unas: "vUnas", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
+const VIEW_GROUP = { sched: "sched", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
+const GROUP_TITLE = { sched: "Schedule", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- shared settings (a JSON file in a DevOps Git repository) ---------- */
 function hubRules() {
@@ -271,6 +271,7 @@ function render() {
   if (typeof alSoon === "function") alSoon();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
   if (S.view === "day") renderDay();
+  else if (S.view === "unas") renderUnas();
   else if (S.view === "sched") renderSched();
   else if (S.view === "assign") renderAssign();
   else if (S.view === "perf") renderPerf();
@@ -496,7 +497,8 @@ function renderDay() {
     ...(view.self ? [{ k: "sched", l: "Scheduled today", v: schedToday, s: schedToday ? "Callbacks and follow-ups" : "Nothing scheduled", go: "sched" }] : []),
   ].map((t) => `<button type="button" class="tile ${t.cls || ""}" ${t.go ? `data-go="${t.go}"` : `data-dtile="${t.k}"`} aria-pressed="${S.dayTile === t.k && t.k !== ""}"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${esc(t.s)}</span></button>`).join("");
   if (typeof dayUpNext === "function") $("dayNext").innerHTML = S.dayTile ? "" : dayUpNext(rows, view);
-  if (typeof dayUnassigned === "function") $("dayUnassigned").innerHTML = dayUnassigned(view);
+  $("dayUnassigned").innerHTML = "";                                // moved to its own section: Not assigned (below Schedule)
+  if (typeof unasCount === "function") unasCount();
   $("dayPlan").hidden = !(view.self && typeof aiReady === "function" && aiReady() && rows.length);
   if (typeof AI !== "undefined") { $("dayPlan").textContent = AI.dayBusy ? "Planning…" : "Plan my day"; $("dayPlan").disabled = AI.dayBusy;
     $("dayAiOut").hidden = !AI.dayOut || !view.self; $("dayAiOut").innerHTML = AI.dayOut ? `<section class="panel aicard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>Suggested plan for today</h2><button type="button" class="btn2 small" id="dayAiClose">Close</button></div><div style="white-space:pre-line;line-height:1.6">${esc(AI.dayOut)}</div><span class="muted" style="font-size:12px">A suggestion from AI assist, based on your open work.</span></section>` : ""; }

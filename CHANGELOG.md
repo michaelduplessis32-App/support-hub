@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 42 · 2026-12-09 11:32
+- "Not assigned yet" moved off My day into its own section, Not assigned, right below Schedule, locked with the administrator password
+- Shows the number of unassigned cases next to it once unlocked
+
 ## Build 41 · 2026-12-09 10:40
 - Everyone sees every section; Team, CRM Cases, Automation and Settings are locked with the administrator password
 - Unlocking also shows the administrator parts of My day; it stays unlocked until the browser is closed, Lock is clicked, or 15 minutes without use

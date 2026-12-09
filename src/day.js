@@ -149,7 +149,7 @@ setTimeout(dayTimerLeftPaint, 0);
 dayTimerPaint();
 
 
-/* ---------- administrator: cases nobody has yet, to assign or close straight from My day ---------- */
+/* ---------- administrator: cases nobody has yet, to assign or close: its own section, "Not assigned" (locked) ---------- */
 S.duAll = false; S.duMin = store.get("sh.duMin", false); S.duBusy = "";
 function dayUnassigned(view) {
   if (!isAdmin() || !view.self || typeof assignPlan !== "function" || !tabCrm()) return "";
@@ -160,7 +160,7 @@ function dayUnassigned(view) {
   return `<section class="panel duPanel" aria-labelledby="duH">
     <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
       <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
-      <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Only you see this. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+      <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
@@ -194,17 +194,29 @@ function dayCloseCase(k) {
   };
   setTimeout(tick, 0);
 }
-$("vDay").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-du-min]")) { S.duMin = !S.duMin; store.set("sh.duMin", S.duMin); renderDay(); return; }
-  if (e.target.closest("[data-du-all]")) { S.duAll = !S.duAll; renderDay(); return; }
+function renderUnas() {
+  const html = typeof assignPlan === "function" && tabCrm() ? dayUnassigned({ self: true }) : "";
+  $("unasBody").innerHTML = html || `<section class="panel"><div class="empty">${!tabCrm() ? "Loading the CRM cases…" : "Every open case has a consultant."}</div></section>`;
+  unasCount();
+}
+/** The number next to "Not assigned" in the menu (only once unlocked). */
+function unasCount() {
+  const el = $("unasCount"); if (!el) return;
+  let n = 0; try { n = isAdmin() && typeof assignPlan === "function" && tabCrm() ? assignPlan().batch.length : 0; } catch (e) { n = 0; }
+  el.hidden = !n; el.textContent = n > 99 ? "99+" : String(n);
+}
+const reDu = () => (S.view === "unas" ? renderUnas() : renderDay());
+$("vUnas").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-du-min]")) { S.duMin = !S.duMin; store.set("sh.duMin", S.duMin); reDu(); return; }
+  if (e.target.closest("[data-du-all]")) { S.duAll = !S.duAll; reDu(); return; }
   if (e.target.closest("[data-du-assignview]")) { show("assign"); return; }
   const cl = e.target.closest("[data-du-close]"); if (cl) { dayCloseCase(cl.dataset.duClose); return; }
   const go = e.target.closest("[data-du-go]"); if (!go || S.duBusy) return;
   const k = go.dataset.duGo, x = assignPlan().batch.find((b) => b.c.key === k); if (!x) return;
   const sel = document.getElementById("du-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value)) || x.pick;
   if (!who) return;
-  S.duBusy = k; renderDay();
+  S.duBusy = k; reDu();
   try { const ok = await assignCaseTo(x.c, who, "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
   catch (err) { banner("err", `Couldn't assign case ${esc(k)}: ${esc(err.message)}`); }
-  finally { S.duBusy = ""; renderDay(); }
+  finally { S.duBusy = ""; reDu(); }
 });
