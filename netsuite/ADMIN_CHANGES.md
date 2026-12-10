@@ -86,7 +86,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 ### 6. The case's Email on the saved search (for priority clients)
 - **Why:** priority clients can be recognised by the email address on the case (for example everyone from @toyota.co.za), so their new cases jump the queue.
 - **What to do:** on the connector's saved search (`customsearch_aht_case_alert_ss_4_2_2__72`), Results subtab, add the case's **Email** field (the customer's email on the support case). Name the column *Email*.
-- **Check:** in the Hub, CRM Cases shows an Email column after the next refresh.
+- **Check:** after the next refresh, a client rule with an @domain (Team › Assign cases › Clients & their consultants) puts that client's new cases first under Not assigned, marked Priority client.
 
 ## Check with the administrator: may still be open from before 8 December
 

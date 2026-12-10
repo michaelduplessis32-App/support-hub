@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 67 · 2026-12-10 14:32
+- NetSuite admin list: the check for the case Email column no longer points to CRM Cases (removed in Build 64)
+
 ## Build 66 · 2026-12-10 14:28
 - NetSuite admin list: the consultants' role permissions and the shared email sender (213076) are marked as done
 
