@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 82 · 2026-12-10 22:32
+- Test updated for the new standard colours (a case ready to close is Urgent); no change to the Hub itself
+
 ## Build 81 · 2026-12-10 22:26
 - My day colours, new standard (as set by Michael): "All its DevOps items are closed, but the CRM case is still open" is now **Urgent**
 - New rule, **Urgent** by default: **DevOps item is assigned to us, the support team**. A DevOps item on My day, or a case whose open DevOps item is with someone on the support team, says "with support – action needed". It comes after overdue, reminders and closed work, and before due soon, new case and no update. Can be changed in Settings › My day colours

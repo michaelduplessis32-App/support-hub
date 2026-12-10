@@ -73,7 +73,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("staff: ready-to-close reason", /DevOps 2001 is closed – close the case/.test(dayText));
   ok("staff: case opens straight in NetSuite (Internal ID)", t.E("caseUrl(caseInfo('10500'))") === "" || /supportcase\.nl\?id=9001/.test(t.E("S.nsUrl='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1'; caseUrl(caseInfo('10500'))")));
   ok("staff: the old automatic to-dos are gone (replaced by the administrator's automations)", !/Close case 10500/.test(t.d.getElementById("dayTodos").textContent) && !/Update Clover on case 10501/.test(t.d.getElementById("dayTodos").textContent));
-  ok("staff: traffic-light colours (orange for ready to close, no blue/grey)", /Soon/.test(t.d.getElementById("dayList").textContent) && !t.d.querySelector("#dayList .pri.blue, #dayList .pri.grey"));
+  ok("staff: traffic-light colours only (red, orange, green; no blue/grey); ready to close is Urgent", /Urgent/.test(t.d.getElementById("dayList").textContent) && [...t.d.querySelectorAll("#dayList .pri")].every((x) => /\b(red|orange|green)\b/.test(x.className)) && !t.d.querySelector("#dayList .pri.blue, #dayList .pri.grey") && t.E('(doNextRows().find((r) => r.flags && r.flags.closeCase) || { tone: "red" }).tone') === "red");
   ok("staff: 'Close the case' tile counts DevOps done / case open", t.d.querySelector('[data-dtile="closeCase"] .v').textContent === "1");
   t.d.querySelector('[data-dsort="client"]').click(); await wait(50);
   const clients = [...t.d.querySelectorAll(".daytable tbody tr td:nth-child(5)")].map((x) => x.textContent).filter((x) => x !== "—");
