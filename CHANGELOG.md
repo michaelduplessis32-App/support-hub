@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 63 · 2026-12-10 12:52
+- Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown
+- Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted "From:" / "Cc:" lines (with names). They're in the To/Cc dropdown under "In the email trail", and shown as one-click suggestions below Cc ("Also on this case")
+- Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)
+
 ## Build 62 · 2026-12-10 12:23
 - Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed
 - Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it

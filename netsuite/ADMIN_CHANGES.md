@@ -17,6 +17,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - The case description is read, so the Hub finds DevOps numbers named in it.
   - The Hub's Schedule is kept as events in NetSuite, so Michael can see everyone's schedule (item 5).
   - The descriptions of open cases are read in one request, so DevOps numbers named in them are linked automatically.
+  - The email addresses on the case's emails (sender, To, Cc) are read more reliably, so the Hub can suggest them when emailing the client.
 - **What to do:**
   1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 8 file in **Select File**, keep the same name and folder, and click **Save**.
   2. Open the file again. Its second line must say **Version 8**, and the file must contain `schedSave`. Nothing needs to be redeployed.

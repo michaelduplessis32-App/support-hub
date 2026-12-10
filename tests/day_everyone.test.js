@@ -80,6 +80,26 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   t.E("window.__c = []"); await t.E('nsLogTime({ caseId: "1", minutes: 15, memo: "x", taskId: "77" })');
   ok("time: on an existing task, nothing else changes", JSON.parse(t.E("JSON.stringify(window.__c)")).map((x) => x[0]).join() === "logTime");
   t.E("nsAct = window.__nsa");
+  // ---------- email: addresses from the email trail ----------
+  const en = JSON.parse(t.E(`(() => { const d = { case: { contactText: "Thandi Nkosi", contactEmail: "thandi@client.co.za", email: "help@client.co.za", companyText: "Client Ltd", companyEmail: "" },
+    contacts: [{ name: "Sam Botha", email: "sam.botha@client.co.za" }],
+    messages: [
+      { id: "1", incoming: true, author: "Sam Botha", authorEmail: "", to: "", cc: "", body: "Hi, any news?" },
+      { id: "2", incoming: true, author: "Jo Smit", authorEmail: "", to: "", cc: "", body: "Please help.\\n\\nKind regards\\nJo Smit | Finance\\njo.smit@client.co.za\\n\\nFrom: Thandi Nkosi <thandi@client.co.za>\\nCc: Peter Mokoena <peter@client.co.za>" },
+      { id: "3", incoming: true, author: "Unknown person", authorEmail: "", to: "", cc: "", body: "no address here" },
+      { id: "4", incoming: false, author: "Michael", authorEmail: "", to: "", cc: "", body: "Reply from support@aht.co.za" } ] };
+    wEnrichMsgs(d); return JSON.stringify({ a: d.messages.map((m) => m.authorEmail), t: d.textAddrs }); })()`));
+  ok("email: a sender's address found from the client's contacts by name", en.a[0] === "sam.botha@client.co.za", en);
+  ok("email: a sender's address found from their own signature", en.a[1] === "jo.smit@client.co.za", en);
+  ok("email: otherwise the case's email address", en.a[2] === "help@client.co.za" && en.a[3] === "", en);
+  ok("email: other people named in the emails are kept, with their names", en.t.some((x) => x.email === "peter@client.co.za" && x.name === "Peter Mokoena") && !en.t.some((x) => /aht\.co\.za/.test(x.email)), en.t);
+  t.E("typeof closeWork === 'function' && closeWork()");
+  const ek = t.E("Object.entries(tabCrm().rows).find(([k, r]) => !r.closed)[0]");
+  t.E(`openWork({ caseKey: "${ek}", tab: "emails" })`); await wait(1500);
+  t.E("W.f.compose = true; delete W.f.eTo; delete W.f.eCc; wRender()"); await wait(100);
+  const sugg = [...t.d.querySelectorAll('[data-w="rcptSugg"]')];
+  ok("email: To is the last sender, and others from the case are suggested", /thandi@client\.co\.za/.test(t.E('wf("eTo")') + t.E("JSON.stringify(wReplyDefaults())")) && sugg.length > 0, [t.E('wf("eTo")'), sugg.map((b) => b.dataset.v)]);
+  if (sugg.length) { const v = sugg[0].dataset.v, kk = sugg[0].dataset.k; sugg[0].click(); await wait(100); ok("email: one click adds a suggestion", t.E(`wf("${kk}")`).includes(v)); }
   t.w.close();
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL crash", e.stack); process.exit(1); });

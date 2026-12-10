@@ -12,6 +12,7 @@
  *       cases at once (caseTexts, read only), so they're linked automatically.
  *       Emails come with their formatting (HTML), so screenshots in the email body can be shown in the Hub,
  *       and pictures can be put in the body of emails sent from the Hub (custscript_aht_shc_img_folder).
+ *       Email addresses on the case's emails are read more reliably (sender, To and Cc), so the Hub can suggest them.
  *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
  *       everyone's schedule: schedList / schedSave / schedCancel. A deleted arrangement is set to Cancelled, never deleted.
  *
@@ -306,11 +307,11 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     const filters = [['internalid', 'anyof', id]];
     const mcol = (name) => search.createColumn({ name, join: 'messages' });
     let rows = [];
+    // one column NetSuite doesn't offer makes the whole search fail, so the columns are dropped one group at a time
+    const base = [search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }), mcol('internalid'), mcol('author'), mcol('subject'), mcol('message'), mcol('isincoming')];
+    const msgSearch = (extra) => () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: base.concat(extra.map(mcol)) }).run().getRange({ start: 0, end: 100 });
     try {
-      rows = tryRun([
-        () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }), mcol('internalid'), mcol('author'), mcol('authoremail'), mcol('recipientemail'), mcol('cc'), mcol('subject'), mcol('message'), mcol('isincoming'), mcol('hasattachment')] }).run().getRange({ start: 0, end: 100 }),
-        () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'messagedate', join: 'messages', sort: search.Sort.DESC }), mcol('internalid'), mcol('author'), mcol('subject'), mcol('message'), mcol('isincoming')] }).run().getRange({ start: 0, end: 100 }),
-      ]);
+      rows = tryRun([msgSearch(['authoremail', 'recipientemail', 'cc', 'hasattachment']), msgSearch(['authoremail', 'recipientemail', 'cc']), msgSearch(['authoremail', 'recipientemail']), msgSearch(['authoremail']), msgSearch([])]);
     } catch (e) { out.errors.push('emails: ' + e.name); }
     const seen = {};
     rows.forEach((r) => {
@@ -323,6 +324,25 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         html: out.messages.length < 40 && /<[a-z][\s\S]*>/i.test(String(g('message') || '')) ? String(g('message') || '').slice(0, 60000) : '',
         incoming: inc === '' || inc === null || inc === undefined ? null : (inc === true || inc === 'T'), attachments: [] });
     });
+    // addresses NetSuite left out: read them from the emails themselves, and the sender's own email from their record
+    const missing = out.messages.filter((m) => !m.authorEmail || (!m.to && !m.cc));
+    if (missing.length) {
+      const byId = {}; missing.forEach((m) => { byId[m.id] = m; });
+      const mrow = (cols) => () => search.create({ type: search.Type.MESSAGE, filters: [['internalid', 'anyof', missing.map((m) => m.id)]], columns: ['internalid'].concat(cols) }).run().getRange({ start: 0, end: 200 });
+      try {
+        tryRun([
+          mrow(['authoremail', 'recipientemail', 'cc', search.createColumn({ name: 'email', join: 'author' })]),
+          mrow(['authoremail', 'recipientemail', 'cc']),
+          mrow([search.createColumn({ name: 'email', join: 'author' })]),
+        ]).forEach((r) => {
+          const m = byId[String(r.getValue('internalid'))]; if (!m) return;
+          const g = (n, j) => { try { return String((j ? r.getValue({ name: n, join: j }) : r.getValue(n)) || ''); } catch (e) { return ''; } };
+          if (!m.authorEmail) m.authorEmail = g('authoremail') || g('email', 'author');
+          if (!m.to) m.to = g('recipientemail');
+          if (!m.cc) m.cc = g('cc');
+        });
+      } catch (e) { out.errors.push('email addresses: ' + e.name); }
+    }
     // attachments on those emails
     if (out.messages.length) {
       try {

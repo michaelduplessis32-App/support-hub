@@ -178,7 +178,7 @@ async function wLoadNs() {
   if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
   W.nsLoading = true; wRender();
   try {
-    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; W.ns = d; W.nsErr = "";
+    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = "";
     // the description names a DevOps number? keep it for the link check (autolink.js)
     if (d && d.case && typeof alDescSet === "function" && W.caseKey) { const ci = caseInfo(W.caseKey); const had = (alDescs()[W.caseKey] || {}).text; alDescSet(W.caseKey, d.case.description || "", ci && ci.modified ? ci.modified.toISOString() : ""); if ((d.case.description || "") !== (had || "")) { hubPrepare(); alSoon(); } }
   }
@@ -261,11 +261,42 @@ function wInternal(email) {
   return doms.has(e.split("@")[1]) || (S.me && lc(S.me.email) === e) || e === "support@aht.co.za";
 }
 const wAddrs = (s) => [...new Set((String(s || "").match(MAIL_RE) || []).map(lc))];
+/**
+ * NetSuite doesn't always give the sender's email address on an email (only their name). Fill it in from:
+ * the client's contacts (by name), the case's contact / company / email, or the sender's own signature in the message.
+ * Every other address written in the emails (signatures, quoted "From:" / "Cc:" lines) is kept for the address book.
+ */
+function wEnrichMsgs(d) {
+  if (!d || !Array.isArray(d.messages)) return;
+  const n = d.case || {}, byName = new Map();
+  const nm = (s) => lc(String(s || "").replace(/["']/g, "").replace(/\s+/g, " ").trim());
+  (d.contacts || []).forEach((c) => { if (c.email && c.name) byName.set(nm(c.name), lc(c.email)); });
+  if (n.contactText && n.contactEmail) byName.set(nm(n.contactText), lc(n.contactEmail));
+  if (n.companyText && n.companyEmail) byName.set(nm(n.companyText), lc(n.companyEmail));
+  const QUOTE = /^(>|-{2,}\s*original message|_{5,}|from:\s|on .{6,80} wrote:|sent from my )/im;
+  const found = new Map();                                                // email -> name, from the text of the emails
+  d.messages.forEach((m) => {
+    const body = String(m.body || "");
+    // "Name <email>" anywhere (quoted headers, signatures)
+    body.replace(/(?:^|[:\s,;])"?([A-Za-z][A-Za-z .'-]{1,60}?)"?\s*[<\[]\s*([A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,})\s*[>\]]/gi, (_x, name, e) => { if (!found.has(lc(e)) || !found.get(lc(e))) found.set(lc(e), name.trim()); return _x; });
+    (body.match(MAIL_RE) || []).forEach((e) => { if (!found.has(lc(e))) found.set(lc(e), ""); });
+    if (m.authorEmail) return;
+    m.authorEmail = byName.get(nm(m.author)) || "";
+    if (!m.authorEmail && m.incoming !== false) {
+      // their own signature: the first outside address above the quoted part of the email
+      const own = body.split(QUOTE)[0], sig = (own.match(MAIL_RE) || []).map(lc).find((e) => !wInternal(e));
+      m.authorEmail = sig || (m.incoming && n.email && !wInternal(n.email) ? lc(n.email) : "");
+      if (m.authorEmail) m.authorGuessed = true;
+    }
+  });
+  d.textAddrs = [...found.entries()].filter(([e]) => !wInternal(e)).map(([email, name]) => ({ email, name }));
+}
 /** Everyone the consultant may want to email: the email trail and the client's contacts in NetSuite. */
 function wAddressBook() {
   const n = W.ns && W.ns.case, book = new Map();
   const add = (email, name, src) => { const e = lc(email); if (!e || wInternal(e)) return; const x = book.get(e) || { email: e, name: "", src: new Set() }; if (name && !x.name && !/^\S+@\S+$/.test(name)) x.name = name; x.src.add(src); book.set(e, x); };
   ((W.ns && W.ns.messages) || []).forEach((m) => { add(m.authorEmail, m.author, "trail"); wAddrs(m.to).forEach((e) => add(e, "", "trail")); wAddrs(m.cc).forEach((e) => add(e, "", "trail")); });
+  ((W.ns && W.ns.textAddrs) || []).forEach((x) => add(x.email, x.name, "trail"));
   if (n) { add(n.contactEmail, n.contactText, "contact"); add(n.email, "", "case"); add(n.companyEmail, n.companyText, "customer"); }
   ((W.ns && W.ns.contacts) || []).forEach((c) => add(c.email, c.name, "contact"));
   return [...book.values()];
@@ -304,6 +335,15 @@ function wRcptField(k, label) {
     <label class="sr" for="rc-${k}">Add someone to ${label}</label><input class="rcin" id="rc-${k}" data-rcpt-type="${k}" placeholder="${list.length ? "Add…" : "Type an email address"}" autocomplete="off">
     ${left.length ? `<select class="inp small rcsel" data-rcpt-add="${k}" aria-label="Add from the email trail or the client's contacts"><option value="">+ Add from the case…</option>${trail.length ? `<optgroup label="In the email trail">${trail.map(opt).join("")}</optgroup>` : ""}${contacts.length ? `<optgroup label="Client contacts in NetSuite">${contacts.map(opt).join("")}</optgroup>` : ""}</select>` : ""}
   </div></div>`;
+}
+/** Others from the email trail (senders, To/Cc, signatures and quoted emails) who aren't on this email yet: one click adds them. */
+function wRcptSuggest() {
+  const on = new Set([...wAddrs(wf("eTo")), ...wAddrs(wf("eCc"))]);
+  const left = wAddressBook().filter((b) => !on.has(b.email)).sort((a, b) => (b.src.has("trail") - a.src.has("trail")) || (b.src.has("contact") - a.src.has("contact")));
+  if (!left.length) return "";
+  const k = wAddrs(wf("eTo")).length ? "eCc" : "eTo";
+  return `<div class="rsugg"><span class="muted">Also on this case:</span> ${left.slice(0, 10).map((b) => `<button type="button" class="chip" data-w="rcptSugg" data-k="${k}" data-v="${esc(b.email)}" title="${esc([b.email, b.src.has("trail") ? "in the email trail" : "", b.src.has("contact") ? "client contact" : "", b.src.has("case") ? "the case's email" : ""].filter(Boolean).join(" · "))}">+ ${esc(b.name || b.email)}</button>`).join("")}${left.length > 10 ? `<span class="muted">and ${left.length - 10} more in the list above</span>` : ""}
+    <span class="muted" style="display:block;font-size:12px">Click to add to ${k === "eTo" ? "To" : "Cc"}.</span></div>`;
 }
 function wRcptAdd(k, v) {
   const add = wAddrs(v); if (!add.length) return false;
@@ -430,6 +470,7 @@ function wEmails() {
     <div class="wrow" style="justify-content:space-between;margin:0"><h3 style="margin:0">Email the client</h3><button type="button" class="btn2 small" data-w-max>Maximise</button></div>
     ${wRcptField("eTo", "To")}
     ${wRcptField("eCc", "Cc")}
+    ${wRcptSuggest()}
     ${lastIn ? `<div class="help" style="margin:-4px 0 0">Replying to ${esc(lastIn.author || lastIn.authorEmail)}'s email of ${esc(dfmt(lastIn.date))}. Everyone else on it is in Cc.</div>` : ""}
     <label class="field">Subject<input class="inp" data-wf="eSubj" value="${esc(subj)}"></label>
     <label class="field">Message<textarea class="inp" data-wf="eBody" rows="${store.get("sh.wMax", false) ? 18 : 9}" style="font-family:inherit">${esc(body)}</textarea></label>
@@ -698,6 +739,7 @@ document.addEventListener("click", async (e) => {
     }
     case "cancelEmail": W.f.compose = false; ["eTo", "eCc", "eSubj", "eBody", "eStatus", "eFiles"].forEach((k) => delete W.f[k]); wRender(); break;
     case "eUnattach": W.f.eFiles.splice(Number(b.dataset.i), 1); wRender(); break;
+    case "rcptSugg": { wRcptAdd(b.dataset.k, b.dataset.v); wRender(); break; }
     case "rmRcpt": { const k = b.dataset.k; W.f[k] = wAddrs(wf(k)).filter((e) => e !== b.dataset.v).join(", "); wRender(); break; }
     case "sendEmail": {
       const lastIn = (W.ns.messages || []).find((m) => m.incoming);

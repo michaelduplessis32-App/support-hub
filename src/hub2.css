@@ -513,3 +513,5 @@ dialog#auDlg{max-width:860px}
 .aspgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .aspgrid.wide{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .asph4{margin:6px 0 0;font-size:14px}
+
+.rsugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px}
