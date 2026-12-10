@@ -18,15 +18,18 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
 (async()=>{
  d.getElementById('sOrg').value='contoso';d.getElementById('sPat').value='abc';d.getElementById('connectBtn').click();
  await wait();
- // not set up -> goes to admin
- d.querySelector('[data-ns-get]').click();
- check('Without a link: asks to set it up', opened===null && /Paste the AHT Support Hub Connector link/.test(d.body.textContent));
+ // AHT's connector link is the default on every computer
+ const DEF='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1';
+ check('Default NetSuite link set without saving anything', E('S.nsUrl')===DEF && w.localStorage.getItem('sh.nsUrl')===null && d.getElementById('nsUrl').value===DEF && /default connector link/.test(d.getElementById('nsInfo').textContent));
  // bad link rejected
  d.getElementById('nsUrl').value='https://evil.example.com/x';d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
- check('Non-NetSuite link rejected', E('S.nsUrl')==='');
- d.getElementById('nsUrl').value='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1';
+ check('Non-NetSuite link rejected', E('S.nsUrl')===DEF);
+ d.getElementById('nsUrl').value='https://1234.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1';
  d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
- check('NetSuite link saved in this browser', w.localStorage.getItem('sh.nsUrl')!==null);
+ check('Another NetSuite link saved in this browser', w.localStorage.getItem('sh.nsUrl')!==null && E('S.nsUrl').includes('1234'));
+ d.getElementById('nsUrl').value='';
+ d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ check('Clearing the box goes back to the default', w.localStorage.getItem('sh.nsUrl')===null && E('S.nsUrl')===DEF);
  d.querySelector('[data-ns-get]').click();
  check('Opens the connector with the dashboard origin', opened && opened.includes('script=6506') && opened.includes('origin=https%3A%2F%2Fmichaelduplessis32-app.github.io'), opened);
  const payload={source:'aht-support-hub',version:1,user:'Michael du Plessis',columns:['Number','Subject','Status','Company','Assigned To','DevOps Number','Product'],

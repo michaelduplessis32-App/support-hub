@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 53 · 2026-12-10 09:01
+- Settings › NetSuite and AI: AHT's connector link (`https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1`) is now the default on every computer, so staff no longer paste it. Another link can still be saved on a computer; clearing the box goes back to the default
+- (Build 52 was the update to the NetSuite administrator list, with no change to the Hub)
+
 ## Build 51 · 2026-12-10 08:51
 - My day: every ticket shows two statuses, the **CRM** case and its **DevOps** item(s), each with a robot (traffic light) for when it was last updated and **who we're waiting for**
 - Robot: green = updated within a day, orange = due for an update, red = no update for longer than the update target (Settings › People & access › Targets, now 3 days by default), grey = not known

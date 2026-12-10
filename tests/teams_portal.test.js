@@ -186,6 +186,7 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   // 9. NetSuite not set up: case reminders left out, DevOps ones still sent
   t = world({ nsUrl: false });
   await wait(1200);
+  t.E('S.nsUrl = ""');                                              // the default link is always there; this is the no-link path
   await t.E("teamsTick()"); await wait(300);
   const b9 = msgPosts(t)[0] && msgPosts(t)[0].body.body.content;
   ok("no NetSuite data: DevOps reminders still sent", b9 && /DevOps 3001/.test(b9));
