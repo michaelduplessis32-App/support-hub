@@ -295,11 +295,52 @@ function readyToClose(ci) {
   const ds = devopsOfCase(ci.key).map(doById).filter(Boolean);
   return ds.length > 0 && ds.every(isDoClosed);
 }
+/* ---------- work that is no longer in the Hub counts as closed ----------
+   The Hub remembers each person's open cases and DevOps items. When one no longer shows in the Hub at all
+   (NetSuite's saved search or DevOps no longer returns it), it counts as closed for that person, on the day it left.
+   A big drop at once (a half-loaded list) is ignored, and anything that comes back is taken off again. */
+let goneSig = "";
+function goneStore() { const g = store.get("sh.gone", null); return g && g.c && g.d ? g : { c: {}, d: {} }; }
+function seenStore() { const g = store.get("sh.seenOpen", null); return g && g.c && g.d ? g : { c: {}, d: {} }; }
+function trackGone() {
+  const d = tabCrm(), dos = devopsAll();
+  const crmOk = !!(d && d.rows && Object.keys(d.rows).length), doOk = !!((S.team && S.team.length) || (S.items && S.items.length));
+  const sig = `${S.demo ? "demo" : ""}|${crmOk ? (d.importedAt || "") + ":" + Object.keys(d.rows).length : "-"}|${doOk ? dos.length + ":" + dos.reduce((a, i) => a + i.id, 0) : "-"}`;
+  if (sig === goneSig) return; goneSig = sig;
+  const seen = seenStore(), gone = goneStore(), now = new Date().toISOString(), ppl = people().filter((x) => x.email);
+  { const m = typeof meP === "function" ? meP() : null; if (m && m.email && !ppl.some((x) => lc(x.email) === lc(m.email))) ppl.push(m); }
+  const owner = (fn) => { const x = ppl.find(fn); return x ? { email: lc(x.email), name: x.name || "" } : null; };
+  const step = (kind, ok, present, openNow) => {
+    if (!ok) return;
+    const was = Object.keys(seen[kind]), missing = was.filter((k) => !present.has(k));
+    if (missing.length > 5 && missing.length > was.length * 0.3) return;           // looks like a half-loaded list: wait for the next one
+    missing.forEach((k) => { gone[kind][k] = { email: seen[kind][k].email, name: seen[kind][k].name || "", created: seen[kind][k].created || null, at: now }; delete seen[kind][k]; });
+    present.forEach((k) => { if (gone[kind][k]) delete gone[kind][k]; if (seen[kind][k] && !openNow.has(k)) delete seen[kind][k]; });
+    openNow.forEach((v, k) => { seen[kind][k] = v; });
+  };
+  if (crmOk) {
+    const openNow = new Map();
+    Object.keys(d.rows).forEach((k) => { const ci = caseInfo(k); if (ci && !ci.closed) { const e = owner((x) => ENGINE.samePerson(d.rows[k].assigned, x)); if (e) openNow.set(String(k), { ...e, created: ci.created || null }); } });
+    step("c", true, new Set(Object.keys(d.rows).map(String)), openNow);
+  }
+  if (doOk) {
+    const openNow = new Map();
+    dos.forEach((i) => { if (!isDoClosed(i)) { const e = owner((x) => lc(i.assignedEmail) === lc(x.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, x))); if (e) openNow.set(String(i.id), { ...e, created: i.created || null }); } });
+    step("d", true, new Set(dos.map((i) => String(i.id))), openNow);
+  }
+  const old = Date.now() - 120 * 86400000;
+  ["c", "d"].forEach((k) => Object.keys(gone[k]).forEach((x) => { if (new Date(gone[k][x].at).getTime() < old) delete gone[k][x]; }));
+  store.set("sh.seenOpen", seen); store.set("sh.gone", gone);
+}
+/** The person's cases (kind "c") or DevOps items ("d") that left the Hub, as closed work. */
+function goneOf(p, kind) { const g = goneStore()[kind]; return Object.keys(g).filter((k) => (p.email && g[k].email ? lc(g[k].email) === lc(p.email) : ENGINE.samePerson(g[k].name, p))).map((k) => ({ key: k, at: g[k].at, created: g[k].created || null })); }
 function personData(p) {
+  trackGone();
   const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
   return {
-    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed, created: i.created, closedDate: i.closedDate || null, state: i.state, type: i.type, title: i.title, tags: i.tags || [], priority: i.devPriority === null || i.devPriority === undefined ? "" : String(i.devPriority) })),
-    cases: casesOf(p).map((c) => ({ key: c.key, closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status, subject: c.subject, client: c.client, category: c.category, priority: c.priority, product: c.product, clientType: c.clientType })),
+    devops: goneOf(p, "d").map((g) => ({ id: Number(g.key), closed: true, closedDate: g.at, changed: g.at, created: g.created, gone: true })).concat(dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed, created: i.created, closedDate: i.closedDate || null, state: i.state, type: i.type, title: i.title, tags: i.tags || [], priority: i.devPriority === null || i.devPriority === undefined ? "" : String(i.devPriority) }))),
+    cases: goneOf(p, "c").map((g) => ({ key: g.key, closed: true, closedAt: g.at, modified: g.at, created: g.created, gone: true })).concat(casesOf(p).map((c) => ({ key: c.key, closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status, subject: c.subject, client: c.client, category: c.category, priority: c.priority, product: c.product, clientType: c.clientType }))),
+    goneCases: goneOf(p, "c").length, goneDevops: goneOf(p, "d").length,
     allocations: ((HUB.cfg && HUB.cfg.allocations) || []).filter((a) => lc(a.to) === lc(p.email) || (!a.to && ENGINE.samePerson(a.toName, p))),
     reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
@@ -316,7 +357,7 @@ function renderWeekStatus(box, w) {
   if (!box) return;
   const tile = (v, l, s) => `<div class="wkst"><span class="v">${v === null || v === undefined ? "–" : v}</span><span class="l">${l}</span>${s ? `<span class="s">${s}</span>` : ""}</div>`;
   box.innerHTML = `<div class="wkhead"><b>This week</b><span class="muted">${esc(weekLabel(w))}</span></div>
-    <div class="wkgrid">${tile(w.assigned, "Cases assigned", "")}${tile(fmtDays(w.leaveDays), "Days on leave", "")}${tile(w.casesClosed, "Cases closed", "")}${tile(w.devopsClosed, "DevOps closed", "")}</div>`;
+    <div class="wkgrid">${tile(w.assigned, "Cases assigned", "")}${tile(fmtDays(w.leaveDays), "Days on leave", "")}${tile(w.casesClosed, "Cases closed", w.casesGone ? `incl. ${w.casesGone} no longer in the Hub` : "")}${tile(w.devopsClosed, "DevOps closed", w.devopsGone ? `incl. ${w.devopsGone} no longer in the Hub` : "")}</div>`;
 }
 
 /* ---------- My day ---------- */

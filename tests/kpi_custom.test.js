@@ -88,5 +88,27 @@ ok("DevOps closed this week", ws.devopsClosed === 1, ws);
   t.d.getElementById("kbCancel").click(); await wait(20);
   t.d.querySelector("[data-kdel]").click(); await wait(50);
   ok("Remove takes it off", !/Open bugs/.test(t.d.getElementById("acKpis").textContent));
+  // work that leaves the Hub counts as closed for its person
+  {
+    t.E('show("day")'); await wait(200);
+    const me = t.E('JSON.stringify(meP())');
+    const before = JSON.parse(t.E(`JSON.stringify(ENGINE.weekStatus(personData(${me}), ${me}))`));
+    const ck = t.E('casesOf(meP()).find((c) => c && !c.closed).key');
+    const doId = t.E('S.items.find((i) => !isDoClosed(i)).id');
+    ok("gone: open work is remembered", !!t.E(`store.get("sh.seenOpen").c["${ck}"]`) && !!t.E(`store.get("sh.seenOpen").d["${doId}"]`));
+    t.E(`delete tabCrm().rows["${ck}"]; S.items = S.items.filter((i) => i.id !== ${doId}); S.team = S.team.filter((i) => i.id !== ${doId}); S.linked = (S.linked || []).filter((i) => i.id !== ${doId})`);
+    const after = JSON.parse(t.E(`JSON.stringify(ENGINE.weekStatus(personData(${me}), ${me}))`));
+    ok("gone: a case no longer in the Hub counts as closed this week", after.casesClosed === (before.casesClosed || 0) + 1 && after.casesGone === 1, { before, after });
+    ok("gone: a DevOps item no longer in the Hub counts as closed this week", after.devopsClosed === before.devopsClosed + 1 && after.devopsGone === 1, { before, after });
+    t.E("renderDay()"); await wait(50);
+    ok("gone: the This week tiles say so", /incl\. 1 no longer in the Hub/.test(t.d.getElementById("dayWeek").textContent));
+    ok("gone: Cases closed KPI counts it too", t.E(`(() => { const k = ENGINE.computeKpisCfg(personData(meP()), meP(), [{ k: "closedWeek", on: true, target: 1, days: 7 }]); return k.rows[0].value; })()`) >= 1);
+    // a half-loaded list is not taken as everything closed
+    const nOpen = t.E('Object.keys(store.get("sh.seenOpen").c).length');
+    t.E('window.__rows = tabCrm().rows; tabCrm().rows = Object.fromEntries(Object.entries(tabCrm().rows).slice(0, 1))');
+    t.E('personData(meP())');
+    ok("gone: a big drop at once is ignored", Object.keys(t.E('store.get("sh.gone").c')).length === 1 && t.E('Object.keys(store.get("sh.seenOpen").c).length') === nOpen);
+    t.E('tabCrm().rows = window.__rows; personData(meP())');
+  }
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })();

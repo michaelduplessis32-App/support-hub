@@ -301,8 +301,10 @@ const ENGINE = (() => {
       start, end,
       assigned: assigned.size,
       leaveDays: leaveDaysInWeek(p, now),
-      casesClosed: d.closedKnown === false ? null : (d.cases || []).filter((c) => c.closed && inWeek(c.closedAt)).length,
+      casesClosed: d.closedKnown === false && !(d.cases || []).some((c) => c.gone) ? null : (d.cases || []).filter((c) => c.closed && inWeek(c.closedAt)).length,
       devopsClosed: (d.devops || []).filter((i) => i.closed && inWeek(i.closedDate || i.changed)).length,
+      casesGone: (d.cases || []).filter((c) => c.gone && inWeek(c.closedAt)).length,
+      devopsGone: (d.devops || []).filter((i) => i.gone && inWeek(i.closedDate)).length,
     };
   }
   /** KPIs as the administrator set them up; a person's own target wins over the team's. */
@@ -317,7 +319,7 @@ const ENGINE = (() => {
         case "overdue": return openDo.filter((y) => y.due && new Date(y.due).setHours(23, 59, 59) < now).length;
         case "stale": { const cut = now - (days || 3) * DAY; return openDo.filter((y) => y.changed && new Date(y.changed) < cut).length + openCases.filter((c) => c.modified && new Date(c.modified) < cut).length; }
         case "readyToClose": return openCases.filter((c) => c.readyToClose).length;
-        case "closedWeek": return d.closedKnown === false ? null : cases.filter((c) => c.closed && c.closedAt && now - new Date(c.closedAt) <= (days || 7) * DAY).length;
+        case "closedWeek": return d.closedKnown === false && !cases.some((c) => c.gone) ? null : cases.filter((c) => c.closed && c.closedAt && now - new Date(c.closedAt) <= (days || 7) * DAY).length;
         case "avgAge": { const a = openCases.map((c) => (c.created ? (now - new Date(c.created)) / DAY : null)).filter((y) => y !== null && !isNaN(y)); return a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length) : null; }
         case "oldCases": return openCases.filter((c) => c.created && now - new Date(c.created) > (days || 30) * DAY).length;
         case "closeDays": { const a = cases.filter((c) => c.closed && c.created && c.closedAt && now - new Date(c.closedAt) <= 90 * DAY).map((c) => (new Date(c.closedAt) - new Date(c.created)) / DAY).sort((p, q) => p - q); if (!a.length) return null; const m = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; return Math.round(m * 10) / 10; }

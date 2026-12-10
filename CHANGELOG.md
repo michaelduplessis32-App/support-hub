@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 77 · 2026-12-10 21:46
+- Scorecard: a CRM case or DevOps item that no longer shows in the Hub (NetSuite's saved search or DevOps no longer returns it) counts as **closed** for the person it was assigned to, on the day it left. It counts in This week (Cases closed / DevOps closed, with "incl. N no longer in the Hub"), in the Cases closed KPI and in your own measurements. If it shows up again, it's taken off. A big drop all at once (a list that only half loaded) is ignored. Kept on this computer for 120 days
+
 ## Build 76 · 2026-12-10 21:36
 - Automation › Remind staff in Teams, step 3, **Only remind them when**:
   - **The CRM case and its DevOps item are both assigned to them** (on by default): no reminder about a case whose DevOps item is assigned to someone else, nor about a DevOps item whose case is someone else's
