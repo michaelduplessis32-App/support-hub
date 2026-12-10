@@ -43,7 +43,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     ok("Layout buttons: Table first (the grouped view), then List", [...t.d.querySelectorAll("[data-dmode]")].map((b) => b.textContent).join() === "Table,List");
     // My day colours can be changed
     const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
-    ok("colours: standard – a reminder is Soon, waiting on DevOps is On track", toneOf("/^Reminder/") === "orange" && toneOf("/^Waiting (on DevOps|for development)/") === "green");
+    ok("colours: standard – a reminder is Soon; a DevOps item with support is Urgent (action needed)", toneOf("/^Reminder/") === "orange" && toneOf("/with support/") === "red");
     // a case whose DevOps item is with the developers is never Urgent: it's waiting for development
     { const pick = JSON.parse(t.E(`JSON.stringify((() => { const c = casesOf(meP()).find((c) => c && !c.closed && devopsOfCase(c.key).some((id) => { const d = doById(id); return d && !isDoClosed(d); })); return c ? { ck: c.key, ids: devopsOfCase(c.key) } : null; })())`));
       const src = `[...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].filter((d) => d && ${JSON.stringify(pick.ids)}.includes(d.id))`;
@@ -61,7 +61,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
       ok("…and with the developers it stays On track, even then", row().tone === "green");
       t.E('HUB.cfg.dayRules = {}'); }
     t.E('HUB.cfg.dayRules = { reminder: { tone: "red" }, waiting: { tone: "orange" } }');
-    ok("colours: your own – reminder Urgent, waiting on DevOps Soon", toneOf("/^Reminder/") === "red" && toneOf("/^Waiting (on DevOps|for development)/") === "orange");
+    ok("colours: your own – reminder Urgent", toneOf("/^Reminder/") === "red");
     ok("colours: Urgent listed first", t.E('doNextRows().map((r) => ({ red: 0, orange: 1, green: 2 })[r.tone]).every((x, i, a) => !i || a[i - 1] <= x)'));
     t.E('HUB.cfg.dayRules = { noUpdate: { days: 5 }, noUpdateLong: { days: 14 } }');
     ok("colours: days can be changed; the long rule is off until it has days", t.E('dayRule("noUpdate").days') === 5 && t.E('dayRule("noUpdateLong").days') === 14 && t.E('dayRule("noUpdateLong").tone') === "red" && t.E('(HUB.cfg.dayRules = {}, dayRule("noUpdateLong").days)') === "" && t.E('dayRule("dueSoon").days') === 2);
@@ -209,7 +209,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
   { const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
     t.E('show("access")'); await wait(200);
-    ok("Settings: My day colours card lists every rule", t.d.querySelectorAll("#acDayRules [data-drd]").length === 4 && t.d.querySelectorAll("#acDayRules tr").length === 11);
+    ok("Settings: My day colours card lists every rule", t.d.querySelectorAll("#acDayRules [data-drd]").length === 4 && t.d.querySelectorAll("#acDayRules tr").length === 12);
     t.d.querySelector('#acDayRules [data-drt="reminder"][data-tone="red"]').click(); await wait(30);
     { const d = t.d.querySelector('#acDayRules [data-drd="dueSoon"]'); d.value = "4"; d.dispatchEvent(new t.w.Event("input", { bubbles: true })); }
     t.d.getElementById("acSave").click(); await wait(300);

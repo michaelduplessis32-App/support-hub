@@ -394,7 +394,8 @@ const DAY_RULE_DEFS = [
   { k: "overdue", l: "DevOps item is past its due date", tone: "red" },
   { k: "reminder", l: "A reminder was sent about the DevOps item", tone: "orange" },
   { k: "caseClosed", l: "CRM case is closed, but its DevOps item is still open", tone: "orange" },
-  { k: "doClosed", l: "All its DevOps items are closed, but the CRM case is still open", tone: "orange" },
+  { k: "doClosed", l: "All its DevOps items are closed, but the CRM case is still open", tone: "red" },
+  { k: "withUs", l: "DevOps item is assigned to us, the support team (support needs to action it)", tone: "red" },
   { k: "dueSoon", l: "DevOps item is due within", days: 2, unit: "days", tone: "orange" },
   { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "red" },
   { k: "noUpdateLong", l: "No update for more than", days: "", unit: "days (leave empty to not use this)", tone: "red", optional: true },
@@ -433,6 +434,7 @@ function doNextRows(view = dayPerson()) {
     if (isOver(i)) { rank = 0; tone = dayRule("overdue").tone; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
     else if (remOn.has(i.id)) { rank = 1; tone = dayRule("reminder").tone; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
     else if (ci && ci.closed) { rank = 2; tone = dayRule("caseClosed").tone; why = `Case ${ck} is closed – close this DevOps item`; }
+    else if (doWithUs(i)) { rank = 2; tone = dayRule("withUs").tone; why = `DevOps ${i.id} is with support${i.state ? ` (${i.state})` : ""} – action needed`; }
     else if (i.due && dayDiff(i.due) <= (Number(dsr.days) || 0)) { rank = 3; tone = dsr.tone; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
     else if (nul.days !== "" && i.changed && ageDays(i.changed) > Number(nul.days)) { rank = 4; tone = nul.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     else if (i.changed && ageDays(i.changed) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
@@ -448,6 +450,7 @@ function doNextRows(view = dayPerson()) {
     const withDev = open.length > 0 && open.every((d) => !doWithUs(d));   // every open DevOps item is with the developers
     if (withDev) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting for development: DevOps ${open.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ", not assigned yet"})`).join(", ")}`; action = "Keep the client posted"; }
     else if (ds.length && !open.length) { rank = 2; tone = dayRule("doClosed").tone; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
+    else if (open.some(doWithUs)) { const us = open.filter(doWithUs); rank = 2; tone = dayRule("withUs").tone; why = `DevOps ${us.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ""})`).join(", ")} ${us.length === 1 ? "is" : "are"} with support – action needed`; }
     else if (c.created && ageDays(c.created) <= (Number(nc.days) || 0)) { rank = 3; tone = nc.tone; why = "New case – first response"; }
     else if (nul.days !== "" && c.modified && ageDays(c.modified) > Number(nul.days)) { rank = 4; tone = nul.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (c.modified && ageDays(c.modified) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
