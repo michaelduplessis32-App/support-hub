@@ -525,14 +525,14 @@ function wWork() {
     <div class="wform" style="margin-top:0">
       ${(() => { const sel = wf("acTo", "");
         return `<label class="field">This is<select class="inp small" data-wf="acTo"><option value="" ${sel === "" ? "selected" : ""}>A new activity on this case</option>${open.map((t) => `<option value="${esc(t.id)}" ${sel === String(t.id) ? "selected" : ""}>More time on: ${esc(t.title)}</option>`).join("")}</select></label>`; })()}
-      ${wf("acTo", "") === "" ? `<label class="field">What did you do?<input class="inp" data-wf="acTitle" id="acTitle" value="${esc(wf("acTitle"))}" placeholder="e.g. Called Thandi and confirmed the export works" maxlength="200"></label>` : ""}
+      ${wf("acTo", "") === "" ? `<label class="field"><span>Task title <span class="req" aria-hidden="true">*</span></span><input class="inp" data-wf="acTitle" id="acTitle" value="${esc(wf("acTitle"))}" placeholder="e.g. Called Thandi about the export" maxlength="200" required aria-required="true"></label>` : ""}
       <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
         <label class="field" style="flex:0 1 170px">Date<input class="inp small" type="date" data-wf="acDate" value="${esc(wf("acDate", dateIso(new Date())))}" max="${dateIso(new Date())}"></label>
         <label class="field" style="flex:0 1 170px">Time spent (h:mm)<input class="inp small" data-wf="tmTime" id="tmTime" value="${esc(wf("tmTime"))}" placeholder="0:00" inputmode="numeric" style="font-variant-numeric:tabular-nums"></label>
         <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-w="tmQuick" data-v="${v}" aria-pressed="${ENGINE.parseDuration(wf("tmTime")) === v}">${l}</button>`).join("")}</span>
       </div>
       <span class="muted" style="font-size:12.5px">${wf("tmTime") ? (mins ? `That's <b>${fmtHM(mins)}</b> (h:mm).` : '<b style="color:var(--red)">Type the time as h:mm, for example 0:45 or 1:15.</b>') : "Pick a time, or type it as h:mm, for example 0:45 or 1:15."}</span>
-      <label class="field">Notes <span class="muted" style="font-weight:400">(optional)</span><textarea class="inp" data-wf="acNotes" rows="2" style="font-family:inherit">${esc(wf("acNotes"))}</textarea></label>
+      <label class="field"><span>What did you do - Detailed feedback required <span class="req" aria-hidden="true">*</span></span><textarea class="inp" data-wf="acNotes" id="acNotes" rows="3" style="font-family:inherit" required aria-required="true" placeholder="What you did, what you found, and what happens next">${esc(wf("acNotes"))}</textarea></label>
       ${typeof aiMemoBtn === "function" && aiMemoBtn() ? `<div class="wrow">${aiMemoBtn()}</div>` : ""}
       ${wf("acTo", "") === "" ? `<label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="acOpen" ${wf("acOpen") ? "checked" : ""}> Still to do: keep it open (otherwise it's saved as <b>Completed</b>)</label>
       ${wf("acOpen") ? `<div class="wrow" style="flex-wrap:wrap">
@@ -790,7 +790,8 @@ document.addEventListener("click", async (e) => {
       const to = wf("acTo", ""), task = to ? ((W.ns && W.ns.tasks) || []).find((t) => String(t.id) === String(to)) : null;
       const title = String(wf("acTitle", "")).trim(), notes = String(wf("acNotes", "")).trim();
       const raw = String(wf("tmTime", "")).trim(), mins = ENGINE.parseDuration(raw);
-      if (!to && !title) { W.msg.act = { ok: false, text: "Write what you did first." }; wRender(); break; }
+      if (!to && !title) { W.msg.act = { ok: false, text: "Give the task a title first." }; wRender(); const f = $("acTitle"); if (f) f.focus(); break; }
+      if (!notes) { W.msg.act = { ok: false, text: "Fill in What did you do - Detailed feedback required." }; wRender(); const f = $("acNotes"); if (f) f.focus(); break; }
       if (raw && !mins) { W.msg.act = { ok: false, text: "Enter the time spent as h:mm, for example 0:45 or 1:15." }; wRender(); break; }
       if (to && !mins) { W.msg.act = { ok: false, text: "Enter the extra time spent on this activity." }; wRender(); break; }
       if (mins > 12 * 60 && !confirm(`Log ${fmtHM(mins)}? That's more than 12 hours.`)) break;
@@ -798,8 +799,8 @@ document.addEventListener("click", async (e) => {
       const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
       const extra = keepOpen ? { due: wf("tDue", dateIso(tomorrow)), priority: wf("tPri", "MEDIUM") } : {};
       await wDo("act", async () => {
-        if (to) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes || (task && task.title) || "", taskId: to });
-        else if (mins) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes || title, notes, taskTitle: title, done: !keepOpen, ...extra });
+        if (to) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes, notes, taskId: to });
+        else if (mins) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes, notes, taskTitle: title, done: !keepOpen, ...extra });
         else await nsAct("addTask", { caseId: wNsId(), title, notes, date, done: !keepOpen, ...extra });
         ["acTo", "acTitle", "acNotes", "acDate", "acOpen", "tmTime", "tDue", "tPri"].forEach((k) => delete W.f[k]);
         await wAfterNs();

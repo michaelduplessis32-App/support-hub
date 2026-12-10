@@ -52,12 +52,14 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // quick time
   const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
   ok("quick time: 15 buttons from 3min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "3min,6min,9min,12min,15min,18min,21min,24min,27min,30min,45min,1h,1h15min,1h30min,2h");
-  t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-memo]").value = "Called the client";
+  t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-title]").value = "Call with the client"; t.d.querySelector("[data-qt-memo]").value = "Called the client";
   t.d.querySelector("[data-qt-save]").click(); await wait(700);
   ok("quick activity saved without leaving My day", /Activity saved on case \d+ as Completed, with 0:30/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
   t.d.querySelector("[data-qtime]").click(); await wait(100);
   t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(300);
-  ok("quick activity: needs what you did", /Write what you did first/.test(t.d.querySelector("[data-qt-box]").textContent));
+  ok("quick activity: needs a task title", /Give the task a title first/.test(t.d.querySelector("[data-qt-box]").textContent) && t.d.querySelector("[data-qt-title]").required);
+  t.d.querySelector("[data-qt-title]").value = "Settings check"; t.d.querySelector("[data-qt-save]").click(); await wait(300);
+  ok("quick activity: needs the detailed feedback", /Fill in What did you do - Detailed feedback required/.test(t.d.querySelector("[data-qt-box]").textContent) && t.d.querySelector("[data-qt-memo]").required && /Detailed feedback required/.test(t.d.querySelector("[data-qt-memo]").placeholder));
   t.d.querySelector("[data-qt-memo]").value = "Checked the settings"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
   ok("quick time: a picked time shows as h:mm", (() => { t.d.querySelector("[data-qtime]").click(); t.d.querySelector('[data-qt-quick="3"]').click(); const v = t.d.querySelector("[data-qt-time]").value; t.d.querySelector("[data-qtime]").click(); return v === "0:03"; })());
   ok("quick time: typed time works", /with 1:15/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
@@ -69,12 +71,12 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("stop: the case opens on time, filled in", t.E("W.open") && t.E("W.tab") === "work" && t.E("W.f.tmTime") === "0:25" && !t.d.getElementById("timerPill"), t.E("W.f.tmTime"));
   // time goes inside a task
   await wait(500);
-  t.E('W.f.acTitle = "Checked the export settings"; wRender()');
+  t.E('W.f.acTitle = "Checked the export settings"; W.f.acNotes = "Export settings were wrong; fixed them."; wRender()');
   ok("activity: new by default, or more time on an open one", t.d.querySelector('[data-wf="acTo"]').value === "" && t.d.querySelectorAll('[data-wf="acTo"] option').length >= 2 && !!t.d.querySelector('[data-wf="acTitle"]'));
   t.d.querySelector('[data-w="saveAct"]').click(); await wait(900);
   ok("activity: Completed task on the case with the time inside", /Activity saved as Completed with 0:25/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.tasks[0].title") === "Checked the export settings" && t.E("W.ns.tasks[0].status") === "COMPLETE" && t.E("W.ns.time[0].task") === "Checked the export settings", t.E("JSON.stringify(W.ns.time[0])"));
   const existing = t.E("W.ns.tasks.find((x) => !/COMPLETE/.test(x.status)).id");
-  t.E(`W.f.tmTime = "15min"; W.f.acTo = "${existing}"; wRender()`);
+  t.E(`W.f.tmTime = "15min"; W.f.acTo = "${existing}"; W.f.acNotes = "Retested after the fix."; wRender()`);
   t.d.querySelector('[data-w="saveAct"]').click(); await wait(900);
   ok("activity: more time on an open one", /0:15 added to/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Activity<\/th>/.test(t.d.getElementById("wBody").innerHTML));
   // AI in the case

@@ -83,7 +83,8 @@ function dayQuickTime(key, ck) {
     <span class="wkqtl">Log an activity on CRM ${esc(ck)} <span class="muted" style="font-weight:400">(a Completed task on the case, with your time)</span>:</span>
     <span class="wchips">${TIME_CHIPS.map(([l, v]) => `<button type="button" class="chip" data-qt-quick="${v}" data-label="${l}">${l}</button>`).join("")}</span>
     <label class="sr" for="qt-${esc(key)}">Time spent (h:mm)</label><input class="inp small" id="qt-${esc(key)}" data-qt-time value="${esc((S.qtDraft[key] || {}).time || "")}" placeholder="0:00" inputmode="numeric" style="width:90px;font-variant-numeric:tabular-nums" title="h:mm">
-    <label class="sr" for="qtm-${esc(key)}">What did you do?</label><input class="inp small" id="qtm-${esc(key)}" data-qt-memo value="${esc((S.qtDraft[key] || {}).memo || "")}" placeholder="What did you do?" style="flex:1 1 220px" maxlength="900">
+    <label class="sr" for="qtt-${esc(key)}">Task title (required)</label><input class="inp small" id="qtt-${esc(key)}" data-qt-title value="${esc((S.qtDraft[key] || {}).title || "")}" placeholder="Task title *" style="flex:1 1 200px" maxlength="200" required aria-required="true">
+    <label class="sr" for="qtm-${esc(key)}">What did you do - Detailed feedback required</label><textarea class="inp small" id="qtm-${esc(key)}" data-qt-memo rows="2" placeholder="What did you do - Detailed feedback required *" style="flex:1 1 100%;font-family:inherit" maxlength="3900" required aria-required="true">${esc((S.qtDraft[key] || {}).memo || "")}</textarea>
     <button type="button" class="btn small" data-qt-save="${esc(ck)}">Save activity</button><button type="button" class="btn2 small" data-qtime="${esc(key)}">Cancel</button>
     ${m ? `<span class="${m.ok ? "okmsg" : "errmsg"}" role="status">${esc(m.text)}</span>` : ""}
   </div>`;
@@ -117,19 +118,20 @@ $("vDay").addEventListener("click", async (e) => {
   const qt = e.target.closest("[data-qtime]");
   if (qt) { S.qtime = S.qtime === qt.dataset.qtime ? "" : qt.dataset.qtime; delete S.qtimeMsg[S.qtime]; renderDay(); const i = document.querySelector("[data-qt-time]"); if (i) i.focus(); return; }
   const qq = e.target.closest("[data-qt-quick]");
-  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = fmtHM(Number(qq.dataset.qtQuick)); box.querySelectorAll("[data-qt-quick]").forEach((c) => c.setAttribute("aria-pressed", String(c === qq))); box.querySelector("[data-qt-memo]").focus(); return; }
+  if (qq) { const box = qq.closest("[data-qt-box]"); const i = box.querySelector("[data-qt-time]"); i.value = fmtHM(Number(qq.dataset.qtQuick)); box.querySelectorAll("[data-qt-quick]").forEach((c) => c.setAttribute("aria-pressed", String(c === qq))); box.querySelector("[data-qt-title]").focus(); return; }
   const sv = e.target.closest("[data-qt-save]");
   if (sv) {
     const box = sv.closest("[data-qt-box]"), key = box.dataset.qtBox, ck = sv.dataset.qtSave, ci = caseInfo(ck);
-    const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim();
-    S.qtDraft[key] = { time: box.querySelector("[data-qt-time]").value, memo };
-    if (!memo) { S.qtimeMsg[key] = { ok: false, text: "Write what you did first." }; renderDay(); return; }
+    const mins = ENGINE.parseDuration(box.querySelector("[data-qt-time]").value), memo = box.querySelector("[data-qt-memo]").value.trim(), title = box.querySelector("[data-qt-title]").value.trim();
+    S.qtDraft[key] = { time: box.querySelector("[data-qt-time]").value, memo, title };
+    if (!title) { S.qtimeMsg[key] = { ok: false, text: "Give the task a title first." }; renderDay(); const f = document.querySelector("[data-qt-title]"); if (f) f.focus(); return; }
+    if (!memo) { S.qtimeMsg[key] = { ok: false, text: "Fill in What did you do - Detailed feedback required." }; renderDay(); const f = document.querySelector("[data-qt-memo]"); if (f) f.focus(); return; }
     if (!mins) { S.qtimeMsg[key] = { ok: false, text: "Pick a time, or type it as h:mm, for example 0:45 or 1:15." }; renderDay(); return; }
     if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log the activity." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {
-      await nsLogTime({ caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, taskTitle: memo || "Support work", done: true });
-      S.qtime = ""; delete S.qtDraft[key]; banner("info", `Activity saved on case ${esc(ck)} as Completed, with ${fmtHM(mins)}: “${esc(memo.slice(0, 60))}”.`);
+      await nsLogTime({ caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, notes: memo, taskTitle: title, done: true });
+      S.qtime = ""; delete S.qtDraft[key]; banner("info", `Activity saved on case ${esc(ck)} as Completed, with ${fmtHM(mins)}: “${esc(title.slice(0, 60))}”.`);
     } catch (x) { S.qtimeMsg[key] = { ok: false, text: x.message }; }
     renderDay(); return;
   }
@@ -139,7 +141,7 @@ $("vDay").addEventListener("click", async (e) => {
   if (e.target.closest("#dayAiClose")) { AI.dayOut = ""; renderDay(); }
 });
 $("vDay").addEventListener("change", (e) => { if (e.target.matches && e.target.matches("[data-qt-time]")) { const m = ENGINE.parseDuration(e.target.value); if (m) e.target.value = fmtHM(m); } });
-$("vDay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest("[data-qt-box]")) { e.preventDefault(); const b = e.target.closest("[data-qt-box]").querySelector("[data-qt-save]"); if (b) b.click(); } });
+$("vDay").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.closest("[data-qt-box]")) { e.preventDefault(); const b = e.target.closest("[data-qt-box]").querySelector("[data-qt-save]"); if (b) b.click(); } });
 
 /* ---------- the work timer ---------- */
 function dayTimerToggle(t) {
@@ -153,7 +155,7 @@ function dayTimerStop(quiet) {
   const mins = Math.max(1, Math.round((Date.now() - t.start) / 60000));
   S.workTimer = null; store.del("sh.timer"); dayTimerPaint();
   if (quiet) return;
-  if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = fmtHM(mins); wRender(); const m = $("wBody").querySelector('[data-wf="acTitle"]'); if (m) m.focus(); banner("info", `Timer stopped: ${fmtHM(mins)}. Write what you did and click <b>Save activity</b>.`); }
+  if (t.caseKey) { openWork({ caseKey: t.caseKey, tab: "work" }); W.f.tmTime = fmtHM(mins); wRender(); const m = $("wBody").querySelector('[data-wf="acTitle"]'); if (m) m.focus(); banner("info", `Timer stopped: ${fmtHM(mins)}. Fill in the task title and what you did, then click <b>Save activity</b>.`); }
   else banner("info", `Timer stopped: ${fmtHM(mins)} on DevOps ${t.devopsId}. This item has no CRM case to log time on.`);
   if (S.view === "day") renderDay();
 }

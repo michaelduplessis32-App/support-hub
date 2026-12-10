@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 69 · 2026-12-10 15:48
+- Log an activity (on the case, and the quick Log activity on My day): **Task title** (was "What did you do?") and **What did you do - Detailed feedback required** (was "Notes (optional)"). Both are required and marked with a red *; the Hub says which one is missing and puts the cursor there. This also applies when adding more time to an open activity
+- The task title becomes the NetSuite task's title; the detailed feedback goes in the task's message and on the time entry
+- My day's quick Log activity now has both fields; Enter in the feedback box starts a new line instead of saving
+
 ## Build 68 · 2026-12-10 15:33
 - My day: each ticket shows when the CRM case and its DevOps item were **created** (next to when they were last updated)
 - My day: a **Sort** dropdown (priority; created, newest or oldest first; last update, oldest or newest first), remembered on this computer. The Table view has a **Created** column you can click to sort. Sorting by created uses the CRM case's date, or the DevOps item's when there is no case
