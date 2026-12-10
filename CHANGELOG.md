@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 73 · 2026-12-10 19:43
+- Undid Build 72: the word Settings in the left menu is back to its normal colour, and the tree picture is removed
+
 ## Build 72 · 2026-12-10 19:36
 - Left menu: the word **Settings** is pink, with a picture of a tree (no background) below it
 

@@ -535,7 +535,3 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .kpibuild .kbprev{font-size:13px;background:var(--panel2,#f4f7fb);border-radius:8px;padding:8px 10px}
 
 .req{color:var(--red,#c62828);font-weight:700}
-
-.navbtn .navpink{color:#e91e8c !important}
-.navtree{display:flex;justify-content:center;padding:10px 0 4px;background:transparent}
-.navtree svg{display:block;background:transparent}
