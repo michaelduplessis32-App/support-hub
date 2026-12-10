@@ -166,3 +166,29 @@ $("vAccess").addEventListener("change", (e) => {
   if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }
+
+/* ---------- Settings › My day colours ---------- */
+function renderDayRules(D) {
+  const box = $("acDayRules"); if (!box || !D) return;
+  D.dayRules = D.dayRules || {};
+  const T = D.targets || ENGINE.DEFAULT_TARGETS;
+  box.innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>When</th><th>Show as</th></tr></thead><tbody>${DAY_RULE_DEFS.map((d) => {
+    const own = D.dayRules[d.k] || {}, tone = own.tone || d.tone;
+    const def = d.days === "upd" ? Number(T.updateDays) || 3 : d.days;
+    const days = own.days === undefined ? def : own.days;
+    return `<tr><td>${esc(d.l)}${d.days !== undefined ? ` <input class="inp small" type="number" min="${d.k === "dueSoon" ? 0 : 1}" max="365" data-drd="${d.k}" value="${esc(days === null ? "" : days)}" style="width:70px" aria-label="Days for: ${esc(d.l)}"> ${esc(d.unit)}` : ""}</td>
+      <td><div class="seg" role="group" aria-label="Show as, for: ${esc(d.l)}">${[["red", "Urgent"], ["orange", "Soon"], ["green", "On track"]].map(([t, l]) => `<button type="button" data-drt="${d.k}" data-tone="${t}" aria-pressed="${tone === t}"><span class="pri ${t}" style="padding:0"><span class="dot" aria-hidden="true"></span></span> ${l}</button>`).join("")}</div></td></tr>`;
+  }).join("")}</tbody></table></div>
+  <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn2 small" id="drReset">Back to the standard colours</button><span class="muted" style="font-size:12.5px">Click <b>Save changes</b> at the bottom of the page to keep your choices.</span></div>`;
+}
+$("vAccess").addEventListener("click", (e) => {
+  const D = HUB.draft; if (!D) return;
+  const b = e.target.closest("[data-drt]");
+  if (b) { D.dayRules = D.dayRules || {}; D.dayRules[b.dataset.drt] = { ...(D.dayRules[b.dataset.drt] || {}), tone: b.dataset.tone }; renderDayRules(D); return; }
+  if (e.target.closest("#drReset")) { D.dayRules = {}; renderDayRules(D); }
+});
+$("vAccess").addEventListener("input", (e) => {
+  const t = e.target.closest("[data-drd]"); const D = HUB.draft; if (!t || !D) return;
+  D.dayRules = D.dayRules || {};
+  D.dayRules[t.dataset.drd] = { ...(D.dayRules[t.dataset.drd] || {}), days: t.value === "" ? "" : Math.max(0, Number(t.value)) };
+});

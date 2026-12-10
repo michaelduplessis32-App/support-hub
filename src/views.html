@@ -29,7 +29,7 @@
               <option value="age:1">Sort: last update, oldest first</option>
               <option value="age:-1">Sort: last update, newest first</option>
             </select>
-            <div class="seg" role="group" aria-label="Layout"><button type="button" data-dmode="cards" aria-pressed="true">List</button><button type="button" data-dmode="table" aria-pressed="false">Table</button></div>
+            <div class="seg" role="group" aria-label="Layout"><button type="button" data-dmode="cards" aria-pressed="true">Table</button><button type="button" data-dmode="table" aria-pressed="false">List</button></div>
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>
         </div>
@@ -188,6 +188,11 @@
       <h2>KPI targets</h2>
       <div class="help">Choose what to measure on everyone's scorecard (My day and Team › Performance), and the target for each. A person can have their own target, set on their card above.</div>
       <div id="acKpis"></div>
+    </section>
+    <section class="panel">
+      <h2>My day colours</h2>
+      <div class="help">Choose when a work item on My day shows as <span class="pri red"><span class="dot" aria-hidden="true"></span>Urgent</span>, <span class="pri orange"><span class="dot" aria-hidden="true"></span>Soon</span> or <span class="pri green"><span class="dot" aria-hidden="true"></span>On track</span>. The Hub checks the rules from top to bottom and uses the first one that fits. Urgent items are listed first, then Soon, then On track.</div>
+      <div id="acDayRules"></div>
     </section>
     <section class="panel">
       <h2>NetSuite and AI</h2>

@@ -40,6 +40,16 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     t.d.querySelector('[data-dmode="table"]').click(); await wait(100);
     ok("Table: a Created column you can sort by", !!t.d.querySelector('[data-dsort="created"]') && /CRM \d{1,2} \w{3} \d{4}/.test(t.d.getElementById("dayList").textContent));
     t.d.querySelector('[data-dmode="cards"]').click(); sel.value = "rank:1"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
+    ok("Layout buttons: Table first (the grouped view), then List", [...t.d.querySelectorAll("[data-dmode]")].map((b) => b.textContent).join() === "Table,List");
+    // My day colours can be changed
+    const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
+    ok("colours: standard – a reminder is Soon, waiting on DevOps is On track", toneOf("/^Reminder/") === "orange" && toneOf("/^Waiting on DevOps/") === "green");
+    t.E('HUB.cfg.dayRules = { reminder: { tone: "red" }, waiting: { tone: "orange" } }');
+    ok("colours: your own – reminder Urgent, waiting on DevOps Soon", toneOf("/^Reminder/") === "red" && toneOf("/^Waiting on DevOps/") === "orange");
+    ok("colours: Urgent listed first", t.E('doNextRows().map((r) => ({ red: 0, orange: 1, green: 2 })[r.tone]).every((x, i, a) => !i || a[i - 1] <= x)'));
+    t.E('HUB.cfg.dayRules = { noUpdate: { days: 5 }, noUpdateLong: { days: 14 } }');
+    ok("colours: days can be changed; the long rule is off until it has days", t.E('dayRule("noUpdate").days') === 5 && t.E('dayRule("noUpdateLong").days') === 14 && t.E('dayRule("noUpdateLong").tone') === "red" && t.E('(HUB.cfg.dayRules = {}, dayRule("noUpdateLong").days)') === "" && t.E('dayRule("dueSoon").days') === 2);
+    t.E('HUB.cfg.dayRules = {}');
     ok("My day: robots in traffic-light colours", [...t.d.querySelectorAll(".wkcard .robot")].every((r) => /\b(green|orange|red|grey)\b/.test(r.className)));
   }
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
@@ -176,6 +186,16 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- the administrator ----------
   t = start("admin");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
+  { const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
+    t.E('show("access")'); await wait(200);
+    ok("Settings: My day colours card lists every rule", t.d.querySelectorAll("#acDayRules [data-drd]").length === 4 && t.d.querySelectorAll("#acDayRules tr").length === 11);
+    t.d.querySelector('#acDayRules [data-drt="reminder"][data-tone="red"]').click(); await wait(30);
+    { const d = t.d.querySelector('#acDayRules [data-drd="dueSoon"]'); d.value = "4"; d.dispatchEvent(new t.w.Event("input", { bubbles: true })); }
+    t.d.getElementById("acSave").click(); await wait(300);
+    ok("Settings: colour choices saved", t.E('HUB.cfg.dayRules.reminder.tone') === "red" && t.E('HUB.cfg.dayRules.dueSoon.days') === 4 && t.E('dayRule("dueSoon").days') === 4);
+    t.E('show("day")'); await wait(200);
+    ok("My day follows the saved colours", toneOf("/^Reminder/") === "red");
+  }
   t.E('show("day")'); await wait(300);
   ok("administrator: My day no longer has Not assigned yet", !t.d.getElementById("dayUnassigned").textContent.trim());
   const navs = [...t.d.querySelectorAll("#sideNav .navbtn")].filter((b) => !b.hidden).map((b) => b.dataset.view);

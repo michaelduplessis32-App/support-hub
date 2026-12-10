@@ -348,25 +348,51 @@ function remindersOf(p, self) {
   if (self) return new Map((S.myRem || []).filter((r) => !S.dismissed[r.key]).map((r) => [r.item.id, r]));
   return new Map((S.remlog || []).filter((e) => lc(e.email) === lc(p.email) && (e.status === "waiting" || e.status === "ignored")).map((e) => [e.itemId, { by: "you", entry: e }]));
 }
+/* ---------- My day colours: when a work item is Urgent (red), Soon (orange) or On track (green) ---------- */
+const DAY_RULE_DEFS = [
+  { k: "overdue", l: "DevOps item is past its due date", tone: "red" },
+  { k: "reminder", l: "A reminder was sent about the DevOps item", tone: "orange" },
+  { k: "caseClosed", l: "CRM case is closed, but its DevOps item is still open", tone: "orange" },
+  { k: "doClosed", l: "All its DevOps items are closed, but the CRM case is still open", tone: "orange" },
+  { k: "dueSoon", l: "DevOps item is due within", days: 2, unit: "days", tone: "orange" },
+  { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "orange" },
+  { k: "noUpdateLong", l: "No update for more than", days: "", unit: "days (leave empty to not use this)", tone: "red", optional: true },
+  { k: "noUpdate", l: "No update for more than", days: "upd", unit: "days", tone: "orange" },
+  { k: "waiting", l: "CRM case is waiting on its DevOps item", tone: "green" },
+  { k: "other", l: "Everything else (work in progress)", tone: "green" },
+];
+const TONE_ORDER = { red: 0, orange: 1, green: 2 };
+/** One colour rule with the administrator's choices (tone, days) over the defaults. */
+function dayRule(k) {
+  const d = DAY_RULE_DEFS.find((x) => x.k === k) || {}, own = ((HUB.cfg && HUB.cfg.dayRules) || {})[k] || {};
+  const T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS;
+  const def = d.days === "upd" ? Number(T.updateDays) || 3 : d.days;
+  const days = own.days === undefined ? def : own.days === "" || own.days === null ? (d.optional ? "" : def) : Number(own.days);
+  return { tone: ["red", "orange", "green"].includes(own.tone) ? own.tone : d.tone, days };
+}
+const dayRowSort = (a, b) => (TONE_ORDER[a.tone] - TONE_ORDER[b.tone]) || a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0));
+
 function doNextRows(view = dayPerson()) {
   if (view.all) {
     // everyone's open work together, each row marked with whose it is
     const myEmail = lc((S.me && S.me.email) || "");
     const rows = [];
     view.people.forEach((p) => doNextRows({ person: p, self: !!myEmail && lc(p.email) === myEmail }).forEach((r) => rows.push({ ...r, owner: p.name || p.email })));
-    return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
+    return rows.sort(dayRowSort);
   }
   const me = view.person, T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS, rows = [];
   const remOn = remindersOf(me, view.self);
   itemsOf(me, view.self).filter((i) => !isDoClosed(i)).forEach((i) => {
     const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
     // traffic light: red = urgent, orange = needs action soon, green = on track
-    let rank = 6, tone = "green", why = i.state ? `In progress (${i.state})` : "In progress";
-    if (isOver(i)) { rank = 0; tone = "red"; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
-    else if (remOn.has(i.id)) { rank = 1; tone = "orange"; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
-    else if (ci && ci.closed) { rank = 2; tone = "orange"; why = `Case ${ck} is closed – close this DevOps item`; }
-    else if (i.due && dayDiff(i.due) <= 2) { rank = 3; tone = "orange"; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
-    else if (i.changed && ageDays(i.changed) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
+    let rank = 6, tone = dayRule("other").tone, why = i.state ? `In progress (${i.state})` : "In progress";
+    const dsr = dayRule("dueSoon"), nul = dayRule("noUpdateLong"), nu = dayRule("noUpdate");
+    if (isOver(i)) { rank = 0; tone = dayRule("overdue").tone; why = `Overdue by ${plural(-dayDiff(i.due), "day")}`; }
+    else if (remOn.has(i.id)) { rank = 1; tone = dayRule("reminder").tone; why = `Reminder from ${remOn.get(i.id).by || "your manager"}: please update`; }
+    else if (ci && ci.closed) { rank = 2; tone = dayRule("caseClosed").tone; why = `Case ${ck} is closed – close this DevOps item`; }
+    else if (i.due && dayDiff(i.due) <= (Number(dsr.days) || 0)) { rank = 3; tone = dsr.tone; why = dayDiff(i.due) === 0 ? "Due today" : `Due in ${plural(dayDiff(i.due), "day")}`; }
+    else if (nul.days !== "" && i.changed && ageDays(i.changed) > Number(nul.days)) { rank = 4; tone = nul.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
+    else if (i.changed && ageDays(i.changed) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
     rows.push({ kind: "do", refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
@@ -374,15 +400,17 @@ function doNextRows(view = dayPerson()) {
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
     const open = ds.filter((d) => !isDoClosed(d));
-    let rank = 6, tone = "green", why = "In progress", action = "Open case";
-    if (ds.length && !open.length) { rank = 2; tone = "orange"; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
-    else if (c.created && ageDays(c.created) <= 1) { rank = 3; tone = "orange"; why = "New case – first response"; }
-    else if (c.modified && ageDays(c.modified) > T.updateDays) { rank = 4; tone = "orange"; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
-    else if (open.length) { rank = 5; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
+    let rank = 6, tone = dayRule("other").tone, why = "In progress", action = "Open case";
+    const nc = dayRule("newCase"), nul = dayRule("noUpdateLong"), nu = dayRule("noUpdate");
+    if (ds.length && !open.length) { rank = 2; tone = dayRule("doClosed").tone; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
+    else if (c.created && ageDays(c.created) <= (Number(nc.days) || 0)) { rank = 3; tone = nc.tone; why = "New case – first response"; }
+    else if (nul.days !== "" && c.modified && ageDays(c.modified) > Number(nul.days)) { rank = 4; tone = nul.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
+    else if (c.modified && ageDays(c.modified) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
+    else if (open.length) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
     const flags = { closeCase: ds.length > 0 && !open.length };
     rows.push({ kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
-  return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
+  return rows.sort(dayRowSort);
 }
 function dayTodos(view = dayPerson()) {
   if (!view.self) {                                                  // someone else's day: what the Hub knows, read-only
@@ -807,12 +835,12 @@ $("auSave").addEventListener("click", async () => {
 const TARGET_LABEL = { updateDays: ["Update within (days)", "An item counts as 'no recent update' after this"], maxOverdue: ["Overdue items allowed", "Per person"], maxStale: ["Items without update allowed", "Per person"], maxReadyToClose: ["Ready-to-close cases allowed", "Cases left open after DevOps is closed"], closePerWeek: ["Cases closed per week", "Minimum"], maxAvgAge: ["Average case age (days)", "Maximum"], reminderPct: ["Reminders actioned (%)", "Minimum"] };
 function renderAccess() {
   const c = HUB.cfg;
-  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
+  if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, dayRules: c.dayRules || {}, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
   $("cfgPanel").innerHTML = S.demo ? '<h2>Settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
     : `<h2>Settings on this computer</h2><div class="help">These settings are saved in this browser${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Staff use the Hub with their own email address, DevOps token and NetSuite link.</div>`;
   if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
-  renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
+  renderPeopleCards(D); renderKpiSetup(D); if (typeof renderDayRules === "function") renderDayRules(D); renderKeyClients(D);
   if ($("acClients")) $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
 }
@@ -842,7 +870,7 @@ $("acSave").addEventListener("click", async () => {
   if (new Set(emails).size !== emails.length) { banner("err", "The same email is listed twice."); return; }
   if (D.ns && typeof nsLinkOk === "function" && !nsLinkOk(D.ns)) { banner("err", "The NetSuite connector link doesn't look right. It should contain netsuite.com and scriptlet.nl."); return; }
   const stale = (D.kpis || []).find((x) => x.k === "stale");
-  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, clientRules: HUB.cfg.clientRules || [], clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
+  const next = normaliseCfg({ ...HUB.cfg, people: D.people, targets: { ...D.targets, ...(stale && stale.days ? { updateDays: Number(stale.days) } : {}) }, kpis: D.kpis, dayRules: D.dayRules || {}, clientRules: HUB.cfg.clientRules || [], clientTypes: D.clientTypes, netsuite: { ...HUB.cfg.netsuite, connectorUrl: D.ns } });
   try {
     const where = await saveCfg(next, "people, targets and clients");
     if (D.ns && !store.get("sh.nsUrl", "")) { S.nsUrl = D.ns; if (typeof renderNsInfo === "function") renderNsInfo(); }

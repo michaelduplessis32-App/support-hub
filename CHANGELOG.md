@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 74 · 2026-12-10 21:05
+- **Settings › People & access › My day colours**: choose for each situation whether a work item shows as Urgent (red), Soon (orange) or On track (green), and change the days (due within, new case within, no update for more than). A new optional rule makes items with no update for a long time Urgent. **Back to the standard colours** undoes your choices
+- My day lists Urgent items first, then Soon, then On track
+- My day: the layout buttons are swapped round: **Table** is the grouped view, **List** is the one-line-per-item view
+
 ## Build 73 · 2026-12-10 19:43
 - Undid Build 72: the word Settings in the left menu is back to its normal colour, and the tree picture is removed
 
