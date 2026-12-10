@@ -24,6 +24,14 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E('show("crmall")'); await wait(100);
   ok("consultant: data-check tabs hidden", [...t.d.querySelectorAll('#subnav [data-view="links"], #subnav [data-view="crm"]')].every((b) => b.hidden));
   t.E('show("day")'); await wait(200);
+  {
+    const cards = [...t.d.querySelectorAll(".wkcard")];
+    const withTwo = cards.filter((c) => c.querySelectorAll(".wkstat").length >= 2);
+    ok("My day: two statuses per ticket (CRM and DevOps)", cards.length > 0 && withTwo.length === cards.length, cards.map((c) => c.querySelectorAll(".wkstat").length));
+    ok("My day: each status has a robot and when it was updated", cards.every((c) => [...c.querySelectorAll(".wkstat")].filter((l) => !/more DevOps/.test(l.textContent)).every((l) => l.querySelector(".robot"))) && cards.some((c) => /CRM.*updated .* ago/s.test(c.textContent)) && cards.some((c) => /DevOps.*updated .* ago/s.test(c.textContent)));
+    ok("My day: who we're waiting for, on both", cards.every((c) => c.querySelectorAll(".waiton").length >= 1) && t.d.querySelectorAll(".wkcard .waiton").length >= cards.length && [...t.d.querySelectorAll(".wkcard .waiton")].some((w) => /Developers|Us:|Client|Escalation/.test(w.textContent)));
+    ok("My day: robots in traffic-light colours", [...t.d.querySelectorAll(".wkcard .robot")].every((r) => /\b(green|orange|red|grey)\b/.test(r.className)));
+  }
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
   ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
   ok("consultants don't see unassigned cases", !t.d.getElementById("dayUnassigned").textContent.trim());

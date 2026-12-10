@@ -480,3 +480,15 @@ dialog#auDlg{max-width:860px}
 .asrow.asprio{background:color-mix(in srgb,var(--red) 4%,transparent)}
 .chipbox .wordchip{display:inline-flex!important;flex-direction:row!important;align-items:center;white-space:nowrap;width:auto}
 .chipbox .wordchip b,.chipbox .wordchip button{display:inline!important}
+
+/* My day: two statuses per ticket with a robot (traffic light) and whose move it is */
+.wkstatus{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px}
+.wkstat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px}
+.wkstatk{min-width:52px}
+.wkstats{font-weight:600}
+.robot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:0 0 12px;box-shadow:0 0 0 2px color-mix(in srgb,currentColor 12%,transparent)}
+.robot.green{background:var(--tl-green)}.robot.orange{background:var(--tl-orange)}.robot.red{background:var(--tl-red)}.robot.grey{background:#A3A9B5}
+.waiton{border-radius:999px;padding:1px 9px;font-size:12.5px;background:var(--bg);border:1px solid var(--line)}
+.waiton.w-us{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
+.waiton.w-client{border-color:color-mix(in srgb,var(--tl-orange) 50%,var(--line))}
+.waiton.w-devops,.waiton.w-escalation,.waiton.w-third{border-color:color-mix(in srgb,#6E56CF 40%,var(--line))}

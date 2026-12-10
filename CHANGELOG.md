@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 51 · 2026-12-10 08:51
+- My day: every ticket shows two statuses, the **CRM** case and its **DevOps** item(s), each with a robot (traffic light) for when it was last updated and **who we're waiting for**
+- Robot: green = updated within a day, orange = due for an update, red = no update for longer than the update target (Settings › People & access › Targets, now 3 days by default), grey = not known
+- Waiting on, CRM: the client (status like Waiting for Customer / Pending Info), the developers (escalated to DevOps), an escalation team (Escalated To), a third party, or us (the consultant who has the case)
+- Waiting on, DevOps: the developers (with who has it), or us when it's back with support (Resolved, Ready for Testing, Waiting for Support… as listed under Assign cases › Limits), assigned to someone in support, or closed while the case is still open
+
 ## Build 50 · 2026-12-10 08:00
 - The NetSuite connector in the Hub is now **version 8**. The version 7 uploaded on 10 December is the file of 8 December; everything added after that (tasks on the case and Completed, pictures inside emails, screenshots from clients' emails, schedules in NetSuite) is in version 8
 - The Hub checks for version 8 before putting pictures inside an email; with version 7 they're attached, with a note where each one goes, so they're never lost

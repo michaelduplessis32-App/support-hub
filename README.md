@@ -300,6 +300,12 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - **Show schedule for** (Schedule page, and *Today's schedule* on My day), for the administrator (unlocked): **Me**, **Everyone**, **Choose people…** (tick the people you want), or one person. Several people show together, with each person's name on their arrangements. The choice is shared by both pages and remembered.
 - Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 
+### My day: status lights and who we're waiting for
+Each ticket shows a **CRM** line and a **DevOps** line (up to two DevOps items):
+- **Robot** for the last update: green within a day, orange due for an update, red past the update target (Targets › Update within), grey when the date isn't known.
+- **Waiting on**, CRM (from the case status): *Client* (Waiting for Customer, Pending Info, Awaiting feedback…), *Developers (DevOps)* (escalated to DevOps / development), *Escalation: team* (Escalated To), *Third party* (vendor, supplier), or *Us: consultant*.
+- **Waiting on**, DevOps: *Developers: who has it*, or *Us* when it's back with support (a state listed under Assign cases › Limits, or assigned to someone in People & access), or *Us: close the case* when the DevOps item is done but the case is open.
+
 ### Auto-assign (Team › Assign cases)
 - **Who gets a case:** only people ticked under *Who gets cases*, who are not on leave and have room. Among them the best fit wins (product, category, seniority, the client's recent consultant, workload, finish date, fair share).
 - **Limits (never flood people):** max active support cases (team default, or per person), max new cases a day, and max days of work already waiting. At a limit: nothing new. Everyone full: the case waits, says why, and goes out as soon as someone has room.

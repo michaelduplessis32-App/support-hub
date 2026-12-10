@@ -1,0 +1,28 @@
+// My day: robot for the last update, and who we're waiting for (CRM and DevOps). run: node tests/status_waiting.test.js
+const E = require("../src/engine.js");
+let pass = 0, fail = 0;
+const ok = (n, c, i) => { if (c) pass++; else { fail++; console.log("FAIL", n, i === undefined ? "" : JSON.stringify(i)); } };
+const NOW = Date.parse("2026-12-10T08:00:00Z"), ago = (d) => new Date(NOW - d * 864e5).toISOString();
+ok("robot: green within a day", E.robot(ago(0.5), 3, NOW).tone === "green");
+ok("robot: orange after a day", E.robot(ago(2), 3, NOW).tone === "orange");
+ok("robot: red after the update target", E.robot(ago(4), 3, NOW).tone === "red" && E.robot(ago(4), 3, NOW).days === 4);
+ok("robot: grey when not known", E.robot("", 3, NOW).tone === "grey");
+ok("robot: follows the target", E.robot(ago(4), 7, NOW).tone === "orange");
+const W = (status, x = {}) => E.crmWaitingOn({ status, assigned: "Johan Venter", ...x });
+ok("CRM: waiting for the client", ["Waiting for Customer", "Awaiting client feedback", "Pending Info", "On Hold - Client", "Client testing"].every((s) => W(s).who === "client"));
+ok("CRM: us (the owner)", W("In Progress").label === "Us: Johan" && W("Customer Replied").who === "us" && W("Re-Opened").who === "us");
+ok("CRM: nobody assigned", W("Not Started", { assigned: "Corporate Support" }).label === "Us: nobody assigned yet" && W("Not Started", { assigned: "" }).label === "Us: nobody assigned yet");
+ok("CRM: developers", W("Escalated to DevOps").who === "devops" && W("With Development").who === "devops");
+ok("CRM: escalation team", W("Escalated", { escalatedTo: "Product team" }).label === "Escalation: Product team");
+ok("CRM: third party", W("Waiting on Vendor").who === "third");
+ok("CRM: closed", W("Closed").who === "none" && W("In Progress", { closed: true }).who === "none");
+const sup = [{ email: "lerato@x.com", name: "Lerato Mokoena" }];
+ok("DevOps: with the developers", E.devopsWaitingOn({ state: "Active", assignedName: "Dev Guy" }, { support: sup }).label === "Developers: Dev Guy");
+ok("DevOps: nobody on it", E.devopsWaitingOn({ state: "New" }, { support: sup }).label === "Developers: nobody assigned yet");
+ok("DevOps: back with support (state)", E.devopsWaitingOn({ state: "Resolved", assignedName: "Dev Guy" }, { support: sup, caseOwner: "Lerato Mokoena" }).label === "Us: Lerato (Resolved)");
+ok("DevOps: assigned to support", E.devopsWaitingOn({ state: "Active", assignedEmail: "LERATO@x.com", assignedName: "Lerato Mokoena" }, { support: sup }).label === "Us: Lerato");
+ok("DevOps: done, case still open", E.devopsWaitingOn({ state: "Closed", closed: true }, { caseOpen: true, caseOwner: "Johan V" }).label === "Us: close the case (Johan)");
+ok("DevOps: done", E.devopsWaitingOn({ state: "Done", closed: true }, {}).who === "none");
+ok("DevOps: custom back states", E.devopsWaitingOn({ state: "UAT" }, { backStates: ["UAT"], caseOwner: "Ayesha" }).who === "us");
+console.log(`${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

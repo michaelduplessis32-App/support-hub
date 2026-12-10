@@ -755,6 +755,33 @@ const ENGINE = (() => {
     ["fairness", "Fair share of new work", "Who has received less new work than their share over the last two weeks, in hours and allowing for leave and part-time."],
   ];
   const LEVELS = ["Easy", "Medium", "Hard"];
+  /* ---------- My day: status lights and who we're waiting for ---------- */
+  /** Robot (traffic light) for when something was last updated: green within a day, orange up to the update target, red after it. */
+  function robot(updatedAt, updateDays = 3, now = Date.now()) {
+    if (!updatedAt || isNaN(new Date(updatedAt))) return { tone: "grey", days: null };
+    const days = Math.max(0, (now - new Date(updatedAt).getTime()) / 864e5), red = Math.max(1, Number(updateDays) || 3), amber = Math.min(1, red / 2);
+    return { tone: days > red ? "red" : days > amber ? "orange" : "green", days: Math.floor(days) };
+  }
+  const firstOf = (n) => String(n || "").trim().split(/\s+/)[0] || "";
+  /** Whose move it is on a CRM case, from its status (and escalation). */
+  function crmWaitingOn(c) {
+    const st = low(c && c.status), esc2 = String((c && c.escalatedTo) || "").trim(), owner = firstOf(c && c.assigned);
+    if ((c && c.closed) || /closed|resolved|solved|cancel/.test(st)) return { who: "none", label: "Nobody: closed" };
+    if (/(wait\w*|await\w*|pending)\s*(on|for)?\s*(the )?(client|customer|user|info|feedback|response|reply)|customer (to|response|feedback)|on hold.*(client|customer)|client (to|testing|feedback)/.test(st)) return { who: "client", label: "Client" };
+    if (/third|vendor|supplier|partner|external/.test(st)) return { who: "third", label: "Third party" };
+    if (/dev ?ops|develop|r ?& ?d|product team|programm|bug|fix in progress/.test(st)) return { who: "devops", label: "Developers (DevOps)" };
+    if (esc2 || /escalat/.test(st)) return { who: "escalation", label: esc2 ? `Escalation: ${esc2}` : "Escalation" };
+    return { who: "us", label: owner && !/^(unassigned|corporate|dealer|support)$/i.test(owner) ? `Us: ${owner}` : "Us: nobody assigned yet" };
+  }
+  /** Whose move it is on a DevOps item: the developers, or back with support (a "back" state, or assigned to someone in support). */
+  function devopsWaitingOn(d, o = {}) {
+    const st = low(d && d.state), back = (o.backStates || ASSIGN_DEFAULTS.devopsBackStates).map(low);
+    const supportPerson = (o.support || []).find((p) => (d.assignedEmail && low(p.email) === low(d.assignedEmail)) || (d.assignedName && low(p.name) === low(d.assignedName)));
+    if ((d && d.closed) || /^(closed|done|removed)$/.test(st)) return { who: o.caseOpen ? "us" : "none", label: o.caseOpen ? `Us: close the case${o.caseOwner ? ` (${firstOf(o.caseOwner)})` : ""}` : "Nobody: done" };
+    if (back.includes(st)) return { who: "us", label: `Us: ${supportPerson ? firstOf(supportPerson.name) : o.caseOwner ? firstOf(o.caseOwner) : "support"} (${d.state})` };
+    if (supportPerson) return { who: "us", label: `Us: ${firstOf(supportPerson.name)}` };
+    return { who: "devops", label: d.assignedName ? `Developers: ${d.assignedName}` : "Developers: nobody assigned yet" };
+  }
   /** Does the text contain one of the words or phrases (whole words, any case)? Returns the word, or "". */
   function wordHit(text, words) {
     const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9@._-]+/g, " ") + " ";
@@ -1009,7 +1036,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
