@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 79 · 2026-12-10 22:09
+- My day, each work item (and Up next): the green button stays; **Email client**, **Log activity** and **Start timer** are gone. Two white buttons instead: **Open CRM** (the case in NetSuite) and **Open DevOps** (the DevOps item), each in a new tab. A button is greyed out when there's no case or DevOps item to open. Emailing, logging activities and the timer are still in the case itself (the green button)
+
 ## Build 78 · 2026-12-10 22:02
 - My day: a CRM case whose open DevOps items are all with the developers (assigned to someone who isn't on the support team, or to nobody) is **Waiting for development**: On track, never Urgent, whatever its age or last update. It says who has the DevOps item. When a DevOps item comes back to someone on the support team, the normal colour rules apply again
 - The group "Waiting on DevOps" is now called **Waiting for development**; the rule in Settings › My day colours says what it means

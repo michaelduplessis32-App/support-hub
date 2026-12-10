@@ -2,7 +2,7 @@
    AHT Support Hub – My day for consultants: the one place to see and do the work.
    - "Up next": the single most important thing, with the buttons to deal with it.
    - Work as a list grouped by what it needs (Do first / Keep it moving / Waiting on DevOps / On track),
-     each with Open, Email the client, Log activity and Start timer, without leaving My day.
+     each with its main button and Open CRM / Open DevOps (new tab).
    - A work timer that keeps running across screens; Stop opens the case's time entry, filled in.
    ===================================================================== */
 S.dayMode = store.get("sh.dayMode", "cards");
@@ -55,6 +55,14 @@ function dayStatusLines(r) {
   if (!ds.length && r.kind === "case") out.push(`<div class="wkstat"><span class="robot grey" aria-hidden="true"></span><b class="wkstatk">DevOps</b><span class="muted">None linked</span></div>`);
   return `<div class="wkstatus">${out.join("")}</div>`;
 }
+/** White "Open CRM" and "Open DevOps" buttons: open the case in NetSuite and the DevOps item in DevOps, in a new tab. */
+function dayOpenLinks(r, ck, ci, size = "") {
+  let d = r.kind === "do" ? doById(r.id) : null;
+  if (!d && ck) { const ds = devopsOfCase(ck).map(doById).filter(Boolean); d = ds.find((x) => !isDoClosed(x)) || ds[0] || null; }
+  const crmUrl = ci ? safeUrl(caseUrl(ci)) : "", doUrl = d ? safeUrl(d.url) : "";
+  const btn = (url, label, none) => url ? `<a class="btn2 ${size}" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : `<button type="button" class="btn2 ${size}" disabled title="${esc(none)}">${label}</button>`;
+  return btn(crmUrl, "Open CRM", "No CRM case linked") + btn(doUrl, "Open DevOps", "No DevOps item linked");
+}
 function dayCard(r) {
   const ck = dayCaseOf(r), key = r.kind + ":" + r.nr, open = S.qtime === key;
   const ci = ck ? caseInfo(ck) : null, canNs = !!ci;
@@ -70,9 +78,8 @@ function dayCard(r) {
     </div>
     <div class="wkacts">
       <button type="button" class="btn small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">${r.kind === "case" ? (r.flags.closeCase ? "Close the case" : "Open") : r.flags.closeDo ? "Close DevOps" : "Update DevOps"}</button>
-      ${canNs ? `<button type="button" class="btn2 small" data-wk-email="${esc(ck)}">Email client</button>
-      <button type="button" class="btn2 small" data-qtime="${esc(key)}" aria-expanded="${open}">Log activity</button>` : ""}
-      <button type="button" class="btn2 small ${timing ? "timing" : ""}" data-wk-timer="${esc(key)}" data-case="${esc(ck)}" data-do="${r.kind === "do" ? r.id : ""}" data-title="${esc(r.title)}">${timing ? "Stop timer" : "Start timer"}</button>
+      ${dayOpenLinks(r, ck, ci, "small")}
+      ${timing ? `<button type="button" class="btn2 small timing" data-wk-timer="${esc(key)}" data-case="${esc(ck)}" data-do="${r.kind === "do" ? r.id : ""}" data-title="${esc(r.title)}">Stop timer</button>` : ""}
     </div>
     ${open ? dayQuickTime(key, ck) : ""}
   </article>`;
@@ -105,7 +112,7 @@ function dayUpNext(rows, view) {
       <span class="upnextt">${esc(r.title)}</span>
       <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${esc(r.client)}` : ""}</span>
       <span class="upnextw why-${r.tone}">${esc(r.why)}</span></div>
-    ${view.self ? `<div class="wkacts"><button type="button" class="btn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">Open</button>${ck ? `<button type="button" class="btn2" data-wk-email="${esc(ck)}">Email client</button>` : ""}</div>` : ""}
+    ${view.self ? `<div class="wkacts"><button type="button" class="btn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">Open</button>${dayOpenLinks(r, ck, ck ? caseInfo(ck) : null)}</div>` : ""}
   </section>`;
 }
 

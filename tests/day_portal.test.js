@@ -76,21 +76,26 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("the Hub's automatic refresh never shows up as a work timer", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
   ok("My day: every card shows CRM and DevOps numbers", [...t.d.querySelectorAll(".wkcard .wkrefs")].every((x) => /CRM/.test(x.textContent) && /DevOps/.test(x.textContent)));
   // quick time
-  const qb = t.d.querySelector("[data-qtime]"); qb.click(); await wait(100);
+  { const card = t.d.querySelector(".wkcard"), acts = [...card.querySelectorAll(".wkacts > *")].map((b) => b.textContent.trim());
+    ok("work item: the green button, then Open CRM and Open DevOps (white); no Email client, Log activity or Start timer", card.querySelector(".wkacts .btn") && acts.includes("Open CRM") && acts.includes("Open DevOps") && !acts.some((x) => /Email client|Log activity|Start timer/.test(x)), acts);
+    const crm = [...t.d.querySelectorAll(".wkcard .wkacts a")].find((a) => a.textContent === "Open CRM"), dev = [...t.d.querySelectorAll(".wkcard .wkacts a")].find((a) => a.textContent === "Open DevOps");
+    ok("Open CRM goes to NetSuite and Open DevOps to DevOps, in a new tab", crm && /netsuite\.com/.test(crm.href) && crm.target === "_blank" && crm.classList.contains("btn2") && dev && /dev\.azure\.com|visualstudio/.test(dev.href) && dev.target === "_blank", [crm && crm.href, dev && dev.href]); }
+  t.E('S.qtime = (() => { const r = doNextRows().find((x) => dayCaseOf(x)); return r.kind + ":" + r.nr; })(); renderDay()'); await wait(100);
   ok("quick time: 15 buttons from 3min to 2h", [...t.d.querySelectorAll("[data-qt-quick]")].map((b) => b.textContent).join(",") === "3min,6min,9min,12min,15min,18min,21min,24min,27min,30min,45min,1h,1h15min,1h30min,2h");
   t.d.querySelector('[data-qt-quick="30"]').click(); t.d.querySelector("[data-qt-title]").value = "Call with the client"; t.d.querySelector("[data-qt-memo]").value = "Called the client";
   t.d.querySelector("[data-qt-save]").click(); await wait(700);
   ok("quick activity saved without leaving My day", /Activity saved on case \d+ as Completed, with 0:30/.test(t.d.getElementById("banner").textContent) && !t.d.querySelector("[data-qt-box]"), t.d.getElementById("banner").textContent);
-  t.d.querySelector("[data-qtime]").click(); await wait(100);
+  t.E('S.qtime = (() => { const r = doNextRows().find((x) => dayCaseOf(x)); return r.kind + ":" + r.nr; })(); renderDay()'); await wait(100);
   t.d.querySelector("[data-qt-time]").value = "1h15min"; t.d.querySelector("[data-qt-save]").click(); await wait(300);
   ok("quick activity: needs a task title", /Give the task a title first/.test(t.d.querySelector("[data-qt-box]").textContent) && t.d.querySelector("[data-qt-title]").required);
   t.d.querySelector("[data-qt-title]").value = "Settings check"; t.d.querySelector("[data-qt-save]").click(); await wait(300);
   ok("quick activity: needs the detailed feedback", /Fill in What did you do - Detailed feedback required/.test(t.d.querySelector("[data-qt-box]").textContent) && t.d.querySelector("[data-qt-memo]").required && /Detailed feedback required/.test(t.d.querySelector("[data-qt-memo]").placeholder));
   t.d.querySelector("[data-qt-memo]").value = "Checked the settings"; t.d.querySelector("[data-qt-save]").click(); await wait(700);
-  ok("quick time: a picked time shows as h:mm", (() => { t.d.querySelector("[data-qtime]").click(); t.d.querySelector('[data-qt-quick="3"]').click(); const v = t.d.querySelector("[data-qt-time]").value; t.d.querySelector("[data-qtime]").click(); return v === "0:03"; })());
+  t.E('S.qtime = (() => { const r = doNextRows().find((x) => dayCaseOf(x)); return r.kind + ":" + r.nr; })(); renderDay()'); await wait(100);
+  ok("quick time: a picked time shows as h:mm", (() => { t.d.querySelector('[data-qt-quick="3"]').click(); const v = t.d.querySelector("[data-qt-time]").value; t.d.querySelector("[data-qt-box] [data-qtime]").click(); return v === "0:03"; })());
   ok("quick time: typed time works", /with 1:15/.test(t.d.getElementById("banner").textContent), t.d.getElementById("banner").textContent);
   // timer
-  const tb = [...t.d.querySelectorAll("[data-wk-timer]")].find((b) => b.dataset.case); tb.click(); await wait(100);
+  t.E('(() => { const r = doNextRows().find((x) => dayCaseOf(x)); dayTimerToggle({ caseKey: dayCaseOf(r), devopsId: r.kind === "do" ? r.id : null, title: r.title }); })()'); await wait(100);
   ok("timer starts and shows at the top", !!t.d.getElementById("timerPill") && /Stop/.test(t.d.getElementById("timerPill").textContent) && t.E("!!S.workTimer"));
   t.E("S.workTimer.start -= 25 * 60000; store.set('sh.timer', S.workTimer)");
   t.d.getElementById("timerPill").click(); await wait(300);
