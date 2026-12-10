@@ -43,7 +43,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok("Back to my day", t.E("S.dayAs") === "" && !t.d.getElementById("dayKpis").closest("section").hidden && !t.d.querySelector('[data-dtile="issues"]'));
   // ---------- half days ----------
   t.E('show("assign")'); await wait(300);
-  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; renderAssignSetup()'); await wait(50);
+  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; AS.openP.add(2); renderAssignSetup()'); await wait(50);
   const box = t.d.querySelector('[data-hdbox="as2-half"]');
   ok("Assign cases › Who gets cases: half days off per person", !!box && /Half days off/.test(box.textContent));
   const tm = new Date(); tm.setDate(tm.getDate() + 1); const tmK = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, "0")}-${String(tm.getDate()).padStart(2, "0")}`;
@@ -56,7 +56,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok("a past date isn't added", t.E("AS.draft.people[2].halfDays.length") === 1);
   t.d.querySelector("[data-as-save]").click(); await wait(300);
   ok("half day saved on the person", t.E(`JSON.stringify(people().find((p) => p.email === AS_EMAIL2).halfDays)`.replace("AS_EMAIL2", JSON.stringify(t.E("people()[2] && people()[2].email") || ""))) === JSON.stringify([{ date: tmK, part: "pm" }]));
-  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; renderAssignSetup()'); await wait(50);
+  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; AS.openP.add(2); renderAssignSetup()'); await wait(50);
   t.d.querySelector('[data-hd-rm="as2-half|0"]').click(); await wait(50);
   ok("half day removed", t.E("AS.draft.people[2].halfDays.length") === 0);
   t.E("AS.draft = null; AS.open = false; renderAssign()");

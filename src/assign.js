@@ -299,7 +299,7 @@ const onLeaveNow = (p) => ENGINE.onLeave(p);
 const AS_DAYN = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 const asDaysText = (wd) => { const d = (wd && wd.length ? wd : ["1", "2", "3", "4", "5"]).map(String); return d.join() === "1,2,3,4,5" || d.slice().sort().join() === "1,2,3,4,5" ? "Mon–Fri" : [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(String(x))).map((x) => AS_DAYN[x]).join(", ") || "no days"; };
 const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
-AS.tab = store.get("sh.asTab", "team");
+AS.tab = store.get("sh.asTab", "team"); AS.openP = new Set();
 function asDraftNew() {
   const s = JSON.parse(JSON.stringify({ ...ENGINE.ASSIGN_DEFAULTS, ...asCfg() }));
   s.subjectRules = (s.subjectRules || []).map((r) => ({ words: [...(r.words || [])], people: [...(r.people || [])], mode: r.mode === "prefer" ? "prefer" : "only" }));
@@ -335,21 +335,39 @@ function renderAssignSetup() {
   const clients = [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.client).filter(Boolean))].sort();
   const doStates = [...new Set([...devopsAll().map((x) => x.state).filter(Boolean), ...ENGINE.ASSIGN_DEFAULTS.devopsBackStates])].sort();
   let body = "";
-  if (tab === "team") body = `<p class="help">Tick who gets new cases. <b>Max active</b> is the most active support cases that person may have; leave it empty to use the team limit (${Number(s.maxActive) || "none"}, under Limits). Pace "Auto" is measured from how fast they closed cases over the last 6 months.</p>
-    <div class="tablebox"><table class="astable asteam"><thead><tr><th>Gets cases</th><th>Name</th><th>Active now</th><th>Max active</th><th>Seniority</th><th>Pace</th><th>Case hours a day</th><th>Products</th><th>Categories</th><th>Client types</th><th>Strategic clients</th><th>Leave and half days</th></tr></thead><tbody>
-    ${d.people.map((p, i) => `<tr class="${p.active ? "" : "muted"}"><td><input type="checkbox" data-as-p="${i}" data-k="assignable" ${p.assignable ? "checked" : ""} aria-label="${esc(p.name)} gets cases"></td><td class="nowrap"><b>${esc(p.name)}</b>${p.active ? "" : " (inactive)"}</td>
-      <td class="nowrap">${(() => { const n = ctx.active[lc(p.email)] || 0, m = Number(p.maxActive) || Number(s.maxActive) || 0; return `<span class="pill ${m && n >= m ? "warn" : "ok"}">${n}${m ? ` / ${m}` : ""}</span>`; })()}</td>
-      <td><input class="inp small" type="number" min="0" max="200" style="width:74px" data-as-p="${i}" data-k="maxActive" value="${esc(p.maxActive)}" placeholder="${esc(Number(s.maxActive) || "")}" aria-label="Max active support cases"></td>
-      <td>${sel(p.seniority, ["Junior", "Mid", "Senior"], `data-as-p="${i}" data-k="seniority" aria-label="Seniority"`)}</td>
-      <td>${sel(p.pace, [["auto", "Auto"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], `data-as-p="${i}" data-k="pace" aria-label="Pace"`)}</td>
-      <td><input class="inp small" type="number" min="0" max="12" step="0.5" style="width:70px" data-as-p="${i}" data-k="hoursPerDay" value="${esc(p.hoursPerDay)}" placeholder="${Number(s.hoursPerDay) || 6}" aria-label="Hours a day"></td>
-      <td style="min-width:200px">${chipField(`p${i}-products`, p.products, { label: `${p.name}: products`, placeholder: "e.g. Payroll", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.product).filter(Boolean))], onChange: (v) => { p.products = v; } })}</td>
-      <td style="min-width:200px">${chipField(`p${i}-cats`, p.categories, { label: `${p.name}: categories`, placeholder: "e.g. Payslips", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.category).filter(Boolean))], onChange: (v) => { p.categories = v; } })}</td>
-      <td style="min-width:180px">${chipField(`p${i}-ctypes`, p.clientTypes, { label: `${p.name}: client types`, placeholder: "e.g. Dealer", list: [...new Set(d.clientTypes.map((x) => x.type).concat(["Strategic", "Dealer", "Corporate", "Standard"]))], onChange: (v) => { p.clientTypes = v; } })}</td>
-      <td><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Strategic clients"></td>
-      <td class="nowrap"><span class="muted" style="display:block;font-size:12px;margin-bottom:4px">Works ${esc(asDaysText(p.workDays))} <span title="Working days are set in Settings › People &amp; access">(Settings)</span></span><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to">
-        <input class="inp small" data-as-p="${i}" data-k="leaveNote" value="${esc(p.leaveNote)}" placeholder="Note, e.g. Annual leave" aria-label="Leave note" style="display:block;margin-top:6px;width:100%">
-        <div style="min-width:260px;margin-top:6px">${halfDayField(`as${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}</div></td></tr>`).join("")}</tbody></table></div>`;
+  if (tab === "team") body = `<p class="help">Tick who gets new cases. Click a person to set how they get cases. <b>Max active</b> is the most active support cases that person may have; leave it empty to use the team limit (${Number(s.maxActive) || "none"}, under Limits). Pace "Auto" is measured from how fast they closed cases over the last 6 months.</p>
+    <div class="asppl">${d.people.map((p, i) => {
+      const n = ctx.active[lc(p.email)] || 0, m = Number(p.maxActive) || Number(s.maxActive) || 0, open = AS.openP.has(i);
+      const nh = hdUpcoming(p.halfDays)[0];
+      const away = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= exclToday() ? `Leave ${dK(p.leaveFrom)}${p.leaveTo ? " – " + dK(p.leaveTo) : ""}` : nh ? `Half day off: ${hdLabel(nh)}` : "";
+      const sum = [p.seniority, p.pace === "auto" ? "" : `${p.pace} pace`, p.products.slice(0, 2).join(", "), p.strategic ? "Strategic clients" : "", away].filter(Boolean);
+      return `<article class="aspcard ${p.active ? "" : "off"} ${open ? "open" : ""}">
+        <div class="asphead"><label class="check" title="Gets new cases"><input type="checkbox" data-as-p="${i}" data-k="assignable" ${p.assignable ? "checked" : ""} aria-label="${esc(p.name)} gets cases"></label>
+          <button type="button" class="asptoggle" data-as-popen="${i}" aria-expanded="${open}"><b>${esc(p.name)}</b>${p.active ? "" : ' <span class="muted">(inactive)</span>'}
+            <span class="pill ${m && n >= m ? "warn" : "ok"}" title="Active support cases${m ? " / limit" : ""}">${n}${m ? ` / ${m}` : ""}</span>
+            <span class="aspsum">${sum.map((x) => `<span class="pchip">${esc(x)}</span>`).join("")}</span><span class="pchev" aria-hidden="true">${open ? "▴" : "▾"}</span></button></div>
+        ${open ? `<div class="aspbody">
+          <div class="aspgrid">
+            <label class="field">Max active cases<input class="inp small" type="number" min="0" max="200" data-as-p="${i}" data-k="maxActive" value="${esc(p.maxActive)}" placeholder="Team: ${esc(Number(s.maxActive) || "no limit")}"></label>
+            <label class="field">Seniority${sel(p.seniority, ["Junior", "Mid", "Senior"], `data-as-p="${i}" data-k="seniority"`)}</label>
+            <label class="field">Pace${sel(p.pace, [["auto", "Auto (measured)"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], `data-as-p="${i}" data-k="pace"`)}</label>
+            <label class="field">Case hours a day<input class="inp small" type="number" min="0" max="12" step="0.5" data-as-p="${i}" data-k="hoursPerDay" value="${esc(p.hoursPerDay)}" placeholder="Team: ${Number(s.hoursPerDay) || 6}"></label>
+            <label class="ascheck" style="align-self:end"><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""}> <span><b>Trusted with strategic clients</b></span></label>
+          </div>
+          <div class="aspgrid wide">
+            <div class="field"><span>Products</span>${chipField(`p${i}-products`, p.products, { label: `${p.name}: products`, placeholder: "e.g. Payroll", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.product).filter(Boolean))], onChange: (v) => { p.products = v; } })}</div>
+            <div class="field"><span>Case categories</span>${chipField(`p${i}-cats`, p.categories, { label: `${p.name}: categories`, placeholder: "e.g. Payslips", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.category).filter(Boolean))], onChange: (v) => { p.categories = v; } })}</div>
+            <div class="field"><span>Client types</span>${chipField(`p${i}-ctypes`, p.clientTypes, { label: `${p.name}: client types`, placeholder: "e.g. Dealer", list: [...new Set(d.clientTypes.map((x) => x.type).concat(["Strategic", "Dealer", "Corporate", "Standard"]))], onChange: (v) => { p.clientTypes = v; } })}</div>
+          </div>
+          <h4 class="asph4">Leave <span class="muted" style="font-weight:400">· works ${esc(asDaysText(p.workDays))} (working days are set in Settings)</span></h4>
+          <div class="aspgrid">
+            <label class="field">Leave from<input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}"></label>
+            <label class="field">Leave to<input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}"></label>
+            <label class="field" style="grid-column:span 2">Note<input class="inp small" data-as-p="${i}" data-k="leaveNote" value="${esc(p.leaveNote)}" placeholder="e.g. Annual leave"></label>
+          </div>
+          ${halfDayField(`as${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}
+        </div>` : ""}
+      </article>`; }).join("")}</div>`;
   if (tab === "limits") body = `<p class="help">The Hub never gives someone more than they can get to. Someone at a limit gets no new cases until they have room; if everyone is full, the case waits at the top of the list and is assigned as soon as someone has room.</p>
     <div class="asgrid">
       ${num("maxActive", "Max active support cases per person", "0 = no limit. Each person can have their own under Who gets cases.", 0, 200)}
@@ -481,6 +499,7 @@ function asWire() {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.asMode) return asSetMode(t.dataset.asMode);
     if (t.id === "asSetupBtn") { AS.open = !AS.open; store.set("sh.asOpen", AS.open); if (!AS.open) AS.draft = null; return renderAssignSetup(); }
+    if (t.dataset.asPopen !== undefined) { const i = Number(t.dataset.asPopen); AS.openP.has(i) ? AS.openP.delete(i) : AS.openP.add(i); return renderAssignSetup(); }
     if (t.dataset.asTab) { AS.tab = t.dataset.asTab; store.set("sh.asTab", AS.tab); return renderAssignSetup(); }
     if (t.dataset.asCradd !== undefined) { AS.draft.clientRules.push({ match: [], people: [], mode: t.dataset.asCradd === "1" ? "prefer" : "always", priority: t.dataset.asCradd === "1" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in^="cr"][data-chip-in$="-match"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asCrdel !== undefined) { AS.draft.clientRules.splice(Number(t.dataset.asCrdel), 1); return renderAssignSetup(); }

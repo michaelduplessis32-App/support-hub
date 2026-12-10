@@ -113,7 +113,7 @@ const TEAM = JSON.stringify([
   click(t, "#asSetupBtn"); await wait(100);
   const tab = async (k) => { click(t, `[data-as-tab="${k}"]`); await wait(50); };
   const chipType = (key, text) => { const inp = t.d.querySelector(`[data-chip-in="${key}"]`); if (!inp) throw new Error("no chip " + key); inp.value = text; inp.dispatchEvent(new t.w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); };
-  ok("setup opens in tabs, each with a summary", !t.d.getElementById("asSetup").hidden && t.d.querySelectorAll("[data-as-tab]").length === 7 && /people get cases/.test(t.d.querySelector('[data-as-tab="team"]').textContent) && !!t.d.querySelector(".asteam"));
+  ok("setup opens in tabs, each with a summary", !t.d.getElementById("asSetup").hidden && t.d.querySelectorAll("[data-as-tab]").length === 7 && /people get cases/.test(t.d.querySelector('[data-as-tab="team"]').textContent) && t.d.querySelectorAll(".aspcard").length > 0);
   await tab("weights");
   ok("What matters most: presets, sliders and rules", t.d.querySelectorAll("[data-as-preset]").length === 5 && t.d.querySelectorAll("[data-as-w]").length === 9 && !!t.d.querySelector('[data-as-s="fairCap"]'));
   click(t, '[data-as-preset="continuity"]'); await wait(50);
@@ -131,6 +131,9 @@ const TEAM = JSON.stringify([
   chipType("queues", "Payroll Queue");
   ok("Working time: a name added like an email address", t.d.querySelectorAll('[data-chipbox="queues"] .wordchip').length === 3 && /Payroll Queue/.test(t.d.querySelector('[data-chipbox="queues"]').textContent));
   await tab("team");
+  ok("Who gets cases: one card per person, details on click", !t.d.querySelector('[data-chip-in="p2-cats"]'));
+  click(t, '[data-as-popen="2"]'); await wait(50);
+  ok("person card opens with skills, limits and leave", !!t.d.querySelector('[data-chip-in="p2-cats"]') && !!t.d.querySelector('[data-as-p="2"][data-k="maxActive"]') && !!t.d.querySelector('[data-hdbox="as2-half"]') && !!t.d.querySelector('[data-as-p="2"][data-k="leaveNote"]'));
   chipType("p2-cats", "Access, Reports");
   click(t, "[data-as-save]"); await wait(300);
   ok("queue names saved", t.E("HUB.cfg.assign.queueNames") === "Corporate Support, Dealer Support, Payroll Queue", t.E("HUB.cfg.assign.queueNames"));

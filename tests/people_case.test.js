@@ -59,7 +59,9 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   ok("client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));
   t.E("PA.open.add(1); renderPeopleCards(HUB.draft)"); await wait(50);
   t.d.querySelector("[data-go-asteam]").click(); await wait(300);
-  ok("Open it: goes to Assign cases › Who gets cases", t.E("S.view") === "assign" && t.d.querySelector('[data-as-tab="team"]').getAttribute("aria-selected") === "true" && /Client types/.test(t.d.querySelector(".asteam").textContent) && /Leave and half days/.test(t.d.querySelector(".asteam").textContent));
+  ok("Open it: goes to Assign cases › Who gets cases", t.E("S.view") === "assign" && t.d.querySelector('[data-as-tab="team"]').getAttribute("aria-selected") === "true" && t.d.querySelectorAll(".aspcard").length > 0);
+  t.d.querySelector('[data-as-popen="1"]').click(); await wait(50);
+  ok("Who gets cases: a person's card has client types, leave and half days", /Client types/.test(t.d.querySelector(".aspcard.open").textContent) && /Half days off/.test(t.d.querySelector(".aspcard.open").textContent) && /works Mon/.test(t.d.querySelector(".aspcard.open").textContent));
   t.d.querySelector('[data-as-tab="clients"]').click(); await wait(50);
   ok("client types moved to Priority & client rules", /Client types/.test(t.d.getElementById("asSetup").textContent) && t.d.querySelectorAll("[data-as-ct]").length >= 0 && !!t.d.querySelector("[data-as-ctadd]"));
   t.d.querySelector("[data-as-ctadd]").click(); await wait(50);

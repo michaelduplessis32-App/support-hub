@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 59 · 2026-12-10 11:34
+- Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off
+
 ## Build 58 · 2026-12-10 11:28
 - Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)
 - Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**
