@@ -168,7 +168,9 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   type(t, '[data-wf="acTitle"]', "Call with Thandi");
   click(t, '[data-w="saveAct"]'); await wait(500);
   const lt = nsCalls(t, "logTime")[0];
-  ok("activity with time: the time goes inside the new Completed task", lt && lt.m.params.minutes === 45 && lt.m.params.taskTitle === "Call with Thandi" && lt.m.params.done === true && !lt.m.params.taskId && /^\d{4}-\d{2}-\d{2}$/.test(lt.m.params.date));
+  ok("activity with time: the time goes inside a new task, made open first", lt && lt.m.params.minutes === 45 && lt.m.params.taskTitle === "Call with Thandi" && lt.m.params.done === false && !lt.m.params.taskId && /^\d{4}-\d{2}-\d{2}$/.test(lt.m.params.date));
+  await wait(500);
+  ok("activity with time: then the task is set to Completed", nsCalls(t, "completeTask").length >= 1, nsCalls(t, "completeTask").map((c) => c.m.params));
   ok("every write has its own request ID", new Set(t.calls.ns.map((c) => c.m.reqId)).size === t.calls.ns.length);
 
   // DevOps
