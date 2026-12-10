@@ -33,14 +33,61 @@ function pushHist(h) { const list = autoHist(); h.id = h.id || "h" + Date.now().
 /* ---------- exclusions ---------- */
 const exclKeyOfCase = (k) => "case:" + String(k);
 const exclKeyOfDo = (id) => "do:" + Number(id);
+/** An exclusion with an end date is over once that date arrives (the ticket is back with automation from that morning). */
+const exclToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const exclActive = (x) => !x.until || exclToday() < x.until;
+const exclUntilText = (x) => (x.until ? `until ${new Date(x.until + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}` : "until someone includes it again");
+/** Take out exclusions whose date has arrived, and note it in the activity. */
+async function exclPurge() {
+  const gone = AUTO.excl.filter((x) => !exclActive(x)); if (!gone.length) return 0;
+  await saveExclusions((items) => { for (let j = items.length - 1; j >= 0; j--) if (!exclActive(items[j])) items.splice(j, 1); });
+  gone.forEach((x) => pushHist({ auto: "", autoName: "Exclusion ended", key: x.key, kind: x.key.startsWith("case:") ? "case" : "devops", status: "done", at: new Date().toISOString(), by: "The Hub",
+    refs: x.key.startsWith("case:") ? { caseKey: x.key.slice(5) } : { devopsId: Number(x.key.slice(3)) },
+    note: `Back with automation: the exclusion ran until ${x.until}${x.reason ? ` (${x.reason})` : ""}`, results: [] }));
+  try { if (S.view === "auto") renderAutomations(); } catch (e) { /* later */ }
+  return gone.length;
+}
+setInterval(() => { exclPurge(); }, 30 * 60000);
 /** Is this ticket (or anything linked to it) excluded? Returns the exclusion or null. */
 function exclusionFor({ caseKey: ck, devopsId } = {}) {
-  if (!AUTO.excl.length) return null;
+  if (!AUTO.excl.some(exclActive)) return null;
   const r = refsOf({ caseKey: ck || "", devopsId: devopsId || 0 });
   const keys = new Set([...r.cases.map(exclKeyOfCase), ...r.dos.map(exclKeyOfDo)]);
-  return AUTO.excl.find((x) => keys.has(x.key)) || null;
+  return AUTO.excl.find((x) => exclActive(x) && keys.has(x.key)) || null;
 }
-const exclBadge = (o) => { const x = exclusionFor(o); return x ? ` <span class="badge b-amber noauto" title="No automation: ${esc(x.reason || "excluded")} (by ${esc(x.byName || x.by || "")})">No automation</span>` : ""; };
+const exclBadge = (o) => { const x = exclusionFor(o); return x ? ` <span class="badge b-amber noauto" title="No automation ${esc(exclUntilText(x))}: ${esc(x.reason || "excluded")} (by ${esc(x.byName || x.by || "")})">No automation${x.until ? ` until ${esc(new Date(x.until + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }))}` : ""}</span>` : ""; };
+/** Ask why, and until when. Resolves to { reason, until } or null when cancelled. */
+function askExclusion(title) {
+  let dlg = document.getElementById("exclDlg");
+  if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "exclDlg"; dlg.className = "dlg"; dlg.setAttribute("aria-labelledby", "exclDlgH"); document.body.appendChild(dlg); }
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const min = `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, "0")}-${String(tmr.getDate()).padStart(2, "0")}`;
+  const wk = new Date(); wk.setDate(wk.getDate() + 7);
+  const def = `${wk.getFullYear()}-${String(wk.getMonth() + 1).padStart(2, "0")}-${String(wk.getDate()).padStart(2, "0")}`;
+  dlg.innerHTML = `<form method="dialog" id="exclForm" style="display:flex;flex-direction:column;gap:12px;min-width:min(460px,86vw)">
+    <h2 id="exclDlgH" style="margin:0">${esc(title || "Exclude from automation")}</h2>
+    <label class="field"><span>Why should automation leave it alone? <span class="muted">(shown to the administrator)</span></span><input class="inp" id="exclReason" maxlength="300" value="Special arrangement with the client"></label>
+    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px"><legend style="font-weight:600;margin-bottom:4px">For how long?</legend>
+      <label class="check"><input type="radio" name="exclFor" value="date" checked> Until a date: <input class="inp small" type="date" id="exclUntil" min="${min}" value="${def}" aria-label="Back with automation on"></label>
+      <label class="check"><input type="radio" name="exclFor" value="open"> Until someone includes it again</label></fieldset>
+    <div class="help" id="exclHelp" style="margin:0">On that date it's automatically back with automation.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn2" value="cancel" id="exclCancel">Cancel</button><button type="submit" class="btn" id="exclOk">Exclude</button></div></form>`;
+  return new Promise((resolve) => {
+    const f = dlg.querySelector("#exclForm"), until = dlg.querySelector("#exclUntil");
+    const done = (v) => { dlg.close(); resolve(v); };
+    dlg.querySelectorAll('[name="exclFor"]').forEach((r) => r.addEventListener("change", () => { const d = dlg.querySelector('[name="exclFor"]:checked').value === "date"; until.disabled = !d; dlg.querySelector("#exclHelp").textContent = d ? "On that date it's automatically back with automation." : "It stays excluded until someone clicks Include again."; }));
+    until.addEventListener("input", () => { dlg.querySelector('[name="exclFor"][value="date"]').checked = true; until.disabled = false; });
+    dlg.querySelector("#exclCancel").addEventListener("click", () => done(null));
+    dlg.addEventListener("cancel", () => resolve(null), { once: true });
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const byDate = dlg.querySelector('[name="exclFor"]:checked').value === "date";
+      if (byDate && !(until.value && until.value >= min)) { until.setCustomValidity("Pick a date from tomorrow on."); until.reportValidity(); setTimeout(() => until.setCustomValidity(""), 2500); return; }
+      done({ reason: dlg.querySelector("#exclReason").value.trim(), until: byDate ? until.value : "" });
+    });
+    dlg.showModal(); dlg.querySelector("#exclReason").select();
+  });
+}
 
 /* ---------- facts about a ticket, for the conditions ---------- */
 const sprintOf = (it) => { const p = String((it && it.iteration) || ""); return p.includes("\\") ? p.split("\\").pop() : ""; };
@@ -467,7 +514,10 @@ function renderAutomations() {
       <div class="wrow" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-auq-ok="${esc(h.id)}">Approve and do it</button><button class="btn2 small" type="button" data-auq-skip="${esc(h.id)}">Skip this one</button><button class="btn2 small" type="button" data-auq-excl="${esc(h.id)}">Skip and exclude the ticket</button></div>
     </article>`).join("");
   // exclusions
-  $("auExcl").innerHTML = AUTO.excl.length ? `<div class="tablebox"><table><thead><tr><th>Ticket</th><th>Why</th><th>By</th><th>Since</th><th></th></tr></thead><tbody>${AUTO.excl.map((x) => `<tr><td class="nowrap">${refsHtml(x.key.startsWith("case:") ? { caseKey: x.key.slice(5) } : { devopsId: Number(x.key.slice(3)) })}</td><td>${esc(x.reason || "—")}</td><td>${esc(x.byName || x.by || "")}</td><td class="nowrap">${esc(shortDT(x.at))}</td><td><button class="btn2 small" type="button" data-au-unexcl="${esc(x.key)}">Include again</button></td></tr>`).join("")}</tbody></table></div>`
+  const tmrw = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+  $("auExcl").innerHTML = AUTO.excl.some(exclActive) ? `<div class="tablebox"><table><thead><tr><th>Ticket</th><th>Why</th><th>By</th><th>Since</th><th>Back with automation on</th><th></th></tr></thead><tbody>${AUTO.excl.filter(exclActive).map((x) => `<tr><td class="nowrap">${refsHtml(x.key.startsWith("case:") ? { caseKey: x.key.slice(5) } : { devopsId: Number(x.key.slice(3)) })}</td><td>${esc(x.reason || "—")}</td><td>${esc(x.byName || x.by || "")}</td><td class="nowrap">${esc(shortDT(x.at))}</td>
+      <td class="nowrap"><input class="inp small" type="date" min="${tmrw}" value="${esc(x.until || "")}" data-au-until="${esc(x.key)}" aria-label="Back with automation on" title="Empty: until someone includes it again"> ${x.until ? "" : '<span class="muted">no end date</span>'}</td>
+      <td><button class="btn2 small" type="button" data-au-unexcl="${esc(x.key)}">Include again</button></td></tr>`).join("")}</tbody></table></div>`
     : '<span class="muted">Nothing is excluded. Consultants can exclude a case or DevOps item from its workspace ("No automation").</span>';
   // activity
   const f = AUTO.histFilter;
@@ -558,7 +608,7 @@ $("vAuto").addEventListener("click", async (e) => {
   }
   if (d.auqSkip || d.auqExcl) {
     const h = autoHist().find((x) => x.id === (d.auqSkip || d.auqExcl)); if (!h) return;
-    if (d.auqExcl) { const reason = prompt("Why should automation leave this ticket alone?", "Special arrangement with the client"); if (reason === null) return; await setExclusion(h.key.startsWith("case:") ? { caseKey: h.key.slice(5) } : { devopsId: Number(h.key.slice(7)) }, true, reason); }
+    if (d.auqExcl) { const ans = await askExclusion("Skip and exclude this ticket"); if (!ans) return; await setExclusion(h.key.startsWith("case:") ? { caseKey: h.key.slice(5) } : { devopsId: Number(h.key.slice(7)) }, true, ans.reason, ans.until); }
     Object.assign(h, { status: "skipped", note: d.auqExcl ? "Skipped and excluded" : "Skipped by " + ((S.me && S.me.name) || "you"), updatedAt: new Date().toISOString() }); saveHistory(); renderAutomations();
   }
 });
@@ -851,12 +901,21 @@ $("auDlg").addEventListener("click", async (e) => {
   }
 });
 
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest && e.target.closest("[data-au-until]"); if (!inp) return;
+  const v = inp.value;
+  if (v && v <= exclToday()) { inp.setCustomValidity("Pick a date from tomorrow on."); inp.reportValidity(); setTimeout(() => inp.setCustomValidity(""), 2500); return; }
+  try { await saveExclusions((items) => { const x = items.find((y) => y.key === inp.dataset.auUntil); if (x) x.until = v || ""; }); banner("info", v ? `Back with automation on ${esc(v)}.` : "Excluded until someone includes it again."); }
+  catch (x) { banner("err", esc(x.message)); }
+  renderAutomations();
+});
 /* ---------- exclusions from the case workspace ---------- */
-async function setExclusion({ caseKey: ck, devopsId }, on, reason) {
+async function setExclusion({ caseKey: ck, devopsId }, on, reason, until = "") {
   const key = ck ? exclKeyOfCase(ck) : exclKeyOfDo(devopsId);
   const where = await saveExclusions((items) => {
     const i = items.findIndex((x) => x.key === key);
-    if (on && i < 0) items.push({ key, reason: String(reason || "").slice(0, 300), by: lc((S.me && S.me.email) || ""), byName: (S.me && S.me.name) || "", at: new Date().toISOString() });
+    if (on && i >= 0) Object.assign(items[i], { reason: String(reason || items[i].reason || "").slice(0, 300), until: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : "" });
+    if (on && i < 0) items.push({ key, reason: String(reason || "").slice(0, 300), until: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : "", by: lc((S.me && S.me.email) || ""), byName: (S.me && S.me.name) || "", at: new Date().toISOString() });
     if (!on) {
       const linked = exclusionFor(ck ? { caseKey: ck } : { devopsId });     // it may be excluded through a linked ticket
       for (let j = items.length - 1; j >= 0; j--) if (items[j].key === key || (linked && items[j].key === linked.key)) items.splice(j, 1);
@@ -868,18 +927,18 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-w-excl]"); if (!b) return;
   const on = b.dataset.wExcl === "1";
   const o = W.caseKey ? { caseKey: W.caseKey } : { devopsId: W.doSel };
-  let reason = "";
-  if (on) { reason = prompt("Why should automation leave this ticket alone? (shown to the administrator)", "Special arrangement with the client"); if (reason === null) return; }
+  let ans = { reason: "", until: "" };
+  if (on) { ans = await askExclusion("Exclude this ticket from automation"); if (!ans) return; }
   b.disabled = true;
-  try { const where = await setExclusion(o, on, reason); banner("info", on ? `No automation for this ticket.` : "Automation can work on this ticket again."); }
+  try { await setExclusion(o, on, ans.reason, ans.until); banner("info", on ? `No automation for this ticket ${esc(exclUntilText(ans))}.` : "Automation can work on this ticket again."); }
   catch (x) { banner("err", "Couldn't save: " + esc(x.message)); }
   b.disabled = false; if (W.open) wRender(); try { render(); } catch (x) { /* next refresh */ }
 });
 function wExclBar() {
   const o = W.caseKey ? { caseKey: W.caseKey } : { devopsId: W.doSel };
   const x = exclusionFor(o);
-  return x ? `<div class="banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>No automation</b> for this ticket${x.reason ? `: ${esc(x.reason)}` : ""} (by ${esc(x.byName || x.by || "")}, ${esc(shortDT(x.at))}). Automated emails, updates and messages skip it and its linked tickets.</span><button class="btn2 small" type="button" data-w-excl="0">Let automation work on it again</button></div>`
+  return x ? `<div class="banner warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>No automation</b> for this ticket <b>${esc(exclUntilText(x))}</b>${x.reason ? `: ${esc(x.reason)}` : ""} (by ${esc(x.byName || x.by || "")}, ${esc(shortDT(x.at))}). Automated emails, updates and messages skip it and its linked tickets.</span><button class="btn2 small" type="button" data-w-excl="0">Let automation work on it again</button></div>`
     : `<div class="wautoline"><span class="muted">Automation can work on this ticket.</span> <button class="linkbtn" type="button" data-w-excl="1" style="color:var(--accent);font-weight:600">Exclude it from automation</button></div>`;
 }
 /* start-up */
-setTimeout(() => { loadExclusions(true); }, 1500);
+setTimeout(() => { loadExclusions(true); exclPurge(); }, 1500);

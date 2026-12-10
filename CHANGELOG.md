@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 54 · 2026-12-10 09:33
+- Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again
+- On that date the ticket is automatically back with automation; the Automation activity notes it ("Exclusion ended")
+- The exclusion list on the Automation screen shows the end date and lets the administrator change or remove it; the "No automation" badge shows the date
+- Also when skipping and excluding from the approval queue
+
 ## Build 53 · 2026-12-10 09:01
 - Settings › NetSuite and AI: AHT's connector link (`https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1`) is now the default on every computer, so staff no longer paste it. Another link can still be saved on a computer; clearing the box goes back to the default
 - (Build 52 was the update to the NetSuite administrator list, with no change to the Hub)

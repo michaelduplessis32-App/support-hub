@@ -260,7 +260,7 @@ const refNum = (kind, v) => kind === "crm"
   : `<button type="button" class="linkbtn refn do" data-insight-do="${Number(v)}" title="Open DevOps ${Number(v)}">${Number(v)}</button>`;
 const ownerSub = (who) => (who ? `<span class="owner${who === "Unassigned" ? " none" : ""}">${esc(who)}</span>` : "");
 /* table cells: the number, with who it's assigned to underneath */
-const noAuto = (key) => { try { return typeof AUTO !== "undefined" && AUTO.excl.some((x) => x.key === key) ? '<span class="noauto" title="Excluded from automation">No automation</span>' : ""; } catch (e) { return ""; } };
+const noAuto = (key) => { try { return typeof AUTO !== "undefined" && AUTO.excl.some((x) => x.key === key && (typeof exclActive !== "function" || exclActive(x))) ? '<span class="noauto" title="Excluded from automation">No automation</span>' : ""; } catch (e) { return ""; } };
 function refCrmCell(r) { return r.cases.length ? r.cases.map((k) => `<span class="refone">${refNum("crm", k)}${ownerSub(caseOwner(k))}${noAuto("case:" + k)}</span>`).join("") : '<span class="muted">—</span>'; }
 function refDoCell(r) { return r.dos.length ? r.dos.map((id) => `<span class="refone">${refNum("do", id)}${ownerSub(doOwner(id))}${noAuto("do:" + id)}</span>`).join("") : '<span class="muted">—</span>'; }
 /* both on one line, labelled: "CRM 10440 (Lerato M.) · DevOps 2201 (Dev team)" */

@@ -142,7 +142,16 @@ const setItem = (t, id, fields) => t.E(`(function(){ const it = window.__items.f
   // ---------- exclusion by a consultant ----------
   t.E('openWork({ caseKey: "10440" })'); await wait(500);
   ok("workspace offers exclusion", /Exclude it from automation/.test(body(t).textContent));
-  click(t, '[data-w-excl="1"]'); await wait(400);
+  click(t, '[data-w-excl="1"]'); await wait(100);
+  const xd = t.d.getElementById("exclDlg");
+  ok("exclude: asks why and until when (a date by default, a week ahead)", xd && xd.open && !!xd.querySelector("#exclUntil") && xd.querySelector('[name="exclFor"][value="date"]').checked && xd.querySelector("#exclUntil").value > new Date().toISOString().slice(0, 10));
+  const inWeek = xd.querySelector("#exclUntil").value;
+  xd.querySelector("#exclUntil").value = new Date().toISOString().slice(0, 10);
+  xd.querySelector("#exclForm").dispatchEvent(new t.w.Event("submit", { cancelable: true })); await wait(50);
+  ok("exclude: a date today or earlier refused", xd.open && t.E("AUTO.excl.length") === 0);
+  xd.querySelector("#exclUntil").value = inWeek;
+  xd.querySelector("#exclForm").dispatchEvent(new t.w.Event("submit", { cancelable: true })); await wait(400);
+  ok("exclude: saved with the end date", t.E("AUTO.excl.length") === 1 && t.E("AUTO.excl[0].until") === inWeek);
   ok("excluded, with a reason and who", t.E("AUTO.excl.length") === 1 && t.E("AUTO.excl[0].key") === "case:10440" && t.E("AUTO.excl[0].reason") === "Special arrangement with the client" && t.E("AUTO.excl[0].byName") === "Michael du Plessis");
   ok("workspace says no automation", /No automation/.test(body(t).textContent));
   t.E('$("work").close(); show("day")'); await wait(200);
@@ -153,6 +162,15 @@ const setItem = (t, id, fields) => t.E(`(function(){ const it = window.__items.f
   ok("excluded ticket skipped (linked case excluded)", H.some((h) => h.status === "excluded" && h.key === "devops:2201" && /Special arrangement/.test(h.note)) && !H.some((h) => h.status === "waiting"), H.map((h) => h.status));
   t.E('show("auto")'); await wait(100);
   ok("exclusion listed on the Automation screen", /Special arrangement with the client/.test(t.d.getElementById("auExcl").textContent));
+  ok("exclusion list shows the end date, and it can be changed", t.d.querySelector("[data-au-until]") && t.d.querySelector("[data-au-until]").value === inWeek);
+  const ui = t.d.querySelector("[data-au-until]"); ui.value = ""; ui.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(200);
+  ok("end date removed: until someone includes it again", t.E("AUTO.excl[0].until") === "" && t.E('exclusionFor({ caseKey: "10440" }) !== null'));
+  // the date arrives: back with automation by itself
+  t.E(`AUTO.excl[0].until = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })()`);
+  ok("on the end date it no longer counts", t.E('exclusionFor({ caseKey: "10440" })') === null);
+  await t.E("exclPurge()"); await wait(100);
+  ok("on the end date it's taken off the list and noted in the activity", t.E("AUTO.excl.length") === 0 && hist(t).some((h) => h.autoName === "Exclusion ended" && /ran until/.test(h.note)));
+  t.E(`AUTO.excl.push({ key: "case:10440", reason: "x", by: "", byName: "", at: new Date().toISOString(), until: "" })`); t.E("renderAutomations()");
   click(t, "[data-au-unexcl]"); await wait(300);
   ok("included again", t.E("AUTO.excl.length") === 0);
 
