@@ -243,7 +243,7 @@ async function addToSchedule(o) {
   const item = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: o.kindOf, title: o.title, when: o.when, caseKey: o.caseKey, devopsId: o.devopsId, client: o.client, notes: o.notes, remind: 15,
     done: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), by: `Automation: ${o.autoName || ""}`.trim() };
   if (S.demo || (S.me && lc(S.me.email) === lc(o.email))) { if (S.demo) item.demo = true; S.sched.push(item); saveSched(); return "own"; }
-  if (!schedNsOk()) throw new Error(schedNsWhy() === "connector" ? "Someone else's schedule is kept in NetSuite: the NetSuite connector needs version 7." : "NetSuite isn't connected, so the Hub can't put it in someone else's schedule.");
+  if (!schedNsOk()) throw new Error(schedNsWhy() === "connector" ? "Someone else's schedule is kept in NetSuite: the NetSuite connector needs version 8." : "NetSuite isn't connected, so the Hub can't put it in someone else's schedule.");
   await nsAct("schedSave", { email: lc(o.email), item: schedToNs(item) });
   return "shared";
 }
@@ -720,7 +720,7 @@ function renderAutoEditor() {
       <label class="field">About<input class="inp" data-aua="${i}|title" id="aua-${i}-title" value="${esc(x.title || "")}" placeholder="e.g. Check {client} is happy with the fix"></label>${varChips(`aua-${i}-title`)}
       <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">In <input class="inp small" type="number" min="0" max="60" style="width:70px" data-aua="${i}|inDays" value="${esc(x.inDays === undefined ? 1 : x.inDays)}"> working day(s), at <input class="inp small" type="time" data-aua="${i}|at" value="${esc(x.at || "09:00")}" style="width:120px"></div>
       <label class="field">Notes<input class="inp" data-aua="${i}|notes" value="${esc(x.notes || "")}"></label>
-      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule is saved in their NetSuite calendar (connector version 7).</div>`;
+      <div class="help">Shows in their Schedule with a reminder 15 minutes before. Someone else's schedule is saved in their NetSuite calendar (connector version 8).</div>`;
     return `<div class="auact"><div class="auhead"><b>${i + 1}. ${esc(A ? A.label : x.type)}</b><span class="spacer"></span>${i ? `<button type="button" class="iconbtn" data-au-up="${i}" aria-label="Move up">↑</button>` : ""}<button type="button" class="iconbtn" data-au-delact="${i}" aria-label="Remove this action">✕</button></div>${body}</div>`;
   };
   $("auDlgBody").innerHTML = `

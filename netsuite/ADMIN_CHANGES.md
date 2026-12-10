@@ -3,16 +3,24 @@
 Michael collects the NetSuite changes the Hub needs here and sends them to the CRM administrator together, so the administrator isn't asked for each change separately.
 
 **How this list works**
-- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. Version 7 is uploaded; any new connector change goes into **version 8**.
+- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. The version 7 file of 8 December is uploaded; everything added since is in **version 8**, the file in this repository now.
 - When Michael sends the list, the batch moves to *Sent* with the date. When the administrator confirms, it moves to *Done*.
 - The detailed how-to for each kind of change is in the administrator steps doc: https://claude.ai/artifact/16TDVXGCntNcKwCMCJ5SKY
 
 ## Waiting (not sent yet)
 
-### 1. Check that the uploaded version 7 is the latest file
-- **Why:** version 7 was uploaded (Michael, 10 December). The file kept the number 7 while changes were added, and the schedule actions (item 5) were only added on **9 December at 22:28**. A copy taken before then works, but it can't keep schedules in NetSuite.
-- **What to do:** in Documents › Files › File Cabinet, open `aht_support_hub_connector_sl.js` and search for `schedSave`. If it isn't there, upload the file from this repository again, the same way as before (Edit › Select File › Save). Nothing needs to be redeployed.
-- **Check:** in the Hub, the Schedule page no longer says the connector needs updating to version 7.
+### 1. Upload connector version 8
+- **Why:** the file uploaded on 10 December is the version 7 file of **8 December 13:13**. Changes made after that are now in **version 8**:
+  - Tasks from the Hub land on the case. In version 7, setting the company after the case cleared the case, so tasks ended up only on the customer.
+  - Tasks are Completed unless the consultant keeps them open.
+  - Pictures can be put inside emails sent from the Hub, and screenshots in clients' emails show in the Hub.
+  - The case description is read, so the Hub finds DevOps numbers named in it.
+  - The Hub's Schedule is kept as events in NetSuite, so Michael can see everyone's schedule (item 5).
+- **What to do:**
+  1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 8 file in **Select File**, keep the same name and folder, and click **Save**.
+  2. Open the file again. Its second line must say **Version 8**, and the file must contain `schedSave`. Nothing needs to be redeployed.
+- **Check:** in the Hub, log 15 minutes on a test case. In NetSuite, the **case's** Activities show a new completed task with a 0:15 time entry inside it.
+- **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 8). It contains everything in version 7.
 
 ### 2. Shared support sender for emails from the Hub (and the client's contacts)
 - **Why:** when a consultant emails a client from the Hub, the client must see the consultant's name only, never their own email address. Otherwise clients start emailing support staff directly. The Hub signs each email with the consultant's name. The sender address must be a shared support address.
@@ -28,7 +36,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   4. On the connector **deployment** (Customization › Scripting › Script Deployments › Edit › Parameters), fill in **Email sender (employee ID)** with that internal ID, then save.
   5. Check that the consultants' role can see **Contacts** (View) and **Customers** (View) (Setup › Users/Roles › Manage Roles › Permissions › Lists). The Hub lists the client's contacts in the To and Cc dropdowns.
 - **Check:** in the Hub, open a case, click Email the client, and send a test email to your own address. It arrives from *AHT Support* with the support address, signed with the consultant's name. In NetSuite, it shows on the case's Communication › Messages.
-- **Note:** the code is in connector version 7, which is uploaded. Only the steps above are still needed.
+- **Note:** the code for this is in version 7, which is uploaded. Only the steps above are still needed.
 
 ### 3. Let consultants change the case's category, company and contacts from the Hub
 - **Why:** on a case, consultants can now change the **Category** and **Sub Category**, see all of the company's contacts and add a new one, and move the case to the right company (found by practice number or name). They do this under their own NetSuite login, so NetSuite's permissions apply and the change is recorded under their name.
@@ -52,7 +60,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - Search a practice number and link the case to that company. The case's Company changes.
 - **Note:** the code is in connector version 7, which is uploaded. Only the steps above are still needed.
 
-### 4. A folder for pictures in emails sent from the Hub (optional)
+### 4. A folder for pictures in emails sent from the Hub (optional, needs version 8)
 - **Why:** consultants can now paste a screenshot into the message of an email sent from the Hub. For the client's email program to show it inside the message, NetSuite has to keep the picture in a File Cabinet folder that can be read without a login. Without this folder, the picture is attached to the email instead, which still works.
 - **What to do:**
   1. In Documents › Files › File Cabinet, create a folder, for example **AHT Support Hub email pictures**. Note its **Internal ID**.
@@ -62,12 +70,12 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   4. The consultants' role needs **Lists › Documents and Files: Create**.
 - **Good to know:** pictures saved there can be opened by anyone who has the exact link. The links are long and can't be guessed, the same as any picture in an email. Don't use this folder for anything else.
 - **Check:** in the Hub, email yourself from a test case with a pasted screenshot. The picture shows inside the message, not as an attachment.
-- **Also in version 7:** emails are read with their formatting, so the Hub can show screenshots that clients put in the body of their emails. No setup is needed for that.
+- **Also in version 8:** emails are read with their formatting, so the Hub can show screenshots that clients put in the body of their emails. No setup is needed for that.
 
-### 5. Schedules in NetSuite: let consultants create events (part of version 7)
+### 5. Schedules in NetSuite: let consultants create events (needs version 8)
 - **Why:** the Hub's Schedule (callbacks, follow-ups, meetings, deadlines) is now saved as **events in each consultant's NetSuite calendar**, so it's on their other computers and Michael can see everyone's schedule. The Hub no longer keeps anything in DevOps.
 - **What to do:**
-  1. Connector version 7 with the schedule actions (see item 1).
+  1. Upload connector version 8 (item 1). It includes the schedule actions.
   2. On the consultants' role, and on Michael's: **Lists › Events: Full**. This permission lets the Hub create and update events, and set an event to Cancelled. Nothing is deleted.
   3. To see other people's schedules, Michael's role must be able to see their events. Hub events are saved as **Public**, so the normal *Events* permission is enough. If his role only sees its own calendar, add **Lists › Employees: View** as well.
   4. On each consultant's employee record, check that the **email** matches the one they use in the Hub, and that the **Time Zone** (under Preferences) is *(GMT+02:00) Harare, Pretoria*. Event times are written in the user's own time zone.
@@ -96,6 +104,6 @@ These were asked for earlier. Confirm whether they're done, and include any that
 
 ## Done
 
-- **Connector version 7 uploaded** (Michael, 10 December). Tasks are created on the case and are Completed by default, time is logged inside a task, case descriptions and email formatting are read, and schedule actions are included if it's the 9 December 22:28 file (item 1 checks this). To check it in NetSuite, log 15 minutes on a test case from the Hub: the case's Activities show a completed task with a 0:15 time entry in it.
+- **Connector version 7 uploaded** (10 December): the file of 8 December 13:13. It covers time inside a task, the case's category, sub category, company and contacts, the email address book and the shared sender (items 2 and 3 still need their settings).
 
 - Connector deployment Parameters set: Saved search ID, Dashboard address, DevOps number field (`custevent34`), Case reply-to address. Seen on 8 December.

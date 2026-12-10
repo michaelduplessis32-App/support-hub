@@ -1,14 +1,16 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet). Version 7.
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 8.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
- *       Tasks are always created on the case (Activities subtab of the case), and are Completed unless asked to stay open.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
+ *       The client's contacts are read for the email address book. Emails can be sent from a shared support
+ *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
+ *   v8 (everything added after the version 7 file of 8 December):
+ *       Tasks are always created on the case (the company is set first, so it no longer clears the case),
+ *       and are Completed unless asked to stay open.
  *       The case description is read too, so the Hub can spot DevOps numbers named in it.
  *       Emails come with their formatting (HTML), so screenshots in the email body can be shown in the Hub,
  *       and pictures can be put in the body of emails sent from the Hub (custscript_aht_shc_img_folder).
- *       The client's contacts are read for the email address book. Emails can be sent from a shared support
- *       sender (custscript_aht_shc_from_emp), so clients never see a consultant's own email address.
  *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
  *       everyone's schedule: schedList / schedSave / schedCancel. A deleted arrangement is set to Cancelled, never deleted.
  *
@@ -154,7 +156,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 7;
+  const VERSION = 8;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email

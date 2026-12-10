@@ -226,7 +226,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   // without connector version 7
   t = world({ repo: true, people: three, meName: "Michael du Plessis", meEmail: "boss@x.com" });
   await wait(900); t.w.__nsReply = nsReply; fakeNs(t, { old: true }); t.E("setSchedSel({ mode: 'all', emails: [] }); show('sched')"); await wait(300); t.E("renderSched()");
-  ok("admin: explains when the connector isn't version 7", /connector is updated to version 7/.test(t.d.getElementById("scViewing").textContent), t.d.getElementById("scViewing").textContent);
+  ok("admin: explains when the connector isn't version 8", /connector is updated to version 8/.test(t.d.getElementById("scViewing").textContent), t.d.getElementById("scViewing").textContent);
   t = world({ repo: true, people: three, meName: "Michael du Plessis", meEmail: "boss@x.com" });
   await wait(900); t.E("setSchedSel({ mode: 'all', emails: [] }); show('sched')"); await wait(300); t.E("renderSched()");
   ok("admin: explains when NetSuite isn't connected", /NetSuite isn't connected/.test(t.d.getElementById("scViewing").textContent));

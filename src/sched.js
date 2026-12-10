@@ -2,7 +2,7 @@
    AHT Support Hub – Schedule: callbacks, follow-ups, meetings and deadlines
    each consultant arranges with clients, with reminders.
    Each person has their own schedule: kept in this browser under their own name ("sh.sched:<email>"), and as events in
-   their NetSuite calendar (connector version 7), so it's on their other computers and the administrator can see it.
+   their NetSuite calendar (connector version 8), so it's on their other computers and the administrator can see it.
    ===================================================================== */
 const schedKey = (email) => (email ? "sh.sched:" + lc(email) : "sh.sched");
 /** Load the signed-in person's own schedule (never someone else's who used this browser before). */
@@ -45,8 +45,8 @@ function mergeSched(a, b, gone = {}) {
   return [...m.values()].filter((x) => !gone[x.id] || new Date(gone[x.id]) < new Date(x.updatedAt || 0));
 }
 
-/* ---------- kept in NetSuite: each arrangement is an event in the person's NetSuite calendar (connector version 7) ----------
-   Your own schedule works straight away in this browser; once NetSuite is connected with connector version 7 it's saved there too,
+/* ---------- kept in NetSuite: each arrangement is an event in the person's NetSuite calendar (connector version 8) ----------
+   Your own schedule works straight away in this browser; once NetSuite is connected with connector version 8 it's saved there too,
    comes back on your other computers, and the administrator can see it. */
 HUB.otherSched = {};
 S.schedNsGone = store.get("sh.schedNsGone", []);                                  // deleted here, still to cancel in NetSuite
@@ -263,7 +263,7 @@ function renderSched() {
   if (!view.self) {
     const errs = [...new Set(src.errs || [])];
     const why = errs.includes("ns") ? "NetSuite isn't connected in this Hub, so other people's schedules can't be read. Connect NetSuite (top right) and they show here."
-      : errs.includes("connector") ? "Other people's schedules are kept in NetSuite once the NetSuite connector is updated to version 7 (see the NetSuite admin changes). Until then each schedule is only on that person's computer."
+      : errs.includes("connector") ? "Other people's schedules are kept in NetSuite once the NetSuite connector is updated to version 8 (see the NetSuite admin changes). Until then each schedule is only on that person's computer."
       : errs.filter((x) => !/^noemp:/.test(x)).map((x) => "Couldn't read: " + x).join(" · ");
     const noemp = errs.filter((x) => /^noemp:/.test(x)).map((x) => x.slice(6));
     $("scViewing").innerHTML = `${view.multi ? `Showing the schedules of <b>${view.all ? "everyone" : esc(view.emails.length + " people")}</b>, with each person's name on their arrangements` : `You're looking at <b>${esc(view.person.name || view.person.email)}</b>'s schedule`} (read-only, from NetSuite)${src.loading ? " · loading…" : src.updatedAt ? ` · read ${esc(ago(new Date(src.updatedAt)))}` : ""}.
@@ -272,7 +272,7 @@ function renderSched() {
   }
   $("scStore").innerHTML = !view.self ? "" : S.demo ? "Sample schedule." : schedNsOk()
     ? `Saved in NetSuite as events in your calendar${HUB.schedSyncAt ? ` · ${esc(ago(new Date(HUB.schedSyncAt)))}` : ""}${HUB.schedSyncErr ? ` · <b style="color:var(--red)">couldn't save: ${esc(HUB.schedSyncErr)}</b>` : ""}. Your administrator can see it. Reminders pop up while the Hub is open; use <b>Add to Outlook</b> to get a reminder even when it's closed.`
-    : schedNsWhy() === "connector" ? "Kept in this browser for now. Once the NetSuite connector is updated to version 7, it's also saved in NetSuite, so it's on your other computers and your administrator can see it."
+    : schedNsWhy() === "connector" ? "Kept in this browser for now. Once the NetSuite connector is updated to version 8, it's also saved in NetSuite, so it's on your other computers and your administrator can see it."
     : "Kept in this browser. Connect NetSuite to save it there too, so it's on your other computers and your administrator can see it. Reminders pop up while the Hub is open.";
   // week strip
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -316,7 +316,7 @@ function renderDaySched(view = { self: true, person: meP() }) {
   document.querySelector("#daySchedPanel [data-sched-new]").hidden = !view.self;
   if (!view.self) {
     const errs = [...new Set([...(src.errs || []), src.err].filter(Boolean))];
-    const why = errs.includes("ns") ? "Connect NetSuite to see other people's schedules." : errs.includes("connector") ? "Other people's schedules need NetSuite connector version 7." : errs.filter((x) => !/^noemp:/.test(x)).length ? "Couldn't read: " + errs.filter((x) => !/^noemp:/.test(x)).join(" · ") : "";
+    const why = errs.includes("ns") ? "Connect NetSuite to see other people's schedules." : errs.includes("connector") ? "Other people's schedules need NetSuite connector version 8." : errs.filter((x) => !/^noemp:/.test(x)).length ? "Couldn't read: " + errs.filter((x) => !/^noemp:/.test(x)).join(" · ") : "";
     $("daySched").innerHTML = (why ? `<span class="muted">${esc(why)}</span>` : "")
       + (src.loading && !items.length ? '<span class="muted">Loading…</span>'
       : items.length ? items.slice(0, 12).map((a) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><span style="flex:0 0 46px;font-weight:700;${new Date(a.when) < new Date() ? "color:var(--red)" : ""}">${esc(hm(new Date(a.when)))}</span><span style="flex:1;min-width:0">${a._who ? `<span class="chip schedwho" style="margin-right:6px">${esc(a._who)}</span>` : ""}<span class="stype ${esc(a.type)}" style="margin-right:6px">${esc(a.type)}</span>${esc(a.title)}<span class="muted" style="display:block;font-size:12px">${[a.client, a.caseKey && "Case " + a.caseKey, a.devopsId && "DevOps " + a.devopsId].filter(Boolean).map(esc).join(" · ")}</span></span></div>`).join("")

@@ -155,7 +155,7 @@ Staff sign in with their **Altron work account** (the same as Outlook and Teams)
 ### Where things are kept
 There's no shared storage in DevOps (no repositories, no storage work items).
 - **Settings** (People & access, targets, key clients, automations, Teams reminder settings, AI assist, the administrator password) are kept in the browser of the computer they're saved on. Once People & access is saved, it's the team list on that computer.
-- **Schedules** are kept in this browser and, once NetSuite connector version 7 is uploaded, in NetSuite as events in each consultant's NetSuite calendar. That's how they come back on a person's other computers and how the administrator sees everyone's schedule (see *Schedule* below).
+- **Schedules** are kept in this browser and, once NetSuite connector version 8 is uploaded, in NetSuite as events in each consultant's NetSuite calendar. That's how they come back on a person's other computers and how the administrator sees everyone's schedule (see *Schedule* below).
 - **Automation exclusions and activity** are kept on the computer whose Hub runs the automations.
 
 ### Build number
@@ -293,10 +293,10 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - **Send a Teams message** goes to the case owner, the DevOps owner, both, **specific people** (any email in the organisation) or **a Teams group chat** the connected Teams account is in. Group chats are read with the Chat.Read permission the Teams connection already has; no new permission is needed. Teams *channels* are not offered: they need extra Microsoft permissions (ChannelMessage.Send, Team.ReadBasic.All).
 - **Only if** has more criteria: CRM priority, category, escalated to, not assigned yet, key client, owner on leave, hours idle or open, number of linked DevOps items, a linked DevOps item overdue, DevOps due date set, number of comments, created by and remaining work.
 - **When › Every few hours** runs every 1 to 9 hours between 08:00 and 17:00 (SAST) on the chosen days. **How often › At most every N hours** never acts outside 08:00 to 17:00.
-- A follow-up for someone else is saved in their NetSuite calendar (connector version 7); their Hub shows it within 5 minutes.
+- A follow-up for someone else is saved in their NetSuite calendar (connector version 8); their Hub shows it within 5 minutes.
 
 ### Schedule: who can see whose
-- Each consultant's arrangements are saved in this browser straight away and, with connector version 7, as **events in their NetSuite calendar** (public, with the Hub's details at the end of the event's message). They come back on their other computers within 5 minutes. A change made to the event in NetSuite comes back to the Hub, and an arrangement deleted in the Hub is set to *Cancelled* in NetSuite (nothing is deleted).
+- Each consultant's arrangements are saved in this browser straight away and, with connector version 8, as **events in their NetSuite calendar** (public, with the Hub's details at the end of the event's message). They come back on their other computers within 5 minutes. A change made to the event in NetSuite comes back to the Hub, and an arrangement deleted in the Hub is set to *Cancelled* in NetSuite (nothing is deleted).
 - **Show schedule for** (Schedule page, and *Today's schedule* on My day), for the administrator (unlocked): **Me**, **Everyone**, **Choose people…** (tick the people you want), or one person. Several people show together, with each person's name on their arrangements. The choice is shared by both pages and remembered.
 - Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 

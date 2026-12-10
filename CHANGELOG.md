@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 50 · 2026-12-10 08:00
+- The NetSuite connector in the Hub is now **version 8**. The version 7 uploaded on 10 December is the file of 8 December; everything added after that (tasks on the case and Completed, pictures inside emails, screenshots from clients' emails, schedules in NetSuite) is in version 8
+- The Hub checks for version 8 before putting pictures inside an email; with version 7 they're attached, with a note where each one goes, so they're never lost
+- Schedule and automation messages say version 8 where it's needed
+
 ## Build 49 · 2026-12-09 22:46
 - Team › Assign cases reworked: summary at the top (waiting, priority clients, with a suggestion, nobody has room); priority cases first, marked ★; each case that can't be assigned says why
 - Set up is now in tabs, each showing what's set: Who gets cases · Limits · Priority & client rules · Subject rules · What matters most · Case size · Working time
