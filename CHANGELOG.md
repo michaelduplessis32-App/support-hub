@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 76 · 2026-12-10 21:36
+- Automation › Remind staff in Teams, step 3, **Only remind them when**:
+  - **The CRM case and its DevOps item are both assigned to them** (on by default): no reminder about a case whose DevOps item is assigned to someone else, nor about a DevOps item whose case is someone else's
+  - **Also about cases with no DevOps item, and DevOps items with no case** (on by default): untick to remind only about linked work
+
 ## Build 75 · 2026-12-10 21:20
 - My day colours, new standard: a new CRM case (first response, within 1 day) is **Urgent**, and no update for more than **5 days** is **Urgent**. The rest stays as it was. "Back to the standard colours" now goes back to these
 

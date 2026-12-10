@@ -19,7 +19,7 @@ const tmRuleOf = (rules) => (rules || []).find((r) => r.id === "teamsRemind") ||
 const tmRule = () => tmRuleOf(HUB.cfg && HUB.cfg.rules);
 function tmSettings(r = tmRule()) {
   const p = (r && r.params) || {};
-  return { ...ENGINE.TEAMS_DEFAULTS, ...p, on: { ...ENGINE.TEAMS_DEFAULTS.on, ...(p.on || {}) }, skip: { ...(p.skip || {}) }, exclude: (p.exclude || []).map(lc), excludeWords: tmWords(p.excludeWords), days: (p.days || ENGINE.TEAMS_DEFAULTS.days).map(Number) };
+  return { ...ENGINE.TEAMS_DEFAULTS, ...p, match: { both: true, noDevops: true, ...(p.match || {}) }, on: { ...ENGINE.TEAMS_DEFAULTS.on, ...(p.on || {}) }, skip: { ...(p.skip || {}) }, exclude: (p.exclude || []).map(lc), excludeWords: tmWords(p.excludeWords), days: (p.days || ENGINE.TEAMS_DEFAULTS.days).map(Number) };
 }
 const msRedirect = () => location.origin + location.pathname;
 const myTeamsLog = () => S.teamsLog.filter((e) => !!e.demo === !!S.demo);
@@ -226,16 +226,22 @@ function reminderSkipped(item) {
 }
 
 /* ---------- what each person should be reminded about ---------- */
-function tmItemsFor(p) {
-  const out = [];
-  devopsAll().filter((i) => !isDoClosed(i) && (lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)))).forEach((i) => {
+const tmDoMine = (i, p) => !!i && (lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
+function tmItemsFor(p, set) {
+  const out = [], m = (set || tmSettings()).match || { both: true, noDevops: true };
+  const myCases = new Set(casesOf(p).filter(Boolean).map((c) => String(c.key)));
+  devopsAll().filter((i) => !isDoClosed(i) && tmDoMine(i, p)).forEach((i) => {
     const ck = i.crm ? caseKey(i.crm) : "", ci = ck ? caseInfo(ck) : null;
+    if (m.both && ck && ci && !myCases.has(String(ck))) return;          // its CRM case belongs to someone else
+    if (m.both && !ck && !m.noDevops) return;
     out.push({ key: "do:" + i.id, kind: "do", id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", url: i.url, project: i.project, product: i.product || "",
       overdueDays: isOver(i) ? -dayDiff(i.due) : 0, dueInDays: i.due ? dayDiff(i.due) : null, idleDays: i.changed ? ageDays(i.changed) : 0,
       closeDo: !!(ci && ci.closed), caseNr: ck, caseUrl: ci ? caseUrl(ci) : "", crmStatus: ci ? ci.status : "" });
   });
   casesOf(p).filter((c) => c && !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
+    if (m.both && ds.length && !ds.every((d) => tmDoMine(d, p))) return;    // a DevOps item of this case is someone else's
+    if (!ds.length && !m.noDevops) return;
     out.push({ key: "case:" + c.key, kind: "case", nr: c.key, title: c.subject || "(no subject)", client: c.client || "", url: caseUrl(c), product: c.product || "",
       overdueDays: 0, dueInDays: null, idleDays: c.modified ? ageDays(c.modified) : 0,
       closeCase: ds.length > 0 && ds.every(isDoClosed), devopsNrs: ds.map((d) => String(d.id)), devopsIds: ds.map((d) => d.id), caseNr: c.key, project: ds[0] ? ds[0].project : "" });
@@ -283,7 +289,7 @@ async function teamsRun({ trigger = "now", settings, send = true } = {}) {
     .sort((a, b) => String(a.name).localeCompare(b.name)).map((p) => {
       if (s.exclude.includes(lc(p.email))) return { person: p, skip: "Not on the reminder list" };
       if (ENGINE.onLeave(p)) return { person: p, skip: "On leave" };
-      let items = tmItemsFor(p);
+      let items = tmItemsFor(p, s);
       if (!nsOk) items = items.filter((x) => x.kind === "do").map((x) => ({ ...x, closeDo: false }));
       return { person: p, items };
     });
@@ -551,6 +557,11 @@ function tmCard(r, i) {
         <label class="check">at <input class="inp small" type="time" data-tm="time" value="${esc(s.time)}" style="width:120px;min-height:34px" aria-label="Send time"></label></div>
       <div class="help">Sent while your Hub is open. If the Hub is closed at that time, the reminders go out as soon as you open it the same day. Days that are missed completely are skipped, so nobody gets a reminder at an odd hour.</div></div>
     <div class="tmstep"><h4>3 · What to remind people about</h4><div style="display:flex;flex-direction:column;gap:6px">${onRows}</div>
+      <div style="margin-top:12px;font-weight:600;font-size:13.5px">Only remind them when</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        <label class="check" style="align-items:flex-start;gap:8px"><input type="checkbox" class="cb" data-tmmatch="both" ${s.match.both ? "checked" : ""}><span>The CRM case and its DevOps item are both assigned to them<span class="muted" style="display:block;font-size:12.5px">Not when the DevOps item (or the case) is assigned to someone else</span></span></label>
+        <label class="check" style="align-items:flex-start;gap:8px"><input type="checkbox" class="cb" data-tmmatch="noDevops" ${s.match.noDevops ? "checked" : ""}><span>Also about cases with no DevOps item, and DevOps items with no case</span></label>
+      </div>
       <div class="help">Only work that is assigned to the person counts. The Hub checks each DevOps item again just before sending. Anything closed, reassigned or updated in the meantime is left out. Reminders about cases need NetSuite cases from the last hour.</div></div>
     <div class="tmstep"><h4>Leave out cases whose subject contains</h4>
       <div class="wordbox" id="tmWordBox" role="group" aria-label="Words that stop reminders">${tmWordChips(s.excludeWords)}<input class="wordin" id="tmWordIn" data-tmword placeholder="${s.excludeWords.length ? "Add another…" : "Type a word and press Enter, e.g. Training"}" aria-label="Add a word" autocomplete="off" spellcheck="false"></div>
@@ -618,6 +629,8 @@ $("vAuto").addEventListener("change", (e) => {
   const r = tmDraft(); if (!r) return;
   const on = e.target.closest("[data-tmon]");
   if (on) { r.params.on = { ...tmSettings(r).on, [on.dataset.tmon]: on.checked }; HUB.draftDirty = true; return; }
+  const mt = e.target.closest("[data-tmmatch]");
+  if (mt) { r.params.match = { ...tmSettings(r).match, [mt.dataset.tmmatch]: mt.checked }; HUB.draftDirty = true; return; }
   const who = e.target.closest("[data-tmwho]");
   if (who) { const ex = new Set(tmSettings(r).exclude); if (who.checked) ex.delete(who.dataset.tmwho); else ex.add(who.dataset.tmwho); r.params.exclude = [...ex]; HUB.draftDirty = true; return; }
   if (e.target.closest("[data-tm]")) HUB.draftDirty = true;

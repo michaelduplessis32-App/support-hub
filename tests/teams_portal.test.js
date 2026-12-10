@@ -356,6 +356,29 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   const rm = JSON.parse(t.E("JSON.stringify(people().flatMap((p) => rmRows(p).map((r) => r.kind + ':' + r.nr)))"));
   ok("words: left out of the Reminders list too", !rm.includes("case:" + ck) && !rm.includes("do:" + doId) && rm.length > 0);
 
+  // only when the CRM case and its DevOps item are both theirs
+  {
+    t.E('HUB.cfg.rules = HUB.draftRules || HUB.cfg.rules');
+    const pair = JSON.parse(t.E(`JSON.stringify((() => { for (const p of people()) { const c = casesOf(p).find((c) => c && !c.closed && devopsOfCase(c.key).length && !reminderSkipWord(c.subject)); if (c) return { email: p.email, ck: c.key, ids: devopsOfCase(c.key) }; } return null; })())`));
+    ok("match: found a case with a DevOps item", !!pair);
+    const other = t.E(`people().find((p) => lc(p.email) !== lc("${pair.email}")).email`);
+    const keysFor = (m) => JSON.parse(t.E(`JSON.stringify(tmItemsFor(people().find((p) => lc(p.email) === lc("${pair.email}")), { match: ${JSON.stringify(m)} }).map((x) => x.key))`));
+    const src = (ids) => `[...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].filter((d) => d && ${JSON.stringify(ids)}.includes(d.id))`;
+    t.E(`${src(pair.ids)}.forEach((d) => { d.assignedEmail = "${pair.email}"; d.assignedName = people().find((p) => lc(p.email) === lc("${pair.email}")).name; })`);
+    ok("match: both theirs, so the case is in", keysFor({ both: true, noDevops: true }).includes("case:" + pair.ck), { pair, keys: keysFor({ both: true, noDevops: true }), off: keysFor({ both: false, noDevops: true }) });
+    t.E(`${src([pair.ids[0]])}.forEach((d) => { d.assignedEmail = "${other}"; d.assignedName = "Someone Else"; })`);
+    ok("match: DevOps item someone else's, so no reminder about the case", !keysFor({ both: true, noDevops: true }).includes("case:" + pair.ck));
+    ok("match: switched off, the case is in again", keysFor({ both: false, noDevops: true }).includes("case:" + pair.ck));
+    const noDo = t.E(`(() => { const p = people().find((p) => lc(p.email) === lc("${pair.email}")); const c = casesOf(p).find((c) => c && !c.closed && !devopsOfCase(c.key).length); return c ? c.key : ""; })()`);
+    if (noDo) ok("match: cases with no DevOps item only when ticked", keysFor({ both: true, noDevops: true }).includes("case:" + noDo) && !keysFor({ both: true, noDevops: false }).includes("case:" + noDo));
+    t.E('store.set("sh.tmOpen", true); show("auto")'); await wait(200);
+    const cb = t.d.querySelector('[data-tmmatch="both"]');
+    ok("match: the choice is on the card, on by default", !!cb && cb.checked && !!t.d.querySelector('[data-tmmatch="noDevops"]'));
+    cb.checked = false; cb.dispatchEvent(new t.w.Event("change", { bubbles: true }));
+    t.d.getElementById("auSave").click(); await wait(400);
+    { const pr = t.E('HUB.cfg.rules.find((r) => r.id === "teamsRemind").params');
+      ok("match: saved", !!pr.match && pr.match.both === false, Object.keys(pr)); }
+  }
   console.log(`${pass}/${pass + fail} passed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL crashed", e && e.stack); process.exit(1); });
