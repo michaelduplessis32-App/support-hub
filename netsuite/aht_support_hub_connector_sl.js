@@ -243,8 +243,11 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     let company = o.company || '';
     if (!company) { try { const c = search.lookupFields({ type: search.Type.SUPPORT_CASE, id: caseId, columns: ['company'] }); const co = c.company && c.company[0]; if (co) company = co.value; } catch (e) { /* optional */ } }
     const t = record.create({ type: record.Type.TASK, isDynamic: true });
-    if (company) { try { t.setValue({ fieldId: 'company', value: company }); } catch (e) { /* optional */ } }
+    // only the CASE is set: NetSuite fills in the company from the case itself. Setting the company as well
+    // (or after the case) makes NetSuite treat it as a task of the customer and clears the case.
     try { t.setValue({ fieldId: 'supportcase', value: caseId }); } catch (e) { /* set again below */ }
+    if (company) { try { const now = t.getValue({ fieldId: 'company' }); if (!now) t.setValue({ fieldId: 'company', value: company }); } catch (e) { /* optional */ } }
+    try { if (String(t.getValue({ fieldId: 'supportcase' }) || '') !== String(caseId)) t.setValue({ fieldId: 'supportcase', value: caseId }); } catch (e) { /* set again below */ }
     t.setValue({ fieldId: 'title', value: String(o.title || 'Support work').slice(0, 200) });
     try { t.setValue({ fieldId: 'assigned', value: o.assigned && /^\d{1,12}$/.test(String(o.assigned)) ? String(o.assigned) : user.id }); } catch (e) { /* default */ }
     try { t.setValue({ fieldId: 'startdate', value: start }); } catch (e) { /* optional */ }

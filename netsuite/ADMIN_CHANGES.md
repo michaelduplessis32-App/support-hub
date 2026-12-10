@@ -9,7 +9,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 
 ## Waiting (not sent yet)
 
-### 1. Upload connector version 8
+### 1. Upload connector version 8 (urgent: activities from the Hub land on the customer, not the case, until it's uploaded)
 - **Why:** the file uploaded on 10 December is the version 7 file of **8 December 13:13**. Changes made after that are now in **version 8**:
   - Tasks from the Hub land on the case. In version 7, setting the company after the case cleared the case, so tasks ended up only on the customer.
   - Tasks are Completed unless the consultant keeps them open.

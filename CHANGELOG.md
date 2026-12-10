@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 62 · 2026-12-10 12:23
+- Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed
+- Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it
+
 ## Build 61 · 2026-12-10 12:13
 - Checks updated for the Build 60 fix (no change to how the Hub works)
 

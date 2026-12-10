@@ -497,7 +497,7 @@ function wWork() {
       ${wf("acOpen") ? `<div class="wrow" style="flex-wrap:wrap">
         <label class="field" style="flex:0 1 170px">Due<input class="inp small" type="date" data-wf="tDue" value="${esc(wf("tDue", dateIso(tomorrow)))}"></label>
         <label class="field" style="flex:0 1 150px">Priority<select class="inp small" data-wf="tPri">${["HIGH", "MEDIUM", "LOW"].map((p) => `<option value="${p}" ${wf("tPri", "MEDIUM") === p ? "selected" : ""}>${p[0] + p.slice(1).toLowerCase()}</option>`).join("")}</select></label></div>` : ""}` : ""}
-      ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && NSCAP.version < 7 ? `<div class="help" style="color:var(--amber)">Your NetSuite connector is version ${esc(String(NSCAP.version))}. Upload connector version 7 so the time is saved inside the activity on the case.</div>` : ""}
+      ${!S.demo && typeof NSCAP !== "undefined" && NSCAP.version && NSCAP.version < 8 ? `<div class="banner warn" style="margin:6px 0 0">Your NetSuite connector is version ${esc(String(NSCAP.version))}: NetSuite saves activities from the Hub on the <b>customer</b>, not on the case. Connector <b>version 8</b> saves them on the case. It's item 1 on the list for the CRM administrator.</div>` : ""}
       <div class="wrow"><button class="btn" type="button" data-w="saveAct" ${wBusy("act") ? "disabled" : ""}>${wBusy("act") ? "Saving…" : "Save activity"}</button><span class="muted" style="font-size:12.5px">Saved as a task on this case in NetSuite, assigned to you, with your time inside it.</span></div>
     </div>
   </section>`;
