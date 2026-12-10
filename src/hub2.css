@@ -498,3 +498,6 @@ dialog#auDlg{max-width:860px}
 
 .tile.issues{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface,#fff))}
 .tile.issues .v{color:var(--accent)}
+
+.cecat.closing{background:color-mix(in srgb,var(--tl-orange) 8%,transparent);border-radius:10px;padding:8px}
+.warnline{color:var(--tl-orange-ink,#8a4b00)}

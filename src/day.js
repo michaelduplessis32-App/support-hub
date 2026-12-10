@@ -216,7 +216,7 @@ function dayCloseCase(k) {
     const closed = st.find((x) => /^closed$/i.test(x.name)) || st.find((x) => /closed|resolved/i.test(x.name));
     if (!closed) { banner("warn", "This case has no Closed status to choose. Pick the status in the case and click Save status."); return; }
     W.f.status = closed.id; wRender();
-    banner("info", `Case ${esc(k)}: the status is set to <b>${esc(closed.name)}</b>. Check it, email the client if needed, then click <b>Save status</b>.`);
+    banner("info", `Case ${esc(k)}: the status is set to <b>${esc(closed.name)}</b>. Check the <b>category and sub category</b>, email the client if needed, then click <b>Save status</b>.`);
     const b = $("wBody").querySelector('[data-w="saveStatus"]'); if (b) b.focus();
   };
   setTimeout(tick, 0);

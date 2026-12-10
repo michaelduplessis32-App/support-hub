@@ -97,6 +97,20 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   setv(t, q('[data-wf="ceSub"]'), "12", "change");
   q('[data-ce="saveCat"]').click(); await wait(1200);
   ok("case: category saved", t.E("W.ns.case.category") === "Question" && t.E("W.ns.case.subcategory") === "Licensing", t.E("W.ns.case.category"));
+  ok("case: category and sub category sit with the Status, as NetSuite lists them", !!q('.cecat [data-wf="ceCat"]') && q('[data-wf="ceCat"]').options.length === t.E("W.ns.categories.length") + 1 && q('[data-wf="ceCat"]').closest(".wcard") === q('[data-w="saveStatus"]').closest(".wcard"));
+  // closing: the category is checked, and a change is saved with the close
+  const closedId = t.E('W.ns.statuses.find((x) => /closed/i.test(x.name)).id');
+  t.E('W.ns.case.status = W.ns.statuses.find((x) => !/closed|resolved/i.test(x.name)).id; delete W.f.status; wRender()');
+  setv(t, q('[data-wf="ceCat"]'), "", "change"); await wait(300);
+  setv(t, q('[data-wf="status"]'), closedId, "change"); await wait(100);
+  t.E("wRender()"); await wait(50);
+  ok("closing: asks for the category first", /Before closing/.test(q(".cecat").parentElement.textContent));
+  q('[data-w="saveStatus"]').click(); await wait(400);
+  ok("closing: refused without a category", t.E("W.ns.case.status") !== closedId && /Choose the category/.test(t.d.getElementById("wBody").textContent), t.E("W.ns.case.statusText"));
+  setv(t, q('[data-wf="ceCat"]'), "3", "change"); await wait(500);
+  setv(t, q('[data-wf="ceSub"]'), "32", "change"); await wait(50);
+  q('[data-w="saveStatus"]').click(); await wait(1500);
+  ok("closing: category, sub category and status saved together", t.E("W.ns.case.status") === closedId && t.E("W.ns.case.categoryId") === "3" && t.E("W.ns.case.subcategoryId") === "32", [t.E("W.ns.case.statusText"), t.E("W.ns.case.categoryId"), t.E("W.ns.case.subcategoryId")]);
   ok("case: all the company's contacts, also without email", q("#wCaseEdit").textContent.includes("Reception") && /Case contact/.test(q("#wCaseEdit").textContent));
   q('[data-ce="addOpen"]').click(); await wait(50);
   setv(t, q('[data-wf="ceFirst"]'), "Nomsa"); setv(t, q('[data-wf="ceLast"]'), "Dlamini"); setv(t, q('[data-wf="ceMail"]'), "not-an-email");

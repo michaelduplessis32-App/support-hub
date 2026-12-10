@@ -369,6 +369,7 @@ function wOverview() {
       ${W.ids.length ? `<button class="btn2" type="button" data-wtab="devops" data-wfocus="dc">Add to the DevOps discussion</button>` : `<button class="btn2" type="button" data-wtab="devops">Link or create a DevOps item</button>`}
       ${allClosed && closedStatus && n && n.status !== closedStatus.id ? `<button class="btn" type="button" data-w="closeCase" data-status="${esc(closedStatus.id)}" ${wBusy("status") ? "disabled" : ""}>Close the case (DevOps is done)</button>` : ""}
     </div>
+    ${typeof wCategoryRow === "function" ? wCategoryRow() : ""}
     <div class="wrow"><label class="wlabel">Status</label>${statusSel}<button class="btn small" type="button" data-w="saveStatus" ${disabledIfNs()} ${wBusy("status") ? "disabled" : ""}>${wBusy("status") ? "Saving…" : "Save status"}</button></div>
     ${wMsg("status")}
     <div class="wrow"><label class="wlabel" for="wDevNr">DevOps number</label><input class="inp small" id="wDevNr" data-wf="devnr" value="${esc(wf("devnr", n ? n.devops : (ci.devops || []).join(", ")))}" placeholder="e.g. 2201" style="max-width:220px" inputmode="numeric"><button class="btn small" type="button" data-w="saveDevNr" ${disabledIfNs()} ${wBusy("devnr") ? "disabled" : ""}>${wBusy("devnr") ? "Saving…" : "Save"}</button></div>
@@ -652,7 +653,15 @@ document.addEventListener("click", async (e) => {
       const status = a === "closeCase" ? b.dataset.status : wf("status", n && n.status);
       if (!status || (n && status === n.status && a !== "closeCase")) { W.msg.status = { ok: false, text: "Pick a different status first." }; wRender(); break; }
       const name = ((W.ns && W.ns.statuses) || []).find((x) => x.id === status);
-      await wDo("status", async () => { await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs(); }, `Status changed to ${name ? name.name : status}.`);
+      // closing: the category (and sub category) must be chosen, and any change to them is saved first
+      const cc = typeof ceChosen === "function" && W.ns && W.ns.categories ? ceChosen() : null;
+      if (cc && typeof ceIsClosing === "function" && ceIsClosing(status)) {
+        if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
+      }
+      await wDo("status", async () => {
+        if (cc && cc.changed && ceCan("setCategory")) { const p = { caseId: wNsId(), category: cc.cat }; if (W.ns.case.subcategoryField || cc.subs.length) p.subcategory = cc.sub; await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; }
+        await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs();
+      }, `Status changed to ${name ? name.name : status}${cc && cc.changed ? ", with the category" : ""}.`);
       break;
     }
     case "saveDevNr": {

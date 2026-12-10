@@ -7,6 +7,28 @@ const CE = { res: null, subs: null, subsFor: "" };
 const ceCan = (a) => S.demo || (typeof nsLiveNow === "function" && nsLiveNow() && nsCan(a));
 const ceOld = () => '<div class="help" style="margin:4px 0 0">This needs the newer NetSuite connector (version 7). It\'s on the list for the CRM administrator.</div>';
 
+/** Is this status a closing one (Closed, Resolved…)? */
+const ceIsClosing = (statusId) => { const st = ((W.ns && W.ns.statuses) || []).find((x) => x.id === statusId); return !!(st && /closed|resolved|solved/i.test(st.name)); };
+/** The case's category and sub category as chosen in the form (or as they are on the case). */
+function ceChosen() {
+  const n = (W.ns && W.ns.case) || {};
+  const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", cat === (n.categoryId || "") ? n.subcategoryId || "" : "");
+  const subs = CE.subsFor && CE.subsFor === cat ? CE.subs || [] : cat === (n.categoryId || "") ? W.ns.subcategories || [] : [];
+  return { cat, sub, subs, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || ""), needsSub: !!(n.subcategoryField && subs.length) };
+}
+/** Category and sub category, with the same lists as NetSuite (sub categories follow the category). Shown with the Status. */
+function wCategoryRow() {
+  const n = W.ns && W.ns.case; if (!n) return "";
+  const cats = W.ns.categories || [], canCat = ceCan("setCategory"), x = ceChosen();
+  const closing = ceIsClosing(wf("status", n.status)) && wf("status", n.status) !== n.status;
+  const missing = closing && (!x.cat || (x.needsSub && !x.sub));
+  return `<div class="wrow cecat ${closing ? "closing" : ""}" style="flex-wrap:wrap;align-items:flex-end">
+      <label class="field" style="flex:1 1 220px;margin:0">Category${cats.length ? `<select class="inp small" data-wf="ceCat" ${canCat ? "" : "disabled"} aria-required="${closing}"><option value="">(none)</option>${cats.map((c) => `<option value="${esc(c.id)}" ${x.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.category || "Not set")}</span>`}</label>
+      <label class="field" style="flex:1 1 220px;margin:0">Sub category${n.subcategoryField || x.subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat && (x.subs.length || !x.cat) ? "" : "disabled"} aria-required="${closing && x.needsSub}"><option value="">${CE.subsFor === x.cat && CE.subs === null && x.cat ? "Loading…" : x.cat && !x.subs.length ? "None for this category" : "(none)"}</option>${x.subs.map((c) => `<option value="${esc(c.id)}" ${x.sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.subcategory || "Not set")}</span>`}</label>
+      <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
+    ${closing ? `<div class="help ${missing ? "warnline" : ""}" style="margin-top:2px">${missing ? "<b>Before closing:</b> choose the category" + (x.needsSub ? " and sub category" : "") + "." : "Check the category and sub category: they're saved with the status when you close the case."}</div>` : ""}
+    ${canCat ? "" : ceOld()}${wMsg("ceCat")}`;
+}
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
   if (!n) return "";
@@ -18,12 +40,7 @@ function wCaseEdit() {
   const adding = W.f.ceAdding;
   const res = CE.res;
   return `<section class="wcard" id="wCaseEdit"><h3>Case details you can change</h3>
-    <div class="cegrid">
-      <label class="field">Category${cats.length ? `<select class="inp small" data-wf="ceCat" ${canCat ? "" : "disabled"}><option value="">(none)</option>${cats.map((c) => `<option value="${esc(c.id)}" ${cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<input class="inp small" value="${esc(n.category || "")}" disabled>`}</label>
-      <label class="field">Sub category${n.subcategoryField || subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat ? "" : "disabled"}><option value="">(none)</option>${subs.map((c) => `<option value="${esc(c.id)}" ${sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : '<input class="inp small" value="Not found on the case form" disabled>'}</label>
-      <div style="align-self:flex-end"><button class="btn small" type="button" data-ce="saveCat" ${canCat && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
-    </div>
-    ${canCat ? "" : ceOld()}${wMsg("ceCat")}
+    <div class="help" style="margin-top:0">The category and sub category are under <b>Status</b> above.</div>
     <h4 class="ceh">Company</h4>
     <div class="cerow"><div><b>${esc(n.companyText || "No company")}</b>${n.practice || n.companyCode ? ` <span class="muted">· ${esc([n.practice ? "Practice " + n.practice : "", n.companyCode].filter(Boolean).join(" · "))}</span>` : ""}</div>
       ${W.f.ceCoOpen ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>

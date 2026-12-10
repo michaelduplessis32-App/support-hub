@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 57 · 2026-12-10 10:57
+- Every case: **Category** and **Sub category** now sit right above the Status (Overview), as dropdowns with NetSuite's own lists; the sub categories follow the chosen category, as in NetSuite
+- Closing a case: the Hub asks for the category (and sub category, where the category has them) before it closes; a changed category is saved together with the Closed status. "Close the case" from My day says to check them too
+
 ## Build 56 · 2026-12-10 10:50
 - My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)
 
