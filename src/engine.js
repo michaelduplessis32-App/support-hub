@@ -206,11 +206,111 @@ const ENGINE = (() => {
     const m = { overdue: "maxOverdue", stale: "maxStale", readyToClose: "maxReadyToClose", closedWeek: "closePerWeek", avgAge: "maxAvgAge", reminderPct: "reminderPct" };
     return DEFAULT_KPIS.map((x) => ({ ...x, target: m[x.k] && t[m[x.k]] !== undefined ? Number(t[m[x.k]]) : x.target, days: x.k === "stale" && t.updateDays ? Number(t.updateDays) : x.days }));
   }
+  /* ---------- your own measurements (custom KPIs) ---------- */
+  const KPI_FIELDS = {
+    cases: [["", "Any case"], ["status", "Status"], ["subject", "Subject"], ["client", "Client"], ["category", "Category"], ["priority", "Priority"], ["product", "Product"], ["clientType", "Client type"]],
+    devops: [["", "Any DevOps item"], ["state", "State"], ["type", "Type"], ["title", "Title"], ["tags", "Tags"], ["priority", "Priority"]],
+  };
+  const KPI_WHICH = [["open", "that are open"], ["closed", "closed in the last"], ["opened", "opened in the last"], ["notUpdated", "open and not updated in the last"], ["all", "open or closed"]];
+  const KPI_CALC = [["count", "How many"], ["pct", "Percentage"], ["avgDays", "Average days open"]];
+  const isCustomKpi = (x) => !!(x && (x.custom || /^c_/.test(x.k || "")));
+  const kpiNeedsDays = (x) => ["closed", "opened", "notUpdated"].includes(x.which);
+  /** A plain-language line for a custom measurement, e.g. "Cases opened in the last 7 days where Category contains Payroll". */
+  function describeKpi(x) {
+    const what = x.what === "devops" ? "DevOps items" : "Cases";
+    const which = (KPI_WHICH.find((w) => w[0] === x.which) || KPI_WHICH[0])[1] + (kpiNeedsDays(x) ? ` ${Number(x.days) || 7} days` : "");
+    const f = (KPI_FIELDS[x.what === "devops" ? "devops" : "cases"].find((y) => y[0] === x.field) || ["", ""])[1];
+    const words = listOf(x.words);
+    const cond = x.field && words.length ? ` where ${f} ${x.not ? "doesn't contain" : "contains"} ${words.join(" or ")}` : "";
+    const calc = x.calc === "pct" ? (cond ? "Share of " : "") : x.calc === "avgDays" ? "Average days open of " : "";
+    return `${calc}${calc ? what.toLowerCase() : what} ${which}${cond}`;
+  }
+  /** The definition of any KPI in the list (built-in from the catalog, or the administrator's own). */
+  function kpiDef(x) {
+    if (!x) return null;
+    if (!isCustomKpi(x)) return KPI_CATALOG.find((c) => c.k === x.k) || null;
+    const unit = x.calc === "pct" ? "%" : x.calc === "avgDays" ? "d" : "";
+    return { k: x.k, l: x.label || "My measurement", s: describeKpi(x), better: ["low", "high", "info"].includes(x.better) ? x.better : "low", unit, def: 0, days: null, custom: true };
+  }
+  /** Work out a custom measurement for one person. d.cases/d.devops as in personData. */
+  function customKpiValue(x, d, now = Date.now()) {
+    const devops = x.what === "devops";
+    const items = (devops ? d.devops : d.cases) || [];
+    const days = Number(x.days) || 7, cut = now - days * DAY;
+    const closedAt = (i) => (devops ? i.closedDate || (i.closed ? i.changed : null) : i.closedAt);
+    const updated = (i) => (devops ? i.changed : i.modified);
+    const base = items.filter((i) => {
+      switch (x.which) {
+        case "closed": return i.closed && closedAt(i) && new Date(closedAt(i)) >= cut;
+        case "opened": return i.created && new Date(i.created) >= cut;
+        case "notUpdated": return !i.closed && updated(i) && new Date(updated(i)) < cut;
+        case "all": return true;
+        default: return !i.closed;
+      }
+    });
+    const words = listOf(x.words).map((w) => w.toLowerCase());
+    const hit = (i) => {
+      if (!x.field || !words.length) return true;
+      let v = i[x.field]; if (Array.isArray(v)) v = v.join(" ");
+      const has = words.some((w) => String(v || "").toLowerCase().includes(w));
+      return x.not ? !has : has;
+    };
+    const match = base.filter(hit);
+    if (x.calc === "pct") return base.length ? Math.round((match.length / base.length) * 100) : null;
+    if (x.calc === "avgDays") {
+      const a = match.map((i) => (i.created ? ((i.closed && closedAt(i) ? new Date(closedAt(i)) : now) - new Date(i.created)) / DAY : null)).filter((y) => y !== null && !isNaN(y));
+      return a.length ? Math.round((a.reduce((p, q) => p + q, 0) / a.length) * 10) / 10 : null;
+    }
+    return match.length;
+  }
+  /* ---------- this week (Monday to Sunday) ---------- */
+  function weekRange(now = Date.now()) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0);
+    const back = (d.getDay() + 6) % 7; d.setDate(d.getDate() - back);
+    const end = new Date(d); end.setDate(end.getDate() + 7);
+    return { start: d.getTime(), end: end.getTime() };
+  }
+  /** Leave days this week, on the person's working days (half days count 0.5). */
+  function leaveDaysInWeek(p, now = Date.now()) {
+    if (!p) return 0;
+    const { start } = weekRange(now), wd = listOf(p.workDays).map(String);
+    const working = wd.length ? wd : ["1", "2", "3", "4", "5"];
+    let n = 0;
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(start); day.setDate(day.getDate() + i);
+      if (!working.includes(String(day.getDay()))) continue;
+      const k = dk(day);
+      const full = (p.leave === true && !p.leaveFrom && !p.leaveTo) || (!!(p.leaveFrom || p.leaveTo) && (!p.leaveFrom || k >= p.leaveFrom) && (!p.leaveTo || k <= p.leaveTo));
+      if (full) { n += 1; continue; }
+      const h = halfDayOn(p, day);
+      n += h === "day" ? 1 : h ? 0.5 : 0;
+    }
+    return n;
+  }
+  /**
+   * The scorecard's "This week" numbers for one person.
+   * d.cases [{key, created, closed, closedAt}], d.devops [{closed, closedDate, changed}], d.allocations [{caseKey, at}] (cases the Hub gave them).
+   * Cases assigned = cases given to them through the Hub this week, plus their cases opened this week.
+   */
+  function weekStatus(d, p, now = Date.now()) {
+    const { start, end } = weekRange(now), inWeek = (t) => { if (!t) return false; const x = new Date(t).getTime(); return x >= start && x < end; };
+    const assigned = new Set();
+    (d.allocations || []).forEach((a) => { if (inWeek(a.at)) assigned.add(String(a.caseKey)); });
+    (d.cases || []).forEach((c) => { if (inWeek(c.created)) assigned.add(String(c.key)); });
+    return {
+      start, end,
+      assigned: assigned.size,
+      leaveDays: leaveDaysInWeek(p, now),
+      casesClosed: d.closedKnown === false ? null : (d.cases || []).filter((c) => c.closed && inWeek(c.closedAt)).length,
+      devopsClosed: (d.devops || []).filter((i) => i.closed && inWeek(i.closedDate || i.changed)).length,
+    };
+  }
   /** KPIs as the administrator set them up; a person's own target wins over the team's. */
   function computeKpisCfg(d, person, kpis, now = Date.now()) {
-    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && KPI_CATALOG.some((c) => c.k === x.k));
+    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && !!kpiDef(x));
     const openDo = (d.devops || []).filter((x) => !x.closed), cases = d.cases || [], openCases = cases.filter((x) => !x.closed);
     const val = (x) => {
+      if (isCustomKpi(x)) return customKpiValue(x, d, now);
       const days = Number(x.days) || 0;
       switch (x.k) {
         case "open": return openDo.length + openCases.length;
@@ -228,7 +328,7 @@ const ENGINE = (() => {
       return null;
     };
     const rows = list.map((x) => {
-      const c = KPI_CATALOG.find((y) => y.k === x.k), value = val(x);
+      const c = kpiDef(x), value = val(x);
       const own = person && person.kpiTargets && person.kpiTargets[x.k] !== undefined && person.kpiTargets[x.k] !== "" ? Number(person.kpiTargets[x.k]) : null;
       const target = own !== null ? own : x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
       let status = "none";
@@ -1058,7 +1158,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

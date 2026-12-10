@@ -298,8 +298,9 @@ function readyToClose(ci) {
 function personData(p) {
   const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
   return {
-    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed })),
-    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status })),
+    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed, created: i.created, closedDate: i.closedDate || null, state: i.state, type: i.type, title: i.title, tags: i.tags || [], priority: i.devPriority === null || i.devPriority === undefined ? "" : String(i.devPriority) })),
+    cases: casesOf(p).map((c) => ({ key: c.key, closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status, subject: c.subject, client: c.client, category: c.category, priority: c.priority, product: c.product, clientType: c.clientType })),
+    allocations: ((HUB.cfg && HUB.cfg.allocations) || []).filter((a) => lc(a.to) === lc(p.email) || (!a.to && ENGINE.samePerson(a.toName, p))),
     reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
   };
@@ -307,6 +308,16 @@ function personData(p) {
 const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function openLink(url) { const u = safeUrl(url); if (u) window.open(u, "_blank", "noopener"); }
+
+/* ---------- scorecard: this week (Monday to Sunday) ---------- */
+function weekLabel(w) { const f = (t) => new Date(t).toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short" }); return `${f(w.start)} – ${f(w.end - 1)}`; }
+const fmtDays = (n) => (n === null || n === undefined ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
+function renderWeekStatus(box, w) {
+  if (!box) return;
+  const tile = (v, l, s) => `<div class="wkst"><span class="v">${v === null || v === undefined ? "–" : v}</span><span class="l">${l}</span>${s ? `<span class="s">${s}</span>` : ""}</div>`;
+  box.innerHTML = `<div class="wkhead"><b>This week</b><span class="muted">${esc(weekLabel(w))}</span></div>
+    <div class="wkgrid">${tile(w.assigned, "Cases assigned", "")}${tile(fmtDays(w.leaveDays), "Days on leave", "")}${tile(w.casesClosed, "Cases closed", "")}${tile(w.devopsClosed, "DevOps closed", "")}</div>`;
+}
 
 /* ---------- My day ---------- */
 S.dayKind = ""; S.dayLimit = 25;
@@ -493,6 +504,7 @@ function renderDay() {
   { const kp = $("dayKpis") && $("dayKpis").closest("section"); if (kp) kp.hidden = !!view.all; const tp = $("dayTodos") && $("dayTodos").closest("section"); if (tp) tp.hidden = !!view.all; }
   if (view.all) { $("daySchedPanel").hidden = false; renderDaySched(view); return; }
   const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
+  renderWeekStatus($("dayWeek"), ENGINE.weekStatus(personData(me), me));
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
   // to-dos
@@ -563,13 +575,17 @@ function renderPerf() {
   ].map((t) => `<div class="tile ${t.cls}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
   $("pfLive").textContent = `Live · ${S.nsLive ? "NetSuite live" : S.crmData ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data"} · DevOps ${S.demo ? "sample" : "refreshes automatically"}`;
   const defs = (res[0] && res[0].k.rows) || [];
-  $("pfHead").innerHTML = `<tr><th>Consultant</th><th>Overall</th>${defs.map((d) => `<th title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th></th></tr>`;
+  res.forEach((r) => { r.w = ENGINE.weekStatus(personData(r.p), r.p); });
+  const wk = res[0] ? weekLabel(res[0].w) : weekLabel(ENGINE.weekRange());
+  $("pfHead").innerHTML = `<tr><th rowspan="2">Consultant</th><th rowspan="2">Overall</th><th colspan="4" class="pfwk">This week <span class="muted" style="font-weight:400">${esc(wk)}</span></th>${defs.map((d) => `<th rowspan="2" title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th rowspan="2"></th></tr>
+    <tr><th class="pfwk" title="Given to them through the Hub this week, plus their cases opened this week">Cases assigned</th><th class="pfwk">Days on leave</th><th class="pfwk">Cases closed</th><th class="pfwk">DevOps closed</th></tr>`;
   const order = { "Off track": 0, "Needs attention": 1, "On track": 2 };
-  $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k }) => `<tr>
+  $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k, w }) => `<tr>
       <td><b>${esc(p.name)}</b>${ENGINE.onLeave(p) ? ' <span class="badge b-amber">On leave</span>' : ""}<span class="muted" style="display:block;font-size:12px">${esc(ENGINE.listOf(p.products).join(", ") || "No products set")}</span></td>
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
+      ${[w.assigned, fmtDays(w.leaveDays), w.casesClosed, w.devopsClosed].map((v) => `<td class="pfwk nowrap">${v === null || v === undefined ? "–" : v}</td>`).join("")}
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
-      <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
+      <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 7}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
 
 }
 $("vPerf").addEventListener("click", (e) => {

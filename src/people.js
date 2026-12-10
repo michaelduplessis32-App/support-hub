@@ -45,7 +45,7 @@ function renderPeopleCards(D) {
         <div class="field"><span class="sr">Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
         <div class="help" style="margin:4px 0 0">How they get cases (products, seniority, limits, leave and half days) is set under <b>Team › Assign cases › Set up</b>. <button type="button" class="linkbtn" data-go-asteam style="color:var(--accent);font-weight:600">Open it</button></div></section>
         <section><h4>Their own targets</h4><div class="help" style="margin-top:0">Leave empty to use the team target.</div><div class="pgrid">
-          ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
+          ${kpiOn(D).filter((x) => ENGINE.kpiDef(x) && ENGINE.kpiDef(x).better !== "info").map((x) => { const c = ENGINE.kpiDef(x);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
         </div></section>
         <div class="prow" style="justify-content:space-between">${isOwner ? '<span class="muted" style="font-size:12.5px">The main administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
@@ -58,12 +58,88 @@ function renderPeopleCards(D) {
 function renderKpiSetup(D) {
   const k = D.kpis || [];
   const row = (c) => { const x = k.find((y) => y.k === c.k) || { k: c.k, on: false, target: c.def, days: c.days || null };
-    return `<tr class="${x.on !== false && k.some((y) => y.k === c.k) ? "" : "muted"}"><td><input type="checkbox" class="cb" data-kon="${c.k}" ${x.on !== false && k.some((y) => y.k === c.k) ? "checked" : ""} aria-label="Measure ${esc(c.l)}"></td>
-      <td><b>${esc(c.l)}</b><span class="muted" style="display:block;font-size:12.5px">${esc(c.s)}</span></td>
+    const on = x.on !== false && k.some((y) => y.k === c.k);
+    return `<tr class="${on ? "" : "muted"}"><td><input type="checkbox" class="cb" data-kon="${c.k}" ${on ? "checked" : ""} aria-label="Measure ${esc(c.l)}"></td>
+      <td><b>${esc(c.l)}</b>${c.custom ? ' <span class="badge b-blue">Your own</span>' : ""}<span class="muted" style="display:block;font-size:12.5px">${esc(c.s)}</span></td>
       <td>${c.better === "info" ? '<span class="muted">For information</span>' : `${c.better === "low" ? "At most" : "At least"} <input class="inp small" type="number" min="0" data-kt="${c.k}" value="${esc(x.target === null || x.target === undefined ? "" : x.target)}" style="width:80px" aria-label="Target for ${esc(c.l)}">${c.unit ? ` ${esc(c.unit === "d" ? "days" : c.unit)}` : ""}${c.k === "open" ? '<span class="muted" style="display:block;font-size:12px">Empty = each person\'s own maximum</span>' : ""}`}</td>
-      <td>${c.days ? `<input class="inp small" type="number" min="1" max="365" data-kd="${c.k}" value="${esc(x.days || c.days)}" style="width:70px" aria-label="Days for ${esc(c.l)}"> days` : ""}</td></tr>`; };
-  $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
+      <td>${c.custom ? `<span style="display:flex;gap:6px"><button type="button" class="btn2 small" data-kedit="${esc(c.k)}">Edit</button><button type="button" class="btn2 small" data-kdel="${esc(c.k)}">Remove</button></span>`
+        : c.days ? `<input class="inp small" type="number" min="1" max="365" data-kd="${c.k}" value="${esc(x.days || c.days)}" style="width:70px" aria-label="Days for ${esc(c.l)}"> days` : ""}</td></tr>`; };
+  const own = k.filter((x) => ENGINE.isCustomKpi(x)).map((x) => ENGINE.kpiDef(x));
+  $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}${own.map(row).join("")}</tbody></table></div>
+    ${PA.kb ? kpiBuilderHtml() : `<div style="margin-top:10px"><button type="button" class="btn small" id="kbNew">+ Create your own measurement</button> <span class="muted" style="font-size:12.5px">Count anything on cases or DevOps items, e.g. cases closed this month in the Payroll category, or bugs still open.</span></div>`}`;
 }
+
+/* ---------- create your own measurement ---------- */
+PA.kb = null;
+function kpiWordList(x) {
+  if (!x.field) return [];
+  const vals = new Set();
+  if (x.what === "devops") (typeof devopsAll === "function" ? devopsAll() : []).forEach((i) => { const v = x.field === "priority" ? i.devPriority : i[x.field]; (Array.isArray(v) ? v : [v]).forEach((y) => { if (y !== null && y !== undefined && String(y).trim()) vals.add(String(y).trim()); }); });
+  else { const d = tabCrm(); Object.keys((d && d.rows) || {}).slice(0, 3000).forEach((key) => { const c = caseInfo(key); const v = c && c[x.field]; if (v && x.field !== "subject") vals.add(String(v).trim()); }); }
+  return [...vals].sort().slice(0, 300);
+}
+function kpiPreview(x) {
+  const list = people().filter((p) => p.active !== false && p.email);
+  const res = list.map((p) => ({ p, v: ENGINE.customKpiValue(x, personData(p)) })).filter((r) => r.v !== null && r.v !== undefined);
+  const unit = x.calc === "pct" ? "%" : x.calc === "avgDays" ? " days" : "";
+  if (!res.length) return "Right now: no data yet for anyone.";
+  return "Right now: " + res.slice(0, 8).map((r) => `<b>${esc((r.p.name || r.p.email).split(" ")[0])}</b> ${r.v}${unit}`).join(" · ") + (res.length > 8 ? ` · +${res.length - 8} more` : "");
+}
+function kpiBuilderHtml() {
+  const x = PA.kb.x, opt = (list, v) => list.map(([k, l]) => `<option value="${esc(k)}" ${String(v) === k ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const fields = ENGINE.KPI_FIELDS[x.what === "devops" ? "devops" : "cases"];
+  return `<div class="kpibuild" id="kpiBuild">
+    <b>${PA.kb.k ? "Change your measurement" : "Create your own measurement"}</b>
+    <label class="field"><span>Name on the scorecard</span><input class="inp" data-kb="label" value="${esc(x.label || "")}" placeholder="e.g. Payroll cases closed" maxlength="60"></label>
+    <div class="kbrow"><span>Count</span>
+      <select class="inp small" data-kb="what" aria-label="What to count">${opt([["cases", "Cases"], ["devops", "DevOps items"]], x.what)}</select>
+      <select class="inp small" data-kb="which" aria-label="Which ones">${opt(ENGINE.KPI_WHICH, x.which)}</select>
+      ${ENGINE.kpiNeedsDays(x) ? `<input class="inp small" type="number" min="1" max="365" data-kb="days" value="${esc(x.days || 7)}" style="width:70px" aria-label="Days"> days` : ""}
+    </div>
+    <div class="kbrow"><span>Only those where</span>
+      <select class="inp small" data-kb="field" aria-label="Field">${opt(fields, x.field || "")}</select>
+      ${x.field ? `<select class="inp small" data-kb="not" aria-label="Contains or not">${opt([["0", "contains"], ["1", "doesn't contain"]], x.not ? "1" : "0")}</select>` : ""}
+    </div>
+    ${x.field ? `<label class="field"><span>Any of these words <span class="muted">(press Enter after each)</span></span>${chipField("kbwords", x.words || [], { label: "Words", placeholder: "e.g. Payroll", list: kpiWordList(x), wide: true, onChange: (v) => { PA.kb.x.words = v; kpiPreviewRefresh(); } })}</label>` : ""}
+    <div class="kbrow"><span>Show as</span><select class="inp small" data-kb="calc" aria-label="Show as">${opt(ENGINE.KPI_CALC, x.calc)}</select>
+      ${x.calc === "pct" ? `<span class="muted" style="font-size:12.5px">share of the ${x.what === "devops" ? "items" : "cases"} above that match the words</span>` : ""}</div>
+    <div class="kbrow"><span>Target</span><select class="inp small" data-kb="better" aria-label="Target type">${opt([["low", "At most"], ["high", "At least"], ["info", "No target (for information)"]], x.better)}</select>
+      ${x.better !== "info" ? `<input class="inp small" type="number" min="0" data-kb="target" value="${esc(x.target === undefined || x.target === null ? "" : x.target)}" style="width:80px" aria-label="Target">${x.calc === "pct" ? " %" : x.calc === "avgDays" ? " days" : ""}` : ""}</div>
+    <div class="kbprev"><span class="muted">Reads as:</span> <b id="kbDesc">${esc(ENGINE.describeKpi(x))}</b><div id="kbPrev" style="margin-top:4px">${kpiPreview(x)}</div></div>
+    <div style="display:flex;gap:8px"><button type="button" class="btn small" id="kbSave">${PA.kb.k ? "Update measurement" : "Add to the scorecard"}</button><button type="button" class="btn2 small" id="kbCancel">Cancel</button></div>
+    <span class="muted" style="font-size:12px">Click <b>Save changes</b> at the bottom of the page to keep it.</span>
+  </div>`;
+}
+function kpiPreviewRefresh() { const d = $("kbDesc"), p = $("kbPrev"); if (d) d.textContent = ENGINE.describeKpi(PA.kb.x); if (p) p.innerHTML = kpiPreview(PA.kb.x); }
+$("vAccess").addEventListener("click", (e) => {
+  const D = HUB.draft; if (!D) return;
+  if (e.target.closest("#kbNew")) { PA.kb = { k: "", x: { custom: true, label: "", what: "cases", which: "closed", days: 7, field: "", words: [], not: false, calc: "count", better: "high", target: 5 } }; renderKpiSetup(D); const n = document.querySelector('[data-kb="label"]'); if (n) n.focus(); return; }
+  if (e.target.closest("#kbCancel")) { PA.kb = null; renderKpiSetup(D); return; }
+  if (e.target.closest("#kbSave")) {
+    const x = PA.kb.x;
+    if (!String(x.label || "").trim()) { const n = document.querySelector('[data-kb="label"]'); if (n) { n.setCustomValidity("Give it a name for the scorecard."); n.reportValidity(); setTimeout(() => n.setCustomValidity(""), 2500); } return; }
+    if (x.field && !(x.words || []).length) x.field = "";
+    D.kpis = D.kpis || [];
+    if (PA.kb.k) { const cur = D.kpis.find((y) => y.k === PA.kb.k); Object.assign(cur, x, { k: PA.kb.k }); }
+    else D.kpis.push({ ...x, k: "c_" + Date.now().toString(36), on: true, label: x.label.trim() });
+    PA.kb = null; renderKpiSetup(D); renderPeopleCards(D); return;
+  }
+  const ed = e.target.closest("[data-kedit]"); if (ed) { const cur = (D.kpis || []).find((y) => y.k === ed.dataset.kedit); if (cur) { PA.kb = { k: cur.k, x: JSON.parse(JSON.stringify(cur)) }; renderKpiSetup(D); } return; }
+  const del = e.target.closest("[data-kdel]"); if (del) { D.kpis = (D.kpis || []).filter((y) => y.k !== del.dataset.kdel); if (PA.kb && PA.kb.k === del.dataset.kdel) PA.kb = null; renderKpiSetup(D); renderPeopleCards(D); }
+});
+$("vAccess").addEventListener("input", (e) => {
+  const t = e.target; if (!PA.kb || !t.dataset.kb || t.tagName === "SELECT") return;
+  const k = t.dataset.kb; PA.kb.x[k] = t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value; kpiPreviewRefresh();
+});
+$("vAccess").addEventListener("change", (e) => {
+  const t = e.target; if (!PA.kb || !t.dataset.kb || t.tagName !== "SELECT") return;
+  const x = PA.kb.x, k = t.dataset.kb;
+  if (k === "not") x.not = t.value === "1"; else x[k] = t.value;
+  if (k === "what") { x.field = ""; x.words = []; }
+  if (k === "field") x.words = [];
+  if (k === "calc" && t.value === "pct" && !x.field) x.field = x.what === "devops" ? "state" : "status";
+  renderKpiSetup(HUB.draft);
+});
 
 function renderKeyClients() { /* client rules and client types are under Team › Assign cases › Set up */ }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { const tab = e.target.closest("[data-go-asteam]").dataset.goAsteam || "team"; AS.open = true; AS.tab = tab; store.set("sh.asTab", tab); show("assign"); } });
@@ -85,6 +161,7 @@ $("vAccess").addEventListener("input", (e) => {
 $("vAccess").addEventListener("change", (e) => {
   const D = HUB.draft; if (!D) return; const t = e.target;
   if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
+  if (t.dataset.kon && (D.kpis || []).some((y) => y.k === t.dataset.kon && ENGINE.isCustomKpi(y))) { kpiEdit(D, t.dataset.kon, { on: t.checked }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });

@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="64">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 64, "at": "2026-12-10 13:37", "recent": [{"n": 64, "at": "2026-12-10 13:37", "notes": ["**CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**", "**Clients & their consultants** (was \"Priority & client rules\") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab", "Settings › People & access points to the new place, with an **Open it** button", "Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice"]}, {"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}, {"n": 58, "at": "2026-12-10 11:28", "notes": ["Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)", "Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**", "The old \"Most open cases at once\" field is gone: the limit is **Max active** under Who gets cases (or the team limit under Limits)"]}, {"n": 57, "at": "2026-12-10 10:57", "notes": ["Every case: **Category** and **Sub category** now sit right above the Status (Overview), as dropdowns with NetSuite's own lists; the sub categories follow the chosen category, as in NetSuite", "Closing a case: the Hub asks for the category (and sub category, where the category has them) before it closes; a changed category is saved together with the Closed status. \"Close the case\" from My day says to check them too"]}, {"n": 56, "at": "2026-12-10 10:50", "notes": ["My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)"]}, {"n": 55, "at": "2026-12-10 09:47", "notes": ["**Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)", "Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away", "**DevOps numbers in the case description** are linked automatically, like the subject: after every DevOps refresh and every DevOps change the Hub makes, the descriptions of new or changed open cases are read from NetSuite (connector version 8, one request for up to 200 cases), or from a Description column on the saved search. A case's description is also kept when it's opened in the Hub", "My day › Show My day for: **Everyone**: the whole team's open work in one list, each ticket with whose it is, and everyone's schedule today (read-only)"]}, {"n": 54, "at": "2026-12-10 09:33", "notes": ["Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again", "On that date the ticket is automatically back with automation; the Automation activity notes it (\"Exclusion ended\")", "The exclusion list on the Automation screen shows the end date and lets the administrator change or remove it; the \"No automation\" badge shows the date", "Also when skipping and excluding from the approval queue"]}, {"n": 53, "at": "2026-12-10 09:01", "notes": ["Settings › NetSuite and AI: AHT's connector link (`https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1`) is now the default on every computer, so staff no longer paste it. Another link can still be saved on a computer; clearing the box goes back to the default", "(Build 52 was the update to the NetSuite administrator list, with no change to the Hub)"]}]};</script>
+<meta name="hub-build" content="65">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 65, "at": "2026-12-10 13:53", "recent": [{"n": 65, "at": "2026-12-10 13:53", "notes": ["**Create your own KPI measurements** (Settings › People & access › KPI targets › **+ Create your own measurement**). Pick cases or DevOps items; which ones (open, closed / opened / not updated in the last N days, or all); optionally only those whose status, subject, client, category, priority, product, client type (cases) or state, type, title, tags, priority (DevOps) contain certain words; show it as a count, a percentage or average days open; and set a target (at most, at least, or none). It reads back in plain words with a live preview per person, then sits on everyone's scorecard like the built-in ones. Edit or remove it at any time, switch it on or off, and give someone their own target on their card", "**Scorecard: This week** (Monday to Sunday): cases assigned, days on leave, cases closed and DevOps closed. On My day above the scorecard, and as four columns on Team › Performance. Cases assigned = cases given to the person through the Hub this week plus their cases opened this week; leave counts their working days, half days as 0,5"]}, {"n": 64, "at": "2026-12-10 13:37", "notes": ["**CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**", "**Clients & their consultants** (was \"Priority & client rules\") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab", "Settings › People & access points to the new place, with an **Open it** button", "Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice"]}, {"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}, {"n": 58, "at": "2026-12-10 11:28", "notes": ["Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)", "Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**", "The old \"Most open cases at once\" field is gone: the limit is **Max active** under Who gets cases (or the team limit under Limits)"]}, {"n": 57, "at": "2026-12-10 10:57", "notes": ["Every case: **Category** and **Sub category** now sit right above the Status (Overview), as dropdowns with NetSuite's own lists; the sub categories follow the chosen category, as in NetSuite", "Closing a case: the Hub asks for the category (and sub category, where the category has them) before it closes; a changed category is saved together with the Closed status. \"Close the case\" from My day says to check them too"]}, {"n": 56, "at": "2026-12-10 10:50", "notes": ["My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)"]}, {"n": 55, "at": "2026-12-10 09:47", "notes": ["**Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)", "Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away", "**DevOps numbers in the case description** are linked automatically, like the subject: after every DevOps refresh and every DevOps change the Hub makes, the descriptions of new or changed open cases are read from NetSuite (connector version 8, one request for up to 200 cases), or from a Description column on the saved search. A case's description is also kept when it's opened in the Hub", "My day › Show My day for: **Everyone**: the whole team's open work in one list, each ticket with whose it is, and everyone's schedule today (read-only)"]}, {"n": 54, "at": "2026-12-10 09:33", "notes": ["Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again", "On that date the ticket is automatically back with automation; the Automation activity notes it (\"Exclusion ended\")", "The exclusion list on the Automation screen shows the end date and lets the administrator change or remove it; the \"No automation\" badge shows the date", "Also when skipping and excluding from the approval queue"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -696,6 +696,17 @@ dialog#auDlg{max-width:860px}
 .asexplain ul{margin:6px 0 6px 18px;padding:0}
 .asexplain li{margin:2px 0}
 
+.wkbox{border:1px solid var(--line,#dde3ea);border-radius:10px;padding:10px 12px;margin:6px 0 10px;background:var(--panel2,#f6f8fb)}
+.wkhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:8px}
+.wkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wkst{display:flex;flex-direction:column;background:var(--bg,#fff);border:1px solid var(--line,#dde3ea);border-radius:8px;padding:8px 10px}
+.wkst .v{font-size:20px;font-weight:700;line-height:1.2}
+.wkst .l{font-size:12.5px;color:var(--muted,#667)}
+th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
+.kpibuild{border:1px solid var(--line,#dde3ea);border-left:4px solid var(--accent,#2563eb);border-radius:10px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+.kpibuild .kbrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpibuild .kbprev{font-size:13px;background:var(--panel2,#f4f7fb);border-radius:8px;padding:8px 10px}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -805,6 +816,7 @@ dialog#auDlg{max-width:860px}
         </section>
         <section class="panel" aria-labelledby="dayKpiH">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
+          <div class="wkbox" id="dayWeek"></div>
           <div class="score" id="dayKpis"></div>
           <span class="muted" style="font-size:12px">Targets are set by the administrator. Updates live with DevOps and NetSuite.</span>
         </section>
@@ -6279,11 +6291,111 @@ const ENGINE = (() => {
     const m = { overdue: "maxOverdue", stale: "maxStale", readyToClose: "maxReadyToClose", closedWeek: "closePerWeek", avgAge: "maxAvgAge", reminderPct: "reminderPct" };
     return DEFAULT_KPIS.map((x) => ({ ...x, target: m[x.k] && t[m[x.k]] !== undefined ? Number(t[m[x.k]]) : x.target, days: x.k === "stale" && t.updateDays ? Number(t.updateDays) : x.days }));
   }
+  /* ---------- your own measurements (custom KPIs) ---------- */
+  const KPI_FIELDS = {
+    cases: [["", "Any case"], ["status", "Status"], ["subject", "Subject"], ["client", "Client"], ["category", "Category"], ["priority", "Priority"], ["product", "Product"], ["clientType", "Client type"]],
+    devops: [["", "Any DevOps item"], ["state", "State"], ["type", "Type"], ["title", "Title"], ["tags", "Tags"], ["priority", "Priority"]],
+  };
+  const KPI_WHICH = [["open", "that are open"], ["closed", "closed in the last"], ["opened", "opened in the last"], ["notUpdated", "open and not updated in the last"], ["all", "open or closed"]];
+  const KPI_CALC = [["count", "How many"], ["pct", "Percentage"], ["avgDays", "Average days open"]];
+  const isCustomKpi = (x) => !!(x && (x.custom || /^c_/.test(x.k || "")));
+  const kpiNeedsDays = (x) => ["closed", "opened", "notUpdated"].includes(x.which);
+  /** A plain-language line for a custom measurement, e.g. "Cases opened in the last 7 days where Category contains Payroll". */
+  function describeKpi(x) {
+    const what = x.what === "devops" ? "DevOps items" : "Cases";
+    const which = (KPI_WHICH.find((w) => w[0] === x.which) || KPI_WHICH[0])[1] + (kpiNeedsDays(x) ? ` ${Number(x.days) || 7} days` : "");
+    const f = (KPI_FIELDS[x.what === "devops" ? "devops" : "cases"].find((y) => y[0] === x.field) || ["", ""])[1];
+    const words = listOf(x.words);
+    const cond = x.field && words.length ? ` where ${f} ${x.not ? "doesn't contain" : "contains"} ${words.join(" or ")}` : "";
+    const calc = x.calc === "pct" ? (cond ? "Share of " : "") : x.calc === "avgDays" ? "Average days open of " : "";
+    return `${calc}${calc ? what.toLowerCase() : what} ${which}${cond}`;
+  }
+  /** The definition of any KPI in the list (built-in from the catalog, or the administrator's own). */
+  function kpiDef(x) {
+    if (!x) return null;
+    if (!isCustomKpi(x)) return KPI_CATALOG.find((c) => c.k === x.k) || null;
+    const unit = x.calc === "pct" ? "%" : x.calc === "avgDays" ? "d" : "";
+    return { k: x.k, l: x.label || "My measurement", s: describeKpi(x), better: ["low", "high", "info"].includes(x.better) ? x.better : "low", unit, def: 0, days: null, custom: true };
+  }
+  /** Work out a custom measurement for one person. d.cases/d.devops as in personData. */
+  function customKpiValue(x, d, now = Date.now()) {
+    const devops = x.what === "devops";
+    const items = (devops ? d.devops : d.cases) || [];
+    const days = Number(x.days) || 7, cut = now - days * DAY;
+    const closedAt = (i) => (devops ? i.closedDate || (i.closed ? i.changed : null) : i.closedAt);
+    const updated = (i) => (devops ? i.changed : i.modified);
+    const base = items.filter((i) => {
+      switch (x.which) {
+        case "closed": return i.closed && closedAt(i) && new Date(closedAt(i)) >= cut;
+        case "opened": return i.created && new Date(i.created) >= cut;
+        case "notUpdated": return !i.closed && updated(i) && new Date(updated(i)) < cut;
+        case "all": return true;
+        default: return !i.closed;
+      }
+    });
+    const words = listOf(x.words).map((w) => w.toLowerCase());
+    const hit = (i) => {
+      if (!x.field || !words.length) return true;
+      let v = i[x.field]; if (Array.isArray(v)) v = v.join(" ");
+      const has = words.some((w) => String(v || "").toLowerCase().includes(w));
+      return x.not ? !has : has;
+    };
+    const match = base.filter(hit);
+    if (x.calc === "pct") return base.length ? Math.round((match.length / base.length) * 100) : null;
+    if (x.calc === "avgDays") {
+      const a = match.map((i) => (i.created ? ((i.closed && closedAt(i) ? new Date(closedAt(i)) : now) - new Date(i.created)) / DAY : null)).filter((y) => y !== null && !isNaN(y));
+      return a.length ? Math.round((a.reduce((p, q) => p + q, 0) / a.length) * 10) / 10 : null;
+    }
+    return match.length;
+  }
+  /* ---------- this week (Monday to Sunday) ---------- */
+  function weekRange(now = Date.now()) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0);
+    const back = (d.getDay() + 6) % 7; d.setDate(d.getDate() - back);
+    const end = new Date(d); end.setDate(end.getDate() + 7);
+    return { start: d.getTime(), end: end.getTime() };
+  }
+  /** Leave days this week, on the person's working days (half days count 0.5). */
+  function leaveDaysInWeek(p, now = Date.now()) {
+    if (!p) return 0;
+    const { start } = weekRange(now), wd = listOf(p.workDays).map(String);
+    const working = wd.length ? wd : ["1", "2", "3", "4", "5"];
+    let n = 0;
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(start); day.setDate(day.getDate() + i);
+      if (!working.includes(String(day.getDay()))) continue;
+      const k = dk(day);
+      const full = (p.leave === true && !p.leaveFrom && !p.leaveTo) || (!!(p.leaveFrom || p.leaveTo) && (!p.leaveFrom || k >= p.leaveFrom) && (!p.leaveTo || k <= p.leaveTo));
+      if (full) { n += 1; continue; }
+      const h = halfDayOn(p, day);
+      n += h === "day" ? 1 : h ? 0.5 : 0;
+    }
+    return n;
+  }
+  /**
+   * The scorecard's "This week" numbers for one person.
+   * d.cases [{key, created, closed, closedAt}], d.devops [{closed, closedDate, changed}], d.allocations [{caseKey, at}] (cases the Hub gave them).
+   * Cases assigned = cases given to them through the Hub this week, plus their cases opened this week.
+   */
+  function weekStatus(d, p, now = Date.now()) {
+    const { start, end } = weekRange(now), inWeek = (t) => { if (!t) return false; const x = new Date(t).getTime(); return x >= start && x < end; };
+    const assigned = new Set();
+    (d.allocations || []).forEach((a) => { if (inWeek(a.at)) assigned.add(String(a.caseKey)); });
+    (d.cases || []).forEach((c) => { if (inWeek(c.created)) assigned.add(String(c.key)); });
+    return {
+      start, end,
+      assigned: assigned.size,
+      leaveDays: leaveDaysInWeek(p, now),
+      casesClosed: d.closedKnown === false ? null : (d.cases || []).filter((c) => c.closed && inWeek(c.closedAt)).length,
+      devopsClosed: (d.devops || []).filter((i) => i.closed && inWeek(i.closedDate || i.changed)).length,
+    };
+  }
   /** KPIs as the administrator set them up; a person's own target wins over the team's. */
   function computeKpisCfg(d, person, kpis, now = Date.now()) {
-    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && KPI_CATALOG.some((c) => c.k === x.k));
+    const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && !!kpiDef(x));
     const openDo = (d.devops || []).filter((x) => !x.closed), cases = d.cases || [], openCases = cases.filter((x) => !x.closed);
     const val = (x) => {
+      if (isCustomKpi(x)) return customKpiValue(x, d, now);
       const days = Number(x.days) || 0;
       switch (x.k) {
         case "open": return openDo.length + openCases.length;
@@ -6301,7 +6413,7 @@ const ENGINE = (() => {
       return null;
     };
     const rows = list.map((x) => {
-      const c = KPI_CATALOG.find((y) => y.k === x.k), value = val(x);
+      const c = kpiDef(x), value = val(x);
       const own = person && person.kpiTargets && person.kpiTargets[x.k] !== undefined && person.kpiTargets[x.k] !== "" ? Number(person.kpiTargets[x.k]) : null;
       const target = own !== null ? own : x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
       let status = "none";
@@ -7131,7 +7243,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;
@@ -7664,8 +7776,9 @@ function readyToClose(ci) {
 function personData(p) {
   const dos = devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
   return {
-    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed })),
-    cases: casesOf(p).map((c) => ({ closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status })),
+    devops: dos.map((i) => ({ closed: isDoClosed(i), due: i.due, changed: i.changed, created: i.created, closedDate: i.closedDate || null, state: i.state, type: i.type, title: i.title, tags: i.tags || [], priority: i.devPriority === null || i.devPriority === undefined ? "" : String(i.devPriority) })),
+    cases: casesOf(p).map((c) => ({ key: c.key, closed: c.closed, created: c.created, modified: c.modified, closedAt: c.closedAt, readyToClose: readyToClose(c), status: c.status, subject: c.subject, client: c.client, category: c.category, priority: c.priority, product: c.product, clientType: c.clientType })),
+    allocations: ((HUB.cfg && HUB.cfg.allocations) || []).filter((a) => lc(a.to) === lc(p.email) || (!a.to && ENGINE.samePerson(a.toName, p))),
     reminders: (S.remlog || []).filter((e) => lc(e.email) === lc(p.email)),
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
   };
@@ -7673,6 +7786,16 @@ function personData(p) {
 const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function openLink(url) { const u = safeUrl(url); if (u) window.open(u, "_blank", "noopener"); }
+
+/* ---------- scorecard: this week (Monday to Sunday) ---------- */
+function weekLabel(w) { const f = (t) => new Date(t).toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short" }); return `${f(w.start)} – ${f(w.end - 1)}`; }
+const fmtDays = (n) => (n === null || n === undefined ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
+function renderWeekStatus(box, w) {
+  if (!box) return;
+  const tile = (v, l, s) => `<div class="wkst"><span class="v">${v === null || v === undefined ? "–" : v}</span><span class="l">${l}</span>${s ? `<span class="s">${s}</span>` : ""}</div>`;
+  box.innerHTML = `<div class="wkhead"><b>This week</b><span class="muted">${esc(weekLabel(w))}</span></div>
+    <div class="wkgrid">${tile(w.assigned, "Cases assigned", "")}${tile(fmtDays(w.leaveDays), "Days on leave", "")}${tile(w.casesClosed, "Cases closed", "")}${tile(w.devopsClosed, "DevOps closed", "")}</div>`;
+}
 
 /* ---------- My day ---------- */
 S.dayKind = ""; S.dayLimit = 25;
@@ -7859,6 +7982,7 @@ function renderDay() {
   { const kp = $("dayKpis") && $("dayKpis").closest("section"); if (kp) kp.hidden = !!view.all; const tp = $("dayTodos") && $("dayTodos").closest("section"); if (tp) tp.hidden = !!view.all; }
   if (view.all) { $("daySchedPanel").hidden = false; renderDaySched(view); return; }
   const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
+  renderWeekStatus($("dayWeek"), ENGINE.weekStatus(personData(me), me));
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
   // to-dos
@@ -7929,13 +8053,17 @@ function renderPerf() {
   ].map((t) => `<div class="tile ${t.cls}" style="cursor:default"><span class="l">${t.l}</span><span class="v">${t.v}</span><span class="s">${t.s}</span></div>`).join("");
   $("pfLive").textContent = `Live · ${S.nsLive ? "NetSuite live" : S.crmData ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data"} · DevOps ${S.demo ? "sample" : "refreshes automatically"}`;
   const defs = (res[0] && res[0].k.rows) || [];
-  $("pfHead").innerHTML = `<tr><th>Consultant</th><th>Overall</th>${defs.map((d) => `<th title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th></th></tr>`;
+  res.forEach((r) => { r.w = ENGINE.weekStatus(personData(r.p), r.p); });
+  const wk = res[0] ? weekLabel(res[0].w) : weekLabel(ENGINE.weekRange());
+  $("pfHead").innerHTML = `<tr><th rowspan="2">Consultant</th><th rowspan="2">Overall</th><th colspan="4" class="pfwk">This week <span class="muted" style="font-weight:400">${esc(wk)}</span></th>${defs.map((d) => `<th rowspan="2" title="${esc(d.s)}">${esc(d.l)}</th>`).join("")}<th rowspan="2"></th></tr>
+    <tr><th class="pfwk" title="Given to them through the Hub this week, plus their cases opened this week">Cases assigned</th><th class="pfwk">Days on leave</th><th class="pfwk">Cases closed</th><th class="pfwk">DevOps closed</th></tr>`;
   const order = { "Off track": 0, "Needs attention": 1, "On track": 2 };
-  $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k }) => `<tr>
+  $("pfRows").innerHTML = res.sort((a, b) => order[a.k.overall] - order[b.k.overall] || String(a.p.name).localeCompare(b.p.name)).map(({ p, k, w }) => `<tr>
       <td><b>${esc(p.name)}</b>${ENGINE.onLeave(p) ? ' <span class="badge b-amber">On leave</span>' : ""}<span class="muted" style="display:block;font-size:12px">${esc(ENGINE.listOf(p.products).join(", ") || "No products set")}</span></td>
       <td><span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span></td>
+      ${[w.assigned, fmtDays(w.leaveDays), w.casesClosed, w.devopsClosed].map((v) => `<td class="pfwk nowrap">${v === null || v === undefined ? "–" : v}</td>`).join("")}
       ${k.rows.map((r) => `<td class="kc ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}<span class="muted" style="display:block;font-weight:400;font-size:11.5px">${r.target !== null && r.target !== undefined ? (r.better === "high" ? "≥ " : "≤ ") + r.target + (r.unit || "") : ""}</span></td>`).join("")}
-      <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 3}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
+      <td><button class="btn2 small" type="button" data-perf-person="${esc(p.email)}">View work</button></td></tr>`).join("") || `<tr><td colspan="${defs.length + 7}" class="empty">Add your team under Settings › People &amp; access.</td></tr>`;
 
 }
 $("vPerf").addEventListener("click", (e) => {
@@ -13055,7 +13183,7 @@ function renderPeopleCards(D) {
         <div class="field"><span class="sr">Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
         <div class="help" style="margin:4px 0 0">How they get cases (products, seniority, limits, leave and half days) is set under <b>Team › Assign cases › Set up</b>. <button type="button" class="linkbtn" data-go-asteam style="color:var(--accent);font-weight:600">Open it</button></div></section>
         <section><h4>Their own targets</h4><div class="help" style="margin-top:0">Leave empty to use the team target.</div><div class="pgrid">
-          ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
+          ${kpiOn(D).filter((x) => ENGINE.kpiDef(x) && ENGINE.kpiDef(x).better !== "info").map((x) => { const c = ENGINE.kpiDef(x);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
         </div></section>
         <div class="prow" style="justify-content:space-between">${isOwner ? '<span class="muted" style="font-size:12.5px">The main administrator can\'t be removed.</span>' : `<button class="btn2 small" type="button" data-pdel="${i}">Remove ${esc(p.name || "this person")}</button>`}<button class="btn2 small" type="button" data-pa-open="${i}">Close</button></div>
@@ -13068,12 +13196,88 @@ function renderPeopleCards(D) {
 function renderKpiSetup(D) {
   const k = D.kpis || [];
   const row = (c) => { const x = k.find((y) => y.k === c.k) || { k: c.k, on: false, target: c.def, days: c.days || null };
-    return `<tr class="${x.on !== false && k.some((y) => y.k === c.k) ? "" : "muted"}"><td><input type="checkbox" class="cb" data-kon="${c.k}" ${x.on !== false && k.some((y) => y.k === c.k) ? "checked" : ""} aria-label="Measure ${esc(c.l)}"></td>
-      <td><b>${esc(c.l)}</b><span class="muted" style="display:block;font-size:12.5px">${esc(c.s)}</span></td>
+    const on = x.on !== false && k.some((y) => y.k === c.k);
+    return `<tr class="${on ? "" : "muted"}"><td><input type="checkbox" class="cb" data-kon="${c.k}" ${on ? "checked" : ""} aria-label="Measure ${esc(c.l)}"></td>
+      <td><b>${esc(c.l)}</b>${c.custom ? ' <span class="badge b-blue">Your own</span>' : ""}<span class="muted" style="display:block;font-size:12.5px">${esc(c.s)}</span></td>
       <td>${c.better === "info" ? '<span class="muted">For information</span>' : `${c.better === "low" ? "At most" : "At least"} <input class="inp small" type="number" min="0" data-kt="${c.k}" value="${esc(x.target === null || x.target === undefined ? "" : x.target)}" style="width:80px" aria-label="Target for ${esc(c.l)}">${c.unit ? ` ${esc(c.unit === "d" ? "days" : c.unit)}` : ""}${c.k === "open" ? '<span class="muted" style="display:block;font-size:12px">Empty = each person\'s own maximum</span>' : ""}`}</td>
-      <td>${c.days ? `<input class="inp small" type="number" min="1" max="365" data-kd="${c.k}" value="${esc(x.days || c.days)}" style="width:70px" aria-label="Days for ${esc(c.l)}"> days` : ""}</td></tr>`; };
-  $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
+      <td>${c.custom ? `<span style="display:flex;gap:6px"><button type="button" class="btn2 small" data-kedit="${esc(c.k)}">Edit</button><button type="button" class="btn2 small" data-kdel="${esc(c.k)}">Remove</button></span>`
+        : c.days ? `<input class="inp small" type="number" min="1" max="365" data-kd="${c.k}" value="${esc(x.days || c.days)}" style="width:70px" aria-label="Days for ${esc(c.l)}"> days` : ""}</td></tr>`; };
+  const own = k.filter((x) => ENGINE.isCustomKpi(x)).map((x) => ENGINE.kpiDef(x));
+  $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}${own.map(row).join("")}</tbody></table></div>
+    ${PA.kb ? kpiBuilderHtml() : `<div style="margin-top:10px"><button type="button" class="btn small" id="kbNew">+ Create your own measurement</button> <span class="muted" style="font-size:12.5px">Count anything on cases or DevOps items, e.g. cases closed this month in the Payroll category, or bugs still open.</span></div>`}`;
 }
+
+/* ---------- create your own measurement ---------- */
+PA.kb = null;
+function kpiWordList(x) {
+  if (!x.field) return [];
+  const vals = new Set();
+  if (x.what === "devops") (typeof devopsAll === "function" ? devopsAll() : []).forEach((i) => { const v = x.field === "priority" ? i.devPriority : i[x.field]; (Array.isArray(v) ? v : [v]).forEach((y) => { if (y !== null && y !== undefined && String(y).trim()) vals.add(String(y).trim()); }); });
+  else { const d = tabCrm(); Object.keys((d && d.rows) || {}).slice(0, 3000).forEach((key) => { const c = caseInfo(key); const v = c && c[x.field]; if (v && x.field !== "subject") vals.add(String(v).trim()); }); }
+  return [...vals].sort().slice(0, 300);
+}
+function kpiPreview(x) {
+  const list = people().filter((p) => p.active !== false && p.email);
+  const res = list.map((p) => ({ p, v: ENGINE.customKpiValue(x, personData(p)) })).filter((r) => r.v !== null && r.v !== undefined);
+  const unit = x.calc === "pct" ? "%" : x.calc === "avgDays" ? " days" : "";
+  if (!res.length) return "Right now: no data yet for anyone.";
+  return "Right now: " + res.slice(0, 8).map((r) => `<b>${esc((r.p.name || r.p.email).split(" ")[0])}</b> ${r.v}${unit}`).join(" · ") + (res.length > 8 ? ` · +${res.length - 8} more` : "");
+}
+function kpiBuilderHtml() {
+  const x = PA.kb.x, opt = (list, v) => list.map(([k, l]) => `<option value="${esc(k)}" ${String(v) === k ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const fields = ENGINE.KPI_FIELDS[x.what === "devops" ? "devops" : "cases"];
+  return `<div class="kpibuild" id="kpiBuild">
+    <b>${PA.kb.k ? "Change your measurement" : "Create your own measurement"}</b>
+    <label class="field"><span>Name on the scorecard</span><input class="inp" data-kb="label" value="${esc(x.label || "")}" placeholder="e.g. Payroll cases closed" maxlength="60"></label>
+    <div class="kbrow"><span>Count</span>
+      <select class="inp small" data-kb="what" aria-label="What to count">${opt([["cases", "Cases"], ["devops", "DevOps items"]], x.what)}</select>
+      <select class="inp small" data-kb="which" aria-label="Which ones">${opt(ENGINE.KPI_WHICH, x.which)}</select>
+      ${ENGINE.kpiNeedsDays(x) ? `<input class="inp small" type="number" min="1" max="365" data-kb="days" value="${esc(x.days || 7)}" style="width:70px" aria-label="Days"> days` : ""}
+    </div>
+    <div class="kbrow"><span>Only those where</span>
+      <select class="inp small" data-kb="field" aria-label="Field">${opt(fields, x.field || "")}</select>
+      ${x.field ? `<select class="inp small" data-kb="not" aria-label="Contains or not">${opt([["0", "contains"], ["1", "doesn't contain"]], x.not ? "1" : "0")}</select>` : ""}
+    </div>
+    ${x.field ? `<label class="field"><span>Any of these words <span class="muted">(press Enter after each)</span></span>${chipField("kbwords", x.words || [], { label: "Words", placeholder: "e.g. Payroll", list: kpiWordList(x), wide: true, onChange: (v) => { PA.kb.x.words = v; kpiPreviewRefresh(); } })}</label>` : ""}
+    <div class="kbrow"><span>Show as</span><select class="inp small" data-kb="calc" aria-label="Show as">${opt(ENGINE.KPI_CALC, x.calc)}</select>
+      ${x.calc === "pct" ? `<span class="muted" style="font-size:12.5px">share of the ${x.what === "devops" ? "items" : "cases"} above that match the words</span>` : ""}</div>
+    <div class="kbrow"><span>Target</span><select class="inp small" data-kb="better" aria-label="Target type">${opt([["low", "At most"], ["high", "At least"], ["info", "No target (for information)"]], x.better)}</select>
+      ${x.better !== "info" ? `<input class="inp small" type="number" min="0" data-kb="target" value="${esc(x.target === undefined || x.target === null ? "" : x.target)}" style="width:80px" aria-label="Target">${x.calc === "pct" ? " %" : x.calc === "avgDays" ? " days" : ""}` : ""}</div>
+    <div class="kbprev"><span class="muted">Reads as:</span> <b id="kbDesc">${esc(ENGINE.describeKpi(x))}</b><div id="kbPrev" style="margin-top:4px">${kpiPreview(x)}</div></div>
+    <div style="display:flex;gap:8px"><button type="button" class="btn small" id="kbSave">${PA.kb.k ? "Update measurement" : "Add to the scorecard"}</button><button type="button" class="btn2 small" id="kbCancel">Cancel</button></div>
+    <span class="muted" style="font-size:12px">Click <b>Save changes</b> at the bottom of the page to keep it.</span>
+  </div>`;
+}
+function kpiPreviewRefresh() { const d = $("kbDesc"), p = $("kbPrev"); if (d) d.textContent = ENGINE.describeKpi(PA.kb.x); if (p) p.innerHTML = kpiPreview(PA.kb.x); }
+$("vAccess").addEventListener("click", (e) => {
+  const D = HUB.draft; if (!D) return;
+  if (e.target.closest("#kbNew")) { PA.kb = { k: "", x: { custom: true, label: "", what: "cases", which: "closed", days: 7, field: "", words: [], not: false, calc: "count", better: "high", target: 5 } }; renderKpiSetup(D); const n = document.querySelector('[data-kb="label"]'); if (n) n.focus(); return; }
+  if (e.target.closest("#kbCancel")) { PA.kb = null; renderKpiSetup(D); return; }
+  if (e.target.closest("#kbSave")) {
+    const x = PA.kb.x;
+    if (!String(x.label || "").trim()) { const n = document.querySelector('[data-kb="label"]'); if (n) { n.setCustomValidity("Give it a name for the scorecard."); n.reportValidity(); setTimeout(() => n.setCustomValidity(""), 2500); } return; }
+    if (x.field && !(x.words || []).length) x.field = "";
+    D.kpis = D.kpis || [];
+    if (PA.kb.k) { const cur = D.kpis.find((y) => y.k === PA.kb.k); Object.assign(cur, x, { k: PA.kb.k }); }
+    else D.kpis.push({ ...x, k: "c_" + Date.now().toString(36), on: true, label: x.label.trim() });
+    PA.kb = null; renderKpiSetup(D); renderPeopleCards(D); return;
+  }
+  const ed = e.target.closest("[data-kedit]"); if (ed) { const cur = (D.kpis || []).find((y) => y.k === ed.dataset.kedit); if (cur) { PA.kb = { k: cur.k, x: JSON.parse(JSON.stringify(cur)) }; renderKpiSetup(D); } return; }
+  const del = e.target.closest("[data-kdel]"); if (del) { D.kpis = (D.kpis || []).filter((y) => y.k !== del.dataset.kdel); if (PA.kb && PA.kb.k === del.dataset.kdel) PA.kb = null; renderKpiSetup(D); renderPeopleCards(D); }
+});
+$("vAccess").addEventListener("input", (e) => {
+  const t = e.target; if (!PA.kb || !t.dataset.kb || t.tagName === "SELECT") return;
+  const k = t.dataset.kb; PA.kb.x[k] = t.type === "number" ? (t.value === "" ? "" : Number(t.value)) : t.value; kpiPreviewRefresh();
+});
+$("vAccess").addEventListener("change", (e) => {
+  const t = e.target; if (!PA.kb || !t.dataset.kb || t.tagName !== "SELECT") return;
+  const x = PA.kb.x, k = t.dataset.kb;
+  if (k === "not") x.not = t.value === "1"; else x[k] = t.value;
+  if (k === "what") { x.field = ""; x.words = []; }
+  if (k === "field") x.words = [];
+  if (k === "calc" && t.value === "pct" && !x.field) x.field = x.what === "devops" ? "state" : "status";
+  renderKpiSetup(HUB.draft);
+});
 
 function renderKeyClients() { /* client rules and client types are under Team › Assign cases › Set up */ }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { const tab = e.target.closest("[data-go-asteam]").dataset.goAsteam || "team"; AS.open = true; AS.tab = tab; store.set("sh.asTab", tab); show("assign"); } });
@@ -13095,6 +13299,7 @@ $("vAccess").addEventListener("input", (e) => {
 $("vAccess").addEventListener("change", (e) => {
   const D = HUB.draft; if (!D) return; const t = e.target;
   if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
+  if (t.dataset.kon && (D.kpis || []).some((y) => y.k === t.dataset.kon && ENGINE.isCustomKpi(y))) { kpiEdit(D, t.dataset.kon, { on: t.checked }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
