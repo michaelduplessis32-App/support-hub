@@ -2,6 +2,14 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 80 · 2026-12-10 22:19
+- Team › Assign cases › Who gets cases, each person: **Away** now has two lists, filled in like half days:
+  - **Leave**: any number of stretches (first day, last day, note), each shown as a chip you can remove
+  - **Project / Other**: the same, for days someone isn't available for support work (a project, training, …)
+- Nobody is given cases on these days, also when planning when work can be finished. "Away today" and Reassign say whether it's leave or a project
+- Only Leave counts as "Days on leave" on the scorecard; Project / Other days don't
+- The older single "Leave from / to" dates are moved into the Leave list when the setup is next saved
+
 ## Build 79 · 2026-12-10 22:09
 - My day, each work item (and Up next): the green button stays; **Email client**, **Log activity** and **Start timer** are gone. Two white buttons instead: **Open CRM** (the case in NetSuite) and **Open DevOps** (the DevOps item), each in a new tab. A button is greyed out when there's no case or DevOps item to open. Emailing, logging activities and the timer are still in the case itself (the green button)
 

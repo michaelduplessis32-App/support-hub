@@ -47,6 +47,9 @@ const w = E.weekRange(now);
 ok("week starts Monday", new Date(w.start).getDay() === 1 && new Date(w.start).getDate() === 7 && w.end - w.start === 7 * DAY);
 const p = { name: "Lerato", workDays: ["1", "2", "3", "4", "5"], leaveFrom: "2026-12-07", leaveTo: "2026-12-08", halfDays: [{ date: "2026-12-11", part: "pm" }] };
 ok("leave days this week: 2 full + 1 half", E.leaveDaysInWeek(p, now) === 2.5, E.leaveDaysInWeek(p, now));
+ok("several leave stretches add up; project days aren't leave", E.leaveDaysInWeek({ away: [{ from: "2026-12-07", to: "2026-12-07", kind: "leave" }, { from: "2026-12-09", to: "2026-12-10", kind: "leave" }, { from: "2026-12-11", to: "2026-12-11", kind: "project" }] }, now) === 3);
+ok("away on a project day: no cases then", E.onLeave({ away: [{ from: "2026-12-10", to: "2026-12-10", kind: "project" }] }, now) && !E.onLeave({ away: [{ from: "2026-12-11", to: "2026-12-12", kind: "project" }] }, now));
+ok("older single leave dates still work", E.onLeave({ leaveFrom: "2026-12-09", leaveTo: "2026-12-11" }, now) && E.awayRanges({ leaveFrom: "2026-12-09", leaveTo: "2026-12-11", away: [{ from: "2026-12-20", to: "2026-12-21", kind: "project" }] }).length === 2);
 ok("leave over a weekend doesn't count", E.leaveDaysInWeek({ leaveFrom: "2026-12-12", leaveTo: "2026-12-20" }, now) === 0);
 const ws = E.weekStatus(d, p, now);
 ok("cases assigned this week (given by the Hub + opened)", ws.assigned === 2, ws);   // 9 (given by the Hub) and 3 (given and opened); 8 was last week

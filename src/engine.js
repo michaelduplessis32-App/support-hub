@@ -18,16 +18,34 @@ const ENGINE = (() => {
     const k = dk(d), parts = new Set(((p && p.halfDays) || []).filter((h) => h && h.date === k).map((h) => h.part));
     return parts.has("am") && parts.has("pm") ? "day" : parts.has("am") ? "am" : parts.has("pm") ? "pm" : "";
   }
-  /** Is this person on leave right now? leaveFrom/leaveTo are yyyy-mm-dd (either may be blank); half days count during their half. */
+  /**
+   * Every stretch of time a person is away: p.away = [{from, to, kind: "leave"|"project", note}] (yyyy-mm-dd; either may be blank),
+   * plus the older single leaveFrom/leaveTo (as leave). Nobody gets cases on these days.
+   */
+  function awayRanges(p) {
+    if (!p) return [];
+    const out = (Array.isArray(p.away) ? p.away : []).filter((r) => r && (r.from || r.to)).map((r) => ({ from: r.from || "", to: r.to || "", kind: r.kind === "project" ? "project" : "leave", note: r.note || "" }));
+    if (p.leaveFrom || p.leaveTo) { const dup = out.some((r) => r.from === (p.leaveFrom || "") && r.to === (p.leaveTo || "")); if (!dup) out.push({ from: p.leaveFrom || "", to: p.leaveTo || "", kind: "leave", note: p.leaveNote || "" }); }
+    return out.sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  }
+  /** The stretch of time away that covers this day (or null). kind: only "leave" or only "project"; empty = either. */
+  function awayOn(p, d, kind) {
+    if (!p) return null;
+    const k = dk(d);
+    if (p.leave === true && !p.leaveFrom && !p.leaveTo && (!kind || kind === "leave")) return { from: "", to: "", kind: "leave", note: p.leaveNote || "" };
+    return awayRanges(p).find((r) => (!kind || r.kind === kind) && (!r.from || k >= r.from) && (!r.to || k <= r.to)) || null;
+  }
+  /** The stretch away now, or the next one coming up (or null). */
+  function nextAway(p, now = Date.now()) {
+    const k = dk(now);
+    return awayRanges(p).find((r) => !r.to || r.to >= k) || null;
+  }
+  /** Is this person away right now (leave, project/other, or their half day off)? */
   function onLeave(p, now = Date.now()) {
     if (!p) return false;
     const h = halfDayOn(p, now), hr = new Date(now).getHours() + new Date(now).getMinutes() / 60;
     if (h === "day" || (h === "am" && hr < MIDDAY) || (h === "pm" && hr >= MIDDAY)) return true;
-    if (p.leave === true && !p.leaveFrom && !p.leaveTo) return true;
-    const from = p.leaveFrom ? new Date(p.leaveFrom + "T00:00:00").getTime() : null;
-    const to = p.leaveTo ? new Date(p.leaveTo + "T23:59:59").getTime() : null;
-    if (from === null && to === null) return false;
-    return (from === null || now >= from) && (to === null || now <= to);
+    return !!awayOn(p, now);
   }
   /** Does a name from NetSuite/DevOps ("Lerato Mokoena", "lerato@x.com") belong to this person? */
   function samePerson(name, p) {
@@ -279,8 +297,7 @@ const ENGINE = (() => {
     for (let i = 0; i < 7; i++) {
       const day = new Date(start); day.setDate(day.getDate() + i);
       if (!working.includes(String(day.getDay()))) continue;
-      const k = dk(day);
-      const full = (p.leave === true && !p.leaveFrom && !p.leaveTo) || (!!(p.leaveFrom || p.leaveTo) && (!p.leaveFrom || k >= p.leaveFrom) && (!p.leaveTo || k <= p.leaveTo));
+      const full = !!awayOn(p, day, "leave");                          // project / other days are not leave
       if (full) { n += 1; continue; }
       const h = halfDayOn(p, day);
       n += h === "day" ? 1 : h ? 0.5 : 0;
@@ -954,12 +971,7 @@ const ENGINE = (() => {
   }
   const paceFactor = (p, measured) => ({ fast: 0.75, normal: 1, slow: 1.35 }[low(p.pace)] || (measured && measured.measured ? measured.factor : 1));
   const dayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
-  function leaveOn(p, d) {
-    const k = dayKey(d);
-    if (p.leaveFrom && k < p.leaveFrom) return false;
-    if (p.leaveTo && k > p.leaveTo) return false;
-    return !!(p.leaveFrom || p.leaveTo) && (!p.leaveFrom || k >= p.leaveFrom) && (!p.leaveTo || k <= p.leaveTo);
-  }
+  function leaveOn(p, d) { return !!awayOn(p, d); }       // leave or project/other: no case work that day
   /**
    * When could this person start and finish a case of `effortH` hours, after their backlog of `backlogH` hours?
    * Day by day: their case hours per day, minus appointments, nothing at weekends or on leave.
@@ -1160,7 +1172,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

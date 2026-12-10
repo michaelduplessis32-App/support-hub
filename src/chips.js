@@ -105,3 +105,43 @@ document.addEventListener("click", (e) => {
   const rm = e.target.closest && e.target.closest("[data-hd-rm]");
   if (rm) { const v = rm.dataset.hdRm, key = v.slice(0, v.lastIndexOf("|")), i = Number(v.split("|").pop()), c = HDF[key]; if (!c) return; c.list = c.list.filter((_h, k) => k !== i); c.onChange(c.list.slice()); hdRepaint(key); }
 });
+
+/* ---------- stretches of time away (leave, or project / other): from and to dates, any number of them ---------- */
+const RGF = {};
+const rgToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const rgDate = (k) => (k ? new Date(k + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "");
+const rgLabel = (r) => `${r.from ? rgDate(r.from) : "now"}${r.to && r.to !== r.from ? ` – ${rgDate(r.to)}` : r.to ? "" : " onwards"}${r.note ? ` · ${r.note}` : ""}`;
+/** Ranges still to come or going on (not ended), in date order. */
+const rgUpcoming = (list) => (list || []).filter((r) => r && (r.from || r.to) && (!r.to || r.to >= rgToday())).sort((a, b) => String(a.from).localeCompare(String(b.from)));
+function rangeField(key, list, onChange, label, notePh) {
+  RGF[key] = { list: rgUpcoming(list), onChange, label, notePh };
+  const L = RGF[key].list, k = esc(key);
+  return `<div class="hdfield" data-rgbox="${k}"><span class="hdlabel">${esc(label)}</span>
+    <div class="wordbox chipbox wide" role="group" aria-label="${esc(label)}">${L.map((r, i) => `<span class="wordchip">${esc(rgLabel(r))}<button type="button" data-rg-rm="${k}|${i}" aria-label="Remove ${esc(rgLabel(r))}">✕</button></span>`).join("") || '<span class="muted" style="font-size:12.5px">None</span>'}</div>
+    <div class="hdadd"><label class="sr" for="rgf-${k}">${esc(label)}: from</label><input class="inp small" type="date" id="rgf-${k}" data-rg-from="${k}" aria-label="${esc(label)}: from">
+      <span class="muted">to</span><input class="inp small" type="date" data-rg-to="${k}" aria-label="${esc(label)}: to">
+      <input class="inp small" data-rg-note="${k}" placeholder="${esc(notePh || "Note")}" aria-label="${esc(label)}: note" style="min-width:160px">
+      <button type="button" class="btn2 small" data-rg-add="${k}">Add ${esc(label.toLowerCase())}</button></div></div>`;
+}
+function rgRepaint(key) {
+  const box = document.querySelector(`[data-rgbox="${CSS && CSS.escape ? CSS.escape(key) : key}"]`), c = RGF[key];
+  if (box && c) box.outerHTML = rangeField(key, c.list, c.onChange, c.label, c.notePh);
+}
+document.addEventListener("click", (e) => {
+  const add = e.target.closest && e.target.closest("[data-rg-add]");
+  if (add) {
+    const key = add.dataset.rgAdd, c = RGF[key]; if (!c) return;
+    const q = (a) => document.querySelector(`[${a}="${CSS && CSS.escape ? CSS.escape(key) : key}"]`);
+    const fi = q("data-rg-from"), ti = q("data-rg-to"), ni = q("data-rg-note");
+    let from = fi && fi.value, to = (ti && ti.value) || from;
+    const warn = (el, msg) => { if (el) { el.setCustomValidity(msg); el.reportValidity(); setTimeout(() => el.setCustomValidity(""), 2500); } };
+    if (!from) return warn(fi, "Pick the first day.");
+    if (to < from) return warn(ti, "The last day can't be before the first day.");
+    if (to < rgToday()) return warn(ti, "Pick dates from today on.");
+    const r = { from, to, note: ((ni && ni.value) || "").trim().slice(0, 80) };
+    if (!c.list.some((x) => x.from === r.from && x.to === r.to)) c.list = rgUpcoming([...c.list, r]);
+    c.onChange(c.list.slice()); rgRepaint(key); return;
+  }
+  const rm = e.target.closest && e.target.closest("[data-rg-rm]");
+  if (rm) { const v = rm.dataset.rgRm, key = v.slice(0, v.lastIndexOf("|")), i = Number(v.split("|").pop()), c = RGF[key]; if (!c) return; c.list = c.list.filter((_r, k) => k !== i); c.onChange(c.list.slice()); rgRepaint(key); }
+});

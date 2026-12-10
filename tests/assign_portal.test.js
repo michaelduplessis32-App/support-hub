@@ -133,12 +133,28 @@ const TEAM = JSON.stringify([
   await tab("team");
   ok("Who gets cases: one card per person, details on click", !t.d.querySelector('[data-chip-in="p2-cats"]'));
   click(t, '[data-as-popen="2"]'); await wait(50);
-  ok("person card opens with skills, limits and leave", !!t.d.querySelector('[data-chip-in="p2-cats"]') && !!t.d.querySelector('[data-as-p="2"][data-k="maxActive"]') && !!t.d.querySelector('[data-hdbox="as2-half"]') && !!t.d.querySelector('[data-as-p="2"][data-k="leaveNote"]'));
+  ok("person card opens with skills, limits and leave", !!t.d.querySelector('[data-chip-in="p2-cats"]') && !!t.d.querySelector('[data-as-p="2"][data-k="maxActive"]') && !!t.d.querySelector('[data-hdbox="as2-half"]') && !!t.d.querySelector('[data-rgbox="as2-leave"]') && !!t.d.querySelector('[data-rgbox="as2-proj"]'));
+  // several stretches of leave, and project / other time, like half days
+  { const add = (key, from, to, note) => { const q = (a) => t.d.querySelector(`[${a}="${key}"]`); q("data-rg-from").value = from; q("data-rg-to").value = to; q("data-rg-note").value = note; q("data-rg-add").click(); };
+    const iso = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    add("as2-leave", iso(10), iso(14), "Annual leave"); await wait(20);
+    add("as2-leave", iso(30), iso(31), "Family"); await wait(20);
+    add("as2-proj", iso(20), iso(22), "Go-live project"); await wait(20);
+    ok("Leave: add several stretches, each shown as a chip", t.d.querySelectorAll('[data-rgbox="as2-leave"] .wordchip').length === 2 && /Annual leave/.test(t.d.querySelector('[data-rgbox="as2-leave"]').textContent) && /Family/.test(t.d.querySelector('[data-rgbox="as2-leave"]').textContent));
+    ok("Project / Other: its own list", t.d.querySelectorAll('[data-rgbox="as2-proj"] .wordchip').length === 1 && /Go-live project/.test(t.d.querySelector('[data-rgbox="as2-proj"]').textContent));
+    add("as2-leave", iso(5), iso(3), "Backwards"); await wait(20);
+    ok("Leave: the last day can't be before the first", t.d.querySelectorAll('[data-rgbox="as2-leave"] .wordchip').length === 2);
+    globalThis.__iso = iso; }
   chipType("p2-cats", "Access, Reports");
   click(t, "[data-as-save]"); await wait(300);
   ok("queue names saved", t.E("HUB.cfg.assign.queueNames") === "Corporate Support, Dealer Support, Payroll Queue", t.E("HUB.cfg.assign.queueNames"));
   ok("setup saved", t.E("HUB.cfg.assign.weights.continuity") === 60 && t.E("JSON.stringify(HUB.cfg.assign.difficultyRules)") === JSON.stringify([{ field: "subject", op: "contains", value: "password", level: "Easy" }]) && t.E("HUB.cfg.assign.effort.Hard") === 20 && t.E("HUB.cfg.assign.graceMinutes") === 0, t.E("JSON.stringify(HUB.cfg.assign)"));
   ok("team profile saved to people", t.E('JSON.stringify(HUB.cfg.people.find((p) => p.email === "ayesha@x.com").categories)') === '["Access","Reports"]');
+  { const iso = globalThis.__iso, aw = JSON.parse(t.E('JSON.stringify(HUB.cfg.people.find((p) => p.email === "ayesha@x.com").away)'));
+    ok("Away saved: 2 leave + 1 project", aw.filter((r) => r.kind === "leave").length === 2 && aw.filter((r) => r.kind === "project").length === 1, aw);
+    const p = 'HUB.cfg.people.find((p) => p.email === "ayesha@x.com")';
+    ok("No cases on leave days, nor on project days; free days in between are fine", t.E(`ENGINE.onLeave(${p}, new Date("${iso(12)}T10:00").getTime())`) && t.E(`ENGINE.onLeave(${p}, new Date("${iso(21)}T10:00").getTime())`) && t.E(`ENGINE.onLeave(${p}, new Date("${iso(30)}T10:00").getTime())`) && !t.E(`ENGINE.onLeave(${p}, new Date("${iso(17)}T10:00").getTime())`));
+    ok("Project days are not counted as leave days", t.E(`ENGINE.awayOn(${p}, new Date("${iso(21)}T10:00"), "leave")`) === null && !!t.E(`ENGINE.awayOn(${p}, new Date("${iso(21)}T10:00"), "project")`)); }
   const r2 = [...t.d.querySelectorAll(".asrow")].find((r) => /10701/.test(r.textContent));
   ok("easy password case goes to the junior", /Easy/.test(r2.textContent) && /Suggested: Ayesha Khan/.test(r2.textContent), r2.textContent.slice(0, 400));
   // ---------- assign by hand ----------

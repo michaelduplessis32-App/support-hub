@@ -17,7 +17,8 @@ function renderPeopleCards(D) {
     const open = PA.open.has(i) || !p.email;
     const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
     const nextHalf = hdUpcoming(p.halfDays)[0];
-    const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
+    const na = ENGINE.nextAway(p);
+    const leave = ENGINE.onLeave(p) ? ((ENGINE.awayOn(p, Date.now()) || {}).kind === "project" ? "On a project now" : "Away now") : na ? `${na.kind === "project" ? "Project" : "Leave"} from ${na.from}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
     const chips = [p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
