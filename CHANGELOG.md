@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 75 · 2026-12-10 21:20
+- My day colours, new standard: a new CRM case (first response, within 1 day) is **Urgent**, and no update for more than **5 days** is **Urgent**. The rest stays as it was. "Back to the standard colours" now goes back to these
+
 ## Build 74 · 2026-12-10 21:05
 - **Settings › People & access › My day colours**: choose for each situation whether a work item shows as Urgent (red), Soon (orange) or On track (green), and change the days (due within, new case within, no update for more than). A new optional rule makes items with no update for a long time Urgent. **Back to the standard colours** undoes your choices
 - My day lists Urgent items first, then Soon, then On track

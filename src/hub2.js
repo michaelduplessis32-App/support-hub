@@ -355,9 +355,9 @@ const DAY_RULE_DEFS = [
   { k: "caseClosed", l: "CRM case is closed, but its DevOps item is still open", tone: "orange" },
   { k: "doClosed", l: "All its DevOps items are closed, but the CRM case is still open", tone: "orange" },
   { k: "dueSoon", l: "DevOps item is due within", days: 2, unit: "days", tone: "orange" },
-  { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "orange" },
+  { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "red" },
   { k: "noUpdateLong", l: "No update for more than", days: "", unit: "days (leave empty to not use this)", tone: "red", optional: true },
-  { k: "noUpdate", l: "No update for more than", days: "upd", unit: "days", tone: "orange" },
+  { k: "noUpdate", l: "No update for more than", days: 5, unit: "days", tone: "red" },
   { k: "waiting", l: "CRM case is waiting on its DevOps item", tone: "green" },
   { k: "other", l: "Everything else (work in progress)", tone: "green" },
 ];
