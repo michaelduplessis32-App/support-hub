@@ -3,13 +3,43 @@
 Michael collects the NetSuite changes the Hub needs here and sends them to the CRM administrator together, so the administrator isn't asked for each change separately.
 
 **How this list works**
-- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. The version 7 file of 8 December is uploaded; everything added since is in **version 8**, the file in this repository now.
+- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. Version 8 is uploaded (10 December); everything added since is in **version 9**, the file in this repository now.
 - When Michael sends the list, the batch moves to *Sent* with the date. When the administrator confirms, it moves to *Done*.
 - The detailed how-to for each kind of change is in the administrator steps doc: https://claude.ai/artifact/16TDVXGCntNcKwCMCJ5SKY
 
 ## Waiting (not sent yet)
 
-### 1. Upload connector version 8 (urgent: activities from the Hub land on the customer, not the case, until it's uploaded)
+### 1. Upload connector version 9
+- **Why:** the administrator uploaded **version 8** on 10 December. Two changes came after it, in **version 9**:
+  - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
+  - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so new DevOps items get it, and the *Practice number field* setting can stay empty.
+- **What to do:**
+  1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 9 file in **Select File**, keep the same name and folder, and click **Save**.
+  2. Open the file again. Its second line must say **Version 9**. Nothing needs to be redeployed, and no settings change.
+- **Check:** log an activity on a test case in the Hub: no notification email arrives. Then on a case whose customer has an AHT PRACTICE NO, click *Create a new DevOps item*: the Practice Number is filled in.
+- **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 9). It contains everything in versions 7 and 8.
+
+## Check with the administrator: may still be open from before 8 December
+
+These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.
+
+- **Employees: View** on the role(s) that assign cases (Setup › Users/Roles › Manage Roles › Permissions › Lists). The Hub needs it to assign and reassign cases.
+- **Consultants' email addresses** on their NetSuite employee records match the Hub's People & access.
+- **The new saved search can be read by the connector.** It's `customsearch_aht_case_alert_ss_4_2_2__72`, and the error was *YOUR_SEARCH_CONTAINS_A_REFERENCE_TO_JOIN_FOR_WHICH_YOU_DO_NOT_HAVE_A_PERMISSION*. To fix it:
+  - Check the connector's Execution Log to see which record the join is to.
+  - Then either replace "Record : Field" columns and criteria with the case's own fields, or give the consultants' role View on that record, plus **Perform Search**.
+- **Escalated To** added as a column on that saved search (Results subtab).
+- **Saved search criteria** return the 137 cases from the list view. Filters on the results page don't count: the conditions must be on the **Criteria** subtab. Ideally the criteria also include cases closed in the last 6 months.
+
+## Sent
+
+(nothing yet)
+
+## Done
+
+### Batch of 10 December (connector version 8 and its settings), done as confirmed by Michael
+
+#### 1. Upload connector version 8 (urgent: activities from the Hub land on the customer, not the case, until it's uploaded)
 - **Why:** the file uploaded on 10 December is the version 7 file of **8 December 13:13**. Changes made after that are now in **version 8**:
   - Tasks from the Hub land on the case. In version 7, setting the company after the case cleared the case, so tasks ended up only on the customer.
   - Tasks are Completed unless the consultant keeps them open.
@@ -18,15 +48,13 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - The Hub's Schedule is kept as events in NetSuite, so Michael can see everyone's schedule (item 5).
   - The descriptions of open cases are read in one request, so DevOps numbers named in them are linked automatically.
   - The email addresses on the case's emails (sender, To, Cc) are read more reliably, so the Hub can suggest them when emailing the client.
-  - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
-  - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so the *Practice number field* setting can stay empty.
 - **What to do:**
   1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 8 file in **Select File**, keep the same name and folder, and click **Save**.
   2. Open the file again. Its second line must say **Version 8**, and the file must contain `schedSave`. Nothing needs to be redeployed.
 - **Check:** in the Hub, log 15 minutes on a test case. In NetSuite, the **case's** Activities show a new completed task with a 0:15 time entry inside it.
 - **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 8). It contains everything in version 7.
 
-### 2. Shared support sender for emails from the Hub (and the client's contacts)
+#### 2. Shared support sender for emails from the Hub (and the client's contacts)
 - **Why:** when a consultant emails a client from the Hub, the client must see the consultant's name only, never their own email address. Otherwise clients start emailing support staff directly. The Hub signs each email with the consultant's name. The sender address must be a shared support address.
 - **What to do:**
   1. Choose or create an employee record for the shared sender, for example **AHT Support**. Give it the support email address clients should see, and that replies should go to (the address that forwards to NetSuite's case capture). It needs no login access.
@@ -42,7 +70,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 - **Check:** in the Hub, open a case, click Email the client, and send a test email to your own address. It arrives from *AHT Support* with the support address, signed with the consultant's name. In NetSuite, it shows on the case's Communication › Messages.
 - **Note:** the code for this is in version 7, which is uploaded. Only the steps above are still needed.
 
-### 3. Let consultants change the case's category, company and contacts from the Hub
+#### 3. Let consultants change the case's category, company and contacts from the Hub
 - **Why:** on a case, consultants can now change the **Category** and **Sub Category**, see all of the company's contacts and add a new one, and move the case to the right company (found by practice number or name). They do this under their own NetSuite login, so NetSuite's permissions apply and the change is recorded under their name.
 - **What to do:**
   1. **Two new connector parameters.** On the connector **script** record (Customization › Scripting › Scripts › AHT Support Hub Connector › Edit › Parameters › New Parameter), add both. Each is Type **Free-Form Text**, Preference empty:
@@ -64,7 +92,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - Search a practice number and link the case to that company. The case's Company changes.
 - **Note:** the code is in connector version 7, which is uploaded. Only the steps above are still needed.
 
-### 4. A folder for pictures in emails sent from the Hub (optional, needs version 8)
+#### 4. A folder for pictures in emails sent from the Hub (optional, needs version 8)
 - **Why:** consultants can now paste a screenshot into the message of an email sent from the Hub. For the client's email program to show it inside the message, NetSuite has to keep the picture in a File Cabinet folder that can be read without a login. Without this folder, the picture is attached to the email instead, which still works.
 - **What to do:**
   1. In Documents › Files › File Cabinet, create a folder, for example **AHT Support Hub email pictures**. Note its **Internal ID**.
@@ -76,7 +104,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 - **Check:** in the Hub, email yourself from a test case with a pasted screenshot. The picture shows inside the message, not as an attachment.
 - **Also in version 8:** emails are read with their formatting, so the Hub can show screenshots that clients put in the body of their emails. No setup is needed for that.
 
-### 5. Schedules in NetSuite: let consultants create events (needs version 8)
+#### 5. Schedules in NetSuite: let consultants create events (needs version 8)
 - **Why:** the Hub's Schedule (callbacks, follow-ups, meetings, deadlines) is now saved as **events in each consultant's NetSuite calendar**, so it's on their other computers and Michael can see everyone's schedule. The Hub no longer keeps anything in DevOps.
 - **What to do:**
   1. Upload connector version 8 (item 1). It includes the schedule actions.
@@ -85,28 +113,11 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   4. On each consultant's employee record, check that the **email** matches the one they use in the Hub, and that the **Time Zone** (under Preferences) is *(GMT+02:00) Harare, Pretoria*. Event times are written in the user's own time zone.
 - **Check:** in the Hub, add a callback in your Schedule. Within a few minutes it shows in your NetSuite calendar (Activities › Scheduling › Calendar) at the same time. Its message ends with `[AHT-Hub:…]`, so don't edit that last line. Then, as Michael, choose **Show schedule for › Everyone** on the Schedule page.
 
-### 6. The case's Email on the saved search (for priority clients)
+#### 6. The case's Email on the saved search (for priority clients)
 - **Why:** priority clients can be recognised by the email address on the case (for example everyone from @toyota.co.za), so their new cases jump the queue.
 - **What to do:** on the connector's saved search (`customsearch_aht_case_alert_ss_4_2_2__72`), Results subtab, add the case's **Email** field (the customer's email on the support case). Name the column *Email*.
 - **Check:** after the next refresh, a client rule with an @domain (Team › Assign cases › Clients & their consultants) puts that client's new cases first under Not assigned, marked Priority client.
 
-## Check with the administrator: may still be open from before 8 December
-
-These were asked for earlier. Confirm whether they're done, and include any that aren't in the same batch.
-
-- **Employees: View** on the role(s) that assign cases (Setup › Users/Roles › Manage Roles › Permissions › Lists). The Hub needs it to assign and reassign cases.
-- **Consultants' email addresses** on their NetSuite employee records match the Hub's People & access.
-- **The new saved search can be read by the connector.** It's `customsearch_aht_case_alert_ss_4_2_2__72`, and the error was *YOUR_SEARCH_CONTAINS_A_REFERENCE_TO_JOIN_FOR_WHICH_YOU_DO_NOT_HAVE_A_PERMISSION*. To fix it:
-  - Check the connector's Execution Log to see which record the join is to.
-  - Then either replace "Record : Field" columns and criteria with the case's own fields, or give the consultants' role View on that record, plus **Perform Search**.
-- **Escalated To** added as a column on that saved search (Results subtab).
-- **Saved search criteria** return the 137 cases from the list view. Filters on the results page don't count: the conditions must be on the **Criteria** subtab. Ideally the criteria also include cases closed in the last 6 months.
-
-## Sent
-
-(nothing yet)
-
-## Done
 
 - **Connector version 7 uploaded** (10 December): the file of 8 December 13:13. It covers time inside a task, the case's category, sub category, company and contacts, the email address book and the shared sender (items 2 and 3 still need their settings).
 

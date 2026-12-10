@@ -1,5 +1,5 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet). Version 8.
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 9.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
@@ -15,6 +15,7 @@
  *       Email addresses on the case's emails are read more reliably (sender, To and Cc), so the Hub can suggest them.
  *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
  *       everyone's schedule: schedList / schedSave / schedCancel. A deleted arrangement is set to Cancelled, never deleted.
+ *   v9 (added after the version 8 file uploaded on 10 December):
  *       Tasks made or completed from the Hub never make NetSuite send an email (Notify assignee by email is off).
  *       The practice number is read from the customer's "AHT PRACTICE NO" field (Classification), also with no setting.
  *
@@ -161,7 +162,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 8;
+  const VERSION = 9;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
