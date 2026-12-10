@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 72 · 2026-12-10 19:36
+- Left menu: the word **Settings** is pink, with a picture of a tree (no background) below it
+
 ## Build 71 · 2026-12-10 16:28
 - The NetSuite connector file with the two newest changes (no task emails, practice number from AHT PRACTICE NO) is now **version 9**, because version 8 is already uploaded. The admin list says to upload version 9; the version 8 batch is moved to Done
 
