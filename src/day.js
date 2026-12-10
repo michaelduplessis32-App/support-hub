@@ -118,7 +118,7 @@ $("vDay").addEventListener("click", async (e) => {
     if (!ci || !(ci.nsId || S.demo)) { S.qtimeMsg[key] = { ok: false, text: "The Hub doesn't have this case's NetSuite ID yet. Open the case to log the activity." }; renderDay(); return; }
     sv.disabled = true; sv.textContent = "Saving…";
     try {
-      await nsAct("logTime", { caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, taskTitle: memo || "Support work", done: true });
+      await nsLogTime({ caseId: ci.nsId || "d" + ck, date: dateIsoA(new Date()), minutes: mins, memo, taskTitle: memo || "Support work", done: true });
       S.qtime = ""; delete S.qtDraft[key]; banner("info", `Activity saved on case ${esc(ck)} as Completed, with ${fmtHM(mins)}: “${esc(memo.slice(0, 60))}”.`);
     } catch (x) { S.qtimeMsg[key] = { ok: false, text: x.message }; }
     renderDay(); return;

@@ -554,9 +554,13 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         if (!ok) throw Object.assign(new Error('That task is not on this case.'), { name: 'AHT_BAD_TASK' });
       } else {
         const memo = String(p.memo || '').trim();
-        taskId = caseTask(id, { title: String(p.taskTitle || memo || 'Support work').trim().slice(0, 200), notes: p.notes || memo, due: p.due, priority: p.priority, date: p.date, done: p.done !== false, company });
+        // NetSuite only accepts time on an open task: make it open, and complete it once the time is in
+        taskId = caseTask(id, { title: String(p.taskTitle || memo || 'Support work').trim().slice(0, 200), notes: p.notes || memo, due: p.due, priority: p.priority, date: p.date, done: false, company });
         newTask = true;
       }
+      // an existing task that is already completed: open it for the time entry, then complete it again
+      let reclose = false;
+      if (!newTask) { try { const st = search.lookupFields({ type: search.Type.TASK, id: taskId, columns: ['status'] }).status; const v = Array.isArray(st) ? (st[0] && st[0].value) : st; if (String(v).toUpperCase() === 'COMPLETE') { record.submitFields({ type: record.Type.TASK, id: taskId, values: { status: 'PROGRESS' }, options: { ignoreMandatoryFields: true } }); reclose = true; } } catch (e) { /* leave it */ } }
       const tb = record.create({ type: record.Type.TIME_BILL, isDynamic: true });
       tb.setValue({ fieldId: 'employee', value: user.id });
       try { if (company) tb.setValue({ fieldId: 'customer', value: company }); } catch (e) { /* optional */ }
@@ -566,7 +570,9 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       tb.setValue({ fieldId: 'casetaskevent', value: taskId });     // the time sits inside the task
       const item = param('custscript_aht_shc_time_item'); if (item) tb.setValue({ fieldId: 'item', value: item });
       if (p.memo) tb.setValue({ fieldId: 'memo', value: String(p.memo).slice(0, 999) });
-      return { ok: true, id: String(tb.save({ ignoreMandatoryFields: false })), taskId, newTask };
+      const tbId = String(tb.save({ ignoreMandatoryFields: false }));
+      if ((newTask && p.done !== false) || reclose) { try { record.submitFields({ type: record.Type.TASK, id: taskId, values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } }); } catch (e) { /* the time is saved; the task stays open */ } }
+      return { ok: true, id: tbId, taskId, newTask, completed: (newTask && p.done !== false) || reclose };
     },
     sendEmail: (p) => {
       const id = id12(p.caseId);

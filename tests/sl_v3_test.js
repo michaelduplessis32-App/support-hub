@@ -111,7 +111,8 @@ ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.subm
 w = world({ custscript_aht_shc_time_item: '42' });
 r = w.post('logTime', { caseId: '123', date: '2026-12-07', minutes: 75, memo: 'Call with client' });
 const nt = w.calls.created[0], tb = w.calls.created[1];
-ok('time: a new task on the case holds it', nt.type === 'task' && nt.vals.title === 'Call with client' && nt.vals.supportcase === '123' && nt.vals.assigned === 7 && nt.vals.status === 'COMPLETE' && r.data.newTask === true && r.data.taskId === '901', [nt, r.data]);
+ok('time: a new task on the case holds it', nt.type === 'task' && nt.vals.title === 'Call with client' && nt.vals.supportcase === '123' && nt.vals.assigned === 7 && nt.vals.status !== 'COMPLETE' && r.data.newTask === true && r.data.taskId === '901', [nt, r.data]);
+ok('time: the task is open while the time goes in (NetSuite refuses time on a completed task), then Completed', w.calls.submit.some((x) => x.type === 'task' && String(x.id) === '901' && x.values.status === 'COMPLETE') && r.data.completed === true, w.calls.submit);
 ok('time logged inside the task', r.data.ok && tb.type === 'timebill' && tb.txt.hours === '1:15' && tb.vals.employee === 7 && tb.vals.casetaskevent === '901' && tb.vals.customer === '55' && tb.vals.item === '42' && tb.vals.memo === 'Call with client');
 { const w2 = world(); const r2 = w2.post('logTime', { caseId: '123', minutes: 30, memo: 'Follow-up', taskId: '555' });
   ok('time on an existing task of the case', r2.data && r2.data.taskId === '555' && !r2.data.newTask && w2.calls.created.length === 1 && w2.calls.created[0].vals.casetaskevent === '555', r2);

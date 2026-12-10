@@ -70,6 +70,16 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const k = away.querySelector("[data-as-reassign]").dataset.asReassign;
   away.querySelector("[data-as-reassign]").click(); await wait(500);
   ok("Reassign: the case goes to someone else", t.E(`tabCrm().rows["${k}"].assigned`) !== t.E(`people().find((p) => p.email === "${who}").name`) && t.E(`HUB.cfg.allocations.some((a) => a.caseKey === "${k}" && /is away/.test(a.reason))`), t.E(`JSON.stringify(HUB.cfg.allocations.slice(-1))`));
+  // ---------- logging time: on an open task, then Completed (NetSuite refuses time on a completed task) ----------
+  t.E(`window.__c = []; window.__nsa = nsAct; nsAct = async (a, p) => { window.__c.push([a, JSON.parse(JSON.stringify(p))]); return a === "logTime" ? { ok: true, taskId: p.taskId || "6254803", newTask: !p.taskId } : { ok: true }; }`);
+  await t.E('nsLogTime({ caseId: "1", minutes: 15, memo: "x", taskTitle: "x", done: true })');
+  const c1 = JSON.parse(t.E("JSON.stringify(window.__c)"));
+  ok("time: the new task is made open, then set to Completed", c1.length === 2 && c1[0][0] === "logTime" && c1[0][1].done === false && c1[1][0] === "completeTask" && c1[1][1].taskId === "6254803", c1);
+  t.E("window.__c = []"); await t.E('nsLogTime({ caseId: "1", minutes: 15, memo: "x", taskTitle: "x", done: false })');
+  ok("time: kept open when asked", JSON.parse(t.E("JSON.stringify(window.__c)")).length === 1);
+  t.E("window.__c = []"); await t.E('nsLogTime({ caseId: "1", minutes: 15, memo: "x", taskId: "77" })');
+  ok("time: on an existing task, nothing else changes", JSON.parse(t.E("JSON.stringify(window.__c)")).map((x) => x[0]).join() === "logTime");
+  t.E("nsAct = window.__nsa");
   t.w.close();
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL crash", e.stack); process.exit(1); });

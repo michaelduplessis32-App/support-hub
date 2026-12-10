@@ -15,6 +15,19 @@ window.addEventListener("message", (e) => {
 });
 const nsLiveNow = () => S.demo || !!(S.nsWin && !S.nsWin.closed && S.nsLive);
 const nsCan = (a) => S.demo || NSCAP.actions.includes(a);
+/**
+ * Log time inside a task on the case. NetSuite only lets a time entry go on an OPEN task, so a new task is made open,
+ * the time goes in, and then the task is set to Completed (works with connector version 7 and 8).
+ */
+async function nsLogTime(p) {
+  const finish = !p.taskId && p.done !== false;
+  const r = await nsAct("logTime", { ...p, done: finish ? false : p.done });
+  if (finish && r && r.taskId) {
+    try { await nsAct("completeTask", { taskId: r.taskId }); }
+    catch (e) { throw new Error(`The time is saved in a new task on the case, but the task couldn't be set to Completed: ${e.message}`); }
+  }
+  return r;
+}
 const WRITE_ACTIONS = ["setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "assignCase"];
 /** One NetSuite action through the live connector window; a write that times out is retried once with the same ID (the connector runs it only once). */
 async function nsAct(action, params) {
@@ -743,8 +756,8 @@ document.addEventListener("click", async (e) => {
       const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + (tomorrow.getDay() === 5 ? 3 : tomorrow.getDay() === 6 ? 2 : 1));
       const extra = keepOpen ? { due: wf("tDue", dateIso(tomorrow)), priority: wf("tPri", "MEDIUM") } : {};
       await wDo("act", async () => {
-        if (to) await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: notes || (task && task.title) || "", taskId: to });
-        else if (mins) await nsAct("logTime", { caseId: wNsId(), date, minutes: mins, memo: notes || title, notes, taskTitle: title, done: !keepOpen, ...extra });
+        if (to) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes || (task && task.title) || "", taskId: to });
+        else if (mins) await nsLogTime({ caseId: wNsId(), date, minutes: mins, memo: notes || title, notes, taskTitle: title, done: !keepOpen, ...extra });
         else await nsAct("addTask", { caseId: wNsId(), title, notes, date, done: !keepOpen, ...extra });
         ["acTo", "acTitle", "acNotes", "acDate", "acOpen", "tmTime", "tDue", "tPri"].forEach((k) => delete W.f[k]);
         await wAfterNs();

@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 60 · 2026-12-10 12:02
+- Fixed: logging an activity failed with "Invalid Field Value … casetaskevent". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)
+- Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)
+
 ## Build 59 · 2026-12-10 11:34
 - Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off
 
