@@ -18,6 +18,8 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - The Hub's Schedule is kept as events in NetSuite, so Michael can see everyone's schedule (item 5).
   - The descriptions of open cases are read in one request, so DevOps numbers named in them are linked automatically.
   - The email addresses on the case's emails (sender, To, Cc) are read more reliably, so the Hub can suggest them when emailing the client.
+  - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
+  - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so the *Practice number field* setting can stay empty.
 - **What to do:**
   1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 8 file in **Select File**, keep the same name and folder, and click **Save**.
   2. Open the file again. Its second line must say **Version 8**, and the file must contain `schedSave`. Nothing needs to be redeployed.
@@ -50,7 +52,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
      Save the script.
   2. **Fill them in on the deployment** (Script Deployments › Edit › Parameters):
      - **Sub category field:** the case field ID for Sub Category, e.g. `custevent_sub_category`. Find it in Customization › Lists, Records & Fields › CRM Fields, in the ID column. If it's left empty, the connector looks for a case field whose label contains "Sub Category".
-     - **Practice number field:** the customer field ID that holds the practice number, e.g. `custentity_practice_no`. Find it in Entity Fields. If it's left empty, the search covers the customer ID, company name and account number only.
+     - **Practice number field:** can stay empty. Version 8 finds the customer field labelled **AHT PRACTICE NO** by itself. Only fill it in (the field ID from Entity Fields) if that label is ever renamed.
   3. **Role permissions** for the consultants' role (Setup › Users/Roles › Manage Roles):
      - **Lists › Contacts: Create**. Edit isn't needed; the Hub never changes or deletes an existing contact.
      - **Lists › Customers: View**, so companies can be found.

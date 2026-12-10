@@ -15,6 +15,8 @@
  *       Email addresses on the case's emails are read more reliably (sender, To and Cc), so the Hub can suggest them.
  *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
  *       everyone's schedule: schedList / schedSave / schedCancel. A deleted arrangement is set to Cancelled, never deleted.
+ *       Tasks made or completed from the Hub never make NetSuite send an email (Notify assignee by email is off).
+ *       The practice number is read from the customer's "AHT PRACTICE NO" field (Classification), also with no setting.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -53,7 +55,8 @@
  *   custscript_aht_shc_from_emp  – internal ID of a shared support employee (e.g. "AHT Support") whose
  *                                  name and address clients see on emails sent from the Hub
  *   custscript_aht_shc_subcat    – case field for the sub category (empty: the field whose label has "sub" and "categor")
- *   custscript_aht_shc_practice  – customer field for the practice number (empty: the customer's ID and account number are searched)
+ *   custscript_aht_shc_practice  – customer field for the practice number (empty: the customer field labelled
+ *                                  "AHT PRACTICE NO" is found by itself)
  *   custscript_aht_shc_img_folder – File Cabinet folder (internal ID) for pictures put in the body of emails sent from the Hub.
  *                                  They are saved there as "available without login" so the client's email program can show them.
  *                                  Empty: the pictures are attached to the email instead.
@@ -238,6 +241,30 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     tryRun([() => rec.setText({ fieldId, text: format.format({ value: local, type }) }), () => rec.setValue({ fieldId, value: local })]);
   };
 
+  /** The customer field for the practice number: the deployment setting, or else the customer field labelled
+   *  "AHT PRACTICE NO" (Classification section), found once on a customer record. */
+  let practiceFieldCache;
+  const practiceField = (customerId) => {
+    const pf = param('custscript_aht_shc_practice');
+    if (pf) return String(pf);
+    if (practiceFieldCache !== undefined) return practiceFieldCache;
+    practiceFieldCache = '';
+    try {
+      let cid = customerId;
+      if (!cid) { const one = search.create({ type: search.Type.CUSTOMER, filters: [['isinactive', 'is', 'F']], columns: ['internalid'] }).run().getRange({ start: 0, end: 1 })[0]; cid = one && one.id; }
+      if (!cid) return '';
+      const rec = record.load({ type: record.Type.CUSTOMER, id: cid });
+      const ids = rec.getFields().filter((f) => /^custentity/i.test(f));
+      const label = (f) => { try { const x = rec.getField({ fieldId: f }); return String((x && x.label) || ''); } catch (e) { return ''; } };
+      practiceFieldCache = ids.find((f) => /^\s*aht\s*practice\s*(no|nr|number)\.?\s*$/i.test(label(f))) || ids.find((f) => /practice\s*(no|nr|number)/i.test(label(f))) || '';
+    } catch (e) { practiceFieldCache = ''; }
+    return practiceFieldCache;
+  };
+  /** Change a task without NetSuite emailing anyone about it (falls back if the form has no "Notify assignee by email"). */
+  const taskSubmit = (id, values) => {
+    try { record.submitFields({ type: record.Type.TASK, id, values: Object.assign({}, values, { sendemail: false }), options: { ignoreMandatoryFields: true } }); }
+    catch (e) { record.submitFields({ type: record.Type.TASK, id, values, options: { ignoreMandatoryFields: true } }); }
+  };
   const caseTask = (caseId, o) => {
     const user = runtime.getCurrentUser();
     const start = o.date ? ymd(o.date) : new Date(), due = o.due ? ymd(o.due) : null;      // bad dates are refused before anything is saved
@@ -256,11 +283,13 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     if (o.priority && /^(HIGH|MEDIUM|LOW)$/.test(o.priority)) { try { t.setValue({ fieldId: 'priority', value: o.priority }); } catch (e) { /* optional */ } }
     if (o.notes) { try { t.setValue({ fieldId: 'message', value: String(o.notes).slice(0, 4000) }); } catch (e) { /* optional */ } }
     try { t.setValue({ fieldId: 'status', value: o.done ? 'COMPLETE' : 'NOTSTART' }); } catch (e) { /* default status */ }
+    // no email from NetSuite about this task: the consultant made it from the Hub, nobody needs to be told
+    try { t.setValue({ fieldId: 'sendemail', value: false }); } catch (e) { /* field not on this form */ }
     const tid = String(t.save({ ignoreMandatoryFields: true }));
     // make sure it really sits on the case
     let onCase = false;
     try { const r = search.lookupFields({ type: search.Type.TASK, id: tid, columns: ['supportcase'] }); const sc = r.supportcase && r.supportcase[0]; onCase = !!sc && String(sc.value) === String(caseId); } catch (e) { onCase = false; }
-    if (!onCase) record.submitFields({ type: record.Type.TASK, id: tid, values: { supportcase: caseId }, options: { ignoreMandatoryFields: true } });
+    if (!onCase) taskSubmit(tid, { supportcase: caseId });
     return tid;
   };
   const optionsOf = (rec, fieldId) => { try { const f = rec.getField({ fieldId }); return (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id); } catch (e) { return []; } };
@@ -292,7 +321,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     if (out.case.company) {
       try { out.contacts = contactsOf(out.case.company); } catch (e) { out.errors.push('contacts: ' + e.name); }
       try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: ['entityid', 'phone'] }); out.case.companyCode = String(cu.entityid || ''); out.case.companyPhone = String(cu.phone || ''); } catch (e) { /* optional */ }
-      const pf = param('custscript_aht_shc_practice');
+      const pf = practiceField(out.case.company);
       if (pf) { try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: [String(pf)] }); const pv = cu[String(pf)]; out.case.practice = String(Array.isArray(pv) ? (pv[0] && pv[0].text) || '' : pv || ''); } catch (e) { /* optional */ } }
       try { const cu = search.lookupFields({ type: search.Type.CUSTOMER, id: out.case.company, columns: ['email'] }); out.case.companyEmail = cu.email || ''; } catch (e) { out.case.companyEmail = ''; }
     }
@@ -445,7 +474,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     searchCompany: (p) => {
       const q = clean(p.q, 60);
       if (q.length < 2) throw bad('Type at least 2 letters or digits.');
-      const pf = param('custscript_aht_shc_practice');
+      const pf = practiceField();
       const or = [['entityid', 'contains', q], 'OR', ['companyname', 'contains', q], 'OR', ['accountnumber', 'contains', q]];
       if (pf) or.push('OR', [String(pf), 'contains', q]);
       const cols = ['internalid', 'entityid', 'companyname', 'phone', 'email'].concat(pf ? [String(pf)] : []);
@@ -559,7 +588,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       return { texts };
     },
     completeTask: (p) => {
-      record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });
+      taskSubmit(id12(p.taskId), { status: 'COMPLETE' });
       return { ok: true };
     },
     /* Time goes inside a task (activity) on the case: the task chosen in the Hub, or a new task made for it. */
@@ -594,7 +623,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const item = param('custscript_aht_shc_time_item'); if (item) tb.setValue({ fieldId: 'item', value: item });
       if (p.memo) tb.setValue({ fieldId: 'memo', value: String(p.memo).slice(0, 999) });
       const tbId = String(tb.save({ ignoreMandatoryFields: false }));
-      if ((newTask && p.done !== false) || reclose) { try { record.submitFields({ type: record.Type.TASK, id: taskId, values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } }); } catch (e) { /* the time is saved; the task stays open */ } }
+      if ((newTask && p.done !== false) || reclose) { try { taskSubmit(taskId, { status: 'COMPLETE' }); } catch (e) { /* the time is saved; the task stays open */ } }
       return { ok: true, id: tbId, taskId, newTask, completed: (newTask && p.done !== false) || reclose };
     },
     sendEmail: (p) => {

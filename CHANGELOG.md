@@ -2,6 +2,16 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 70 · 2026-12-10 16:18
+- New tasks from the Hub (Log an activity, time, kept-open tasks) no longer make NetSuite send an email; completing one doesn't either (connector version 8)
+- New DevOps item:
+  - The subject no longer starts with the client's name
+  - The practice number comes from the customer's **AHT PRACTICE NO** field (Classification); version 8 of the connector finds that field by itself. The company's code is no longer used instead
+  - No "Support Hub" tag by default (it's still in the list of tags to pick)
+  - **Client Discipline Type** starts empty, even when DevOps has a default for it
+  - Every new item goes to the area **Altron HealthTech\Support** (shown on the form as **Area**, so it can be changed). The Altron HealthTech project is chosen first when it's there
+- DevOps discussion: paste a screenshot (Ctrl+V), drop a picture, or click **Add a picture** in **Add to the discussion**. It's uploaded to DevOps and shows inside the comment where «Picture N» is
+
 ## Build 69 · 2026-12-10 15:48
 - Log an activity (on the case, and the quick Log activity on My day): **Task title** (was "What did you do?") and **What did you do - Detailed feedback required** (was "Notes (optional)"). Both are required and marked with a red *; the Hub says which one is missing and puts the cursor there. This also applies when adding more time to an open activity
 - The task title becomes the NetSuite task's title; the detailed feedback goes in the task's message and on the time entry

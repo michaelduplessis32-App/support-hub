@@ -95,16 +95,22 @@ function picRow(field, label) {
     <label class="btn2 small" style="cursor:pointer">${esc(label || "Add a picture")}<input type="file" accept="image/png,image/jpeg,image/gif" multiple data-pic-input="${field}" hidden></label>
     <span class="muted" style="font-size:12.5px">Or paste a screenshot (Ctrl+V) or drop a picture into the text. It goes where «Picture N» is.</span></div>`;
 }
+/** Upload a pasted picture to DevOps; returns its attachment URL. */
+async function doPicUpload(project, p) {
+  if (S.demo) return p.url || "https://dev.azure.com/sample/_apis/wit/attachments/" + encodeURIComponent(p.name);
+  const r = await ado(`${encodeURIComponent(project)}/_apis/wit/attachments?fileName=${encodeURIComponent(p.name)}&api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: p.file });
+  return r.url;
+}
 const picsSent = (field) => picsOf(field).filter((p) => String(W.f[field] || "").includes(p.marker));
 document.addEventListener("paste", (e) => {
-  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]'); if (!ta) return;
+  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]'); if (!ta) return;
   const files = [...((e.clipboardData && e.clipboardData.items) || [])].filter((it) => it.kind === "file" && /^image\//.test(it.type)).map((it) => it.getAsFile()).filter(Boolean);
   if (!files.length) return;
   e.preventDefault(); W.f[ta.dataset.wf] = ta.value; files.forEach((f) => picAdd(ta.dataset.wf, f, ta));
 });
-document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]')) e.preventDefault(); });
+document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]')) e.preventDefault(); });
 document.addEventListener("drop", (e) => {
-  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]'); if (!ta) return;
+  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]'); if (!ta) return;
   const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^image\//.test(f.type)); if (!files.length) return;
   e.preventDefault(); W.f[ta.dataset.wf] = ta.value; files.forEach((f) => picAdd(ta.dataset.wf, f, ta));
 });

@@ -4,7 +4,7 @@
    description template), fills in what the case already tells us, and drafts the subject and description.
    ===================================================================== */
 const DOC = { fields: {}, types: {} };
-const DOC_SKIP = new Set(["System.Title", "System.Description", "System.State", "System.Reason", "System.WorkItemType", "System.TeamProject", "System.Id", "System.Rev", "System.CreatedBy", "System.CreatedDate", "System.ChangedBy", "System.ChangedDate", "System.AuthorizedAs", "System.AuthorizedDate", "System.RevisedDate", "System.Watermark", "System.NodeName", "System.BoardColumn", "System.BoardColumnDone", "System.BoardLane", "System.History", "System.Tags", "System.CommentCount", "System.AreaId", "System.IterationId", "System.TeamProject", "System.ExternalLinkCount", "System.HyperLinkCount", "System.AttachedFileCount", "System.RelatedLinkCount", "System.RemoteLinkCount", "System.PersonId", "System.Parent", "Microsoft.VSTS.TCM.ReproSteps"]);
+const DOC_SKIP = new Set(["System.Title", "System.AreaPath", "System.Description", "System.State", "System.Reason", "System.WorkItemType", "System.TeamProject", "System.Id", "System.Rev", "System.CreatedBy", "System.CreatedDate", "System.ChangedBy", "System.ChangedDate", "System.AuthorizedAs", "System.AuthorizedDate", "System.RevisedDate", "System.Watermark", "System.NodeName", "System.BoardColumn", "System.BoardColumnDone", "System.BoardLane", "System.History", "System.Tags", "System.CommentCount", "System.AreaId", "System.IterationId", "System.TeamProject", "System.ExternalLinkCount", "System.HyperLinkCount", "System.AttachedFileCount", "System.RelatedLinkCount", "System.RemoteLinkCount", "System.PersonId", "System.Parent", "Microsoft.VSTS.TCM.ReproSteps"]);
 const isSupportType = (t) => /support\s*-?\s*req/i.test(t || "");
 
 /** The type's fields: [{ref, name, required, allowed[], def, type}] */
@@ -53,7 +53,7 @@ function demoDocLayout(type) {
   if (!isSupportType(type)) return null;
   return [
     { label: "Information", fields: ["Microsoft.VSTS.Common.Priority", "Custom.Severity", "Custom.Environment", "Custom.Product", "Custom.CaseNumber", "System.AssignedTo"] },
-    { label: "Client Information", fields: ["Custom.ClientName", "Custom.ClientCode", "Custom.PracticeNumber", "Custom.ContactPerson", "Custom.ContactEmail", "Custom.ContactNumber"] },
+    { label: "Client Information", fields: ["Custom.ClientName", "Custom.ClientCode", "Custom.PracticeNumber", "Custom.ClientDisciplineType", "Custom.ContactPerson", "Custom.ContactEmail", "Custom.ContactNumber"] },
     { label: "Tariff Information", fields: ["Custom.TariffCode", "Custom.TariffYear", "Custom.MedicalAid"] },
     { label: "Conversion Information", fields: ["Custom.ConversionRequired", "Custom.PreviousSystem", "Custom.ConversionDate"] },
   ];
@@ -96,17 +96,17 @@ function docTitle(F) {
     issue = (b.split(/(?<=[.!?])\s|\n/).find((s) => s.trim().length > 10) || issue || "Support request").trim();
   }
   issue = issue.replace(/[.\s]+$/, "");
-  const short = String(F.client || "").replace(/\s*\((pty|pvt)\)\s*(ltd)?\.?|\s+(pty|ltd|inc|cc)\.?$/gi, "").trim();
-  const t = short && !lc(issue).includes(lc(short)) ? `${short}: ${issue}` : issue;
+  const t = issue;                                                      // the client's name is not put in the subject
   return t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, "") + "…" : t;
 }
 /** A value for a DevOps field from the case, by the field's name (only one of its allowed values, if it has a list). */
 function docAuto(f, F) {
   const n = lc(f.name + " " + f.ref);
+  if (docKeepEmpty(f)) return "";
   const crm = crmFieldList();
   let v = "";
   if (crm.includes(f.ref) || /case\s*(nr|no|num|#|id)|crm/.test(n)) v = F.caseNr;
-  else if (/practice/.test(n)) v = F.practice || F.code;
+  else if (/practice/.test(n)) v = F.practice;                            // the customer's AHT PRACTICE NO (Classification)
   else if (/(client|customer|account)\s*(code|nr|no|num|number|id)\b|clientcode|customercode|accountnumber/.test(n)) v = F.custCode || F.code;
   else if (/(reported|logged|case)\s*(date|on)|date\s*(reported|logged)/.test(n)) v = F.created ? String(F.created).slice(0, 10) : "";
   else if (/sub\s*-?\s*categ/.test(n)) v = F.subcategory;
@@ -181,7 +181,8 @@ const docHtml = (t) => "<div>" + String(t || "").split("\n").map((l) => { const 
 function wCreateForm() {
   const ci = wCase();
   const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-  const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : projects[0]) || "");
+  const aht = projects.find((x) => lc(x) === lc(DOC_AREA.split("\\")[0]));
+  const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : aht || projects[0]) || "");
   if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; if (!W.f.cType || !t.includes(W.f.cType)) W.f.cType = t.find(isSupportType) || t[0]; wRender(); }); }
   const types = W.f.cTypes || [];
   const type = wf("cType", types.find(isSupportType) || types[0] || "");
@@ -199,7 +200,7 @@ function wCreateForm() {
   const groups = docGroups(fields || [], lay, F);
   const show = groups.flatMap((g) => g.fields);
   if (proj && !DOC.tags?.[proj] && W.f.cTagsFor !== proj) { W.f.cTagsFor = proj; docTags(proj).then(() => wRender()); }
-  if (!W.f.cTagList) W.f.cTagList = ["Support Hub"];
+  if (!W.f.cTagList) W.f.cTagList = [];
   const people = (typeof wDoPeople === "function" ? wDoPeople() : []);
   const fieldHtml = (f) => {
     const k = "cf:" + f.ref, auto = docAuto(f, F), v = wf(k, docDefault(f, F, proj));
@@ -222,6 +223,7 @@ function wCreateForm() {
     ${type && !isSupportType(type) && types.some(isSupportType) ? `<div class="help">Support cases are normally logged as a <b>${esc(types.find(isSupportType))}</b>.</div>` : ""}
     <label class="field"><span class="dolab">Subject <span class="req" aria-label="required">*</span><span class="muted" style="font-weight:400;font-size:12.5px"> · in short, what the client reported</span></span><input class="inp" data-wf="cTitle" value="${esc(wf("cTitle"))}" maxlength="250"></label>
     ${!fields || lay === undefined ? '<div class="muted">Reading the fields from the DevOps form…</div>' : groups.map((g) => `<fieldset class="dogroup"><legend>${esc(g.label)}</legend><div class="pgrid">${g.fields.map(fieldHtml).join("")}</div></fieldset>`).join("")}
+    <label class="field"><span class="dolab">Area</span><input class="inp small" data-wf="cf:System.AreaPath" value="${esc(wf("cf:System.AreaPath", docArea(proj)))}" aria-label="Area path"></label>
     <div class="field"><span>Tags</span><div class="tagrow">${W.f.cTagList.map((t, i) => `<span class="chip">${esc(t)} <button type="button" class="linkbtn" data-tag-rm="${i}" aria-label="Remove tag ${esc(t)}">✕</button></span>`).join("")}
       <select class="inp small" data-tag-pick aria-label="Add a tag from the list"><option value="">+ Add a tag…</option>${((DOC.tags && DOC.tags[proj]) || []).filter((t) => !W.f.cTagList.some((x) => lc(x) === lc(t))).map((t) => `<option>${esc(t)}</option>`).join("")}</select>
       <input class="inp small" data-tag-type placeholder="Or type a new tag and press Enter" style="max-width:240px" autocomplete="off"></div></div>
@@ -239,7 +241,11 @@ function wCreateForm() {
   </div>`;
 }
 /** What a field starts with: from the case, else DevOps's default (priority always starts at 3). */
-const docDefault = (f, F, proj) => docAuto(f, F) || f.def || (f.ref === "System.AreaPath" || f.ref === "System.IterationPath" ? proj : "");
+const DOC_AREA = "Altron HealthTech\\Support";
+/** New items go to the area Altron HealthTech\Support (when the project is Altron HealthTech; otherwise the project's own Support area). */
+const docArea = (proj) => (lc(proj) === lc(DOC_AREA.split("\\")[0]) ? DOC_AREA : proj ? proj + "\\Support" : DOC_AREA);
+const docKeepEmpty = (f) => /discipline/i.test(f.name + " " + f.ref);   // Client Discipline Type starts empty
+const docDefault = (f, F, proj) => docKeepEmpty(f) ? "" : f.ref === "System.AreaPath" ? docArea(proj) : docAuto(f, F) || f.def || (f.ref === "System.IterationPath" ? proj : "");
 /** Which fields to show, in their DevOps form groups; required fields outside those groups are added under "Also required". */
 function docGroups(fields, lay, F) {
   const byRef = new Map(fields.map((f) => [f.ref, f]));
@@ -277,9 +283,10 @@ function docOps(proj, type) {
     done.add(f.ref);
     ops.push({ op: "add", path: "/fields/" + f.ref, value: f.type === "integer" || f.type === "double" ? Number(v) : f.type === "boolean" ? /^(true|yes|1)$/i.test(v) : f.type === "dateTime" ? new Date(String(v).length === 10 ? v + "T08:00:00" : v).toISOString() : f.type === "html" ? docHtml(v) : String(v).trim() });
   });
+  if (!done.has("System.AreaPath")) { const a = String(wf("cf:System.AreaPath", docArea(proj))).trim(); if (a) { ops.push({ op: "add", path: "/fields/System.AreaPath", value: a }); done.add("System.AreaPath"); } }
   const field = crmFieldList().find((f) => !fields.length || fields.some((x) => x.ref === f));   // the case number field this type has
   if (field && !done.has(field) && F.caseNr && !crmFieldList().some((f) => done.has(f))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
-  const tags = [...new Set((W.f.cTagList || ["Support Hub"]).map((t) => String(t).trim()).filter(Boolean))];
+  const tags = [...new Set((W.f.cTagList || []).map((t) => String(t).trim()).filter(Boolean))];
   if (tags.length) ops.push({ op: "add", path: "/fields/System.Tags", value: tags.join("; ") });
   if (F.url) ops.push({ op: "add", path: "/relations/-", value: { rel: "Hyperlink", url: F.url, attributes: { comment: `CRM case ${F.caseNr}` } } });
   return { ops, missing: docMissing(fields, show, F, proj) };
@@ -322,6 +329,7 @@ function demoDocFields(type) {
     { ref: "Custom.Environment", name: "Environment", required: true, allowed: ["Production", "Test"], def: "", type: "string" },
     { ref: "Custom.ClientCode", name: "Client Code", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.PracticeNumber", name: "Practice Number", required: false, allowed: [], def: "", type: "string" },
+    { ref: "Custom.ClientDisciplineType", name: "Client Discipline Type", required: false, allowed: ["General Practitioner", "Specialist", "Dentist", "Client Services"], def: "General Practitioner", type: "string" },
     { ref: "Custom.ContactPerson", name: "Contact Person", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.ContactEmail", name: "Contact Email", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.ContactNumber", name: "Contact Number", required: false, allowed: [], def: "", type: "string" },

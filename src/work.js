@@ -588,6 +588,7 @@ function wDevops() {
   <section class="wcard"><h3>Discussion</h3>
     <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. @Bruwer the client confirmed it happens on every export. Please prioritise for month-end." aria-autocomplete="list" aria-expanded="false">${esc(wf("dc"))}</textarea></label>
     <span class="muted" id="mnHint" style="font-size:12.5px">${(() => { const t = Object.keys(W.f.dcMentions || {}).filter((n) => String(wf("dc")).includes("@" + n)); return t.length ? `Will tag in DevOps: <b>${t.map(esc).join(", ")}</b>` : "Type @ and a name to tag someone. They get a DevOps notification."; })()}</span>
+    ${typeof picRow === "function" ? picRow("dc", "Add a picture") : ""}
     ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
@@ -847,7 +848,12 @@ document.addEventListener("click", async (e) => {
       if (!text) { W.msg.dc = { ok: false, text: "Write something first." }; wRender(); break; }
       const mn = typeof mnBuild === "function" ? await mnBuild(text, W.f.dcMentions || {}) : { html: null, tagged: [], unknown: [] };
       if (mn.unknown.length && !confirm(`The Hub couldn't tell who ${mn.unknown.map((w) => "@" + w).join(", ")} ${mn.unknown.length === 1 ? "is" : "are"}, so ${mn.unknown.length === 1 ? "that name" : "those names"} won't be tagged.\n\nTip: type @ and pick the person from the list.\n\nPost anyway?`)) break;
-      await wDo("dc", async () => { await doComment(id, d.project, text, mn.html); delete W.f.dc; delete W.f.dcMentions; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
+      await wDo("dc", async () => {
+        // pasted pictures: upload each to DevOps and show it where «Picture N» is in the comment
+        let html = mn.html || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+        const pics = typeof picsSent === "function" ? picsSent("dc") : [];
+        for (const p of pics) { const url = await doPicUpload(d.project, p); html = html.split(esc(p.marker)).join(`<br><img src="${esc(url)}" alt="${esc(p.name)}"><br>`).split(p.marker).join(`<br><img src="${esc(url)}" alt="${esc(p.name)}"><br>`); }
+        await doComment(id, d.project, text, html); delete W.f.dc; delete W.f.dcMentions; delete W.f.dcPics; delete W.f.dcPicN; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
       break;
     }
     case "linkDo": {
@@ -868,7 +874,8 @@ document.addEventListener("click", async (e) => {
     case "doCreate": {
       const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
       if (!String(wf("cTitle", "")).trim()) { W.msg.create = { ok: false, text: "Give it a subject." }; wRender(); break; }
-      const proj = wf("cProj", projects[0]), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
+      const aht = projects.find((x) => lc(x) === lc(DOC_AREA.split("\\")[0]));
+      const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : aht || projects[0]) || ""), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
       await wDo("create", async () => {
         const r = await doCreateItem(proj, type);
         const id = Number(r.id);

@@ -15,8 +15,8 @@ function world(params = {}) {
       getText: ({ fieldId }) => texts[fieldId] || '',
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
-      getFields: () => Object.keys(caseFields),
-      getField: ({ fieldId }) => ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      getFields: () => (type === 'customer' ? ['custentity_region', 'custentity_aht_practice_no'] : Object.keys(caseFields)),
+      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
@@ -25,7 +25,7 @@ function world(params = {}) {
   const search = {
     Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee', CUSTOMER: 'customer' }, Sort: { DESC: 'DESC' },
     createColumn: (o) => o,
-    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : type === 'customer' ? { email: 'accounts@client.co.za' } : type === 'employee' ? { entityid: 'AHT Support', email: 'support@aht.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
+    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : type === 'customer' ? { email: 'accounts@client.co.za', custentity_aht_practice_no: '0123456' } : type === 'employee' ? { entityid: 'AHT Support', email: 'support@aht.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
     load: () => { throw new Error('not used'); },
     create: (o) => {
       const join = o.columns[0] && o.columns[0].join;
@@ -49,7 +49,7 @@ function world(params = {}) {
     'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => ({ ...o, save: () => { calls.created.push({ ...o }); return 555; } }),
       load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', url: '/core/media/media.nl?id=' + id + '&c=1234&h=abc', getContents: () => 'iVBORw0KGgo=' }) },
     'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value) },
-    'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
+    'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', CUSTOMER: 'customer' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
       create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
     'N/email': { send: (o) => calls.email.push(o) },
     'N/cache': { Scope: { PRIVATE: 'P' }, getCache: () => ({ get: ({ key }) => store[key] || null, put: ({ key, value }) => { store[key] = value; } }) },
@@ -107,6 +107,8 @@ w.post('addTask', { caseId: '123', title: 'For the case owner', assigned: '42' }
 ok('task can be assigned to the case owner', w.calls.created.slice(-1)[0].vals.assigned === '42');
 w.post('completeTask', { taskId: '55' });
 ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.submit.slice(-1)[0].values.status === 'COMPLETE');
+ok('no NetSuite email when a task is made or completed', w.calls.created.slice(-1)[0].vals.sendemail === false && w.calls.submit.slice(-1)[0].values.sendemail === false);
+ok('case: practice number from the customer field labelled AHT PRACTICE NO (no setting needed)', c.case.practice === '0123456', c.case.practice);
 // time
 w = world({ custscript_aht_shc_time_item: '42' });
 r = w.post('logTime', { caseId: '123', date: '2026-12-07', minutes: 75, memo: 'Call with client' });

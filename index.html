@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="69">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 69, "at": "2026-12-10 15:48", "recent": [{"n": 69, "at": "2026-12-10 15:48", "notes": ["Log an activity (on the case, and the quick Log activity on My day): **Task title** (was \"What did you do?\") and **What did you do - Detailed feedback required** (was \"Notes (optional)\"). Both are required and marked with a red *; the Hub says which one is missing and puts the cursor there. This also applies when adding more time to an open activity", "The task title becomes the NetSuite task's title; the detailed feedback goes in the task's message and on the time entry", "My day's quick Log activity now has both fields; Enter in the feedback box starts a new line instead of saving"]}, {"n": 68, "at": "2026-12-10 15:33", "notes": ["My day: each ticket shows when the CRM case and its DevOps item were **created** (next to when they were last updated)", "My day: a **Sort** dropdown (priority; created, newest or oldest first; last update, oldest or newest first), remembered on this computer. The Table view has a **Created** column you can click to sort. Sorting by created uses the CRM case's date, or the DevOps item's when there is no case"]}, {"n": 67, "at": "2026-12-10 14:32", "notes": ["NetSuite admin list: the check for the case Email column no longer points to CRM Cases (removed in Build 64)"]}, {"n": 66, "at": "2026-12-10 14:28", "notes": ["NetSuite admin list: the consultants' role permissions and the shared email sender (213076) are marked as done"]}, {"n": 65, "at": "2026-12-10 13:53", "notes": ["**Create your own KPI measurements** (Settings › People & access › KPI targets › **+ Create your own measurement**). Pick cases or DevOps items; which ones (open, closed / opened / not updated in the last N days, or all); optionally only those whose status, subject, client, category, priority, product, client type (cases) or state, type, title, tags, priority (DevOps) contain certain words; show it as a count, a percentage or average days open; and set a target (at most, at least, or none). It reads back in plain words with a live preview per person, then sits on everyone's scorecard like the built-in ones. Edit or remove it at any time, switch it on or off, and give someone their own target on their card", "**Scorecard: This week** (Monday to Sunday): cases assigned, days on leave, cases closed and DevOps closed. On My day above the scorecard, and as four columns on Team › Performance. Cases assigned = cases given to the person through the Hub this week plus their cases opened this week; leave counts their working days, half days as 0,5"]}, {"n": 64, "at": "2026-12-10 13:37", "notes": ["**CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**", "**Clients & their consultants** (was \"Priority & client rules\") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab", "Settings › People & access points to the new place, with an **Open it** button", "Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice"]}, {"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}, {"n": 58, "at": "2026-12-10 11:28", "notes": ["Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)", "Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**", "The old \"Most open cases at once\" field is gone: the limit is **Max active** under Who gets cases (or the team limit under Limits)"]}]};</script>
+<meta name="hub-build" content="70">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 70, "at": "2026-12-10 16:18", "recent": [{"n": 70, "at": "2026-12-10 16:18", "notes": ["New tasks from the Hub (Log an activity, time, kept-open tasks) no longer make NetSuite send an email; completing one doesn't either (connector version 8)", "New DevOps item:", "DevOps discussion: paste a screenshot (Ctrl+V), drop a picture, or click **Add a picture** in **Add to the discussion**. It's uploaded to DevOps and shows inside the comment where «Picture N» is"]}, {"n": 69, "at": "2026-12-10 15:48", "notes": ["Log an activity (on the case, and the quick Log activity on My day): **Task title** (was \"What did you do?\") and **What did you do - Detailed feedback required** (was \"Notes (optional)\"). Both are required and marked with a red *; the Hub says which one is missing and puts the cursor there. This also applies when adding more time to an open activity", "The task title becomes the NetSuite task's title; the detailed feedback goes in the task's message and on the time entry", "My day's quick Log activity now has both fields; Enter in the feedback box starts a new line instead of saving"]}, {"n": 68, "at": "2026-12-10 15:33", "notes": ["My day: each ticket shows when the CRM case and its DevOps item were **created** (next to when they were last updated)", "My day: a **Sort** dropdown (priority; created, newest or oldest first; last update, oldest or newest first), remembered on this computer. The Table view has a **Created** column you can click to sort. Sorting by created uses the CRM case's date, or the DevOps item's when there is no case"]}, {"n": 67, "at": "2026-12-10 14:32", "notes": ["NetSuite admin list: the check for the case Email column no longer points to CRM Cases (removed in Build 64)"]}, {"n": 66, "at": "2026-12-10 14:28", "notes": ["NetSuite admin list: the consultants' role permissions and the shared email sender (213076) are marked as done"]}, {"n": 65, "at": "2026-12-10 13:53", "notes": ["**Create your own KPI measurements** (Settings › People & access › KPI targets › **+ Create your own measurement**). Pick cases or DevOps items; which ones (open, closed / opened / not updated in the last N days, or all); optionally only those whose status, subject, client, category, priority, product, client type (cases) or state, type, title, tags, priority (DevOps) contain certain words; show it as a count, a percentage or average days open; and set a target (at most, at least, or none). It reads back in plain words with a live preview per person, then sits on everyone's scorecard like the built-in ones. Edit or remove it at any time, switch it on or off, and give someone their own target on their card", "**Scorecard: This week** (Monday to Sunday): cases assigned, days on leave, cases closed and DevOps closed. On My day above the scorecard, and as four columns on Team › Performance. Cases assigned = cases given to the person through the Hub this week plus their cases opened this week; leave counts their working days, half days as 0,5"]}, {"n": 64, "at": "2026-12-10 13:37", "notes": ["**CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**", "**Clients & their consultants** (was \"Priority & client rules\") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab", "Settings › People & access points to the new place, with an **Open it** button", "Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice"]}, {"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -10543,6 +10543,7 @@ function wDevops() {
   <section class="wcard"><h3>Discussion</h3>
     <label class="field">Add to the discussion<textarea class="inp" data-wf="dc" id="dc" rows="3" style="font-family:inherit" placeholder="e.g. @Bruwer the client confirmed it happens on every export. Please prioritise for month-end." aria-autocomplete="list" aria-expanded="false">${esc(wf("dc"))}</textarea></label>
     <span class="muted" id="mnHint" style="font-size:12.5px">${(() => { const t = Object.keys(W.f.dcMentions || {}).filter((n) => String(wf("dc")).includes("@" + n)); return t.length ? `Will tag in DevOps: <b>${t.map(esc).join(", ")}</b>` : "Type @ and a name to tag someone. They get a DevOps notification."; })()}</span>
+    ${typeof picRow === "function" ? picRow("dc", "Add a picture") : ""}
     ${typeof aiDevBtn === "function" && aiDevBtn() ? `<div class="wrow">${aiDevBtn()}</div>` : ""}
     <div class="wrow"><button class="btn" type="button" data-w="doComment" data-id="${sel}" ${wBusy("dc") ? "disabled" : ""}>${wBusy("dc") ? "Posting…" : "Post"}</button><span class="muted" style="font-size:12.5px">Posted under your name. DevOps lets the people following the item know.</span></div>
     ${wMsg("dc")}
@@ -10802,7 +10803,12 @@ document.addEventListener("click", async (e) => {
       if (!text) { W.msg.dc = { ok: false, text: "Write something first." }; wRender(); break; }
       const mn = typeof mnBuild === "function" ? await mnBuild(text, W.f.dcMentions || {}) : { html: null, tagged: [], unknown: [] };
       if (mn.unknown.length && !confirm(`The Hub couldn't tell who ${mn.unknown.map((w) => "@" + w).join(", ")} ${mn.unknown.length === 1 ? "is" : "are"}, so ${mn.unknown.length === 1 ? "that name" : "those names"} won't be tagged.\n\nTip: type @ and pick the person from the list.\n\nPost anyway?`)) break;
-      await wDo("dc", async () => { await doComment(id, d.project, text, mn.html); delete W.f.dc; delete W.f.dcMentions; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
+      await wDo("dc", async () => {
+        // pasted pictures: upload each to DevOps and show it where «Picture N» is in the comment
+        let html = mn.html || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
+        const pics = typeof picsSent === "function" ? picsSent("dc") : [];
+        for (const p of pics) { const url = await doPicUpload(d.project, p); html = html.split(esc(p.marker)).join(`<br><img src="${esc(url)}" alt="${esc(p.name)}"><br>`).split(p.marker).join(`<br><img src="${esc(url)}" alt="${esc(p.name)}"><br>`); }
+        await doComment(id, d.project, text, html); delete W.f.dc; delete W.f.dcMentions; delete W.f.dcPics; delete W.f.dcPicN; await wLoadDo(id); W.hist = null; }, `Posted to DevOps ${id}${mn.tagged.length ? ` and tagged ${mn.tagged.join(", ")}` : ""}.`);
       break;
     }
     case "linkDo": {
@@ -10823,7 +10829,8 @@ document.addEventListener("click", async (e) => {
     case "doCreate": {
       const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
       if (!String(wf("cTitle", "")).trim()) { W.msg.create = { ok: false, text: "Give it a subject." }; wRender(); break; }
-      const proj = wf("cProj", projects[0]), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
+      const aht = projects.find((x) => lc(x) === lc(DOC_AREA.split("\\")[0]));
+      const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : aht || projects[0]) || ""), type = wf("cType", (W.f.cTypes || []).find(isSupportType) || (W.f.cTypes || ["Bug"])[0]);
       await wDo("create", async () => {
         const r = await doCreateItem(proj, type);
         const id = Number(r.id);
@@ -13336,7 +13343,7 @@ function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y)
    description template), fills in what the case already tells us, and drafts the subject and description.
    ===================================================================== */
 const DOC = { fields: {}, types: {} };
-const DOC_SKIP = new Set(["System.Title", "System.Description", "System.State", "System.Reason", "System.WorkItemType", "System.TeamProject", "System.Id", "System.Rev", "System.CreatedBy", "System.CreatedDate", "System.ChangedBy", "System.ChangedDate", "System.AuthorizedAs", "System.AuthorizedDate", "System.RevisedDate", "System.Watermark", "System.NodeName", "System.BoardColumn", "System.BoardColumnDone", "System.BoardLane", "System.History", "System.Tags", "System.CommentCount", "System.AreaId", "System.IterationId", "System.TeamProject", "System.ExternalLinkCount", "System.HyperLinkCount", "System.AttachedFileCount", "System.RelatedLinkCount", "System.RemoteLinkCount", "System.PersonId", "System.Parent", "Microsoft.VSTS.TCM.ReproSteps"]);
+const DOC_SKIP = new Set(["System.Title", "System.AreaPath", "System.Description", "System.State", "System.Reason", "System.WorkItemType", "System.TeamProject", "System.Id", "System.Rev", "System.CreatedBy", "System.CreatedDate", "System.ChangedBy", "System.ChangedDate", "System.AuthorizedAs", "System.AuthorizedDate", "System.RevisedDate", "System.Watermark", "System.NodeName", "System.BoardColumn", "System.BoardColumnDone", "System.BoardLane", "System.History", "System.Tags", "System.CommentCount", "System.AreaId", "System.IterationId", "System.TeamProject", "System.ExternalLinkCount", "System.HyperLinkCount", "System.AttachedFileCount", "System.RelatedLinkCount", "System.RemoteLinkCount", "System.PersonId", "System.Parent", "Microsoft.VSTS.TCM.ReproSteps"]);
 const isSupportType = (t) => /support\s*-?\s*req/i.test(t || "");
 
 /** The type's fields: [{ref, name, required, allowed[], def, type}] */
@@ -13385,7 +13392,7 @@ function demoDocLayout(type) {
   if (!isSupportType(type)) return null;
   return [
     { label: "Information", fields: ["Microsoft.VSTS.Common.Priority", "Custom.Severity", "Custom.Environment", "Custom.Product", "Custom.CaseNumber", "System.AssignedTo"] },
-    { label: "Client Information", fields: ["Custom.ClientName", "Custom.ClientCode", "Custom.PracticeNumber", "Custom.ContactPerson", "Custom.ContactEmail", "Custom.ContactNumber"] },
+    { label: "Client Information", fields: ["Custom.ClientName", "Custom.ClientCode", "Custom.PracticeNumber", "Custom.ClientDisciplineType", "Custom.ContactPerson", "Custom.ContactEmail", "Custom.ContactNumber"] },
     { label: "Tariff Information", fields: ["Custom.TariffCode", "Custom.TariffYear", "Custom.MedicalAid"] },
     { label: "Conversion Information", fields: ["Custom.ConversionRequired", "Custom.PreviousSystem", "Custom.ConversionDate"] },
   ];
@@ -13428,17 +13435,17 @@ function docTitle(F) {
     issue = (b.split(/(?<=[.!?])\s|\n/).find((s) => s.trim().length > 10) || issue || "Support request").trim();
   }
   issue = issue.replace(/[.\s]+$/, "");
-  const short = String(F.client || "").replace(/\s*\((pty|pvt)\)\s*(ltd)?\.?|\s+(pty|ltd|inc|cc)\.?$/gi, "").trim();
-  const t = short && !lc(issue).includes(lc(short)) ? `${short}: ${issue}` : issue;
+  const t = issue;                                                      // the client's name is not put in the subject
   return t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, "") + "…" : t;
 }
 /** A value for a DevOps field from the case, by the field's name (only one of its allowed values, if it has a list). */
 function docAuto(f, F) {
   const n = lc(f.name + " " + f.ref);
+  if (docKeepEmpty(f)) return "";
   const crm = crmFieldList();
   let v = "";
   if (crm.includes(f.ref) || /case\s*(nr|no|num|#|id)|crm/.test(n)) v = F.caseNr;
-  else if (/practice/.test(n)) v = F.practice || F.code;
+  else if (/practice/.test(n)) v = F.practice;                            // the customer's AHT PRACTICE NO (Classification)
   else if (/(client|customer|account)\s*(code|nr|no|num|number|id)\b|clientcode|customercode|accountnumber/.test(n)) v = F.custCode || F.code;
   else if (/(reported|logged|case)\s*(date|on)|date\s*(reported|logged)/.test(n)) v = F.created ? String(F.created).slice(0, 10) : "";
   else if (/sub\s*-?\s*categ/.test(n)) v = F.subcategory;
@@ -13513,7 +13520,8 @@ const docHtml = (t) => "<div>" + String(t || "").split("\n").map((l) => { const 
 function wCreateForm() {
   const ci = wCase();
   const projects = [...new Set(devopsAll().map((i) => i.project).filter(Boolean))].sort();
-  const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : projects[0]) || "");
+  const aht = projects.find((x) => lc(x) === lc(DOC_AREA.split("\\")[0]));
+  const proj = wf("cProj", (HUB.cfg && HUB.cfg.supportProject && projects.includes(HUB.cfg.supportProject) ? HUB.cfg.supportProject : aht || projects[0]) || "");
   if (!W.f.cTypes || W.f.cTypesFor !== proj) { W.f.cTypesFor = proj; W.f.cTypes = null; if (proj) doTypes(proj).then((t) => { W.f.cTypes = t; if (!W.f.cType || !t.includes(W.f.cType)) W.f.cType = t.find(isSupportType) || t[0]; wRender(); }); }
   const types = W.f.cTypes || [];
   const type = wf("cType", types.find(isSupportType) || types[0] || "");
@@ -13531,7 +13539,7 @@ function wCreateForm() {
   const groups = docGroups(fields || [], lay, F);
   const show = groups.flatMap((g) => g.fields);
   if (proj && !DOC.tags?.[proj] && W.f.cTagsFor !== proj) { W.f.cTagsFor = proj; docTags(proj).then(() => wRender()); }
-  if (!W.f.cTagList) W.f.cTagList = ["Support Hub"];
+  if (!W.f.cTagList) W.f.cTagList = [];
   const people = (typeof wDoPeople === "function" ? wDoPeople() : []);
   const fieldHtml = (f) => {
     const k = "cf:" + f.ref, auto = docAuto(f, F), v = wf(k, docDefault(f, F, proj));
@@ -13554,6 +13562,7 @@ function wCreateForm() {
     ${type && !isSupportType(type) && types.some(isSupportType) ? `<div class="help">Support cases are normally logged as a <b>${esc(types.find(isSupportType))}</b>.</div>` : ""}
     <label class="field"><span class="dolab">Subject <span class="req" aria-label="required">*</span><span class="muted" style="font-weight:400;font-size:12.5px"> · in short, what the client reported</span></span><input class="inp" data-wf="cTitle" value="${esc(wf("cTitle"))}" maxlength="250"></label>
     ${!fields || lay === undefined ? '<div class="muted">Reading the fields from the DevOps form…</div>' : groups.map((g) => `<fieldset class="dogroup"><legend>${esc(g.label)}</legend><div class="pgrid">${g.fields.map(fieldHtml).join("")}</div></fieldset>`).join("")}
+    <label class="field"><span class="dolab">Area</span><input class="inp small" data-wf="cf:System.AreaPath" value="${esc(wf("cf:System.AreaPath", docArea(proj)))}" aria-label="Area path"></label>
     <div class="field"><span>Tags</span><div class="tagrow">${W.f.cTagList.map((t, i) => `<span class="chip">${esc(t)} <button type="button" class="linkbtn" data-tag-rm="${i}" aria-label="Remove tag ${esc(t)}">✕</button></span>`).join("")}
       <select class="inp small" data-tag-pick aria-label="Add a tag from the list"><option value="">+ Add a tag…</option>${((DOC.tags && DOC.tags[proj]) || []).filter((t) => !W.f.cTagList.some((x) => lc(x) === lc(t))).map((t) => `<option>${esc(t)}</option>`).join("")}</select>
       <input class="inp small" data-tag-type placeholder="Or type a new tag and press Enter" style="max-width:240px" autocomplete="off"></div></div>
@@ -13571,7 +13580,11 @@ function wCreateForm() {
   </div>`;
 }
 /** What a field starts with: from the case, else DevOps's default (priority always starts at 3). */
-const docDefault = (f, F, proj) => docAuto(f, F) || f.def || (f.ref === "System.AreaPath" || f.ref === "System.IterationPath" ? proj : "");
+const DOC_AREA = "Altron HealthTech\\Support";
+/** New items go to the area Altron HealthTech\Support (when the project is Altron HealthTech; otherwise the project's own Support area). */
+const docArea = (proj) => (lc(proj) === lc(DOC_AREA.split("\\")[0]) ? DOC_AREA : proj ? proj + "\\Support" : DOC_AREA);
+const docKeepEmpty = (f) => /discipline/i.test(f.name + " " + f.ref);   // Client Discipline Type starts empty
+const docDefault = (f, F, proj) => docKeepEmpty(f) ? "" : f.ref === "System.AreaPath" ? docArea(proj) : docAuto(f, F) || f.def || (f.ref === "System.IterationPath" ? proj : "");
 /** Which fields to show, in their DevOps form groups; required fields outside those groups are added under "Also required". */
 function docGroups(fields, lay, F) {
   const byRef = new Map(fields.map((f) => [f.ref, f]));
@@ -13609,9 +13622,10 @@ function docOps(proj, type) {
     done.add(f.ref);
     ops.push({ op: "add", path: "/fields/" + f.ref, value: f.type === "integer" || f.type === "double" ? Number(v) : f.type === "boolean" ? /^(true|yes|1)$/i.test(v) : f.type === "dateTime" ? new Date(String(v).length === 10 ? v + "T08:00:00" : v).toISOString() : f.type === "html" ? docHtml(v) : String(v).trim() });
   });
+  if (!done.has("System.AreaPath")) { const a = String(wf("cf:System.AreaPath", docArea(proj))).trim(); if (a) { ops.push({ op: "add", path: "/fields/System.AreaPath", value: a }); done.add("System.AreaPath"); } }
   const field = crmFieldList().find((f) => !fields.length || fields.some((x) => x.ref === f));   // the case number field this type has
   if (field && !done.has(field) && F.caseNr && !crmFieldList().some((f) => done.has(f))) ops.push({ op: "add", path: "/fields/" + field, value: String(F.caseNr) });
-  const tags = [...new Set((W.f.cTagList || ["Support Hub"]).map((t) => String(t).trim()).filter(Boolean))];
+  const tags = [...new Set((W.f.cTagList || []).map((t) => String(t).trim()).filter(Boolean))];
   if (tags.length) ops.push({ op: "add", path: "/fields/System.Tags", value: tags.join("; ") });
   if (F.url) ops.push({ op: "add", path: "/relations/-", value: { rel: "Hyperlink", url: F.url, attributes: { comment: `CRM case ${F.caseNr}` } } });
   return { ops, missing: docMissing(fields, show, F, proj) };
@@ -13654,6 +13668,7 @@ function demoDocFields(type) {
     { ref: "Custom.Environment", name: "Environment", required: true, allowed: ["Production", "Test"], def: "", type: "string" },
     { ref: "Custom.ClientCode", name: "Client Code", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.PracticeNumber", name: "Practice Number", required: false, allowed: [], def: "", type: "string" },
+    { ref: "Custom.ClientDisciplineType", name: "Client Discipline Type", required: false, allowed: ["General Practitioner", "Specialist", "Dentist", "Client Services"], def: "General Practitioner", type: "string" },
     { ref: "Custom.ContactPerson", name: "Contact Person", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.ContactEmail", name: "Contact Email", required: false, allowed: [], def: "", type: "string" },
     { ref: "Custom.ContactNumber", name: "Contact Number", required: false, allowed: [], def: "", type: "string" },
@@ -14083,16 +14098,22 @@ function picRow(field, label) {
     <label class="btn2 small" style="cursor:pointer">${esc(label || "Add a picture")}<input type="file" accept="image/png,image/jpeg,image/gif" multiple data-pic-input="${field}" hidden></label>
     <span class="muted" style="font-size:12.5px">Or paste a screenshot (Ctrl+V) or drop a picture into the text. It goes where «Picture N» is.</span></div>`;
 }
+/** Upload a pasted picture to DevOps; returns its attachment URL. */
+async function doPicUpload(project, p) {
+  if (S.demo) return p.url || "https://dev.azure.com/sample/_apis/wit/attachments/" + encodeURIComponent(p.name);
+  const r = await ado(`${encodeURIComponent(project)}/_apis/wit/attachments?fileName=${encodeURIComponent(p.name)}&api-version=${API}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: p.file });
+  return r.url;
+}
 const picsSent = (field) => picsOf(field).filter((p) => String(W.f[field] || "").includes(p.marker));
 document.addEventListener("paste", (e) => {
-  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]'); if (!ta) return;
+  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]'); if (!ta) return;
   const files = [...((e.clipboardData && e.clipboardData.items) || [])].filter((it) => it.kind === "file" && /^image\//.test(it.type)).map((it) => it.getAsFile()).filter(Boolean);
   if (!files.length) return;
   e.preventDefault(); W.f[ta.dataset.wf] = ta.value; files.forEach((f) => picAdd(ta.dataset.wf, f, ta));
 });
-document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]')) e.preventDefault(); });
+document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]')) e.preventDefault(); });
 document.addEventListener("drop", (e) => {
-  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"]'); if (!ta) return;
+  const ta = e.target.closest && e.target.closest('#wBody textarea[data-wf="eBody"], #wBody textarea[data-wf="cDesc"], #wBody textarea[data-wf="dc"]'); if (!ta) return;
   const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^image\//.test(f.type)); if (!files.length) return;
   e.preventDefault(); W.f[ta.dataset.wf] = ta.value; files.forEach((f) => picAdd(ta.dataset.wf, f, ta));
 });
