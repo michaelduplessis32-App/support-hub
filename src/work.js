@@ -63,6 +63,7 @@ async function doDetails(id) {
   return out;
 }
 async function doPatch(id, ops) {
+  if (typeof alSoon === "function") alSoon(true);              // the Hub changed DevOps: check the case descriptions for DevOps numbers again
   if (S.demo) return demoDoPatch(id, ops);
   return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
 }
@@ -163,7 +164,11 @@ async function wLoadNs() {
   if (!W.caseKey || !id) return;
   if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
   W.nsLoading = true; wRender();
-  try { const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; W.ns = d; W.nsErr = ""; }
+  try {
+    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; W.ns = d; W.nsErr = "";
+    // the description names a DevOps number? keep it for the link check (autolink.js)
+    if (d && d.case && typeof alDescSet === "function" && W.caseKey) { const ci = caseInfo(W.caseKey); const had = (alDescs()[W.caseKey] || {}).text; alDescSet(W.caseKey, d.case.description || "", ci && ci.modified ? ci.modified.toISOString() : ""); if ((d.case.description || "") !== (had || "")) { hubPrepare(); alSoon(); } }
+  }
   catch (e) { if (seq !== W.seq) return; W.nsErr = e.message; }
   W.nsLoading = false; wRender();
 }

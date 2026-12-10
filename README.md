@@ -300,11 +300,19 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - **Show schedule for** (Schedule page, and *Today's schedule* on My day), for the administrator (unlocked): **Me**, **Everyone**, **Choose people…** (tick the people you want), or one person. Several people show together, with each person's name on their arrangements. The choice is shared by both pages and remembered.
 - Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 
+### My day for Everyone
+Michael can choose **Show My day for › Everyone**: the whole team's open work in one list, with each person's name on their tickets, and everyone's schedule today. Read-only; scorecards and to-dos are per person.
+
 ### My day: status lights and who we're waiting for
 Each ticket shows a **CRM** line and a **DevOps** line (up to two DevOps items):
 - **Robot** for the last update: green within a day, orange due for an update, red past the update target (Targets › Update within), grey when the date isn't known.
 - **Waiting on**, CRM (from the case status): *Client* (Waiting for Customer, Pending Info, Awaiting feedback…), *Developers (DevOps)* (escalated to DevOps / development), *Escalation: team* (Escalated To), *Third party* (vendor, supplier), or *Us: consultant*.
 - **Waiting on**, DevOps: *Developers: who has it*, or *Us* when it's back with support (a state listed under Assign cases › Limits, or assigned to someone in People & access), or *Us: close the case* when the DevOps item is done but the case is open.
+
+### Leave and half days
+- Leave from/to, and **half days off** (morning 08:00–13:00 or afternoon 13:00–17:00), per person under Settings › People & access › Away, or Team › Assign cases › Set up › Who gets cases.
+- Someone on leave (also during their half day) gets no new cases, and their finish dates are planned around leave and half days.
+- **Away today**, under Team › Assign cases, lists the active support cases of people on leave today, with a suggested colleague and a Reassign button.
 
 ### Auto-assign (Team › Assign cases)
 - **Who gets a case:** only people ticked under *Who gets cases*, who are not on leave and have room. Among them the best fit wins (product, category, seniority, the client's recent consultant, workload, finish date, fair share).

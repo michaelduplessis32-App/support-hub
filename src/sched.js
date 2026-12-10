@@ -305,9 +305,11 @@ function renderDaySched(view = { self: true, person: meP() }) {
   if (asWrap) asWrap.hidden = !pickOn;
   if (pickOn) { const pk = schedPickerHtml("ds"); $("daySchedAs").innerHTML = pk.options; $("daySchedAs").value = pk.val; $("daySchedPick").innerHTML = pk.box; $("daySchedPick").hidden = !pk.box; }
   else if ($("daySchedPick")) $("daySchedPick").hidden = true;
-  const sv = pickOn ? schedView() : { self: true };
+  let sv = pickOn ? schedView() : { self: true };
+  // My day for Everyone: everyone's schedule today, unless the picker says otherwise
+  if (view.all && sv.self) sv = { self: false, all: true, multi: true, person: meP(), emails: view.people.map((p) => lc(p.email)) };
   let src, title = "Today's schedule";
-  if (!sv.self) { src = schedFor(sv); view = { self: false, person: sv.person }; title = sv.all ? "Today's schedule: everyone" : sv.multi ? `Today's schedule: ${sv.emails.length} people` : `Today's schedule: ${(sv.person.name || sv.person.email).split(" ")[0]}`; }
+  if (!sv.self) { src = schedFor(sv); view = { self: false, person: sv.person, all: view.all }; title = sv.all ? "Today's schedule: everyone" : sv.multi ? `Today's schedule: ${sv.emails.length} people` : `Today's schedule: ${(sv.person.name || sv.person.email).split(" ")[0]}`; }
   else if (!view.self) { src = HUB.otherSched[lc(view.person.email)] && !HUB.otherSched[lc(view.person.email)].loading ? HUB.otherSched[lc(view.person.email)] : (loadOtherSched(view.person.email), HUB.otherSched[lc(view.person.email)] || { items: [], loading: true }); }
   else src = { items: S.sched };
   $("daySchedH").textContent = title;

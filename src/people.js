@@ -15,7 +15,8 @@ function renderPeopleCards(D) {
   $("acCards").innerHTML = list.map(({ p, i }) => {
     const open = PA.open.has(i) || !p.email;
     const isOwner = lc(p.email) === owner && !!owner, isAdmin = isOwner || p.role === "admin";
-    const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : "";
+    const nextHalf = hdUpcoming(p.halfDays)[0];
+    const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
     const chips = [ p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
@@ -57,7 +58,8 @@ function renderPeopleCards(D) {
           ${inp("leaveFrom", "Leave from", 'type="date"')}
           ${inp("leaveTo", "Leave to", 'type="date"')}
           ${inp("leaveNote", "Note", 'placeholder="e.g. Annual leave"')}
-        </div></section>
+          ${halfDayField(`pa${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}
+        </div><div class="help" style="margin:4px 0 0">While someone is away (also during a half day off) they get no new cases, and their work is planned around it.</div></section>
         <section><h4>Their own targets</h4><div class="help" style="margin-top:0">Leave empty to use the team target.</div><div class="pgrid">
           ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}

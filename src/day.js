@@ -52,7 +52,7 @@ function dayCard(r) {
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   return `<article class="wkcard pri-${r.tone}" aria-label="${esc(r.title)}">
     <div class="wkmain">
-      <div class="wkrefs">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
+      <div class="wkrefs">${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
       <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
       <div class="wkmeta">${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
       ${dayStatusLines(r)}

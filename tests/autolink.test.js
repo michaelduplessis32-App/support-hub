@@ -62,5 +62,22 @@ function start(as, pre = {}) {
   t = start("staff", { "sh.autoLinked": {} });
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(3500);
   ok("consultant: doesn't link someone else's case", !t.E('(tabCrm().rows["10455"].devops || []).includes(2219)') || /You/.test(t.E('tabCrm().rows["10455"].assigned')));
+  // ---------- a DevOps number in the case description ----------
+  {
+    const t2 = start("admin");
+    await wait(800); t2.d.getElementById("demoBtn").click(); await wait(3500);
+    const k = t2.E('Object.entries(tabCrm().rows).find(([k, r]) => !r.closed && r.nsId !== "" && !devopsOfCase(k).length && !/devops|\\bdo\\b|ado/i.test(r.subject))[0]');
+    const id = t2.E('devopsAll().find((d) => !d.crm && !isDoClosed(d) && !casesOfDevops(d.id).length).id');
+    t2.E(`alDescSet("${k}", "Hi team, this is logged as DevOps ${id} last week. Thanks", "")`);
+    t2.E("hubPrepare()"); await t2.E("autoLinkSubjects()"); await wait(300);
+    ok("description: the case is linked to the DevOps item it names", t2.E(`JSON.stringify(tabCrm().rows["${k}"].devops)`) === `[${id}]` && t2.E(`devopsOfCase("${k}").includes(${id})`), [k, id, t2.E(`JSON.stringify(tabCrm().rows["${k}"].devops)`)]);
+    ok("description: logged as found in the description", /named in the case description/.test(t2.E("JSON.stringify(S.autoLog)")), t2.E("JSON.stringify(S.autoLog.slice(-2))"));
+    // a DevOps change by the Hub checks the descriptions again
+    t2.E("window.__f = null; alFetchDescs = async (f) => { window.__f = f; return 0; }");
+    await t2.E(`doPatch(${id}, [{ op: "add", path: "/fields/System.Tags", value: "x" }])`); await wait(1900);
+    ok("description: checked again after the Hub changes DevOps", t2.E("window.__f") === true);
+    // the case workspace keeps the description it reads
+    t2.w.close();
+  }
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })();

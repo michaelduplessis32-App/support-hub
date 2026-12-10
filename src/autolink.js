@@ -1,5 +1,7 @@
 /* =====================================================================
-   AHT Support Hub – DevOps numbers named in a case's subject (or description) link the case.
+   AHT Support Hub – DevOps numbers named in a case's subject or description link the case.
+   Descriptions come from the saved search (a Description column), or are read from NetSuite for open cases
+   (connector version 8, "caseTexts") after every DevOps refresh and every DevOps change made by the Hub.
    "DevOps 2201", "DO#2201", "ADO-2201", "work item 2201"… are linked automatically when NetSuite is live:
    the number goes into the case's DevOps field, and the case number into the DevOps item.
    A bare number that happens to match a DevOps item is only suggested (Data check › Links, and in the case).
@@ -27,10 +29,36 @@ async function alLink(k, id) {
       else await setCaseNrOnDevops(id, k);
     } catch (e) { /* the case side is what matters; the Links screen shows the rest */ }
   }
-  hubLog("link", `Case ${k} linked to DevOps ${id} (named in the case subject)`);
+  const pr = ((HUB.links && HUB.links.problems) || []).find((p) => p.kind === "inSubject" && p.caseKey === String(k) && Number(p.devopsId) === Number(id));
+  hubLog("link", `Case ${k} linked to DevOps ${id} (named in the case ${(pr && pr.where) || "subject"})`);
 }
 
-/** Runs after each refresh: links what the subjects name, once per case and item. */
+/* ---------- case descriptions (kept in this browser: case -> { text, mod, at }) ---------- */
+const alDescs = () => { if (!AL.descs) AL.descs = store.get("sh.caseDesc", {}); return AL.descs; };
+function alDescSet(k, text, mod) {
+  const d = alDescs(); d[String(k)] = { text: String(text || "").slice(0, 4000), mod: mod || "", at: new Date().toISOString() };
+  // keep it small: open cases only, at most 3,000
+  const rows = (tabCrm() && tabCrm().rows) || {};
+  Object.keys(d).forEach((x) => { if (rows[x] && rows[x].closed) delete d[x]; });
+  const keys = Object.keys(d); if (keys.length > 3000) keys.sort((x, y) => String(d[x].at).localeCompare(String(d[y].at))).slice(0, keys.length - 3000).forEach((x) => delete d[x]);
+  if (!S.demo) store.set("sh.caseDesc", d);
+}
+/** Read the descriptions of open cases that are new or changed since they were last read (one NetSuite request for up to 200). */
+async function alFetchDescs(force) {
+  if (S.demo || !tabCrm() || !(typeof nsLiveNow === "function" && nsLiveNow()) || !nsCan("caseTexts")) return 0;
+  if (crmCols().description >= 0) return 0;                                         // the saved search has them already
+  if (!force && AL.descAt && Date.now() - AL.descAt < 10 * 60000) return 0;
+  AL.descAt = Date.now();
+  const d = alDescs(), rows = tabCrm().rows;
+  const want = Object.entries(rows).filter(([k, r]) => r && !r.closed && r.nsId && (!d[k] || (caseInfo(k) && caseInfo(k).modified && String(d[k].mod) !== String(caseInfo(k).modified.toISOString()))))
+    .slice(0, 200);
+  if (!want.length) return 0;
+  const res = await nsAct("caseTexts", { caseIds: want.map(([, r]) => r.nsId) });
+  const byNs = (res && res.texts) || {};
+  want.forEach(([k, r]) => { const ci = caseInfo(k); alDescSet(k, byNs[String(r.nsId)] || "", ci && ci.modified ? ci.modified.toISOString() : ""); });
+  return want.length;
+}
+/** Runs after each refresh: links what the subjects and descriptions name, once per case and item. */
 async function autoLinkSubjects() {
   if (AL.running || !alOn() || !HUB.links || !alCanWrite() || !tabCrm()) return;
   const done = alDone(), me = S.me && (S.me.name || S.me.email);
@@ -54,7 +82,14 @@ async function autoLinkSubjects() {
   }
 }
 let alTimer = null;
-const alSoon = () => { clearTimeout(alTimer); alTimer = setTimeout(() => autoLinkSubjects().catch(() => {}), 1500); };
+/** After every refresh, and after every DevOps change the Hub makes (force): read new descriptions, then link. */
+const alSoon = (force) => {
+  clearTimeout(alTimer);
+  alTimer = setTimeout(async () => {
+    try { if (alOn() && (await alFetchDescs(force))) hubPrepare(); } catch (e) { AL.descErr = String(e.message || e); }
+    autoLinkSubjects().catch(() => {});
+  }, 1500);
+};
 
 /* ---------- Data check › Links: the setting and the subject rows ---------- */
 function alPanel() {

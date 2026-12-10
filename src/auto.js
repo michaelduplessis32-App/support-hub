@@ -97,8 +97,7 @@ function ownerOnLeave(who) {
   const w = lc(who || ""); if (!w) return false;
   const p = people().find((x) => lc(x.email) === w || lc(x.name) === w || (typeof ENGINE.samePerson === "function" && ENGINE.samePerson(who, x)));
   if (!p) return false;
-  const t = new Date().toISOString().slice(0, 10);
-  return !!((p.leaveFrom || p.leaveTo) && (!p.leaveFrom || t >= p.leaveFrom) && (!p.leaveTo || t <= p.leaveTo)) || !!p.leave;
+  return ENGINE.onLeave(p);
 }
 function subjectFacts(kind, key) {
   let ci = null, ds = [], cases = [];

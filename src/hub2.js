@@ -203,7 +203,7 @@ const isDoClosed = (i) => CLOSED.includes(i.state);
 function crmCols() {
   const d = tabCrm(); const cols = (d && d.cols) || [];
   const find = (re) => cols.findIndex((c) => re.test(c));
-  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i) };
+  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
 }
 function caseInfo(k) {
   const d = tabCrm(); if (!d || !d.rows[k]) return null;
@@ -233,7 +233,16 @@ function caseUrl(info) {
 function hubPrepare() {
   const d = tabCrm();
   // what DevOps itself says (not the case number borrowed from the NetSuite side), so mismatches show
-  HUB.links = ENGINE.linkCheck(devopsAll().map((i) => ({ id: i.id, crm: i.crm && !i.crmFromNs ? caseKey(i.crm) : "" })), d ? d.rows : {});
+  // the case descriptions too: from the saved search's Description column, or as read from NetSuite (autolink.js)
+  let rows = d ? d.rows : {};
+  if (d) {
+    const ci = crmCols(), desc = typeof alDescs === "function" ? alDescs() : {};
+    if (ci.description >= 0 || Object.keys(desc).length) {
+      rows = {};
+      Object.entries(d.rows).forEach(([k, r]) => { const t = (ci.description >= 0 && r.all ? r.all[ci.description] : "") || (desc[k] && desc[k].text) || ""; rows[k] = t ? { ...r, description: t } : r; });
+    }
+  }
+  HUB.links = ENGINE.linkCheck(devopsAll().map((i) => ({ id: i.id, crm: i.crm && !i.crmFromNs ? caseKey(i.crm) : "" })), rows);
 }
 const devopsOfCase = (k) => [...((HUB.links && HUB.links.byCase.get(String(k))) || new Map()).keys()];
 const casesOfDevops = (id) => [...((HUB.links && HUB.links.byDevops.get(Number(id))) || new Map()).keys()];
@@ -312,6 +321,10 @@ function canViewOthersDay() {
   return /michael\s*du\s*plessis/i.test(me.name || "") || people().some((p) => /michael\s*du\s*plessis/i.test(p.name || "") && me.email && lc(p.email) === lc(me.email));
 }
 function dayPerson() {
+  if (canViewOthersDay() && S.dayAs === "*") {
+    const all = people().filter((p) => p.active !== false && p.email);
+    return { person: { name: "Everyone", email: "*" }, self: false, all: true, people: all };
+  }
   if (canViewOthersDay() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
   return { person: meP(), self: true };
 }
@@ -325,6 +338,13 @@ function remindersOf(p, self) {
   return new Map((S.remlog || []).filter((e) => lc(e.email) === lc(p.email) && (e.status === "waiting" || e.status === "ignored")).map((e) => [e.itemId, { by: "you", entry: e }]));
 }
 function doNextRows(view = dayPerson()) {
+  if (view.all) {
+    // everyone's open work together, each row marked with whose it is
+    const myEmail = lc((S.me && S.me.email) || "");
+    const rows = [];
+    view.people.forEach((p) => doNextRows({ person: p, self: !!myEmail && lc(p.email) === myEmail }).forEach((r) => rows.push({ ...r, owner: p.name || p.email })));
+    return rows.sort((a, b) => a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0)));
+  }
   const me = view.person, T = HUB.cfg ? HUB.cfg.targets : ENGINE.DEFAULT_TARGETS, rows = [];
   const remOn = remindersOf(me, view.self);
   itemsOf(me, view.self).filter((i) => !isDoClosed(i)).forEach((i) => {
@@ -371,19 +391,20 @@ function renderDay() {
   const asWrap = $("dayAs").closest("label"); if (asWrap) asWrap.hidden = !canViewOthersDay();
   if (canViewOthersDay()) {
     const opts = people().filter((p) => p.active !== false && lc(p.email) !== lc((S.me && S.me.email) || "")).sort((a, b) => String(a.name).localeCompare(b.name));
-    $("dayAs").innerHTML = `<option value="">Me</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.dayAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
-    if (S.dayAs && !opts.some((p) => lc(p.email) === lc(S.dayAs))) { S.dayAs = ""; store.set("sh.dayAs", ""); }
+    $("dayAs").innerHTML = `<option value="">Me</option><option value="*" ${S.dayAs === "*" ? "selected" : ""}>Everyone</option>` + opts.map((p) => `<option value="${esc(p.email)}" ${lc(p.email) === lc(S.dayAs) ? "selected" : ""}>${esc(p.name || p.email)}${ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("");
+    if (S.dayAs && S.dayAs !== "*" && !opts.some((p) => lc(p.email) === lc(S.dayAs))) { S.dayAs = ""; store.set("sh.dayAs", ""); }
   }
   $("dayViewing").hidden = view.self;
-  if (!view.self) $("dayViewing").innerHTML = `You're looking at <b>${esc(me.name || me.email)}</b>'s day, as they see it. Read-only: their personal to-dos stay private on their own computer. <button type="button" class="btn2 small" id="dayBack" style="margin-left:8px">Back to my day</button>`;
+  if (view.all) $("dayViewing").innerHTML = `You're looking at <b>everyone's</b> open work (${view.people.length} people), with each person's name on their tickets. Read-only. <button type="button" class="btn2 small" id="dayBack" style="margin-left:6px">Back to my day</button>`;
+  else if (!view.self) $("dayViewing").innerHTML = `You're looking at <b>${esc(me.name || me.email)}</b>'s day, as they see it. Read-only: their personal to-dos stay private on their own computer. <button type="button" class="btn2 small" id="dayBack" style="margin-left:8px">Back to my day</button>`;
   const now = new Date();
   $("dayDate").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   const h = now.getHours();
-  $("dayHello").textContent = view.self ? `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}` : `${me.name || me.email}'s day`;
+  $("dayHello").textContent = view.all ? "Everyone's day" : view.self ? `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${me.name && me.name !== "You" ? ", " + me.name.split(" ")[0] : ""}` : `${me.name || me.email}'s day`;
   const rows = doNextRows(view);
   const first = rows.filter((r) => r.rank <= 3);
   const loading = connected() && !S.demo && !HUB.dataLoaded;
-  const who = view.self ? "You have" : `${esc((me.name || "They").split(" ")[0])} has`;
+  const who = view.all ? "The team has" : view.self ? "You have" : `${esc((me.name || "They").split(" ")[0])} has`;
   $("daySub").innerHTML = loading && !rows.length ? "Loading work from DevOps and NetSuite…" : rows.length ? `${who} <b>${first.length} thing${first.length === 1 ? "" : "s"} to do first</b>.${view.self ? " Everything else can wait." : ""}` : connected() ? (view.self ? "Nothing open. Enjoy the quiet." : "Nothing open.") : "Sign in to see your work.";
   const myCases = rows.filter((r) => r.kind === "case").length, myDo = rows.filter((r) => r.kind === "do").length;
   const over = rows.filter((r) => r.flags.overdue).length;
@@ -434,7 +455,7 @@ function renderDay() {
       <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
       <td class="nowrap">${refCrmCell(r.refs)}${r.kind === "case" ? ' <span class="kind case">Case</span>' : ""}</td>
       <td class="nowrap">${refDoCell(r.refs)}${r.kind === "do" ? ' <span class="kind do">DevOps</span>' : ""}</td>
-      <td class="title" style="min-width:200px;font-weight:600">${esc(r.title)}</td>
+      <td class="title" style="min-width:200px;font-weight:600">${r.owner ? `<span class="chip schedwho" style="margin-right:6px">${esc(r.owner)}</span>` : ""}${esc(r.title)}</td>
       <td>${esc(r.client || "—")}</td>
       <td class="proj">${esc(r.product || "—")}</td>
       <td class="proj">${esc(r.status || "")}</td>
@@ -446,6 +467,8 @@ function renderDay() {
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
+  { const kp = $("dayKpis") && $("dayKpis").closest("section"); if (kp) kp.hidden = !!view.all; const tp = $("dayTodos") && $("dayTodos").closest("section"); if (tp) tp.hidden = !!view.all; }
+  if (view.all) { $("daySchedPanel").hidden = false; renderDaySched(view); return; }
   const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
   $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");

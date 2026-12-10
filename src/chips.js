@@ -75,3 +75,33 @@ document.addEventListener("click", (e) => {
   const box = e.target.closest && e.target.closest("[data-chipbox]");
   if (box && !e.target.closest("button")) { const i = box.querySelector("[data-chip-in]"); if (i) i.focus(); }
 });
+
+/* ---------- half days of leave: a date and morning or afternoon ---------- */
+const HDF = {};
+const hdLabel = (h) => `${new Date(h.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} ${h.part === "am" ? "morning" : "afternoon"}`;
+/** Today and later only, in date order. */
+const hdUpcoming = (list) => (list || []).filter((h) => h && h.date >= (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })()).sort((a, b) => (a.date + a.part).localeCompare(b.date + b.part));
+function halfDayField(key, list, onChange, label = "Half days") {
+  HDF[key] = { list: hdUpcoming(list), onChange, label };
+  const L = HDF[key].list;
+  return `<div class="hdfield" data-hdbox="${esc(key)}"><span class="hdlabel">${esc(label)}</span>
+    <div class="wordbox chipbox wide" role="group" aria-label="${esc(label)}">${L.map((h, i) => `<span class="wordchip">${esc(hdLabel(h))}<button type="button" data-hd-rm="${esc(key)}|${i}" aria-label="Remove ${esc(hdLabel(h))}">✕</button></span>`).join("") || '<span class="muted" style="font-size:12.5px;padding:2px 4px">None</span>'}</div>
+    <div class="hdadd"><input class="inp small" type="date" data-hd-date="${esc(key)}" aria-label="${esc(label)}: date"><select class="inp small" data-hd-part="${esc(key)}" aria-label="Morning or afternoon"><option value="am">Morning (08:00–13:00)</option><option value="pm">Afternoon (13:00–17:00)</option></select><button type="button" class="btn2 small" data-hd-add="${esc(key)}">Add half day</button></div></div>`;
+}
+function hdRepaint(key) {
+  const box = document.querySelector(`[data-hdbox="${CSS && CSS.escape ? CSS.escape(key) : key}"]`), c = HDF[key];
+  if (box && c) box.outerHTML = halfDayField(key, c.list, c.onChange, c.label);
+}
+document.addEventListener("click", (e) => {
+  const add = e.target.closest && e.target.closest("[data-hd-add]");
+  if (add) {
+    const key = add.dataset.hdAdd, c = HDF[key]; if (!c) return;
+    const di = document.querySelector(`[data-hd-date="${CSS && CSS.escape ? CSS.escape(key) : key}"]`), pi = document.querySelector(`[data-hd-part="${CSS && CSS.escape ? CSS.escape(key) : key}"]`);
+    const date = di && di.value, part = pi ? pi.value : "am";
+    if (!date || !hdUpcoming([{ date, part }]).length) { if (di) { di.setCustomValidity("Pick a date from today on."); di.reportValidity(); setTimeout(() => di.setCustomValidity(""), 2500); } return; }
+    if (!c.list.some((h) => h.date === date && h.part === part)) c.list = hdUpcoming([...c.list, { date, part }]);
+    c.onChange(c.list.slice()); hdRepaint(key); return;
+  }
+  const rm = e.target.closest && e.target.closest("[data-hd-rm]");
+  if (rm) { const v = rm.dataset.hdRm, key = v.slice(0, v.lastIndexOf("|")), i = Number(v.split("|").pop()), c = HDF[key]; if (!c) return; c.list = c.list.filter((_h, k) => k !== i); c.onChange(c.list.slice()); hdRepaint(key); }
+});

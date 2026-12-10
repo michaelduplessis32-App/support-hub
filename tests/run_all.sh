@@ -28,6 +28,8 @@ run node people_case.test.js
 run node autolink.test.js
 run node auto_more.test.js
 run node status_waiting.test.js
+run node leave_links.test.js
+run node day_everyone.test.js
 run node roles_activity.test.js
 run node anytype.test.js
 run node build_version.test.js

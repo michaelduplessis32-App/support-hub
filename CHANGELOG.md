@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 55 · 2026-12-10 09:47
+- **Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)
+- Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away
+- **DevOps numbers in the case description** are linked automatically, like the subject: after every DevOps refresh and every DevOps change the Hub makes, the descriptions of new or changed open cases are read from NetSuite (connector version 8, one request for up to 200 cases), or from a Description column on the saved search. A case's description is also kept when it's opened in the Hub
+- My day › Show My day for: **Everyone**: the whole team's open work in one list, each ticket with whose it is, and everyone's schedule today (read-only)
+
 ## Build 54 · 2026-12-10 09:33
 - Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again
 - On that date the ticket is automatically back with automation; the Automation activity notes it ("Exclusion ended")

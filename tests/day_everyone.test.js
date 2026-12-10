@@ -1,0 +1,57 @@
+// My day for Everyone, half days off, and cases of people who are away (sample mode). run: node tests/day_everyone.test.js
+const { JSDOM } = require(require("child_process").execSync("npm root -g").toString().trim() + "/jsdom");
+const html = require("fs").readFileSync(__dirname + "/../index.html", "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c, info) => { if (c) pass++; else { fail++; console.log("FAIL", n, info === undefined ? "" : JSON.stringify(info).slice(0, 400)); } };
+const wait = (ms = 400) => new Promise((r) => setTimeout(r, ms));
+function start(as) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) {
+    w.localStorage.setItem("sh.demoAs", JSON.stringify(as));
+    require(require("path").join(__dirname, "./_unlock.js"))(w, html);
+    w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    w.confirm = () => true; w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ value: [] }) });
+  } });
+  return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+(async () => {
+  const t = start("admin");
+  await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
+  t.E('show("day")'); await wait(200);
+  const opts = [...t.d.querySelectorAll("#dayAs option")].map((o) => o.value);
+  ok("Show My day for: Everyone is offered", opts[0] === "" && opts[1] === "*", opts);
+  const mine = t.d.querySelectorAll(".wkcard").length || t.d.querySelectorAll("#dayList tbody tr").length;
+  t.d.getElementById("dayAs").value = "*"; t.d.getElementById("dayAs").dispatchEvent(new t.w.Event("change")); await wait(600);
+  ok("Everyone: heading and read-only note", /Everyone's day/.test(t.d.getElementById("dayHello").textContent) && /everyone's/.test(t.d.getElementById("dayViewing").textContent) && !t.d.getElementById("dayViewing").hidden);
+  const rows = JSON.parse(t.E("JSON.stringify(doNextRows(dayPerson()).map((r) => r.owner))"));
+  ok("Everyone: the whole team's work, each with whose it is", rows.length > mine && new Set(rows).size >= 3 && rows.every(Boolean), [mine, rows.length, [...new Set(rows)]]);
+  ok("Everyone: names on the tickets", t.d.querySelectorAll("#dayList .schedwho").length > 0);
+  ok("Everyone: scorecard and to-dos hidden, schedule shows everyone", t.d.getElementById("dayKpis").closest("section").hidden && t.d.getElementById("dayTodos").closest("section").hidden && /everyone/i.test(t.d.getElementById("daySchedH").textContent));
+  t.d.getElementById("dayBack").click(); await wait(300);
+  ok("Back to my day", t.E("S.dayAs") === "" && !t.d.getElementById("dayKpis").closest("section").hidden);
+  // ---------- half days ----------
+  t.E('show("access")'); await wait(300);
+  t.E("PA.open.add(2); renderPeopleCards(HUB.draft)"); await wait(50);
+  const box = t.d.querySelector('[data-hdbox="pa2-half"]');
+  ok("People & access: half days off per person", !!box && /Half days off/.test(box.textContent));
+  const tm = new Date(); tm.setDate(tm.getDate() + 1); const tmK = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, "0")}-${String(tm.getDate()).padStart(2, "0")}`;
+  t.d.querySelector('[data-hd-date="pa2-half"]').value = tmK; t.d.querySelector('[data-hd-part="pa2-half"]').value = "pm";
+  t.d.querySelector('[data-hd-add="pa2-half"]').click(); await wait(50);
+  ok("half day added: afternoon", t.E("JSON.stringify(HUB.draft.people[2].halfDays)") === JSON.stringify([{ date: tmK, part: "pm" }]) && /afternoon/.test(t.d.querySelector('[data-hdbox="pa2-half"]').textContent));
+  t.d.querySelector('[data-hd-date="pa2-half"]').value = "2020-01-01"; t.d.querySelector('[data-hd-add="pa2-half"]').click(); await wait(50);
+  ok("a past date isn't added", t.E("HUB.draft.people[2].halfDays.length") === 1);
+  t.d.querySelector('[data-hd-rm="pa2-half|0"]').click(); await wait(50);
+  ok("half day removed", t.E("HUB.draft.people[2].halfDays.length") === 0);
+  // ---------- away today: their cases need someone ----------
+  const who = t.E('(() => { const counts = people().filter((p) => p.active !== false).map((p) => [p, casesOf(p).filter((c) => !c.closed).length]).sort((a, b) => b[1] - a[1]); return counts[0][0].email; })()');
+  t.E(`HUB.cfg.people.find((p) => p.email === "${who}").halfDays = [{ date: "${today()}", part: "am" }, { date: "${today()}", part: "pm" }]`);
+  t.E('show("assign")'); await wait(400);
+  const away = t.d.getElementById("asAway");
+  ok("Assign cases: the away person's active cases are listed", /Away today/.test(away.textContent) && away.querySelectorAll("[data-as-reassign]").length > 0, away.textContent.slice(0, 300));
+  ok("away: each with someone else suggested", [...away.querySelectorAll("select")].every((s) => ![...s.options].some((o) => o.value === who)));
+  const k = away.querySelector("[data-as-reassign]").dataset.asReassign;
+  away.querySelector("[data-as-reassign]").click(); await wait(500);
+  ok("Reassign: the case goes to someone else", t.E(`tabCrm().rows["${k}"].assigned`) !== t.E(`people().find((p) => p.email === "${who}").name`) && t.E(`HUB.cfg.allocations.some((a) => a.caseKey === "${k}" && /is away/.test(a.reason))`), t.E(`JSON.stringify(HUB.cfg.allocations.slice(-1))`));
+  t.w.close();
+  console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log("FAIL crash", e.stack); process.exit(1); });

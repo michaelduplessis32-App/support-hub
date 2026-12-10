@@ -8,7 +8,8 @@
  *   v8 (everything added after the version 7 file of 8 December):
  *       Tasks are always created on the case (the company is set first, so it no longer clears the case),
  *       and are Completed unless asked to stay open.
- *       The case description is read too, so the Hub can spot DevOps numbers named in it.
+ *       The case description is read too, so the Hub can spot DevOps numbers named in it, also for all open
+ *       cases at once (caseTexts, read only), so they're linked automatically.
  *       Emails come with their formatting (HTML), so screenshots in the email body can be shown in the Hub,
  *       and pictures can be put in the body of emails sent from the Hub (custscript_aht_shc_img_folder).
  *       The Hub's Schedule is kept as NetSuite events (calendar) of each consultant, so the administrator can see
@@ -157,7 +158,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 8;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
@@ -518,6 +519,21 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       if (!m || m[1] !== String(p.id || '')) throw Object.assign(new Error('That NetSuite event isn\'t this Hub arrangement.'), { name: 'AHT_BAD_ID' });
       record.submitFields({ type: record.Type.CALENDAR_EVENT, id, values: { status: 'CANCELLED' }, options: { ignoreMandatoryFields: true } });
       return { ok: true };
+    },
+    /* The descriptions of up to 200 cases (read only), so the Hub can link DevOps numbers named in them. */
+    caseTexts: (p) => {
+      const ids = [...new Set((Array.isArray(p.caseIds) ? p.caseIds : []).map((x) => String(x)).filter((x) => /^\d{1,12}$/.test(x)))].slice(0, 200);
+      const texts = {};
+      if (!ids.length) return { texts };
+      // the description is "incomingmessage" on the case; some accounts only offer it as "message" in searches
+      const bySearch = (col) => { search.create({ type: search.Type.SUPPORT_CASE, filters: [['internalid', 'anyof', ids]], columns: ['internalid', col] })
+        .run().each((r) => { texts[String(r.id)] = textOf(r.getValue(col)).slice(0, 4000); return true; }); return true; };
+      try { tryRun([() => bySearch('incomingmessage'), () => bySearch('message')]); }
+      catch (e) {
+        // last resort: one case at a time (at most 40 per request)
+        ids.slice(0, 40).forEach((id) => { try { const f = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['incomingmessage'] }); texts[id] = textOf(f.incomingmessage).slice(0, 4000); } catch (e2) { /* skip */ } });
+      }
+      return { texts };
     },
     completeTask: (p) => {
       record.submitFields({ type: record.Type.TASK, id: id12(p.taskId), values: { status: 'COMPLETE' }, options: { ignoreMandatoryFields: true } });

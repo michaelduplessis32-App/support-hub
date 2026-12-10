@@ -492,3 +492,6 @@ dialog#auDlg{max-width:860px}
 .waiton.w-us{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
 .waiton.w-client{border-color:color-mix(in srgb,var(--tl-orange) 50%,var(--line))}
 .waiton.w-devops,.waiton.w-escalation,.waiton.w-third{border-color:color-mix(in srgb,#6E56CF 40%,var(--line))}
+.hdfield{display:flex;flex-direction:column;gap:6px;grid-column:1/-1}
+.hdlabel{font-weight:600;font-size:13px}
+.hdadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

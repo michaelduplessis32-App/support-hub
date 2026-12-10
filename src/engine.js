@@ -10,9 +10,19 @@ const ENGINE = (() => {
   const DAY = 86400000;
 
   /* ---------- people ---------- */
-  /** Is this person on leave today? leaveFrom/leaveTo are yyyy-mm-dd (either may be blank). */
+  /* Half days: { date: "yyyy-mm-dd", part: "am" | "pm" }. The morning is 08:00–13:00, the afternoon 13:00–17:00. */
+  const MIDDAY = 13;
+  const dk = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  /** "am", "pm", "day" (both halves) or "" for this person on this day. */
+  function halfDayOn(p, d) {
+    const k = dk(d), parts = new Set(((p && p.halfDays) || []).filter((h) => h && h.date === k).map((h) => h.part));
+    return parts.has("am") && parts.has("pm") ? "day" : parts.has("am") ? "am" : parts.has("pm") ? "pm" : "";
+  }
+  /** Is this person on leave right now? leaveFrom/leaveTo are yyyy-mm-dd (either may be blank); half days count during their half. */
   function onLeave(p, now = Date.now()) {
     if (!p) return false;
+    const h = halfDayOn(p, now), hr = new Date(now).getHours() + new Date(now).getMinutes() / 60;
+    if (h === "day" || (h === "am" && hr < MIDDAY) || (h === "pm" && hr >= MIDDAY)) return true;
     if (p.leave === true && !p.leaveFrom && !p.leaveTo) return true;
     const from = p.leaveFrom ? new Date(p.leaveFrom + "T00:00:00").getTime() : null;
     const to = p.leaveTo ? new Date(p.leaveTo + "T23:59:59").getTime() : null;
@@ -134,15 +144,22 @@ const ENGINE = (() => {
     // DevOps numbers mentioned in the case subject: a link too, until both systems say so
     const mentioned = [];
     Object.entries(cases || {}).forEach(([k, r]) => {
-      if (!r || !r.subject) return;
-      const f = devopsInText(r.subject, { known: seen, exclude: [k] });
-      [...f.sure.map((id) => [id, true]), ...f.maybe.map((id) => [id, false])].forEach(([id, sure]) => {
+      if (!r || !(r.subject || r.description)) return;
+      // the subject first, then the description (a number found in both counts once, as the subject's)
+      const found = new Map();
+      [["subject", r.subject], ["description", r.description]].forEach(([where, txt]) => {
+        if (!txt) return;
+        const f = devopsInText(txt, { known: seen, exclude: [k] });
+        f.sure.forEach((id) => { const was = found.get(id); if (!was || !was.sure) found.set(id, { sure: true, where: was && was.sure ? was.where : where }); });
+        f.maybe.forEach((id) => { if (!found.has(id)) found.set(id, { sure: false, where }); });
+      });
+      [...found.entries()].map(([id, v]) => [id, v.sure, v.where]).forEach(([id, sure, where]) => {
         const have = byCase.get(String(k)) && byCase.get(String(k)).get(id);
         if (have && (have.from.has("NetSuite") || have.from.has("DevOps"))) return;
         const other = devCase.get(id);
-        if (other && other !== String(k)) { if (!sure) return; problems.push({ kind: "subjectConflict", caseKey: String(k), devopsId: id, sure, text: `Case ${k}'s subject mentions DevOps ${id}, but DevOps ${id} says it belongs to case ${other}.` }); return; }
-        if (sure) add(String(k), id, "Subject");
-        mentioned.push({ kind: "inSubject", caseKey: String(k), devopsId: id, sure, known: seen.has(id), text: sure ? `Case ${k}'s subject names DevOps ${id}, but neither system links them yet.` : `Case ${k}'s subject has the number ${id}, which is a DevOps item. Is it the linked item?` });
+        if (other && other !== String(k)) { if (!sure) return; problems.push({ kind: "subjectConflict", caseKey: String(k), devopsId: id, sure, where, text: `Case ${k}'s ${where} mentions DevOps ${id}, but DevOps ${id} says it belongs to case ${other}.` }); return; }
+        if (sure) add(String(k), id, where === "description" ? "Description" : "Subject");
+        mentioned.push({ kind: "inSubject", caseKey: String(k), devopsId: id, sure, where, known: seen.has(id), text: sure ? `Case ${k}'s ${where} names DevOps ${id}, but neither system links them yet.` : `Case ${k}'s ${where} has the number ${id}, which is a DevOps item. Is it the linked item?` });
       });
     });
     byCase.forEach((m, k) => m.forEach((v, id) => {
@@ -856,10 +873,15 @@ const ENGINE = (() => {
       const d = new Date(n); d.setDate(n.getDate() + i); d.setHours(0, 0, 0, 0);
       const wds = listOf(p.workDays).map(String);
       const wd = wds.length ? wds.includes(String(d.getDay())) : d.getDay() !== 0 && d.getDay() !== 6;
-      if (wd && leaveOn(p, d) && !leaveSoon && i > 0) leaveSoon = dayKey(d);
-      if (!wd || leaveOn(p, d)) continue;
+      const half = halfDayOn(p, d);
+      if (wd && (leaveOn(p, d) || half === "day") && !leaveSoon && i > 0) leaveSoon = dayKey(d);
+      if (!wd || leaveOn(p, d) || half === "day") continue;
       let h = perDay - (apptsByDay[dayKey(d)] || 0) * (Number(s.meetingMinutes) || 45) / 60;
-      if (i === 0) { const hr = n.getHours() + n.getMinutes() / 60; h = h * Math.max(0, Math.min(1, (17 - hr) / 9)); }   // what's left of today
+      // the working day is 08:00–17:00; a half day off takes away the morning (08–13) or the afternoon (13–17)
+      const avail = (from, to) => Math.max(0, to - from) - (half === "am" ? Math.max(0, Math.min(to, MIDDAY) - Math.max(from, 8)) : 0) - (half === "pm" ? Math.max(0, Math.min(to, 17) - Math.max(from, MIDDAY)) : 0);
+      const dayFrac = (from) => avail(Math.max(8, from), 17) / 9;
+      if (i === 0) h = h * Math.max(0, Math.min(1, dayFrac(n.getHours() + n.getMinutes() / 60)));   // what's left of today
+      else if (half) h = h * dayFrac(8);
       h = Math.max(0, h);
       workDays++;
       if (start === null && used + h > need) start = dayKey(d);
@@ -1036,7 +1058,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

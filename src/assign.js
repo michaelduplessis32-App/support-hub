@@ -145,6 +145,46 @@ async function assignCaseTo(c, who, how) {
     return canWrite;
   } finally { AS.busy.delete(k); }
 }
+/* ---------- people who are away: their active cases shouldn't wait for them ---------- */
+/** Open active-support cases of people on leave now (a whole day, or the rest of today), with who could take each over. */
+function awayPlan(s = asCfg()) {
+  const now = Date.now(), hr = new Date().getHours() + new Date().getMinutes() / 60;
+  const away = people().filter((p) => p.active !== false && p.email && ENGINE.onLeave(p, now) && !(ENGINE.halfDayOn(p, now) === "am" && hr < 13)); // back this afternoon: they can get to it
+  if (!away.length || !tabCrm()) return [];
+  const ctx = assignCtx(s), back = s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates, out = [];
+  away.forEach((p) => {
+    const others = asPeople().filter((x) => lc(x.email) !== lc(p.email));
+    casesOf(p).filter((c) => !c.closed && ENGINE.isSupportWork(devopsOfCase(c.key).map(doById).filter(Boolean).map((d) => ({ state: d.state, closed: isDoClosed(d), assignedEmail: d.assignedEmail })), p.email, back))
+      .forEach((c) => {
+        const ci = caseInfo(c.key) || c;
+        const r = ENGINE.assignBatch([asCase(ci)], others, ctx, s)[0];
+        out.push({ c: ci, p, until: p.leaveTo || (ENGINE.halfDayOn(p, now) ? "end of today" : ""), pick: r && r.pick, ranked: (r && r.ranked) || [] });
+      });
+  });
+  return out.sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || String(a.c.modified || "").localeCompare(String(b.c.modified || "")));
+}
+function renderAway() {
+  const box = $("asAway"); if (!box) return;
+  const list = awayPlan();
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3 style="margin:18px 0 4px">Away today: their cases need someone <span class="wcount">${list.length}</span></h3>
+    <p class="help" style="margin-top:0">These people are on leave, so these active support cases would wait for them. Give them to someone else, or leave them if they can wait.</p>
+    ${list.map((x) => `<div class="drow asrow"><span class="bar amber" aria-hidden="true"></span>
+      <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: x.c.key })}<span class="t">${esc(x.c.subject || "")}</span></div>
+        <span class="m">With <b>${esc(x.p.name)}</b>, away${x.until ? ` until ${esc(/^\d{4}/.test(x.until) ? dK(x.until) : x.until)}` : ""} · ${esc(x.c.client || "")}${x.c.modified ? ` · updated ${esc(ago(new Date(x.c.modified)))}` : ""}</span></div>
+      <span class="why" style="flex-basis:300px">${x.pick ? `<span>Could go to <b>${esc(x.pick.name)}</b> ${esc(String(x.pick.score))}/100</span><span class="muted" style="display:block">${esc((x.pick.reasons || []).slice(0, 2).join(" · "))}</span>` : `<span style="color:var(--amber)">Nobody has room right now</span>`}</span>
+      <span class="act" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="sr" for="aw-${esc(x.c.key)}">Give it to</label><select class="inp small" id="aw-${esc(x.c.key)}">${x.ranked.filter((r) => !r.excluded).map((r) => `<option value="${esc(r.email)}">${esc(r.name)} – ${r.score}</option>`).join("") || '<option value="">Nobody available</option>'}</select>
+        <button type="button" class="btn2 small" data-as-reassign="${esc(x.c.key)}" ${x.ranked.some((r) => !r.excluded) && !AS.busy.has(x.c.key) ? "" : "disabled"}>${AS.busy.has(x.c.key) ? "Reassigning…" : "Reassign"}</button></span></div>`).join("")}`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-as-reassign]"); if (!b) return;
+  const k = b.dataset.asReassign, x = awayPlan().find((y) => y.c.key === k); if (!x) return;
+  const sel = document.getElementById("aw-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value)) || x.pick; if (!who) return;
+  b.disabled = true; b.textContent = "Reassigning…";
+  try { const ok = await assignCaseTo(x.c, { ...who, reasons: [`${x.p.name} is away`, ...(who.reasons || [])] }, "manual"); banner("info", ok ? `Case ${esc(k)} is now with ${esc(who.name)} while ${esc(x.p.name)} is away.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
+  catch (err) { banner("err", `Couldn't reassign case ${esc(k)}: ${esc(err.message)}`); }
+  renderAssign();
+});
 /** Automatic mode: runs in the Hub of the administrator who switched it on. */
 async function assignTick() {
   const s = asCfg();
@@ -171,7 +211,8 @@ async function assignTick() {
 
 /* ---------- screen ---------- */
 const dK = (k) => (k ? new Date(k + "T09:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "—");
-function renderAssign() {
+function renderAssign() { renderAssignMain(); try { renderAway(); } catch (e) { /* never block the list */ } }
+function renderAssignMain() {
   if (!$("vAssign")) return;
   hubPrepare && hubPrepare();
   loadTeamScheds();
@@ -230,7 +271,8 @@ function renderCapacity(s) {
   const rows = asPeople().filter((p) => p.assignable !== false).map((p) => {
     const k = lc(p.email), pace = ctx.pace[k] || {}, pf = ({ fast: 0.75, normal: 1, slow: 1.35 }[lc(p.pace)] || (pace.measured ? pace.factor : 1));
     const plan = ENGINE.finishPlan(p, ctx.backlog[k] || 0, 1, s, ctx.appts[k] || []);
-    const leave = onLeaveNow(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave ${dK(p.leaveFrom)}${p.leaveTo ? " – " + dK(p.leaveTo) : ""}` : "";
+    const nh = hdUpcoming(p.halfDays)[0];
+    const leave = onLeaveNow(p) ? (ENGINE.halfDayOn(p, Date.now()) ? "Half day off now" : "On leave now") : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave ${dK(p.leaveFrom)}${p.leaveTo ? " – " + dK(p.leaveTo) : ""}` : nh ? `Half day off: ${hdLabel(nh)}` : "";
     const wk = (ctx.appts[k] || []).filter((a) => new Date(a) < Date.now() + 7 * 864e5).length;
     const sp = ctx.speed[k] || {}, f = ctx.fair[k];
     const trend = sp.med90 != null && sp.medPrev != null ? (sp.med90 < sp.medPrev * 0.9 ? ' <span style="color:var(--green)" title="Faster than the 3 months before">▲ faster</span>' : sp.med90 > sp.medPrev * 1.1 ? ' <span style="color:var(--amber)" title="Slower than the 3 months before">▼ slower</span>' : ' <span class="muted">steady</span>') : "";
@@ -251,7 +293,7 @@ function renderCapacity(s) {
   $("asCapSum").innerHTML = !fs.length ? `No new cases in the last ${ctx.fairDays} days yet.`
     : `Last ${ctx.fairDays} days: ${over.length || under.length ? [over.length ? `<b>${esc(over.join(", "))}</b> got more than their share` : "", under.length ? `<b>${esc(under.join(", "))}</b> got less` : ""].filter(Boolean).join("; ") + ". New cases lean towards whoever is under their share." : "new work was shared out fairly."}${ctx.teamMedian != null ? ` Team median time to close: <b>${Math.round(ctx.teamMedian * 10) / 10} days</b>.` : ""}`;
 }
-const onLeaveNow = (p) => { const t = new Date().toISOString().slice(0, 10); return (p.leaveFrom || p.leaveTo) && (!p.leaveFrom || t >= p.leaveFrom) && (!p.leaveTo || t <= p.leaveTo); };
+const onLeaveNow = (p) => ENGINE.onLeave(p);
 
 /* ---------- setup ---------- */
 const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
@@ -262,7 +304,7 @@ function asDraftNew() {
   s.devopsBackStates = [...(s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)];
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
-  return { s, clientRules, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "" })) };
+  return { s, clientRules, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -301,7 +343,8 @@ function renderAssignSetup() {
       <td style="min-width:200px">${chipField(`p${i}-products`, p.products, { label: `${p.name}: products`, placeholder: "e.g. Payroll", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.product).filter(Boolean))], onChange: (v) => { p.products = v; } })}</td>
       <td style="min-width:200px">${chipField(`p${i}-cats`, p.categories, { label: `${p.name}: categories`, placeholder: "e.g. Payslips", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.category).filter(Boolean))], onChange: (v) => { p.categories = v; } })}</td>
       <td><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Strategic clients"></td>
-      <td class="nowrap"><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to"></td></tr>`).join("")}</tbody></table></div>`;
+      <td class="nowrap"><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to">
+        <div style="min-width:260px;margin-top:6px">${halfDayField(`as${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}</div></td></tr>`).join("")}</tbody></table></div>`;
   if (tab === "limits") body = `<p class="help">The Hub never gives someone more than they can get to. Someone at a limit gets no new cases until they have room; if everyone is full, the case waits at the top of the list and is assigned as soon as someone has room.</p>
     <div class="asgrid">
       ${num("maxActive", "Max active support cases per person", "0 = no limit. Each person can have their own under Who gets cases.", 0, 200)}
@@ -396,7 +439,7 @@ async function asSaveSetup() {
   cfg.people = cfg.people.map((p) => {
     const x = by.get(lc(p.email)); if (!x) return p;
     return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", maxActive: Number(x.maxActive) || "",
-      products: x.products, categories: x.categories, strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "" };
+      products: x.products, categories: x.categories, strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "", halfDays: hdUpcoming(x.halfDays) };
   });
   try { await saveCfg(normaliseCfg(cfg), "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
   catch (e) { banner("err", esc(e.message)); return; }
