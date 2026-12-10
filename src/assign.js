@@ -296,6 +296,8 @@ function renderCapacity(s) {
 const onLeaveNow = (p) => ENGINE.onLeave(p);
 
 /* ---------- setup ---------- */
+const AS_DAYN = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
+const asDaysText = (wd) => { const d = (wd && wd.length ? wd : ["1", "2", "3", "4", "5"]).map(String); return d.join() === "1,2,3,4,5" || d.slice().sort().join() === "1,2,3,4,5" ? "Mon–Fri" : [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(String(x))).map((x) => AS_DAYN[x]).join(", ") || "no days"; };
 const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
 AS.tab = store.get("sh.asTab", "team");
 function asDraftNew() {
@@ -304,14 +306,15 @@ function asDraftNew() {
   s.devopsBackStates = [...(s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)];
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
-  return { s, clientRules, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client, type }));
+  return { s, clientRules, clientTypes, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
   const s = d.s, on = d.people.filter((p) => p.active && p.assignable).length;
   return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases`,
     limits: `${Number(s.maxActive) ? `Max ${s.maxActive} active support cases` : "No case limit"}${Number(s.maxPerDay) ? ` · ${s.maxPerDay} a day` : ""}${Number(s.maxBacklogDays) ? ` · ${s.maxBacklogDays} days of work` : ""}`,
-    clients: `${d.clientRules.filter((r) => r.priority).length} priority · ${d.clientRules.filter((r) => !r.priority).length} other`,
+    clients: `${d.clientRules.filter((r) => r.priority).length} priority · ${d.clientRules.filter((r) => !r.priority).length} other · ${d.clientTypes.length} type${d.clientTypes.length === 1 ? "" : "s"}`,
     subject: `${s.subjectRules.length} rule${s.subjectRules.length === 1 ? "" : "s"}`,
     weights: (Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f]))) || [null, { label: "Custom" }])[1].label,
     size: `${(s.difficultyRules || []).length} difficulty rule${(s.difficultyRules || []).length === 1 ? "" : "s"}`,
@@ -333,7 +336,7 @@ function renderAssignSetup() {
   const doStates = [...new Set([...devopsAll().map((x) => x.state).filter(Boolean), ...ENGINE.ASSIGN_DEFAULTS.devopsBackStates])].sort();
   let body = "";
   if (tab === "team") body = `<p class="help">Tick who gets new cases. <b>Max active</b> is the most active support cases that person may have; leave it empty to use the team limit (${Number(s.maxActive) || "none"}, under Limits). Pace "Auto" is measured from how fast they closed cases over the last 6 months.</p>
-    <div class="tablebox"><table class="astable asteam"><thead><tr><th>Gets cases</th><th>Name</th><th>Active now</th><th>Max active</th><th>Seniority</th><th>Pace</th><th>Case hours a day</th><th>Products</th><th>Categories</th><th>Strategic clients</th><th>Leave</th></tr></thead><tbody>
+    <div class="tablebox"><table class="astable asteam"><thead><tr><th>Gets cases</th><th>Name</th><th>Active now</th><th>Max active</th><th>Seniority</th><th>Pace</th><th>Case hours a day</th><th>Products</th><th>Categories</th><th>Client types</th><th>Strategic clients</th><th>Leave and half days</th></tr></thead><tbody>
     ${d.people.map((p, i) => `<tr class="${p.active ? "" : "muted"}"><td><input type="checkbox" data-as-p="${i}" data-k="assignable" ${p.assignable ? "checked" : ""} aria-label="${esc(p.name)} gets cases"></td><td class="nowrap"><b>${esc(p.name)}</b>${p.active ? "" : " (inactive)"}</td>
       <td class="nowrap">${(() => { const n = ctx.active[lc(p.email)] || 0, m = Number(p.maxActive) || Number(s.maxActive) || 0; return `<span class="pill ${m && n >= m ? "warn" : "ok"}">${n}${m ? ` / ${m}` : ""}</span>`; })()}</td>
       <td><input class="inp small" type="number" min="0" max="200" style="width:74px" data-as-p="${i}" data-k="maxActive" value="${esc(p.maxActive)}" placeholder="${esc(Number(s.maxActive) || "")}" aria-label="Max active support cases"></td>
@@ -342,8 +345,10 @@ function renderAssignSetup() {
       <td><input class="inp small" type="number" min="0" max="12" step="0.5" style="width:70px" data-as-p="${i}" data-k="hoursPerDay" value="${esc(p.hoursPerDay)}" placeholder="${Number(s.hoursPerDay) || 6}" aria-label="Hours a day"></td>
       <td style="min-width:200px">${chipField(`p${i}-products`, p.products, { label: `${p.name}: products`, placeholder: "e.g. Payroll", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.product).filter(Boolean))], onChange: (v) => { p.products = v; } })}</td>
       <td style="min-width:200px">${chipField(`p${i}-cats`, p.categories, { label: `${p.name}: categories`, placeholder: "e.g. Payslips", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.category).filter(Boolean))], onChange: (v) => { p.categories = v; } })}</td>
+      <td style="min-width:180px">${chipField(`p${i}-ctypes`, p.clientTypes, { label: `${p.name}: client types`, placeholder: "e.g. Dealer", list: [...new Set(d.clientTypes.map((x) => x.type).concat(["Strategic", "Dealer", "Corporate", "Standard"]))], onChange: (v) => { p.clientTypes = v; } })}</td>
       <td><input type="checkbox" data-as-p="${i}" data-k="strategic" ${p.strategic ? "checked" : ""} aria-label="Strategic clients"></td>
-      <td class="nowrap"><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to">
+      <td class="nowrap"><span class="muted" style="display:block;font-size:12px;margin-bottom:4px">Works ${esc(asDaysText(p.workDays))} <span title="Working days are set in Settings › People &amp; access">(Settings)</span></span><input class="inp small" type="date" data-as-p="${i}" data-k="leaveFrom" value="${esc(p.leaveFrom)}" aria-label="Leave from"> – <input class="inp small" type="date" data-as-p="${i}" data-k="leaveTo" value="${esc(p.leaveTo)}" aria-label="Leave to">
+        <input class="inp small" data-as-p="${i}" data-k="leaveNote" value="${esc(p.leaveNote)}" placeholder="Note, e.g. Annual leave" aria-label="Leave note" style="display:block;margin-top:6px;width:100%">
         <div style="min-width:260px;margin-top:6px">${halfDayField(`as${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}</div></td></tr>`).join("")}</tbody></table></div>`;
   if (tab === "limits") body = `<p class="help">The Hub never gives someone more than they can get to. Someone at a limit gets no new cases until they have room; if everyone is full, the case waits at the top of the list and is assigned as soon as someone has room.</p>
     <div class="asgrid">
@@ -362,7 +367,16 @@ function renderAssignSetup() {
       <label class="field"><span>Go to <span class="muted">(first choice first; ◀ moves someone up)</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
       <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sel(r.mode, [["always", "Only these people (if one has room)"], ["prefer", "Prefer these people, otherwise anyone"]], `data-as-cr="${i}" data-k="mode" aria-label="How strict"`)}</div>
     </div>`).join("") || '<p class="muted">No client rules yet.</p>'}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2 small" data-as-cradd="1">+ Add a priority client</button><button type="button" class="btn2 small" data-as-cradd="0">+ Add a client rule</button></div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2 small" data-as-cradd="1">+ Add a priority client</button><button type="button" class="btn2 small" data-as-cradd="0">+ Add a client rule</button></div>
+    <h4 style="margin:20px 0 4px">Client types</h4>
+    <p class="help" style="margin-top:0">The kind of client (for example Strategic, Dealer, Corporate). People who work with that type of client fit better (Who gets cases › Client types), and <b>Strategic</b> clients can be kept for trusted people (What matters most).</p>
+    <datalist id="asClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="asTypeList">${[...new Set(["Strategic", "Dealer", "Corporate", "Standard", ...d.clientTypes.map((x) => x.type)])].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Type</th><th></th></tr></thead><tbody>
+      ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name" aria-label="Client" style="min-width:240px"></td>
+        <td><input class="inp small" list="asTypeList" data-as-ct="${i}" data-k="type" value="${esc(x.type)}" placeholder="e.g. Strategic" aria-label="Type"></td>
+        <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">No client types yet.</td></tr>'}
+    </tbody></table></div>
+    <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>`;
   if (tab === "subject") body = `<p class="help">When a case subject contains one of the words, it goes to the people named, in that order. Words are matched as whole words, in any case ("tax" doesn't match "taxonomy"). The first rule that matches counts.</p>
     <div class="asrules">${s.subjectRules.map((r, i) => `<div class="asrulecard">
       <div class="asrulehead"><b>Subject rule ${i + 1}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-srdel="${i}">Remove</button></div>
@@ -421,6 +435,7 @@ function asReadInput(t) {
   else if (t.dataset.asP !== undefined) d.people[Number(t.dataset.asP)][t.dataset.k] = val;
   else if (t.dataset.asCr !== undefined) d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val;
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
+  else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
 }
 async function asSaveSetup() {
   const d = AS.draft; if (!d) return;
@@ -434,12 +449,13 @@ async function asSaveSetup() {
   const { queueList, ...rest } = d.s;
   cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
     subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
+  cfg.clientTypes = {}; d.clientTypes.filter((x) => x.client && x.type).forEach((x) => { cfg.clientTypes[x.client] = x.type; });
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
     const x = by.get(lc(p.email)); if (!x) return p;
     return { ...p, assignable: !!x.assignable, seniority: x.seniority, pace: x.pace === "auto" ? "" : x.pace, hoursPerDay: Number(x.hoursPerDay) || "", maxActive: Number(x.maxActive) || "",
-      products: x.products, categories: x.categories, strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "", halfDays: hdUpcoming(x.halfDays) };
+      products: x.products, categories: x.categories, clientTypes: x.clientTypes, leaveNote: x.leaveNote || "", strategic: !!x.strategic, leaveFrom: x.leaveFrom || "", leaveTo: x.leaveTo || "", halfDays: hdUpcoming(x.halfDays) };
   });
   try { await saveCfg(normaliseCfg(cfg), "auto-assign setup"); AS.draft = null; banner("info", "Auto-assign setup saved."); }
   catch (e) { banner("err", esc(e.message)); return; }
@@ -460,7 +476,7 @@ async function asSetMode(mode) {
 function asWire() {
   const v = $("vAssign"); if (!v || v.dataset.wired) return; v.dataset.wired = "1";
   v.addEventListener("input", (e) => { if (e.target.closest("#asSetup")) asReadInput(e.target); });
-  v.addEventListener("change", (e) => { if (e.target.closest("#asSetup") && !e.target.dataset.chipIn) { asReadInput(e.target); if (e.target.dataset.asW === undefined && e.target.type !== "number" && e.target.type !== "date") renderAssignSetup(); } });
+  v.addEventListener("change", (e) => { if (e.target.closest("#asSetup") && !e.target.dataset.chipIn) { asReadInput(e.target); if (e.target.dataset.asW === undefined && !["number", "date", "text"].includes(e.target.type) && e.target.dataset.hdPart === undefined && e.target.dataset.hdDate === undefined) renderAssignSetup(); } });
   v.addEventListener("click", async (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.asMode) return asSetMode(t.dataset.asMode);
@@ -468,6 +484,8 @@ function asWire() {
     if (t.dataset.asTab) { AS.tab = t.dataset.asTab; store.set("sh.asTab", AS.tab); return renderAssignSetup(); }
     if (t.dataset.asCradd !== undefined) { AS.draft.clientRules.push({ match: [], people: [], mode: t.dataset.asCradd === "1" ? "prefer" : "always", priority: t.dataset.asCradd === "1" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in^="cr"][data-chip-in$="-match"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asCrdel !== undefined) { AS.draft.clientRules.splice(Number(t.dataset.asCrdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asPreset) { AS.draft.s.weights = { ...ENGINE.ASSIGN_PRESETS[t.dataset.asPreset].w }; return renderAssignSetup(); }

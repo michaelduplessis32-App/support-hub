@@ -794,7 +794,7 @@ function renderAccess() {
     : `<h2>Settings on this computer</h2><div class="help">These settings are saved in this browser${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Staff use the Hub with their own email address, DevOps token and NetSuite link.</div>`;
   if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
   renderPeopleCards(D); renderKpiSetup(D); renderKeyClients(D);
-  $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
+  if ($("acClients")) $("acClients").value = Object.entries(D.clientTypes || {}).map(([n, t]) => `${n} = ${t}`).join("\n");
   $("acNs").value = D.ns || "";
 }
 $("vAccess").addEventListener("input", (e) => {

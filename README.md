@@ -309,8 +309,12 @@ Each ticket shows a **CRM** line and a **DevOps** line (up to two DevOps items):
 - **Waiting on**, CRM (from the case status): *Client* (Waiting for Customer, Pending Info, Awaiting feedback…), *Developers (DevOps)* (escalated to DevOps / development), *Escalation: team* (Escalated To), *Third party* (vendor, supplier), or *Us: consultant*.
 - **Waiting on**, DevOps: *Developers: who has it*, or *Us* when it's back with support (a state listed under Assign cases › Limits, or assigned to someone in People & access), or *Us: close the case* when the DevOps item is done but the case is open.
 
+### Where things are set
+- **Settings › People & access:** the users of the Hub: who they are, can they sign in, their working days, and KPI targets (team and their own).
+- **Team › Assign cases › Set up:** everything about how cases are given out: who gets cases (skills, seniority, pace, hours, limits, client types, strategic clients, leave and half days), limits, priority and client rules, client types, subject rules, what matters most, case size and working time.
+
 ### Leave and half days
-- Leave from/to, and **half days off** (morning 08:00–13:00 or afternoon 13:00–17:00), per person under Settings › People & access › Away, or Team › Assign cases › Set up › Who gets cases.
+- Leave from/to (with a note), and **half days off** (morning 08:00–13:00 or afternoon 13:00–17:00), per person under Team › Assign cases › Set up › Who gets cases.
 - Someone on leave (also during their half day) gets no new cases, and their finish dates are planned around leave and half days.
 - **Away today**, under Team › Assign cases, lists the active support cases of people on leave today, with a suggested colleague and a Reassign button.
 

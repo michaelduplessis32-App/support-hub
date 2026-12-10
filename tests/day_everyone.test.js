@@ -42,18 +42,24 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   t.E('S.dayAs = "*"; S.dayTile = ""'); t.d.getElementById("dayBack").click(); await wait(300);
   ok("Back to my day", t.E("S.dayAs") === "" && !t.d.getElementById("dayKpis").closest("section").hidden && !t.d.querySelector('[data-dtile="issues"]'));
   // ---------- half days ----------
-  t.E('show("access")'); await wait(300);
-  t.E("PA.open.add(2); renderPeopleCards(HUB.draft)"); await wait(50);
-  const box = t.d.querySelector('[data-hdbox="pa2-half"]');
-  ok("People & access: half days off per person", !!box && /Half days off/.test(box.textContent));
+  t.E('show("assign")'); await wait(300);
+  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; renderAssignSetup()'); await wait(50);
+  const box = t.d.querySelector('[data-hdbox="as2-half"]');
+  ok("Assign cases › Who gets cases: half days off per person", !!box && /Half days off/.test(box.textContent));
   const tm = new Date(); tm.setDate(tm.getDate() + 1); const tmK = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, "0")}-${String(tm.getDate()).padStart(2, "0")}`;
-  t.d.querySelector('[data-hd-date="pa2-half"]').value = tmK; t.d.querySelector('[data-hd-part="pa2-half"]').value = "pm";
-  t.d.querySelector('[data-hd-add="pa2-half"]').click(); await wait(50);
-  ok("half day added: afternoon", t.E("JSON.stringify(HUB.draft.people[2].halfDays)") === JSON.stringify([{ date: tmK, part: "pm" }]) && /afternoon/.test(t.d.querySelector('[data-hdbox="pa2-half"]').textContent));
-  t.d.querySelector('[data-hd-date="pa2-half"]').value = "2020-01-01"; t.d.querySelector('[data-hd-add="pa2-half"]').click(); await wait(50);
-  ok("a past date isn't added", t.E("HUB.draft.people[2].halfDays.length") === 1);
-  t.d.querySelector('[data-hd-rm="pa2-half|0"]').click(); await wait(50);
-  ok("half day removed", t.E("HUB.draft.people[2].halfDays.length") === 0);
+  t.d.querySelector('[data-hd-date="as2-half"]').value = tmK; t.d.querySelector('[data-hd-part="as2-half"]').value = "pm";
+  t.d.querySelector('[data-hd-part="as2-half"]').dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(30);
+  ok("choosing the afternoon keeps the date typed", t.d.querySelector('[data-hd-date="as2-half"]').value === tmK);
+  t.d.querySelector('[data-hd-add="as2-half"]').click(); await wait(50);
+  ok("half day added: afternoon", t.E("JSON.stringify(AS.draft.people[2].halfDays)") === JSON.stringify([{ date: tmK, part: "pm" }]) && /afternoon/.test(t.d.querySelector('[data-hdbox="as2-half"]').textContent));
+  t.d.querySelector('[data-hd-date="as2-half"]').value = "2020-01-01"; t.d.querySelector('[data-hd-add="as2-half"]').click(); await wait(50);
+  ok("a past date isn't added", t.E("AS.draft.people[2].halfDays.length") === 1);
+  t.d.querySelector("[data-as-save]").click(); await wait(300);
+  ok("half day saved on the person", t.E(`JSON.stringify(people().find((p) => p.email === AS_EMAIL2).halfDays)`.replace("AS_EMAIL2", JSON.stringify(t.E("people()[2] && people()[2].email") || ""))) === JSON.stringify([{ date: tmK, part: "pm" }]));
+  t.E('AS.open = true; AS.tab = "team"; AS.draft = null; renderAssignSetup()'); await wait(50);
+  t.d.querySelector('[data-hd-rm="as2-half|0"]').click(); await wait(50);
+  ok("half day removed", t.E("AS.draft.people[2].halfDays.length") === 0);
+  t.E("AS.draft = null; AS.open = false; renderAssign()");
   // ---------- away today: their cases need someone ----------
   const who = t.E('(() => { const counts = people().filter((p) => p.active !== false).map((p) => [p, casesOf(p).filter((c) => !c.closed).length]).sort((a, b) => b[1] - a[1]); return counts[0][0].email; })()');
   t.E(`HUB.cfg.people.find((p) => p.email === "${who}").halfDays = [{ date: "${today()}", part: "am" }, { date: "${today()}", part: "pm" }]`);

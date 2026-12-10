@@ -21,14 +21,14 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   t.E('show("access")'); await wait(200);
   const cards = () => [...t.d.querySelectorAll("#acCards .pcard")];
   ok("people: one card per person, closed by default", cards().length >= 3 && !t.d.querySelector("#acCards .pbody"), cards().length);
-  ok("people: header shows seniority, no access level any more", /Mid|Senior|Junior/.test(cards()[1].textContent) && !cards()[1].querySelector('[data-k="role"]'));
+  ok("people: header shows who they are, not how they get cases", !/\b(Mid|Senior|Junior)\b/.test(cards()[1].querySelector(".pchips").textContent) && !cards()[1].querySelector('[data-k="role"]'));
   // open someone
   const who = cards()[1]; const name = who.querySelector(".pname b").textContent;
   who.querySelector("[data-pa-open]").click(); await wait(50);
   const open = cards()[1];
-  ok("people: card opens with sections", ["Who they are", "How they work", "What they know", "Away", "Their own targets"].every((h) => open.textContent.includes(h)));
-  setv(t, open.querySelector('[data-k="hoursPerDay"]'), "5");
-  setv(t, open.querySelector('[data-k="seniority"]'), "Senior");
+  ok("people: card has only who they are, working days and their own targets", ["Who they are", "Working days", "Their own targets"].every((h) => open.textContent.includes(h)) && !["How they work", "What they know", "Away"].some((h) => open.textContent.includes(h)));
+  ok("people: no case-assignment fields on the card", !open.querySelector('[data-k="seniority"], [data-k="hoursPerDay"], [data-k="products"], [data-k="assignable"], [data-k="leaveFrom"], [data-hdbox]') && /Team › Assign cases › Set up/.test(open.textContent));
+  ok("Settings: no client rules or client types any more", !t.d.getElementById("acKey") && !t.d.getElementById("acClients"));
   await wait(20);
   const open2 = cards()[1];
   const sat = open2.querySelector('[data-wd][value="6"]'); sat.checked = true; fire(t, sat, "change");
@@ -49,17 +49,24 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   // client rules moved to Team › Assign cases › Set up; People & access points there and keeps them
   t.E('HUB.cfg.clientRules = [{ client: "Clover", match: ["Clover"], people: [HUB.cfg.people[1].email], mode: "always", priority: true }]');
   t.E("renderAccess()");
-  ok("People & access points to the client rules", /Team › Assign cases › Set up › Priority &? ?(&amp;)?\s*client rules|Priority & client rules/.test(t.d.getElementById("acKey").textContent) && !!t.d.querySelector("[data-go-asclients]"));
   const email = t.E("HUB.cfg.people[1].email");
   t.d.getElementById("acSave").click(); await wait(600);
   const cfg = JSON.parse(t.E("JSON.stringify(HUB.cfg)"));
   const p = cfg.people.find((x) => x.name === name);
-  ok("save: person settings kept", p && p.hoursPerDay === 5 && p.seniority === "Senior" && p.workDays.includes("6") && p.kpiTargets.overdue === 1, p);
+  ok("save: person settings kept", p && p.workDays.includes("6") && p.kpiTargets.overdue === 1, p);
   ok("save: KPIs kept", cfg.kpis.find((x) => x.k === "escalated").on !== false && cfg.kpis.find((x) => x.k === "escalated").target === 2 && cfg.kpis.find((x) => x.k === "oldCases").days === 45);
   ok("save: client rules kept as they were", cfg.clientRules.length === 1 && cfg.clientRules[0].client === "Clover" && cfg.clientRules[0].people[0] === email && cfg.clientRules[0].priority === true, cfg.clientRules);
   ok("client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));
-  t.d.querySelector("[data-go-asclients]").click(); await wait(300);
-  ok("Open it: goes to the client rules tab", t.E("S.view") === "assign" && t.d.querySelector('[data-as-tab="clients"]').getAttribute("aria-selected") === "true");
+  t.E("PA.open.add(1); renderPeopleCards(HUB.draft)"); await wait(50);
+  t.d.querySelector("[data-go-asteam]").click(); await wait(300);
+  ok("Open it: goes to Assign cases › Who gets cases", t.E("S.view") === "assign" && t.d.querySelector('[data-as-tab="team"]').getAttribute("aria-selected") === "true" && /Client types/.test(t.d.querySelector(".asteam").textContent) && /Leave and half days/.test(t.d.querySelector(".asteam").textContent));
+  t.d.querySelector('[data-as-tab="clients"]').click(); await wait(50);
+  ok("client types moved to Priority & client rules", /Client types/.test(t.d.getElementById("asSetup").textContent) && t.d.querySelectorAll("[data-as-ct]").length >= 0 && !!t.d.querySelector("[data-as-ctadd]"));
+  t.d.querySelector("[data-as-ctadd]").click(); await wait(50);
+  const cts = t.d.querySelectorAll('[data-as-ct][data-k="client"]'); const ci = cts[cts.length - 1].dataset.asCt;
+  setv(t, t.d.querySelector(`[data-as-ct="${ci}"][data-k="client"]`), "Clover", "change"); setv(t, t.d.querySelector(`[data-as-ct="${ci}"][data-k="type"]`), "Strategic", "change");
+  t.d.querySelector("[data-as-save]").click(); await wait(400);
+  ok("client types saved from Assign cases", t.E('HUB.cfg.clientTypes["Clover"]') === "Strategic", t.E("JSON.stringify(HUB.cfg.clientTypes)"));
   t.E('show("access")'); await wait(100);
   // performance uses the admin's KPIs
   t.E('show("team")'); await wait(300);

@@ -1,5 +1,6 @@
 /* =====================================================================
-   AHT Support Hub – Settings › People & access: one card per person, KPI targets, key clients.
+   AHT Support Hub – Settings › People & access: who can use the Hub (one card per person), their working days, and KPI targets.
+   How cases are given out (skills, limits, leave, client rules) is under Team › Assign cases › Set up.
    Everything edits HUB.draft; nothing is saved until "Save changes".
    ===================================================================== */
 const PA = { open: new Set(), q: "", show: "all" };
@@ -18,7 +19,7 @@ function renderPeopleCards(D) {
     const nextHalf = hdUpcoming(p.halfDays)[0];
     const leave = ENGINE.onLeave(p) ? "On leave now" : p.leaveFrom && p.leaveFrom >= new Date().toISOString().slice(0, 10) ? `Leave from ${p.leaveFrom}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
-    const chips = [ p.seniority || "Mid", p.active === false ? "Inactive" : "", p.assignable === false ? "Gets no new cases" : "", leave, ENGINE.listOf(p.products).slice(0, 3).join(", ")].filter(Boolean);
+    const chips = [p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -40,26 +41,9 @@ function renderPeopleCards(D) {
 
         </div>
         <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
-        <section><h4>How they work</h4><div class="pgrid">
-          ${sel("seniority", "Seniority", [["Junior", "Junior"], ["Mid", "Mid"], ["Senior", "Senior"]], p.seniority || "Mid")}
-          ${sel("pace", "Pace", [["", "Measure it from their cases"], ["fast", "Fast"], ["normal", "Normal"], ["slow", "Slow"]], p.pace || "")}
-          ${inp("hoursPerDay", "Hours a day on cases", 'type="number" min="0" max="12" step="0.5" placeholder="6"')}
-          ${inp("max", "Most open cases at once", 'type="number" min="1" max="200"')}
-        </div>
-        <div class="field"><span>Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
-        <div class="prow">${chk("assignable", "Gets new cases from auto-assign", p.assignable !== false)}${chk("strategic", "Trusted with strategic clients", !!p.strategic)}</div></section>
-        <section><h4>What they know</h4><div class="pgrid">
-          ${inp("products", "Products", 'placeholder="Payroll, Finance Cloud"', ENGINE.listOf(p.products).join(", "))}
-          ${inp("categories", "Case categories", 'placeholder="Payslips, Tax"', ENGINE.listOf(p.categories).join(", "))}
-          ${inp("clientTypes", "Client types", 'placeholder="Dealer, Corporate"', ENGINE.listOf(p.clientTypes).join(", "))}
-        </div>
-        <div class="help" style="margin:0">Key clients: ${myClients.length ? myClients.map(esc).join(", ") : "none"} <span class="muted">(set under Key clients below)</span></div></section>
-        <section><h4>Away</h4><div class="pgrid">
-          ${inp("leaveFrom", "Leave from", 'type="date"')}
-          ${inp("leaveTo", "Leave to", 'type="date"')}
-          ${inp("leaveNote", "Note", 'placeholder="e.g. Annual leave"')}
-          ${halfDayField(`pa${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}
-        </div><div class="help" style="margin:4px 0 0">While someone is away (also during a half day off) they get no new cases, and their work is planned around it.</div></section>
+        <section><h4>Working days</h4>
+        <div class="field"><span class="sr">Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
+        <div class="help" style="margin:4px 0 0">How they get cases (products, seniority, limits, leave and half days) is set under <b>Team › Assign cases › Set up</b>. <button type="button" class="linkbtn" data-go-asteam style="color:var(--accent);font-weight:600">Open it</button></div></section>
         <section><h4>Their own targets</h4><div class="help" style="margin-top:0">Leave empty to use the team target.</div><div class="pgrid">
           ${kpiOn(D).filter((x) => (ENGINE.KPI_CATALOG.find((c) => c.k === x.k) || {}).better !== "info").map((x) => { const c = ENGINE.KPI_CATALOG.find((y) => y.k === x.k);
             return `<label class="field">${esc(c.l)}<input class="inp small" type="number" min="0" data-pk="${i}|${x.k}" value="${esc(p.kpiTargets && p.kpiTargets[x.k] !== undefined ? p.kpiTargets[x.k] : "")}" placeholder="Team: ${esc(String(x.k === "open" && (x.target === "" || x.target === null) ? p.max || 10 : x.target))}${esc(c.unit || "")}"></label>`; }).join("")}
@@ -81,10 +65,8 @@ function renderKpiSetup(D) {
   $("acKpis").innerHTML = `<div class="tablebox"><table class="astable"><thead><tr><th>Show</th><th>Measurement</th><th>Target</th><th>Period / limit</th></tr></thead><tbody>${ENGINE.KPI_CATALOG.map(row).join("")}</tbody></table></div>`;
 }
 
-function renderKeyClients() {
-  const n = ((HUB.cfg && HUB.cfg.clientRules) || []).length;
-  $("acKey").innerHTML = `<p class="help" style="margin:0">Which consultants get which clients' cases, and priority clients that jump the queue, are now set under <b>Team › Assign cases › Set up › Priority &amp; client rules</b>${n ? ` (${n} rule${n === 1 ? "" : "s"})` : ""}. <button type="button" class="btn2 small" data-go-asclients>Open it</button></p>`;
-}
+function renderKeyClients() { /* client rules and client types are under Team › Assign cases › Set up */ }
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { AS.open = true; AS.tab = "team"; store.set("sh.asTab", "team"); show("assign"); } });
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asclients]")) { AS.open = true; AS.tab = "clients"; store.set("sh.asTab", "clients"); show("assign"); } });
 
 /* ---------- editing ---------- */
@@ -92,8 +74,6 @@ $("vAccess").addEventListener("click", (e) => {
   const D = HUB.draft; if (!D) return;
   const o = e.target.closest("[data-pa-open]"); if (o) { const i = Number(o.dataset.paOpen); PA.open.has(i) ? PA.open.delete(i) : PA.open.add(i); renderPeopleCards(D); return; }
   const f = e.target.closest("[data-acf]"); if (f) { PA.show = f.dataset.acf; renderPeopleCards(D); return; }
-  if (e.target.closest("[data-kadd]")) { (D.clientRules = D.clientRules || []).push({ client: "", people: [], mode: "always" }); renderKeyClients(D); const all = document.querySelectorAll('[data-k="client"][data-kr]'); if (all.length) all[all.length - 1].focus(); return; }
-  const kd = e.target.closest("[data-kdel]"); if (kd) { D.clientRules.splice(Number(kd.dataset.kdel), 1); renderKeyClients(D); return; }
 });
 $("vAccess").addEventListener("input", (e) => {
   const D = HUB.draft; if (!D) return; const t = e.target;
@@ -101,14 +81,11 @@ $("vAccess").addEventListener("input", (e) => {
   if (t.dataset.pk) { const [i, k] = t.dataset.pk.split("|"); const p = D.people[Number(i)]; p.kpiTargets = { ...(p.kpiTargets || {}) }; if (t.value === "") delete p.kpiTargets[k]; else p.kpiTargets[k] = Number(t.value); return; }
   if (t.dataset.kt) { kpiEdit(D, t.dataset.kt, { target: t.value === "" ? "" : Number(t.value) }); return; }
   if (t.dataset.kd) { kpiEdit(D, t.dataset.kd, { days: Number(t.value) || null }); return; }
-  if (t.dataset.kr !== undefined && t.dataset.k) { D.clientRules[Number(t.dataset.kr)][t.dataset.k] = t.value; return; }
 });
 $("vAccess").addEventListener("change", (e) => {
   const D = HUB.draft; if (!D) return; const t = e.target;
   if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
-  if (t.dataset.kp !== undefined) { const r = D.clientRules[Number(t.dataset.kr)]; r.people = [...(r.people || [])]; r.people[Number(t.dataset.kp)] = t.value; r.people = r.people.map((x) => x || ""); return; }
-  if (t.dataset.kr !== undefined && t.dataset.k === "mode") { D.clientRules[Number(t.dataset.kr)].mode = t.value; return; }
   if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }

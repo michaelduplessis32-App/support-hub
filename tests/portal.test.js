@@ -150,12 +150,12 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: people cards", t.d.querySelectorAll("#acCards .pcard").length === 2);
   t.d.getElementById("acAdd").click();
   const rows = t.d.querySelectorAll("#acCards .pcard"), last = rows[rows.length - 1];
-  ok("admin: a new person opens ready to fill in", !!last.querySelector(".pbody") && !!last.querySelector('[data-k="seniority"]') && !!last.querySelector("[data-wd]"));
+  ok("admin: a new person opens ready to fill in", !!last.querySelector(".pbody") && !!last.querySelector('[data-k="name"]') && !!last.querySelector("[data-wd]") && !last.querySelector('[data-k="seniority"]'));
   const setv = (k, v) => { const el = last.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); };
-  setv("name", "Sipho N."); setv("email", "Sipho@X.com"); setv("products", "Procure, Payroll");
+  setv("name", "Sipho N."); setv("email", "Sipho@X.com");
   t.d.getElementById("acSave").click(); await wait(300);
   const saved = JSON.parse(t.w.localStorage.getItem("sh.cfgLocal"));
-  ok("admin: saving keeps the settings in this browser", !t.calls.pushes.length && saved.people.some((p) => p.email === "sipho@x.com" && p.products.join() === "Procure,Payroll") && /Saved on this computer/.test(t.d.getElementById("banner").textContent));
+  ok("admin: saving keeps the settings in this browser", !t.calls.pushes.length && saved.people.some((p) => p.email === "sipho@x.com" && p.name === "Sipho N.") && /Saved on this computer/.test(t.d.getElementById("banner").textContent));
   t.E("show('auto')"); await wait(100);
   ok("admin: new Automation screen with the master switch and Teams reminders", !!t.d.getElementById("auMasterOn") && !!t.d.getElementById("tmCard") && !t.d.querySelector('[data-rule][data-mode="suggest"]'));
   ok("admin: assignment recorded in the log", /Case 10502 to be assigned to Petunia Thipe/.test(t.E("JSON.stringify(S.autoLog)")));
