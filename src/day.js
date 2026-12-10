@@ -22,25 +22,35 @@ const DAY_GROUPS = [
   { id: "waiting", label: "Waiting on DevOps", help: "Keep the client posted", test: (r) => r.rank === 5 },
   { id: "ok", label: "On track", help: "", test: (r) => r.rank >= 6 },
 ];
+/** When the CRM case and its DevOps item were created (the DevOps item: the row's own, or the case's first open one). */
+function dayCreatedOf(r) {
+  const ck = dayCaseOf(r), ci = ck ? caseInfo(ck) : null;
+  let d = null;
+  if (r.kind === "do") d = doById(r.id);
+  else { const ds = devopsOfCase(ck).map(doById).filter(Boolean); d = ds.find((x) => !isDoClosed(x)) || ds[0] || null; }
+  return { crm: ci && ci.created ? ci.created : null, devops: d && d.created ? d.created : null };
+}
+const dayCreatedSort = (r) => { const c = dayCreatedOf(r), x = c.crm || c.devops; return x ? new Date(x).getTime() : null; };
+const dayDate = (d) => (d ? new Date(d).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }) : "");
 /** Two statuses per ticket: the CRM case and its DevOps item(s), each with a robot for its last update and whose move it is. */
 function dayStatusLines(r) {
   const T = (HUB.cfg && HUB.cfg.targets) || ENGINE.DEFAULT_TARGETS, ck = dayCaseOf(r), ci = ck ? caseInfo(ck) : null;
   const support = people().filter((p) => p.email);
   const ROBOT = { green: "Updated recently", orange: "Due for an update", red: `No update for more than ${T.updateDays} days`, grey: "Last update not known" };
-  const line = (kind, ref, status, when, w) => {
+  const line = (kind, ref, status, when, w, created) => {
     const rb = ENGINE.robot(when, T.updateDays);
     return `<div class="wkstat"><span class="robot ${rb.tone}" role="img" aria-label="${esc(ROBOT[rb.tone])}" title="${esc(ROBOT[rb.tone])}"></span>
       <b class="wkstatk">${kind}${ref ? ` ${esc(ref)}` : ""}</b><span class="wkstats">${esc(status || "No status")}</span>
-      <span class="muted">${when ? `updated ${esc(ago(new Date(when)))}` : "update date not known"}</span>
+      <span class="muted">${created ? `created <b class="wkcreated">${esc(dayDate(created))}</b> · ` : ""}${when ? `updated ${esc(ago(new Date(when)))}` : "update date not known"}</span>
       <span class="waiton w-${w.who}">Waiting on: <b>${esc(w.label)}</b></span></div>`;
   };
   const out = [];
-  if (ci) out.push(line("CRM", "", ci.status, ci.modified, ENGINE.crmWaitingOn(ci)));
+  if (ci) out.push(line("CRM", "", ci.status, ci.modified, ENGINE.crmWaitingOn(ci), ci.created));
   else if (r.kind === "do") out.push(`<div class="wkstat"><span class="robot grey" aria-hidden="true"></span><b class="wkstatk">CRM</b><span class="muted">No CRM case linked</span></div>`);
   const ds = (r.kind === "do" ? [doById(r.id)] : devopsOfCase(ck).map(doById)).filter(Boolean);
   const open = ds.filter((x) => !isDoClosed(x)), show = (open.length ? open : ds).slice(0, 2);
   show.forEach((x) => out.push(line("DevOps", show.length > 1 || r.kind === "case" ? x.id : "", x.state, x.changed,
-    ENGINE.devopsWaitingOn({ ...x, closed: isDoClosed(x) }, { backStates: (HUB.cfg && HUB.cfg.assign && HUB.cfg.assign.devopsBackStates) || null, support, caseOpen: !!(ci && !ci.closed), caseOwner: ci && ci.assigned }))));
+    ENGINE.devopsWaitingOn({ ...x, closed: isDoClosed(x) }, { backStates: (HUB.cfg && HUB.cfg.assign && HUB.cfg.assign.devopsBackStates) || null, support, caseOpen: !!(ci && !ci.closed), caseOwner: ci && ci.assigned }), x.created)));
   if ((open.length ? open : ds).length > 2) out.push(`<div class="wkstat muted">+${(open.length ? open : ds).length - 2} more DevOps item(s)</div>`);
   if (!ds.length && r.kind === "case") out.push(`<div class="wkstat"><span class="robot grey" aria-hidden="true"></span><b class="wkstatk">DevOps</b><span class="muted">None linked</span></div>`);
   return `<div class="wkstatus">${out.join("")}</div>`;

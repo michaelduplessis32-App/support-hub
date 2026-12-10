@@ -22,6 +22,13 @@
           <h2 id="dayListH">My work</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <label class="sr" for="dayQ">Search</label><input class="inp" id="dayQ" type="search" placeholder="Search case, DevOps nr or client" style="min-width:220px">
+            <label class="sr" for="daySortSel">Sort by</label><select class="inp" id="daySortSel" aria-label="Sort by" title="Sort by">
+              <option value="rank:1">Sort: priority</option>
+              <option value="created:-1">Sort: created, newest first</option>
+              <option value="created:1">Sort: created, oldest first</option>
+              <option value="age:1">Sort: last update, oldest first</option>
+              <option value="age:-1">Sort: last update, newest first</option>
+            </select>
             <div class="seg" role="group" aria-label="Layout"><button type="button" data-dmode="cards" aria-pressed="true">List</button><button type="button" data-dmode="table" aria-pressed="false">Table</button></div>
             <div class="seg" role="group" aria-label="Show"><button type="button" data-dkind="" aria-pressed="true">Everything</button><button type="button" data-dkind="case" aria-pressed="false">Cases</button><button type="button" data-dkind="do" aria-pressed="false">DevOps</button></div>
           </div>

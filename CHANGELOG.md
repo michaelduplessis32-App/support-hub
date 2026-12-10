@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 68 · 2026-12-10 15:33
+- My day: each ticket shows when the CRM case and its DevOps item were **created** (next to when they were last updated)
+- My day: a **Sort** dropdown (priority; created, newest or oldest first; last update, oldest or newest first), remembered on this computer. The Table view has a **Created** column you can click to sort. Sorting by created uses the CRM case's date, or the DevOps item's when there is no case
+
 ## Build 67 · 2026-12-10 14:32
 - NetSuite admin list: the check for the case Email column no longer points to CRM Cases (removed in Build 64)
 

@@ -30,6 +30,16 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     ok("My day: two statuses per ticket (CRM and DevOps)", cards.length > 0 && withTwo.length === cards.length, cards.map((c) => c.querySelectorAll(".wkstat").length));
     ok("My day: each status has a robot and when it was updated", cards.every((c) => [...c.querySelectorAll(".wkstat")].filter((l) => !/more DevOps/.test(l.textContent)).every((l) => l.querySelector(".robot"))) && cards.some((c) => /CRM.*updated .* ago/s.test(c.textContent)) && cards.some((c) => /DevOps.*updated .* ago/s.test(c.textContent)));
     ok("My day: who we're waiting for, on both", cards.every((c) => c.querySelectorAll(".waiton").length >= 1) && t.d.querySelectorAll(".wkcard .waiton").length >= cards.length && [...t.d.querySelectorAll(".wkcard .waiton")].some((w) => /Developers|Us:|Client|Escalation/.test(w.textContent)));
+    ok("My day: creation dates of the CRM case and the DevOps item", cards.some((c) => /CRM[\s\S]*created \d{1,2} \w{3} \d{4}/.test(c.textContent)) && cards.some((c) => /DevOps[\s\S]*created \d{1,2} \w{3} \d{4}/.test(c.textContent)), cards[0] && cards[0].textContent.replace(/\s+/g, " ").slice(0, 300));
+    const sel = t.d.getElementById("daySortSel");
+    const createdTimes = () => t.E('[...document.querySelectorAll(".wkcard")].map((c) => { const b = c.querySelector(".wkcreated"); return b ? new Date(b.textContent).getTime() : null; }).filter((x) => x)');
+    sel.value = "created:-1"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
+    { const a = createdTimes(); ok("Sort: created, newest first", a.length > 2 && a.every((x, i) => !i || a[i - 1] >= x), a); }
+    sel.value = "created:1"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
+    { const a = createdTimes(); ok("Sort: created, oldest first (and remembered)", a.length > 2 && a.every((x, i) => !i || a[i - 1] <= x) && /created/.test(t.w.localStorage.getItem("sh.daySort")), a); }
+    t.d.querySelector('[data-dmode="table"]').click(); await wait(100);
+    ok("Table: a Created column you can sort by", !!t.d.querySelector('[data-dsort="created"]') && /CRM \d{1,2} \w{3} \d{4}/.test(t.d.getElementById("dayList").textContent));
+    t.d.querySelector('[data-dmode="cards"]').click(); sel.value = "rank:1"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
     ok("My day: robots in traffic-light colours", [...t.d.querySelectorAll(".wkcard .robot")].every((r) => /\b(green|orange|red|grey)\b/.test(r.className)));
   }
   ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
