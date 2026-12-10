@@ -108,4 +108,7 @@ These were asked for earlier. Confirm whether they're done, and include any that
 
 - **Connector version 7 uploaded** (10 December): the file of 8 December 13:13. It covers time inside a task, the case's category, sub category, company and contacts, the email address book and the shared sender (items 2 and 3 still need their settings).
 
+- **Consultants' role permissions** (10 December, seen in a screenshot): Cases Edit, Contacts Create, Customers View, Documents and Files View, Employees View, Events Full, Perform Search Full, Tasks Edit. Still to check: Events Full on Michael's role too if it's a different role, and each consultant's employee email and time zone (item 5, step 4).
+- **Email sender (employee ID)** set to `213076` on the connector deployment (10 December). Check that this is the shared *AHT Support* employee with the support email address, and send a test email from the Hub.
+
 - Connector deployment Parameters set: Saved search ID, Dashboard address, DevOps number field (`custevent34`), Case reply-to address. Seen on 8 December.

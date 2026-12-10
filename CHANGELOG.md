@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 66 · 2026-12-10 14:28
+- NetSuite admin list: the consultants' role permissions and the shared email sender (213076) are marked as done
+
 ## Build 65 · 2026-12-10 13:53
 - **Create your own KPI measurements** (Settings › People & access › KPI targets › **+ Create your own measurement**). Pick cases or DevOps items; which ones (open, closed / opened / not updated in the last N days, or all); optionally only those whose status, subject, client, category, priority, product, client type (cases) or state, type, title, tags, priority (DevOps) contain certain words; show it as a count, a percentage or average days open; and set a target (at most, at least, or none). It reads back in plain words with a live preview per person, then sits on everyone's scorecard like the built-in ones. Edit or remove it at any time, switch it on or off, and give someone their own target on their card
 - **Scorecard: This week** (Monday to Sunday): cases assigned, days on leave, cases closed and DevOps closed. On My day above the scorecard, and as four columns on Team › Performance. Cases assigned = cases given to the person through the Hub this week plus their cases opened this week; leave counts their working days, half days as 0,5
