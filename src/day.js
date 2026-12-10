@@ -19,7 +19,7 @@ const dayCaseOf = (r) => (r.kind === "case" ? r.key : (r.refs.cases || [])[0] ||
 const DAY_GROUPS = [
   { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },
   { id: "moving", label: "Keep it moving", help: "No update for a while", test: (r) => r.rank === 4 },
-  { id: "waiting", label: "Waiting on DevOps", help: "Keep the client posted", test: (r) => r.rank === 5 },
+  { id: "waiting", label: "Waiting for development", help: "The DevOps work is with the developers. Keep the client posted", test: (r) => r.rank === 5 },
   { id: "ok", label: "On track", help: "", test: (r) => r.rank >= 6 },
 ];
 /** When the CRM case and its DevOps item were created (the DevOps item: the row's own, or the case's first open one). */

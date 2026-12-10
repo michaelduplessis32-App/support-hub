@@ -399,10 +399,12 @@ const DAY_RULE_DEFS = [
   { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "red" },
   { k: "noUpdateLong", l: "No update for more than", days: "", unit: "days (leave empty to not use this)", tone: "red", optional: true },
   { k: "noUpdate", l: "No update for more than", days: 5, unit: "days", tone: "red" },
-  { k: "waiting", l: "CRM case is waiting on its DevOps item", tone: "green" },
+  { k: "waiting", l: "CRM case is waiting for development (its open DevOps items are with the developers, not with the support team)", tone: "green" },
   { k: "other", l: "Everything else (work in progress)", tone: "green" },
 ];
 const TONE_ORDER = { red: 0, orange: 1, green: 2 };
+/** Is this DevOps item with the support team (assigned to someone on the team)? If not, it's with the developers. */
+const doWithUs = (d) => !!d && people().some((p) => p.email && (lc(d.assignedEmail) === lc(p.email) || (!d.assignedEmail && ENGINE.samePerson(d.assignedName, p))));
 /** One colour rule with the administrator's choices (tone, days) over the defaults. */
 function dayRule(k) {
   const d = DAY_RULE_DEFS.find((x) => x.k === k) || {}, own = ((HUB.cfg && HUB.cfg.dayRules) || {})[k] || {};
@@ -443,7 +445,9 @@ function doNextRows(view = dayPerson()) {
     const open = ds.filter((d) => !isDoClosed(d));
     let rank = 6, tone = dayRule("other").tone, why = "In progress", action = "Open case";
     const nc = dayRule("newCase"), nul = dayRule("noUpdateLong"), nu = dayRule("noUpdate");
-    if (ds.length && !open.length) { rank = 2; tone = dayRule("doClosed").tone; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
+    const withDev = open.length > 0 && open.every((d) => !doWithUs(d));   // every open DevOps item is with the developers
+    if (withDev) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting for development: DevOps ${open.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ", not assigned yet"})`).join(", ")}`; action = "Keep the client posted"; }
+    else if (ds.length && !open.length) { rank = 2; tone = dayRule("doClosed").tone; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
     else if (c.created && ageDays(c.created) <= (Number(nc.days) || 0)) { rank = 3; tone = nc.tone; why = "New case – first response"; }
     else if (nul.days !== "" && c.modified && ageDays(c.modified) > Number(nul.days)) { rank = 4; tone = nul.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (c.modified && ageDays(c.modified) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }

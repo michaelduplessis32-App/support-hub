@@ -43,9 +43,25 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     ok("Layout buttons: Table first (the grouped view), then List", [...t.d.querySelectorAll("[data-dmode]")].map((b) => b.textContent).join() === "Table,List");
     // My day colours can be changed
     const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
-    ok("colours: standard – a reminder is Soon, waiting on DevOps is On track", toneOf("/^Reminder/") === "orange" && toneOf("/^Waiting on DevOps/") === "green");
+    ok("colours: standard – a reminder is Soon, waiting on DevOps is On track", toneOf("/^Reminder/") === "orange" && toneOf("/^Waiting (on DevOps|for development)/") === "green");
+    // a case whose DevOps item is with the developers is never Urgent: it's waiting for development
+    { const pick = JSON.parse(t.E(`JSON.stringify((() => { const c = casesOf(meP()).find((c) => c && !c.closed && devopsOfCase(c.key).some((id) => { const d = doById(id); return d && !isDoClosed(d); })); return c ? { ck: c.key, ids: devopsOfCase(c.key) } : null; })())`));
+      const src = `[...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].filter((d) => d && ${JSON.stringify(pick.ids)}.includes(d.id))`;
+      const row = () => JSON.parse(t.E(`JSON.stringify(doNextRows().find((r) => r.kind === "case" && r.key === "${pick.ck}"))`));
+      t.E(`tabCrm().rows["${pick.ck}"].modified = new Date(Date.now() - 20 * 86400000).toISOString(); tabCrm().rows["${pick.ck}"].created = new Date(Date.now() - 40 * 86400000).toISOString()`);
+      t.E(`${src}.forEach((d) => { d.assignedEmail = "dev.person@aht.co.za"; d.assignedName = "Dev Person"; })`);
+      ok("DevOps with the developers: the case is Waiting for development, not Urgent", row().tone === "green" && /^Waiting for development: DevOps \d+ \([^)]*Dev Person\)/.test(row().why), row());
+      t.E(`${src}.forEach((d) => { d.assignedEmail = people()[0].email; d.assignedName = people()[0].name; })`);
+      t.E('HUB.cfg.dayRules = { noUpdate: { days: -1 } }');
+      ok("DevOps with the support team: the normal rules apply again (not 'waiting for development')", !/development/.test(row().why), row());
+      t.E('HUB.cfg.dayRules = { other: { tone: "red" }, waiting: { tone: "red" } }');
+      ok("…a red rule then shows", row().tone === "red");
+      t.E('HUB.cfg.dayRules = { other: { tone: "red" } }');
+      t.E(`${src}.forEach((d) => { d.assignedEmail = "dev.person@aht.co.za"; d.assignedName = "Dev Person"; })`);
+      ok("…and with the developers it stays On track, even then", row().tone === "green");
+      t.E('HUB.cfg.dayRules = {}'); }
     t.E('HUB.cfg.dayRules = { reminder: { tone: "red" }, waiting: { tone: "orange" } }');
-    ok("colours: your own – reminder Urgent, waiting on DevOps Soon", toneOf("/^Reminder/") === "red" && toneOf("/^Waiting on DevOps/") === "orange");
+    ok("colours: your own – reminder Urgent, waiting on DevOps Soon", toneOf("/^Reminder/") === "red" && toneOf("/^Waiting (on DevOps|for development)/") === "orange");
     ok("colours: Urgent listed first", t.E('doNextRows().map((r) => ({ red: 0, orange: 1, green: 2 })[r.tone]).every((x, i, a) => !i || a[i - 1] <= x)'));
     t.E('HUB.cfg.dayRules = { noUpdate: { days: 5 }, noUpdateLong: { days: 14 } }');
     ok("colours: days can be changed; the long rule is off until it has days", t.E('dayRule("noUpdate").days') === 5 && t.E('dayRule("noUpdateLong").days') === 14 && t.E('dayRule("noUpdateLong").tone') === "red" && t.E('(HUB.cfg.dayRules = {}, dayRule("noUpdateLong").days)') === "" && t.E('dayRule("dueSoon").days') === 2);
