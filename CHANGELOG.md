@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 56 · 2026-12-10 10:50
+- My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)
+
 ## Build 55 · 2026-12-10 09:47
 - **Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)
 - Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away

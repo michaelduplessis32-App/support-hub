@@ -27,8 +27,20 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   ok("Everyone: the whole team's work, each with whose it is", rows.length > mine && new Set(rows).size >= 3 && rows.every(Boolean), [mine, rows.length, [...new Set(rows)]]);
   ok("Everyone: names on the tickets", t.d.querySelectorAll("#dayList .schedwho").length > 0);
   ok("Everyone: scorecard and to-dos hidden, schedule shows everyone", t.d.getElementById("dayKpis").closest("section").hidden && t.d.getElementById("dayTodos").closest("section").hidden && /everyone/i.test(t.d.getElementById("daySchedH").textContent));
-  t.d.getElementById("dayBack").click(); await wait(300);
-  ok("Back to my day", t.E("S.dayAs") === "" && !t.d.getElementById("dayKpis").closest("section").hidden);
+  const tile = t.d.querySelector('[data-dtile="issues"]');
+  const iss = JSON.parse(t.E("(() => { const x = dayIssues(doNextRows(dayPerson())); return JSON.stringify({ total: x.total, both: x.both, c: x.crmOnly, d: x.doOnly, lead: x.lead.size }); })()"));
+  ok("Everyone: a Total issues bubble", tile && /Total issues/.test(tile.textContent) && Number(tile.querySelector(".v").textContent) === iss.total && /in CRM and DevOps/.test(tile.textContent), iss);
+  ok("issues: a case and its DevOps items count once", iss.total === iss.both + iss.c + iss.d && iss.total < rows.length && iss.both > 0 && iss.lead === iss.total, iss);
+  tile.click(); await wait(300);
+  ok("issues: clicking shows one ticket per issue", (t.d.querySelectorAll("#dayList .wkcard").length || t.d.querySelectorAll("#dayList tbody tr").length) === Math.min(iss.total, t.E("S.dayLimit")));
+  tile.click(); await wait(100);
+  const unit = JSON.parse(t.E(`JSON.stringify((() => { const x = dayIssues([
+    { kind: "case", nr: "1", refs: { cases: ["1"], dos: [10] }, rank: 5 }, { kind: "do", id: 10, nr: "10", refs: { cases: ["1"], dos: [10] }, rank: 2 },
+    { kind: "do", id: 11, nr: "11", refs: { cases: ["1"], dos: [11] }, rank: 4 }, { kind: "case", nr: "2", refs: { cases: ["2"], dos: [] }, rank: 6 },
+    { kind: "do", id: 12, nr: "12", refs: { cases: [], dos: [12] }, rank: 1 }]); return { total: x.total, both: x.both, c: x.crmOnly, d: x.doOnly, lead: [...x.lead].map((r) => r.nr) }; })())`));
+  ok("issues: a case with two DevOps items is one issue, led by the case", unit.total === 3 && unit.both === 1 && unit.c === 1 && unit.d === 1 && unit.lead.includes("1") && !unit.lead.includes("10"), unit);
+  t.E('S.dayAs = "*"; S.dayTile = ""'); t.d.getElementById("dayBack").click(); await wait(300);
+  ok("Back to my day", t.E("S.dayAs") === "" && !t.d.getElementById("dayKpis").closest("section").hidden && !t.d.querySelector('[data-dtile="issues"]'));
   // ---------- half days ----------
   t.E('show("access")'); await wait(300);
   t.E("PA.open.add(2); renderPeopleCards(HUB.draft)"); await wait(50);

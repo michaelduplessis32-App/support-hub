@@ -301,7 +301,7 @@ When you post, each picked name becomes a real DevOps mention, so that person ge
 - Other people's schedules are read from NetSuite with your own NetSuite login, so NetSuite must be connected in your Hub.
 
 ### My day for Everyone
-Michael can choose **Show My day for › Everyone**: the whole team's open work in one list, with each person's name on their tickets, and everyone's schedule today. Read-only; scorecards and to-dos are per person.
+Michael can choose **Show My day for › Everyone**: the whole team's open work in one list, with each person's name on their tickets, and everyone's schedule today. Read-only; scorecards and to-dos are per person. The **Total issues** bubble counts each client problem once: a case with its linked DevOps items is one issue.
 
 ### My day: status lights and who we're waiting for
 Each ticket shows a **CRM** line and a **DevOps** line (up to two DevOps items):

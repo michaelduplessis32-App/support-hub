@@ -385,6 +385,26 @@ function dayTodos(view = dayPerson()) {
   const auto = HUB.autoTodos.map((t) => ({ type: "a", key: t.key, text: t.text, link: t.link, done: !!S.autoDone[t.key], src: "Automatic: " + t.rule }));
   return [...auto, ...rem, ...manual];
 }
+/** Issues: a problem a client reported, counted once whether it's a CRM case, a DevOps item, or both linked together. */
+function dayIssues(rows) {
+  const parent = new Map(), find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const node = (x) => { if (!parent.has(x)) parent.set(x, x); return x; }, join = (a, b) => { const ra = find(node(a)), rb = find(node(b)); if (ra !== rb) parent.set(ra, rb); };
+  const own = (r) => (r.kind === "case" ? "c:" + r.nr : "d:" + r.id);
+  rows.forEach((r) => {
+    const me = node(own(r));
+    (r.refs.cases || []).forEach((k) => join(me, "c:" + k));
+    (r.refs.dos || []).forEach((id) => join(me, "d:" + id));
+  });
+  const groups = new Map();
+  rows.forEach((r) => { const g = find(own(r)); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); });
+  let both = 0, crmOnly = 0, doOnly = 0; const lead = new Set();
+  groups.forEach((rs, g) => {
+    const keys = [...parent.keys()].filter((x) => find(x) === g), hasC = keys.some((x) => x.startsWith("c:")), hasD = keys.some((x) => x.startsWith("d:"));
+    if (hasC && hasD) both++; else if (hasC) crmOnly++; else doOnly++;
+    lead.add(rs.slice().sort((a, b) => (a.kind === "case" ? 0 : 1) - (b.kind === "case" ? 0 : 1) || a.rank - b.rank)[0]);
+  });
+  return { total: groups.size, both, crmOnly, doOnly, lead };
+}
 function renderDay() {
   const view = dayPerson(), me = view.person;
   // Michael's "Show My day for" picker
@@ -411,7 +431,9 @@ function renderDay() {
   const closeCase = rows.filter((r) => r.flags.closeCase).length, closeDo = rows.filter((r) => r.flags.closeDo).length;
   const rem = rows.filter((r) => r.flags.reminder).length;
   const schedToday = view.self && S.sched ? (() => { const g = ENGINE.schedGroups(S.sched, Date.now()); return g.Overdue.length + g.Today.length; })() : 0;
+  const iss = view.all ? dayIssues(rows) : null;
   $("dayTiles").innerHTML = [
+    ...(iss ? [{ k: "issues", l: "Total issues", v: iss.total, s: `${iss.both} in CRM and DevOps · ${iss.crmOnly} CRM only · ${iss.doOnly} DevOps only`, cls: "issues" }] : []),
     { k: "", l: view.self ? "My open work" : "Open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
     { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : first.length ? "warn" : "good" },
     { k: "closeCase", l: "Close the case", v: closeCase, s: "DevOps is closed, case still open", cls: closeCase ? "warn" : "good" },
@@ -429,6 +451,7 @@ function renderDay() {
   const q = lc($("dayQ").value);
   let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
   if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
+  if (S.dayTile === "issues" && iss) list = list.filter((r) => iss.lead.has(r));      // one ticket per issue (the case, if there is one)
   if (S.dayTile === "closeCase") list = list.filter((r) => r.flags.closeCase);
   if (S.dayTile === "closeDo") list = list.filter((r) => r.flags.closeDo);
   if (S.dayTile === "rem") list = list.filter((r) => r.flags.reminder);
@@ -494,7 +517,7 @@ $("vDay").addEventListener("click", (e) => {
 });
 $("dayQ").addEventListener("input", () => renderDay());
 $("dayAs").addEventListener("change", () => { S.dayAs = $("dayAs").value; store.set("sh.dayAs", S.dayAs); S.dayTile = ""; busyThen(renderDay); });
-$("dayViewing").addEventListener("click", (e) => { if (e.target.closest("#dayBack")) { S.dayAs = ""; store.set("sh.dayAs", ""); renderDay(); } });
+$("dayViewing").addEventListener("click", (e) => { if (e.target.closest("#dayBack")) { S.dayAs = ""; S.dayTile = ""; store.set("sh.dayAs", ""); renderDay(); } });
 $("dayTodos").addEventListener("change", (e) => {
   const c = e.target.closest("[data-dtodo]"); if (!c) return;
   const [type, ...rest] = c.dataset.dtodo.split(":"), key = rest.join(":");

@@ -495,3 +495,6 @@ dialog#auDlg{max-width:860px}
 .hdfield{display:flex;flex-direction:column;gap:6px;grid-column:1/-1}
 .hdlabel{font-weight:600;font-size:13px}
 .hdadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.tile.issues{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface,#fff))}
+.tile.issues .v{color:var(--accent)}
