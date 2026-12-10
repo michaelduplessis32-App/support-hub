@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="63">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 63, "at": "2026-12-10 12:52", "recent": [{"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}, {"n": 58, "at": "2026-12-10 11:28", "notes": ["Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)", "Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**", "The old \"Most open cases at once\" field is gone: the limit is **Max active** under Who gets cases (or the team limit under Limits)"]}, {"n": 57, "at": "2026-12-10 10:57", "notes": ["Every case: **Category** and **Sub category** now sit right above the Status (Overview), as dropdowns with NetSuite's own lists; the sub categories follow the chosen category, as in NetSuite", "Closing a case: the Hub asks for the category (and sub category, where the category has them) before it closes; a changed category is saved together with the Closed status. \"Close the case\" from My day says to check them too"]}, {"n": 56, "at": "2026-12-10 10:50", "notes": ["My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)"]}, {"n": 55, "at": "2026-12-10 09:47", "notes": ["**Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)", "Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away", "**DevOps numbers in the case description** are linked automatically, like the subject: after every DevOps refresh and every DevOps change the Hub makes, the descriptions of new or changed open cases are read from NetSuite (connector version 8, one request for up to 200 cases), or from a Description column on the saved search. A case's description is also kept when it's opened in the Hub", "My day › Show My day for: **Everyone**: the whole team's open work in one list, each ticket with whose it is, and everyone's schedule today (read-only)"]}, {"n": 54, "at": "2026-12-10 09:33", "notes": ["Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again", "On that date the ticket is automatically back with automation; the Automation activity notes it (\"Exclusion ended\")", "The exclusion list on the Automation screen shows the end date and lets the administrator change or remove it; the \"No automation\" badge shows the date", "Also when skipping and excluding from the approval queue"]}, {"n": 53, "at": "2026-12-10 09:01", "notes": ["Settings › NetSuite and AI: AHT's connector link (`https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1`) is now the default on every computer, so staff no longer paste it. Another link can still be saved on a computer; clearing the box goes back to the default", "(Build 52 was the update to the NetSuite administrator list, with no change to the Hub)"]}, {"n": 51, "at": "2026-12-10 08:51", "notes": ["My day: every ticket shows two statuses, the **CRM** case and its **DevOps** item(s), each with a robot (traffic light) for when it was last updated and **who we're waiting for**", "Robot: green = updated within a day, orange = due for an update, red = no update for longer than the update target (Settings › People & access › Targets, now 3 days by default), grey = not known", "Waiting on, CRM: the client (status like Waiting for Customer / Pending Info), the developers (escalated to DevOps), an escalation team (Escalated To), a third party, or us (the consultant who has the case)", "Waiting on, DevOps: the developers (with who has it), or us when it's back with support (Resolved, Ready for Testing, Waiting for Support… as listed under Assign cases › Limits), assigned to someone in support, or closed while the case is still open"]}]};</script>
+<meta name="hub-build" content="64">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 64, "at": "2026-12-10 13:37", "recent": [{"n": 64, "at": "2026-12-10 13:37", "notes": ["**CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**", "**Clients & their consultants** (was \"Priority & client rules\") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab", "Settings › People & access points to the new place, with an **Open it** button", "Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice"]}, {"n": 63, "at": "2026-12-10 12:52", "notes": ["Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown", "Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted \"From:\" / \"Cc:\" lines (with names). They're in the To/Cc dropdown under \"In the email trail\", and shown as one-click suggestions below Cc (\"Also on this case\")", "Connector version 8 reads the sender, To and Cc addresses more reliably (one unsupported column no longer drops them all, and the sender's own email is read from their record)"]}, {"n": 62, "at": "2026-12-10 12:23", "notes": ["Connector version 8: a task (activity) from the Hub sets only the **case**; NetSuite takes the company from the case. Setting the company too is what made NetSuite file it on the customer. It's checked after saving, and put on the case again if needed", "Log an activity: while the uploaded connector is older than version 8, the form says activities land on the customer and that version 8 fixes it"]}, {"n": 61, "at": "2026-12-10 12:13", "notes": ["Checks updated for the Build 60 fix (no change to how the Hub works)"]}, {"n": 60, "at": "2026-12-10 12:02", "notes": ["Fixed: logging an activity failed with \"Invalid Field Value … casetaskevent\". NetSuite only accepts a time entry on an **open** task, and the new task was saved as Completed before the time went in. The Hub now makes the task open, saves the time inside it, then sets it to Completed (works with the connector version 7 that's uploaded)", "Connector version 8 does the same itself, and also takes time on an existing completed task (opens it for the time entry, then completes it again)"]}, {"n": 59, "at": "2026-12-10 11:34", "notes": ["Team › Assign cases › Set up › Who gets cases: one card per person instead of a wide table. The line shows whether they get cases, their active cases against their limit, seniority, pace, products, strategic and any leave; click it to change max active cases, seniority, pace, case hours, strategic clients, products, case categories, client types, leave (with a note) and half days off"]}, {"n": 58, "at": "2026-12-10 11:28", "notes": ["Settings › People & access is now only for setting up users: who they are (name, emails, job title, phone, role, can sign in), their working days, and their KPI targets (team targets and their own)", "Everything about how cases are given out moved to Team › Assign cases › Set up: seniority, pace, case hours a day, max active cases, products, categories, **client types**, strategic clients, leave (with a note) and half days are under **Who gets cases** (which also shows each person's working days); the client types list and the client rules are under **Priority & client rules**", "The old \"Most open cases at once\" field is gone: the limit is **Max active** under Who gets cases (or the team limit under Limits)"]}, {"n": 57, "at": "2026-12-10 10:57", "notes": ["Every case: **Category** and **Sub category** now sit right above the Status (Overview), as dropdowns with NetSuite's own lists; the sub categories follow the chosen category, as in NetSuite", "Closing a case: the Hub asks for the category (and sub category, where the category has them) before it closes; a changed category is saved together with the Closed status. \"Close the case\" from My day says to check them too"]}, {"n": 56, "at": "2026-12-10 10:50", "notes": ["My day › Show My day for › Everyone: a **Total issues** bubble. An issue is one problem a client reported, counted once whether it's a CRM case, a DevOps item, or a case with its linked DevOps items. It shows how many are in both CRM and DevOps, CRM only, and DevOps only; clicking it lists one ticket per issue (the case, if there is one)"]}, {"n": 55, "at": "2026-12-10 09:47", "notes": ["**Half days off** per staff member, morning (08:00–13:00) or afternoon (13:00–17:00): under Settings › People & access (Away) and Team › Assign cases › Set up › Who gets cases. During a half day off a person gets no new cases, and auto-assign plans their work around it (half a day's case time that day)", "Team › Assign cases: **Away today: their cases need someone**: the active support cases of people on leave today, with who could take each over and a Reassign button, so cases don't sit waiting for someone who's away", "**DevOps numbers in the case description** are linked automatically, like the subject: after every DevOps refresh and every DevOps change the Hub makes, the descriptions of new or changed open cases are read from NetSuite (connector version 8, one request for up to 200 cases), or from a Description column on the saved search. A case's description is also kept when it's opened in the Hub", "My day › Show My day for: **Everyone**: the whole team's open work in one list, each ticket with whose it is, and everyone's schedule today (read-only)"]}, {"n": 54, "at": "2026-12-10 09:33", "notes": ["Excluding a case or DevOps item from automation now asks why **and until when**: until a date (a week ahead by default) or until someone includes it again", "On that date the ticket is automatically back with automation; the Automation activity notes it (\"Exclusion ended\")", "The exclusion list on the Automation screen shows the end date and lets the administrator change or remove it; the \"No automation\" badge shows the date", "Also when skipping and excluding from the approval queue"]}, {"n": 53, "at": "2026-12-10 09:01", "notes": ["Settings › NetSuite and AI: AHT's connector link (`https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1`) is now the default on every computer, so staff no longer paste it. Another link can still be saved on a computer; clearing the box goes back to the default", "(Build 52 was the update to the NetSuite administrator list, with no change to the Hub)"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -689,6 +689,13 @@ dialog#auDlg{max-width:860px}
 
 .rsugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px}
 
+.tmcard .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tmsum{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+
+.asexplain{background:var(--panel2,#f4f7fb);border:1px solid var(--line,#dde3ea);border-left:4px solid var(--accent,#2563eb);border-radius:10px;padding:12px 14px;margin:4px 0 8px;line-height:1.5}
+.asexplain ul{margin:6px 0 6px 18px;padding:0}
+.asexplain li{margin:2px 0}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -703,7 +710,6 @@ dialog#auDlg{max-width:860px}
     <button class="tab navbtn" type="button" data-group="sched" data-view="sched"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule<span class="navcount" id="schedCount" hidden></span></button>
     <button class="tab navbtn" type="button" data-group="unas" data-view="unas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/><circle cx="18" cy="18" r="4" fill="currentColor" stroke="none" opacity=".25"/></svg>Not assigned<span class="navcount" id="unasCount" hidden></span></button>
     <button class="tab navbtn" type="button" data-group="team" data-view="team"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Team</button>
-    <button class="tab navbtn" type="button" data-group="cases" data-view="crmall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/></svg>CRM Cases</button>
     <button class="tab navbtn" type="button" data-group="auto" data-view="auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Automation</button>
     <button class="tab navbtn" type="button" data-group="admin" data-view="access"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
   </div>
@@ -728,9 +734,6 @@ dialog#auDlg{max-width:860px}
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="assign">Assign cases</button>
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="perf">Performance</button>
         <button class="tab sub" role="tab" type="button" data-group="team" data-view="follow">Teams reminders</button>
-        <button class="tab sub" role="tab" type="button" data-group="cases" data-view="crmall">All cases</button>
-        <button class="tab sub" role="tab" type="button" data-group="cases" data-view="crm">Out of step</button>
-        <button class="tab sub" role="tab" type="button" data-group="cases" data-view="links">Link check</button>
         <button class="tab sub" role="tab" type="button" data-group="admin" data-view="access">People &amp; access</button>
         <button class="tab sub" role="tab" type="button" data-group="admin" data-view="admin">Connections &amp; data</button>
       </div>
@@ -1073,9 +1076,6 @@ dialog#auDlg{max-width:860px}
     <section class="card sec">
       <div class="sechead"><h2>CRM cases</h2>
         <div class="filters">
-          <span id="ctLive"></span>
-          <label class="check" title="Keeps NetSuite cases up to date in the background"><input type="checkbox" class="cb" id="ctAuto"> Update every 2 min</label>
-          <button class="btn" type="button" id="ctGoLive">Go live</button>
           <button class="btn2" type="button" data-ns-get>Refresh now</button>
           <button class="btn2" type="button" id="ctExport">Export CSV</button>
         </div></div>
@@ -1428,6 +1428,9 @@ dialog#auDlg{max-width:860px}
         <button class="btn" type="submit">Save link</button>
         <button class="btn2" type="button" data-ns-get>Get cases from NetSuite</button>
       </form>
+      <div class="filters" style="margin-top:8px;align-items:center"><span id="ctLive"></span>
+        <label class="check" title="Keeps NetSuite cases up to date in the background"><input type="checkbox" class="cb" id="ctAuto"> Update every 2 min</label>
+        <button class="btn" type="button" id="ctGoLive">Go live</button></div>
       <div class="help" id="nsInfo"></div>
     </section>
 
@@ -7245,7 +7248,7 @@ function msaSignOut() { store.del("sh.msRt"); sessionStorage.removeItem("sh.msAt
 })();
 
 /* =====================================================================
-   AHT Support Hub – administrator password for Not assigned, Team, CRM Cases, Automation and Settings.
+   AHT Support Hub – administrator password for Not assigned, Team, Automation and Settings.
    Everyone sees every section in the menu; these five are locked until the password is typed in. Unlocking also
    shows the administrator parts of My day (Show My day for, Not assigned yet). It stays unlocked in this browser
    until it's closed or after 15 minutes without using the Hub, or until "Lock".
@@ -7335,7 +7338,7 @@ document.addEventListener("click", (e) => { if (e.target.closest && e.target.clo
 /* ---------- Settings: change the password ---------- */
 function lockPanel() {
   return `<section class="panel" id="lockPanel"><h2>Administrator password</h2>
-    <div class="help">Locks Not assigned, Team, CRM Cases, Automation and Settings for everyone until it's typed in. ${HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? `Last changed ${HUB.cfg.lock.at ? esc(dfmt(HUB.cfg.lock.at)) : ""}${HUB.cfg.lock.by ? " by " + esc(HUB.cfg.lock.by) : ""}.` : "It's still the first password."} Use at least 10 characters that you don't use anywhere else; a long phrase works well.</div>
+    <div class="help">Locks Not assigned, Team, Automation and Settings for everyone until it's typed in. ${HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? `Last changed ${HUB.cfg.lock.at ? esc(dfmt(HUB.cfg.lock.at)) : ""}${HUB.cfg.lock.by ? " by " + esc(HUB.cfg.lock.by) : ""}.` : "It's still the first password."} Use at least 10 characters that you don't use anywhere else; a long phrase works well.</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end">
       <label class="field" style="flex:1 1 220px">New password<input class="inp small" type="password" id="lockNew1" autocomplete="new-password"></label>
       <label class="field" style="flex:1 1 220px">Type it again<input class="inp small" type="password" id="lockNew2" autocomplete="new-password"></label>
@@ -7502,7 +7505,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.c
 
 /* ---------- navigation ---------- */
 function show(view) {
-  if (!VIEW_SECTIONS[view] || view === "prio") view = "day";
+  if (!VIEW_SECTIONS[view] || view === "prio" || view === "crmall" || view === "crm" || view === "links") view = "day";   // CRM Cases is no longer a section
   if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[view])) {          // locked: ask for the administrator password first
     if (typeof lockAsk === "function" && lockAsked()) lockAsk(view);
     if (isLockedGroup(VIEW_GROUP[S.view]) || !VIEW_SECTIONS[S.view]) view = "day"; else return;
@@ -7536,7 +7539,7 @@ function render() {
   else renderOld();
   if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
   if (S.view === "admin") renderRefreshTimes();
-  if (S.view === "admin") renderRefreshTimes();
+  if (S.view === "admin" && typeof renderAlPanel === "function") renderAlPanel();
   updateNsState();
 }
 function updateNsState() {
@@ -8050,7 +8053,7 @@ async function openInsight({ caseKey: k, devopsId }) {
           (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
           if (h.error) notes.push("Some NetSuite history couldn't be read (" + h.error + ").");
         } catch (x) { notes.push(x.message === "timeout" ? "NetSuite didn't answer in time. Try again." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here."); }
-      } else notes.push(ci.nsId ? "Open the live NetSuite window (CRM Cases › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
+      } else notes.push(ci.nsId ? "Open the live NetSuite window (Settings › Connections & data › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
     }
   }
   if (seq !== inSeq) return;
@@ -9555,9 +9558,24 @@ function tmCard(r, i) {
   const onRows = TM_ON.map(([k, l, sub]) => `<label class="check" style="align-items:flex-start;gap:8px"><input type="checkbox" class="cb" data-tmon="${k}" ${s.on[k] ? "checked" : ""}><span>${l.replace(/\{(\w+)\}/, (m, f) => numIn(f, s[f], 0, 60))}${sub ? `<span class="muted" style="display:block;font-size:12px">${sub}</span>` : ""}</span></label>`).join("");
   const pplRows = ppl.length ? ppl.map((x) => `<label class="check" style="min-width:210px"><input type="checkbox" class="cb" data-tmwho="${esc(lc(x.email))}" ${s.exclude.includes(lc(x.email)) ? "" : "checked"}><span>${esc(x.name || x.email)}${ENGINE.onLeave(x) ? ' <span class="badge b-amber">On leave: skipped</span>' : ""}</span></label>`).join("")
     : '<span class="muted">Add your team under Settings › People &amp; access.</span>';
+  const open = !!store.get("sh.tmOpen", false);
+  const status = S.demo ? "Sample mode" : signed && !otherSender ? `Sending as ${acct.name}` : otherSender ? `Sent from ${p.senderName || p.senderHub}'s Hub` : "Teams not connected";
+  const nPeople = ppl.filter((x) => !s.exclude.includes(lc(x.email))).length;
+  const toggle = `<button class="btn2 small" type="button" id="tmToggle" aria-expanded="${open}" aria-controls="tmBody">${open ? "Show less ▴" : "Show more ▾"}</button>`;
+  if (!open) return `<div class="rule tmcard tmmin ${r.mode === "off" ? "off" : ""}" id="tmCard">
+    <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
+      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div>${toggle}</div>
+    <div class="tmsum"><span class="pill ${S.demo || (signed && !otherSender) ? "ok" : "warn"}">${esc(status)}</span>
+      <span>${esc(s.days.length ? WEEK_ORDER.filter((d) => s.days.includes(d)).map((d) => DAY_NAMES[d]).join(", ") : "No days")} at ${esc(s.time)}</span>
+      <span>${nPeople} ${nPeople === 1 ? "person" : "people"}</span>
+      <span class="muted">${r.mode !== "auto" ? "Off: nothing is sent automatically" : next ? `Next: <b>${esc(shortDT(next))}</b>` : "Choose at least one day"}</span>
+      <span class="spacer"></span>
+      <button class="btn2 small" type="button" id="tmPreview">Preview</button><button class="btn2 small" type="button" id="tmSendNow" ${ready ? "" : "disabled title=\"Connect Teams first\""}>Send now</button></div>
+    ${HUB.draftDirty ? '<div class="banner warn" style="margin:0">You have unsaved changes. Click <b>Save rules</b> at the top to use them.</div>' : ""}
+  </div>`;
   return `<div class="rule tmcard ${r.mode === "off" ? "off" : ""}" id="tmCard">
     <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
-      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div></div>
+      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div>${toggle}</div>
     <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
     <div class="tmstep"><h4>1 · Connect your Teams</h4>${conn}</div>
     <div class="tmstep"><h4>2 · When to send</h4>
@@ -9788,6 +9806,12 @@ $("remGroups").addEventListener("click", async (e) => {
 
 /* start-up */
 setTimeout(tmPaint, 0);
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("#tmToggle")) return;
+  store.set("sh.tmOpen", !store.get("sh.tmOpen", false));
+  if (S.view === "auto" && typeof renderAuto === "function") renderAuto();
+});
 
 /* =====================================================================
    AHT Support Hub – Case workspace.
@@ -10673,7 +10697,7 @@ document.addEventListener("click", async (e) => {
 });
 /* open the small NetSuite window straight from the click (browsers allow windows only on a click) */
 function wConnectNs() {
-  if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>CRM Cases</b> and click <b>Go live</b>."); return; }
+  if (!nsCanRun()) { banner("warn", "NetSuite updates are switched off or not set up. Go to <b>Settings › Connections &amp; data</b> and click <b>Go live</b>."); return; }
   if (!(S.nsWin && !S.nsWin.closed)) {
     const win = openNsWindow();
     if (!win) { banner("err", "The browser blocked the NetSuite window. Allow pop-ups for the Hub and try again."); return; }
@@ -12018,7 +12042,7 @@ const onLeaveNow = (p) => ENGINE.onLeave(p);
 /* ---------- setup ---------- */
 const AS_DAYN = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 const asDaysText = (wd) => { const d = (wd && wd.length ? wd : ["1", "2", "3", "4", "5"]).map(String); return d.join() === "1,2,3,4,5" || d.slice().sort().join() === "1,2,3,4,5" ? "Mon–Fri" : [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(String(x))).map((x) => AS_DAYN[x]).join(", ") || "no days"; };
-const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
+const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Clients & their consultants"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
 AS.tab = store.get("sh.asTab", "team"); AS.openP = new Set();
 function asDraftNew() {
   const s = JSON.parse(JSON.stringify({ ...ENGINE.ASSIGN_DEFAULTS, ...asCfg() }));
@@ -12034,7 +12058,7 @@ function asTabSummary(d, tab) {
   const s = d.s, on = d.people.filter((p) => p.active && p.assignable).length;
   return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases`,
     limits: `${Number(s.maxActive) ? `Max ${s.maxActive} active support cases` : "No case limit"}${Number(s.maxPerDay) ? ` · ${s.maxPerDay} a day` : ""}${Number(s.maxBacklogDays) ? ` · ${s.maxBacklogDays} days of work` : ""}`,
-    clients: `${d.clientRules.filter((r) => r.priority).length} priority · ${d.clientRules.filter((r) => !r.priority).length} other · ${d.clientTypes.length} type${d.clientTypes.length === 1 ? "" : "s"}`,
+    clients: `${d.clientRules.length} client${d.clientRules.length === 1 ? "" : "s"} · ${d.clientRules.filter((r) => r.priority).length} jump the queue`,
     subject: `${s.subjectRules.length} rule${s.subjectRules.length === 1 ? "" : "s"}`,
     weights: (Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f]))) || [null, { label: "Custom" }])[1].label,
     size: `${(s.difficultyRules || []).length} difficulty rule${(s.difficultyRules || []).length === 1 ? "" : "s"}`,
@@ -12098,16 +12122,35 @@ function renderAssignSetup() {
     <h4 style="margin:16px 0 4px">What counts as active support work</h4>
     <p class="help" style="margin-top:0">Every open case the person has, <b>except</b> cases whose linked DevOps items are all still with the developers. A case counts again as soon as one of its DevOps items is closed, assigned to the consultant, or in one of these states:</p>
     ${chipField("backStates", s.devopsBackStates, { label: "DevOps states that mean it's back with support", placeholder: "Type a DevOps state and press Enter", list: doStates, wide: true, onChange: (v) => { s.devopsBackStates = v; } })}`;
-  if (tab === "clients") body = `<p class="help">Cases from these clients go to the people named, in that order (the first one who has room gets it). Match a client by <b>name</b> (or part of it), an <b>email address</b>, or a whole <b>@domain</b>; the email is read from the case's Email column in the NetSuite saved search. Tick <b>Priority</b> to make their unassigned cases jump the queue and get assigned straight away.</p>
+  if (tab === "clients") {
+    const pname = (e) => { const x = (d.people || []).find((q) => lc(q.email) === lc(e)); return x ? x.name.split(" ")[0] : e; };
+    const said = (r) => {
+      const who = r.people.length ? r.people.map(pname).join(", then ") : "nobody yet";
+      const from = r.match.length ? r.match.slice(0, 3).join(", ") + (r.match.length > 3 ? ` +${r.match.length - 3}` : "") : "no client yet";
+      return `<b>${esc(from)}</b> → ${esc(who)}${r.mode === "prefer" ? ", otherwise anyone" : ""}`;
+    };
+    body = `<div class="asexplain">
+      <b>What is this?</b> Some clients should always be helped by the consultants who know them. Here you say <b>which client</b> goes to <b>which consultants</b>.
+      <ul>
+        <li>When a new case comes in from that client, the Hub gives it to the <b>first consultant</b> on the list. If they are full or away, it goes to the next one.</li>
+        <li>Tick <b>Jump the queue</b> for important clients: their cases are assigned first, straight away, before any other waiting case.</li>
+        <li>Clients without a rule here are shared out as usual (Who gets cases, Limits, What matters most).</li>
+      </ul>
+      <span class="muted">Example: <b>Clover</b> → Petunia, then Lerato · ★ Jump the queue</span>
+    </div>
+    <h4 style="margin:16px 0 4px">1. Clients and their consultants</h4>
     <div class="asrules">${d.clientRules.map((r, i) => `<div class="asrulecard ${r.priority ? "prio" : ""}">
-      <div class="asrulehead"><b>${r.priority ? "★ Priority client" : "Client rule"} ${i + 1}</b><span class="spacer"></span><label class="check"><input type="checkbox" data-as-cr="${i}" data-k="priority" ${r.priority ? "checked" : ""}> Priority: jump the queue</label><button type="button" class="btn2 small" data-as-crdel="${i}">Remove</button></div>
-      <label class="field"><span>Cases from <span class="muted">(client names, email addresses or @domains)</span></span>${chipField(`cr${i}-match`, r.match, { label: "Client names or email addresses", placeholder: "e.g. Clover, @toyota.co.za or ceo@acme.co.za", list: clients, wide: true, onChange: (v) => { r.match = v; } })}</label>
-      <label class="field"><span>Go to <span class="muted">(first choice first; ◀ moves someone up)</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
-      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sel(r.mode, [["always", "Only these people (if one has room)"], ["prefer", "Prefer these people, otherwise anyone"]], `data-as-cr="${i}" data-k="mode" aria-label="How strict"`)}</div>
-    </div>`).join("") || '<p class="muted">No client rules yet.</p>'}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2 small" data-as-cradd="1">+ Add a priority client</button><button type="button" class="btn2 small" data-as-cradd="0">+ Add a client rule</button></div>
-    <h4 style="margin:20px 0 4px">Client types</h4>
-    <p class="help" style="margin-top:0">The kind of client (for example Strategic, Dealer, Corporate). People who work with that type of client fit better (Who gets cases › Client types), and <b>Strategic</b> clients can be kept for trusted people (What matters most).</p>
+      <div class="asrulehead"><b>${r.priority ? "★ " : ""}${said(r)}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-crdel="${i}">Remove</button></div>
+      <label class="field"><span><b>Client</b> <span class="muted">— type the client name, a person's email address, or their whole company @domain (e.g. @clover.co.za)</span></span>${chipField(`cr${i}-match`, r.match, { label: "Client names or email addresses", placeholder: "e.g. Clover, @toyota.co.za or ceo@acme.co.za", list: clients, wide: true, onChange: (v) => { r.match = v; } })}</label>
+      <label class="field"><span><b>Their consultants</b> <span class="muted">— first choice first; ◀ moves someone up</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
+      <div class="wrow" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <label class="check"><input type="checkbox" data-as-cr="${i}" data-k="priority" ${r.priority ? "checked" : ""}> <b>★ Jump the queue</b> <span class="muted">(assign their cases first)</span></label>
+        <span class="muted">If none of them has room:</span>${sel(r.mode, [["always", "wait for one of them"], ["prefer", "give it to anyone else"]], `data-as-cr="${i}" data-k="mode" aria-label="If none of them has room"`)}
+      </div>
+    </div>`).join("") || '<p class="muted">No clients set up yet. Add one below.</p>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-as-cradd="0">+ Add a client</button><button type="button" class="btn2 small" data-as-cradd="1">+ Add an important client (★ jump the queue)</button></div>
+    <h4 style="margin:24px 0 4px">2. Client types <span class="muted" style="font-weight:400">(optional)</span></h4>
+    <p class="help" style="margin-top:0">Group clients by kind, for example Strategic, Dealer or Corporate. Consultants who work with that kind of client are a better fit for its cases (set per person under <b>Who gets cases</b>), and <b>Strategic</b> clients can be kept for trusted consultants (<b>What matters most</b>).</p>
     <datalist id="asClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="asTypeList">${[...new Set(["Strategic", "Dealer", "Corporate", "Standard", ...d.clientTypes.map((x) => x.type)])].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Type</th><th></th></tr></thead><tbody>
       ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name" aria-label="Client" style="min-width:240px"></td>
@@ -12115,6 +12158,7 @@ function renderAssignSetup() {
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>`;
+  }
   if (tab === "subject") body = `<p class="help">When a case subject contains one of the words, it goes to the people named, in that order. Words are matched as whole words, in any case ("tax" doesn't match "taxonomy"). The first rule that matches counts.</p>
     <div class="asrules">${s.subjectRules.map((r, i) => `<div class="asrulecard">
       <div class="asrulehead"><b>Subject rule ${i + 1}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-srdel="${i}">Remove</button></div>
@@ -12171,7 +12215,7 @@ function asReadInput(t) {
   else if (t.dataset.asTarget) d.s.targetDays[t.dataset.asTarget] = Number(t.value);
   else if (t.dataset.asR !== undefined) d.s.difficultyRules[Number(t.dataset.asR)][t.dataset.k] = t.value;
   else if (t.dataset.asP !== undefined) d.people[Number(t.dataset.asP)][t.dataset.k] = val;
-  else if (t.dataset.asCr !== undefined) d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val;
+  else if (t.dataset.asCr !== undefined) { d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val; if (t.type === "checkbox" || t.tagName === "SELECT") setTimeout(renderAssignSetup, 0); }
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
 }
@@ -12180,7 +12224,7 @@ async function asSaveSetup() {
   // typed but not added yet: add it
   document.querySelectorAll("#asSetup [data-chip-in]").forEach((inp) => { if (inp.value.trim()) { chipAdd(inp.dataset.chipIn, inp.value, inp); inp.value = ""; } });
   const bad = d.clientRules.findIndex((r) => r.match.length && !r.people.length), badS = d.s.subjectRules.findIndex((r) => r.words.length && !r.people.length);
-  if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Client rule ${bad + 1}: add at least one person to give those cases to.`); }
+  if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Clients & their consultants, client ${bad + 1}: add at least one consultant.`); }
   if (badS >= 0) { AS.tab = "subject"; renderAssignSetup(); return banner("err", `Subject rule ${badS + 1}: add at least one person to give those cases to.`); }
   const cfg = JSON.parse(JSON.stringify(HUB.cfg));
   const keepMode = { mode: cfg.assign.mode, runnerHub: cfg.assign.runnerHub, runnerName: cfg.assign.runnerName };
@@ -13032,7 +13076,7 @@ function renderKpiSetup(D) {
 }
 
 function renderKeyClients() { /* client rules and client types are under Team › Assign cases › Set up */ }
-document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { AS.open = true; AS.tab = "team"; store.set("sh.asTab", "team"); show("assign"); } });
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { const tab = e.target.closest("[data-go-asteam]").dataset.goAsteam || "team"; AS.open = true; AS.tab = tab; store.set("sh.asTab", tab); show("assign"); } });
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asclients]")) { AS.open = true; AS.tab = "clients"; store.set("sh.asTab", "clients"); show("assign"); } });
 
 /* ---------- editing ---------- */
@@ -13545,7 +13589,7 @@ document.addEventListener("change", async (e) => {
    (connector version 8, "caseTexts") after every DevOps refresh and every DevOps change made by the Hub.
    "DevOps 2201", "DO#2201", "ADO-2201", "work item 2201"… are linked automatically when NetSuite is live:
    the number goes into the case's DevOps field, and the case number into the DevOps item.
-   A bare number that happens to match a DevOps item is only suggested (Data check › Links, and in the case).
+   A bare number that happens to match a DevOps item is only suggested (Settings › Connections &amp; data, and in the case).
    ===================================================================== */
 const AL = { running: false };
 const alOn = () => !(HUB.cfg && HUB.cfg.autoLinkSubject === false);
@@ -13617,7 +13661,7 @@ async function autoLinkSubjects() {
   } finally { store.set("sh.autoLinked", done); AL.running = false; }
   if (ok.length) {
     hubPrepare();
-    // quiet, like the other automations: the link shows on the case, and Data check › Links lists what was linked
+    // quiet, like the other automations: the link shows on the case, and Settings › Connections & data lists what was linked
     if (typeof render === "function" && S.view !== "links") render();
     if (S.view === "links") renderLinks();
   }
@@ -13632,7 +13676,7 @@ const alSoon = (force) => {
   }, 1500);
 };
 
-/* ---------- Data check › Links: the setting and the subject rows ---------- */
+/* ---------- Settings › Connections & data: the setting and the subject rows ---------- */
 function alPanel() {
   const L = HUB.links, done = alDone(), ign = alIgnored();
   const rows = ((L && L.problems) || []).filter((p) => (p.kind === "inSubject" || p.kind === "subjectConflict") && !ign[alKey(p.caseKey, p.devopsId)]);
@@ -13642,7 +13686,7 @@ function alPanel() {
   return `<section class="panel" id="alPanel"><h2>DevOps numbers in case subjects</h2>
     <div class="help">When a case subject names a DevOps item, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i>, the Hub links the case and the item in both systems. A plain number that happens to match a DevOps item is only suggested here, because it could be an invoice or another reference.</div>
     <label class="wcheck" style="margin:6px 0 12px"><input type="checkbox" id="alOn" ${alOn() ? "checked" : ""} ${isAdmin ? "" : "disabled"}> <span>Link them automatically while NetSuite is live${isAdmin ? "" : " <span class=\"muted\">(the administrator decides)</span>"}</span></label>
-    ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under CRM Cases. The Hub links them as soon as it can update cases.</div>' : ""}
+    ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under Settings › Connections &amp; data. The Hub links them as soon as it can update cases.</div>' : ""}
     <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>Found in the subject</th><th></th></tr></thead><tbody>
     ${rows.map((p) => { const ci = caseInfo(p.caseKey) || {}; const fail = done[alKey(p.caseKey, p.devopsId)] && done[alKey(p.caseKey, p.devopsId)].err;
       return `<tr><td class="nowrap"><span class="refone">${refNum("crm", p.caseKey)}${ownerSub(caseOwner(p.caseKey))}</span></td><td class="nowrap"><span class="refone">${refNum("do", p.devopsId)}${ownerSub(doOwner(p.devopsId))}</span></td>
@@ -13657,9 +13701,9 @@ function alPanel() {
 }
 function renderAlPanel() {
   const old = $("alPanel"), html = alPanel();
-  if (old) old.outerHTML = html; else $("vLinks").insertAdjacentHTML("beforeend", html);
+  if (old) old.outerHTML = html; else $("vAdmin").insertAdjacentHTML("beforeend", html);       // Settings › Connections & data
 }
-$("vLinks").addEventListener("click", async (e) => {
+document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-al-link], [data-al-ignore], [data-al-retry]"); if (!b) return;
   if (b.dataset.alRetry !== undefined) { const d = alDone(); Object.keys(d).forEach((k) => { if (d[k].err) delete d[k]; }); store.set("sh.autoLinked", d); renderAlPanel(); alSoon(); return; }
   const k = b.dataset.alLink || b.dataset.alIgnore, id = Number(b.dataset.id);
@@ -13668,7 +13712,7 @@ $("vLinks").addEventListener("click", async (e) => {
   try { await alLink(k, id); const d = alDone(); d[alKey(k, id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "" }; store.set("sh.autoLinked", d); hubPrepare(); banner("info", `Case ${esc(k)} is linked to DevOps ${id}.`); renderLinks(); }
   catch (x) { banner("err", `Couldn't link case ${esc(k)}: ${esc(x.message)}`); b.disabled = false; b.textContent = "Link them"; }
 });
-$("vLinks").addEventListener("change", async (e) => {
+document.addEventListener("change", async (e) => {
   if (e.target.id !== "alOn") return;
   const on = e.target.checked;
   try { await saveCfg({ ...HUB.cfg, autoLinkSubject: on }, on ? "link DevOps numbers from case subjects" : "stop linking DevOps numbers from case subjects"); banner("info", on ? "Cases whose subject names a DevOps item are linked automatically." : "Subjects are only suggested now, not linked automatically."); if (on) alSoon(); }

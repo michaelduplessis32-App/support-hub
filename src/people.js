@@ -66,7 +66,7 @@ function renderKpiSetup(D) {
 }
 
 function renderKeyClients() { /* client rules and client types are under Team › Assign cases › Set up */ }
-document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { AS.open = true; AS.tab = "team"; store.set("sh.asTab", "team"); show("assign"); } });
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asteam]")) { const tab = e.target.closest("[data-go-asteam]").dataset.goAsteam || "team"; AS.open = true; AS.tab = tab; store.set("sh.asTab", tab); show("assign"); } });
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-go-asclients]")) { AS.open = true; AS.tab = "clients"; store.set("sh.asTab", "clients"); show("assign"); } });
 
 /* ---------- editing ---------- */

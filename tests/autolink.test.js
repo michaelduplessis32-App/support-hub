@@ -38,8 +38,8 @@ function start(as, pre = {}) {
   ok("auto: and the case number is on the DevOps item", t.E("String(doById(2219).crm)") === "10455");
   ok("auto: remembered, so it runs once", /10455\|2219/.test(t.E('localStorage.getItem("sh.autoLinked")')));
   ok("auto: the Hub shows them linked", t.E('devopsOfCase("10455").includes(2219)'));
-  t.E('show("links")'); await wait(200);
-  ok("links screen: the setting and the recent list", !!t.d.getElementById("alOn") && t.d.getElementById("alOn").checked && /Case 10455 ↔ DevOps 2219/.test(t.d.getElementById("alPanel").textContent));
+  t.E('show("admin")'); await wait(200);
+  ok("Settings › Connections & data: the auto-link setting and the recent list", !!t.d.getElementById("alOn") && t.d.getElementById("alOn").checked && /Case 10455 ↔ DevOps 2219/.test(t.d.getElementById("alPanel").textContent));
   // a bare number: suggestion only
   t.E('tabCrm().rows["10492"].subject = "Statement cuts off, see 2252"; hubPrepare(); renderLinks()'); await wait(2000);
   ok("bare number: suggested, not linked", /see 2252/.test(t.d.getElementById("alPanel").textContent) && !t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));

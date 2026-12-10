@@ -22,8 +22,8 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
   t.E(`HUB.cfg.lock = ${testLock}`);
-  ok("everyone sees every section; Enhancements is gone", ["day", "sched", "crmall", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio"));
-  ok("Not assigned, Team, CRM Cases, Automation and Settings are locked", ["unas", "team", "crmall", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="sched"] .navlock'));
+  ok("everyone sees every section; Enhancements and CRM Cases are gone", ["day", "sched", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio") && !t.d.querySelector('#sideNav [data-view="crmall"]'));
+  ok("Not assigned, Team, Automation and Settings are locked", ["unas", "team", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="sched"] .navlock'));
   t.E('show("day")'); await wait(200);
   ok("locked: no 'Show My day for'", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
   ok("locked: no 'Not assigned yet'", !t.d.getElementById("dayUnassigned").textContent.trim());

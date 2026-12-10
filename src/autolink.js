@@ -4,7 +4,7 @@
    (connector version 8, "caseTexts") after every DevOps refresh and every DevOps change made by the Hub.
    "DevOps 2201", "DO#2201", "ADO-2201", "work item 2201"… are linked automatically when NetSuite is live:
    the number goes into the case's DevOps field, and the case number into the DevOps item.
-   A bare number that happens to match a DevOps item is only suggested (Data check › Links, and in the case).
+   A bare number that happens to match a DevOps item is only suggested (Settings › Connections &amp; data, and in the case).
    ===================================================================== */
 const AL = { running: false };
 const alOn = () => !(HUB.cfg && HUB.cfg.autoLinkSubject === false);
@@ -76,7 +76,7 @@ async function autoLinkSubjects() {
   } finally { store.set("sh.autoLinked", done); AL.running = false; }
   if (ok.length) {
     hubPrepare();
-    // quiet, like the other automations: the link shows on the case, and Data check › Links lists what was linked
+    // quiet, like the other automations: the link shows on the case, and Settings › Connections & data lists what was linked
     if (typeof render === "function" && S.view !== "links") render();
     if (S.view === "links") renderLinks();
   }
@@ -91,7 +91,7 @@ const alSoon = (force) => {
   }, 1500);
 };
 
-/* ---------- Data check › Links: the setting and the subject rows ---------- */
+/* ---------- Settings › Connections & data: the setting and the subject rows ---------- */
 function alPanel() {
   const L = HUB.links, done = alDone(), ign = alIgnored();
   const rows = ((L && L.problems) || []).filter((p) => (p.kind === "inSubject" || p.kind === "subjectConflict") && !ign[alKey(p.caseKey, p.devopsId)]);
@@ -101,7 +101,7 @@ function alPanel() {
   return `<section class="panel" id="alPanel"><h2>DevOps numbers in case subjects</h2>
     <div class="help">When a case subject names a DevOps item, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i>, the Hub links the case and the item in both systems. A plain number that happens to match a DevOps item is only suggested here, because it could be an invoice or another reference.</div>
     <label class="wcheck" style="margin:6px 0 12px"><input type="checkbox" id="alOn" ${alOn() ? "checked" : ""} ${isAdmin ? "" : "disabled"}> <span>Link them automatically while NetSuite is live${isAdmin ? "" : " <span class=\"muted\">(the administrator decides)</span>"}</span></label>
-    ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under CRM Cases. The Hub links them as soon as it can update cases.</div>' : ""}
+    ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under Settings › Connections &amp; data. The Hub links them as soon as it can update cases.</div>' : ""}
     <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>Found in the subject</th><th></th></tr></thead><tbody>
     ${rows.map((p) => { const ci = caseInfo(p.caseKey) || {}; const fail = done[alKey(p.caseKey, p.devopsId)] && done[alKey(p.caseKey, p.devopsId)].err;
       return `<tr><td class="nowrap"><span class="refone">${refNum("crm", p.caseKey)}${ownerSub(caseOwner(p.caseKey))}</span></td><td class="nowrap"><span class="refone">${refNum("do", p.devopsId)}${ownerSub(doOwner(p.devopsId))}</span></td>
@@ -116,9 +116,9 @@ function alPanel() {
 }
 function renderAlPanel() {
   const old = $("alPanel"), html = alPanel();
-  if (old) old.outerHTML = html; else $("vLinks").insertAdjacentHTML("beforeend", html);
+  if (old) old.outerHTML = html; else $("vAdmin").insertAdjacentHTML("beforeend", html);       // Settings › Connections & data
 }
-$("vLinks").addEventListener("click", async (e) => {
+document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-al-link], [data-al-ignore], [data-al-retry]"); if (!b) return;
   if (b.dataset.alRetry !== undefined) { const d = alDone(); Object.keys(d).forEach((k) => { if (d[k].err) delete d[k]; }); store.set("sh.autoLinked", d); renderAlPanel(); alSoon(); return; }
   const k = b.dataset.alLink || b.dataset.alIgnore, id = Number(b.dataset.id);
@@ -127,7 +127,7 @@ $("vLinks").addEventListener("click", async (e) => {
   try { await alLink(k, id); const d = alDone(); d[alKey(k, id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "" }; store.set("sh.autoLinked", d); hubPrepare(); banner("info", `Case ${esc(k)} is linked to DevOps ${id}.`); renderLinks(); }
   catch (x) { banner("err", `Couldn't link case ${esc(k)}: ${esc(x.message)}`); b.disabled = false; b.textContent = "Link them"; }
 });
-$("vLinks").addEventListener("change", async (e) => {
+document.addEventListener("change", async (e) => {
   if (e.target.id !== "alOn") return;
   const on = e.target.checked;
   try { await saveCfg({ ...HUB.cfg, autoLinkSubject: on }, on ? "link DevOps numbers from case subjects" : "stop linking DevOps numbers from case subjects"); banner("info", on ? "Cases whose subject names a DevOps item are linked automatically." : "Subjects are only suggested now, not linked automatically."); if (on) alSoon(); }

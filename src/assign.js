@@ -298,7 +298,7 @@ const onLeaveNow = (p) => ENGINE.onLeave(p);
 /* ---------- setup ---------- */
 const AS_DAYN = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 const asDaysText = (wd) => { const d = (wd && wd.length ? wd : ["1", "2", "3", "4", "5"]).map(String); return d.join() === "1,2,3,4,5" || d.slice().sort().join() === "1,2,3,4,5" ? "Mon–Fri" : [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(String(x))).map((x) => AS_DAYN[x]).join(", ") || "no days"; };
-const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Priority & client rules"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
+const AS_TABS = [["team", "Who gets cases"], ["limits", "Limits"], ["clients", "Clients & their consultants"], ["subject", "Subject rules"], ["weights", "What matters most"], ["size", "Case size"], ["time", "Working time"]];
 AS.tab = store.get("sh.asTab", "team"); AS.openP = new Set();
 function asDraftNew() {
   const s = JSON.parse(JSON.stringify({ ...ENGINE.ASSIGN_DEFAULTS, ...asCfg() }));
@@ -314,7 +314,7 @@ function asTabSummary(d, tab) {
   const s = d.s, on = d.people.filter((p) => p.active && p.assignable).length;
   return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases`,
     limits: `${Number(s.maxActive) ? `Max ${s.maxActive} active support cases` : "No case limit"}${Number(s.maxPerDay) ? ` · ${s.maxPerDay} a day` : ""}${Number(s.maxBacklogDays) ? ` · ${s.maxBacklogDays} days of work` : ""}`,
-    clients: `${d.clientRules.filter((r) => r.priority).length} priority · ${d.clientRules.filter((r) => !r.priority).length} other · ${d.clientTypes.length} type${d.clientTypes.length === 1 ? "" : "s"}`,
+    clients: `${d.clientRules.length} client${d.clientRules.length === 1 ? "" : "s"} · ${d.clientRules.filter((r) => r.priority).length} jump the queue`,
     subject: `${s.subjectRules.length} rule${s.subjectRules.length === 1 ? "" : "s"}`,
     weights: (Object.entries(ENGINE.ASSIGN_PRESETS).find(([, p]) => Object.keys(p.w).every((f) => Number(p.w[f]) === Number(s.weights[f]))) || [null, { label: "Custom" }])[1].label,
     size: `${(s.difficultyRules || []).length} difficulty rule${(s.difficultyRules || []).length === 1 ? "" : "s"}`,
@@ -378,16 +378,35 @@ function renderAssignSetup() {
     <h4 style="margin:16px 0 4px">What counts as active support work</h4>
     <p class="help" style="margin-top:0">Every open case the person has, <b>except</b> cases whose linked DevOps items are all still with the developers. A case counts again as soon as one of its DevOps items is closed, assigned to the consultant, or in one of these states:</p>
     ${chipField("backStates", s.devopsBackStates, { label: "DevOps states that mean it's back with support", placeholder: "Type a DevOps state and press Enter", list: doStates, wide: true, onChange: (v) => { s.devopsBackStates = v; } })}`;
-  if (tab === "clients") body = `<p class="help">Cases from these clients go to the people named, in that order (the first one who has room gets it). Match a client by <b>name</b> (or part of it), an <b>email address</b>, or a whole <b>@domain</b>; the email is read from the case's Email column in the NetSuite saved search. Tick <b>Priority</b> to make their unassigned cases jump the queue and get assigned straight away.</p>
+  if (tab === "clients") {
+    const pname = (e) => { const x = (d.people || []).find((q) => lc(q.email) === lc(e)); return x ? x.name.split(" ")[0] : e; };
+    const said = (r) => {
+      const who = r.people.length ? r.people.map(pname).join(", then ") : "nobody yet";
+      const from = r.match.length ? r.match.slice(0, 3).join(", ") + (r.match.length > 3 ? ` +${r.match.length - 3}` : "") : "no client yet";
+      return `<b>${esc(from)}</b> → ${esc(who)}${r.mode === "prefer" ? ", otherwise anyone" : ""}`;
+    };
+    body = `<div class="asexplain">
+      <b>What is this?</b> Some clients should always be helped by the consultants who know them. Here you say <b>which client</b> goes to <b>which consultants</b>.
+      <ul>
+        <li>When a new case comes in from that client, the Hub gives it to the <b>first consultant</b> on the list. If they are full or away, it goes to the next one.</li>
+        <li>Tick <b>Jump the queue</b> for important clients: their cases are assigned first, straight away, before any other waiting case.</li>
+        <li>Clients without a rule here are shared out as usual (Who gets cases, Limits, What matters most).</li>
+      </ul>
+      <span class="muted">Example: <b>Clover</b> → Petunia, then Lerato · ★ Jump the queue</span>
+    </div>
+    <h4 style="margin:16px 0 4px">1. Clients and their consultants</h4>
     <div class="asrules">${d.clientRules.map((r, i) => `<div class="asrulecard ${r.priority ? "prio" : ""}">
-      <div class="asrulehead"><b>${r.priority ? "★ Priority client" : "Client rule"} ${i + 1}</b><span class="spacer"></span><label class="check"><input type="checkbox" data-as-cr="${i}" data-k="priority" ${r.priority ? "checked" : ""}> Priority: jump the queue</label><button type="button" class="btn2 small" data-as-crdel="${i}">Remove</button></div>
-      <label class="field"><span>Cases from <span class="muted">(client names, email addresses or @domains)</span></span>${chipField(`cr${i}-match`, r.match, { label: "Client names or email addresses", placeholder: "e.g. Clover, @toyota.co.za or ceo@acme.co.za", list: clients, wide: true, onChange: (v) => { r.match = v; } })}</label>
-      <label class="field"><span>Go to <span class="muted">(first choice first; ◀ moves someone up)</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
-      <div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${sel(r.mode, [["always", "Only these people (if one has room)"], ["prefer", "Prefer these people, otherwise anyone"]], `data-as-cr="${i}" data-k="mode" aria-label="How strict"`)}</div>
-    </div>`).join("") || '<p class="muted">No client rules yet.</p>'}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2 small" data-as-cradd="1">+ Add a priority client</button><button type="button" class="btn2 small" data-as-cradd="0">+ Add a client rule</button></div>
-    <h4 style="margin:20px 0 4px">Client types</h4>
-    <p class="help" style="margin-top:0">The kind of client (for example Strategic, Dealer, Corporate). People who work with that type of client fit better (Who gets cases › Client types), and <b>Strategic</b> clients can be kept for trusted people (What matters most).</p>
+      <div class="asrulehead"><b>${r.priority ? "★ " : ""}${said(r)}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-crdel="${i}">Remove</button></div>
+      <label class="field"><span><b>Client</b> <span class="muted">— type the client name, a person's email address, or their whole company @domain (e.g. @clover.co.za)</span></span>${chipField(`cr${i}-match`, r.match, { label: "Client names or email addresses", placeholder: "e.g. Clover, @toyota.co.za or ceo@acme.co.za", list: clients, wide: true, onChange: (v) => { r.match = v; } })}</label>
+      <label class="field"><span><b>Their consultants</b> <span class="muted">— first choice first; ◀ moves someone up</span></span>${chipField(`cr${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
+      <div class="wrow" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <label class="check"><input type="checkbox" data-as-cr="${i}" data-k="priority" ${r.priority ? "checked" : ""}> <b>★ Jump the queue</b> <span class="muted">(assign their cases first)</span></label>
+        <span class="muted">If none of them has room:</span>${sel(r.mode, [["always", "wait for one of them"], ["prefer", "give it to anyone else"]], `data-as-cr="${i}" data-k="mode" aria-label="If none of them has room"`)}
+      </div>
+    </div>`).join("") || '<p class="muted">No clients set up yet. Add one below.</p>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-as-cradd="0">+ Add a client</button><button type="button" class="btn2 small" data-as-cradd="1">+ Add an important client (★ jump the queue)</button></div>
+    <h4 style="margin:24px 0 4px">2. Client types <span class="muted" style="font-weight:400">(optional)</span></h4>
+    <p class="help" style="margin-top:0">Group clients by kind, for example Strategic, Dealer or Corporate. Consultants who work with that kind of client are a better fit for its cases (set per person under <b>Who gets cases</b>), and <b>Strategic</b> clients can be kept for trusted consultants (<b>What matters most</b>).</p>
     <datalist id="asClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="asTypeList">${[...new Set(["Strategic", "Dealer", "Corporate", "Standard", ...d.clientTypes.map((x) => x.type)])].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Type</th><th></th></tr></thead><tbody>
       ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name" aria-label="Client" style="min-width:240px"></td>
@@ -395,6 +414,7 @@ function renderAssignSetup() {
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>`;
+  }
   if (tab === "subject") body = `<p class="help">When a case subject contains one of the words, it goes to the people named, in that order. Words are matched as whole words, in any case ("tax" doesn't match "taxonomy"). The first rule that matches counts.</p>
     <div class="asrules">${s.subjectRules.map((r, i) => `<div class="asrulecard">
       <div class="asrulehead"><b>Subject rule ${i + 1}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-srdel="${i}">Remove</button></div>
@@ -451,7 +471,7 @@ function asReadInput(t) {
   else if (t.dataset.asTarget) d.s.targetDays[t.dataset.asTarget] = Number(t.value);
   else if (t.dataset.asR !== undefined) d.s.difficultyRules[Number(t.dataset.asR)][t.dataset.k] = t.value;
   else if (t.dataset.asP !== undefined) d.people[Number(t.dataset.asP)][t.dataset.k] = val;
-  else if (t.dataset.asCr !== undefined) d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val;
+  else if (t.dataset.asCr !== undefined) { d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val; if (t.type === "checkbox" || t.tagName === "SELECT") setTimeout(renderAssignSetup, 0); }
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
 }
@@ -460,7 +480,7 @@ async function asSaveSetup() {
   // typed but not added yet: add it
   document.querySelectorAll("#asSetup [data-chip-in]").forEach((inp) => { if (inp.value.trim()) { chipAdd(inp.dataset.chipIn, inp.value, inp); inp.value = ""; } });
   const bad = d.clientRules.findIndex((r) => r.match.length && !r.people.length), badS = d.s.subjectRules.findIndex((r) => r.words.length && !r.people.length);
-  if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Client rule ${bad + 1}: add at least one person to give those cases to.`); }
+  if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Clients & their consultants, client ${bad + 1}: add at least one consultant.`); }
   if (badS >= 0) { AS.tab = "subject"; renderAssignSetup(); return banner("err", `Subject rule ${badS + 1}: add at least one person to give those cases to.`); }
   const cfg = JSON.parse(JSON.stringify(HUB.cfg));
   const keepMode = { mode: cfg.assign.mode, runnerHub: cfg.assign.runnerHub, runnerName: cfg.assign.runnerName };

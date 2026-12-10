@@ -1,5 +1,5 @@
 /* =====================================================================
-   AHT Support Hub – administrator password for Not assigned, Team, CRM Cases, Automation and Settings.
+   AHT Support Hub – administrator password for Not assigned, Team, Automation and Settings.
    Everyone sees every section in the menu; these five are locked until the password is typed in. Unlocking also
    shows the administrator parts of My day (Show My day for, Not assigned yet). It stays unlocked in this browser
    until it's closed or after 15 minutes without using the Hub, or until "Lock".
@@ -89,7 +89,7 @@ document.addEventListener("click", (e) => { if (e.target.closest && e.target.clo
 /* ---------- Settings: change the password ---------- */
 function lockPanel() {
   return `<section class="panel" id="lockPanel"><h2>Administrator password</h2>
-    <div class="help">Locks Not assigned, Team, CRM Cases, Automation and Settings for everyone until it's typed in. ${HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? `Last changed ${HUB.cfg.lock.at ? esc(dfmt(HUB.cfg.lock.at)) : ""}${HUB.cfg.lock.by ? " by " + esc(HUB.cfg.lock.by) : ""}.` : "It's still the first password."} Use at least 10 characters that you don't use anywhere else; a long phrase works well.</div>
+    <div class="help">Locks Not assigned, Team, Automation and Settings for everyone until it's typed in. ${HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? `Last changed ${HUB.cfg.lock.at ? esc(dfmt(HUB.cfg.lock.at)) : ""}${HUB.cfg.lock.by ? " by " + esc(HUB.cfg.lock.by) : ""}.` : "It's still the first password."} Use at least 10 characters that you don't use anywhere else; a long phrase works well.</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end">
       <label class="field" style="flex:1 1 220px">New password<input class="inp small" type="password" id="lockNew1" autocomplete="new-password"></label>
       <label class="field" style="flex:1 1 220px">Type it again<input class="inp small" type="password" id="lockNew2" autocomplete="new-password"></label>

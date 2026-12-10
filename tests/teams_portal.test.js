@@ -35,7 +35,7 @@ function world(opts = {}) {
   ];
   const cfg = { version: 1, people: PEOPLE, rules: [RULE(opts.rule, opts.mode)] };
   const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
-    w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.cfgLocal", JSON.stringify(cfg)); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
+    w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.cfgLocal", JSON.stringify(cfg)); w.localStorage.setItem("sh.tmOpen", "true"); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     if (opts.nsUrl !== false) w.localStorage.setItem("sh.nsUrl", JSON.stringify("https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
     if (!w.crypto || !w.crypto.subtle) Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto, configurable: true });
     w.TextEncoder = w.TextEncoder || TextEncoder;
@@ -204,6 +204,11 @@ const msgPosts = (t) => t.calls.graph.filter((g) => /\/messages$/.test(g.path) &
   t = world({ mode: "off" });
   await wait(1200);
   t.E('show("auto")'); await wait(200);
+  t.E('store.set("sh.tmOpen", false); renderAuto()'); await wait(50);
+  { const mini = t.d.getElementById("tmCard");
+    ok("Teams card: shows less by default, a one-line summary", mini.classList.contains("tmmin") && /Sending as Michael du Plessis/.test(mini.textContent) && !/When to send/.test(mini.textContent) && !!mini.querySelector("#tmPreview") && /Show more/.test(t.d.getElementById("tmToggle").textContent)); }
+  t.d.getElementById("tmToggle").click(); await wait(50);
+  ok("Teams card: Show more opens every setting", /When to send/.test(t.d.getElementById("tmCard").textContent) && /Show less/.test(t.d.getElementById("tmToggle").textContent) && t.E('store.get("sh.tmOpen", false)') === true);
   const card = t.d.getElementById("tmCard");
   ok("Teams card on the Automation screen", !!card && /Remind staff in Teams/.test(card.textContent));
   ok("shows it's connected and who sends", /Sending as Michael du Plessis/.test(card.textContent));

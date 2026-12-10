@@ -139,7 +139,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest || !e.target.c
 
 /* ---------- navigation ---------- */
 function show(view) {
-  if (!VIEW_SECTIONS[view] || view === "prio") view = "day";
+  if (!VIEW_SECTIONS[view] || view === "prio" || view === "crmall" || view === "crm" || view === "links") view = "day";   // CRM Cases is no longer a section
   if (HUB.role === "staff" && isLockedGroup(VIEW_GROUP[view])) {          // locked: ask for the administrator password first
     if (typeof lockAsk === "function" && lockAsked()) lockAsk(view);
     if (isLockedGroup(VIEW_GROUP[S.view]) || !VIEW_SECTIONS[S.view]) view = "day"; else return;
@@ -173,7 +173,7 @@ function render() {
   else renderOld();
   if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
   if (S.view === "admin") renderRefreshTimes();
-  if (S.view === "admin") renderRefreshTimes();
+  if (S.view === "admin" && typeof renderAlPanel === "function") renderAlPanel();
   updateNsState();
 }
 function updateNsState() {
@@ -687,7 +687,7 @@ async function openInsight({ caseKey: k, devopsId }) {
           (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
           if (h.error) notes.push("Some NetSuite history couldn't be read (" + h.error + ").");
         } catch (x) { notes.push(x.message === "timeout" ? "NetSuite didn't answer in time. Try again." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here."); }
-      } else notes.push(ci.nsId ? "Open the live NetSuite window (CRM Cases › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
+      } else notes.push(ci.nsId ? "Open the live NetSuite window (Settings › Connections & data › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
     }
   }
   if (seq !== inSeq) return;

@@ -526,9 +526,24 @@ function tmCard(r, i) {
   const onRows = TM_ON.map(([k, l, sub]) => `<label class="check" style="align-items:flex-start;gap:8px"><input type="checkbox" class="cb" data-tmon="${k}" ${s.on[k] ? "checked" : ""}><span>${l.replace(/\{(\w+)\}/, (m, f) => numIn(f, s[f], 0, 60))}${sub ? `<span class="muted" style="display:block;font-size:12px">${sub}</span>` : ""}</span></label>`).join("");
   const pplRows = ppl.length ? ppl.map((x) => `<label class="check" style="min-width:210px"><input type="checkbox" class="cb" data-tmwho="${esc(lc(x.email))}" ${s.exclude.includes(lc(x.email)) ? "" : "checked"}><span>${esc(x.name || x.email)}${ENGINE.onLeave(x) ? ' <span class="badge b-amber">On leave: skipped</span>' : ""}</span></label>`).join("")
     : '<span class="muted">Add your team under Settings › People &amp; access.</span>';
+  const open = !!store.get("sh.tmOpen", false);
+  const status = S.demo ? "Sample mode" : signed && !otherSender ? `Sending as ${acct.name}` : otherSender ? `Sent from ${p.senderName || p.senderHub}'s Hub` : "Teams not connected";
+  const nPeople = ppl.filter((x) => !s.exclude.includes(lc(x.email))).length;
+  const toggle = `<button class="btn2 small" type="button" id="tmToggle" aria-expanded="${open}" aria-controls="tmBody">${open ? "Show less ▴" : "Show more ▾"}</button>`;
+  if (!open) return `<div class="rule tmcard tmmin ${r.mode === "off" ? "off" : ""}" id="tmCard">
+    <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
+      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div>${toggle}</div>
+    <div class="tmsum"><span class="pill ${S.demo || (signed && !otherSender) ? "ok" : "warn"}">${esc(status)}</span>
+      <span>${esc(s.days.length ? WEEK_ORDER.filter((d) => s.days.includes(d)).map((d) => DAY_NAMES[d]).join(", ") : "No days")} at ${esc(s.time)}</span>
+      <span>${nPeople} ${nPeople === 1 ? "person" : "people"}</span>
+      <span class="muted">${r.mode !== "auto" ? "Off: nothing is sent automatically" : next ? `Next: <b>${esc(shortDT(next))}</b>` : "Choose at least one day"}</span>
+      <span class="spacer"></span>
+      <button class="btn2 small" type="button" id="tmPreview">Preview</button><button class="btn2 small" type="button" id="tmSendNow" ${ready ? "" : "disabled title=\"Connect Teams first\""}>Send now</button></div>
+    ${HUB.draftDirty ? '<div class="banner warn" style="margin:0">You have unsaved changes. Click <b>Save rules</b> at the top to use them.</div>' : ""}
+  </div>`;
   return `<div class="rule tmcard ${r.mode === "off" ? "off" : ""}" id="tmCard">
     <div class="head"><h3 style="margin:0;font-size:15.5px">${esc(r.name)}</h3>
-      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div></div>
+      <div class="seg" role="group" aria-label="Mode for ${esc(r.name)}">${r.modes.map((m) => `<button type="button" data-rule="${i}" data-mode="${m}" aria-pressed="${r.mode === m}">${label[m]}</button>`).join("")}</div>${toggle}</div>
     <div class="ww"><b>When</b><span>${esc(r.when)}</span><b>Why</b><span>${esc(r.why)}</span></div>
     <div class="tmstep"><h4>1 · Connect your Teams</h4>${conn}</div>
     <div class="tmstep"><h4>2 · When to send</h4>
@@ -759,3 +774,9 @@ $("remGroups").addEventListener("click", async (e) => {
 
 /* start-up */
 setTimeout(tmPaint, 0);
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("#tmToggle")) return;
+  store.set("sh.tmOpen", !store.get("sh.tmOpen", false));
+  if (S.view === "auto" && typeof renderAuto === "function") renderAuto();
+});

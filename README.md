@@ -38,7 +38,7 @@ In Azure DevOps click the **user settings** icon (top right) > **Personal access
 
 ## AHT Support Hub portal (December 2026)
 
-**Sections** (left menu): My day · Schedule · Not assigned (locked) · Team (locked) · CRM Cases (locked) · Automation (locked) · Settings (locked).
+**Sections** (left menu): My day · Schedule · Not assigned (locked) · Team (locked) · Automation (locked) · Settings (locked).
 
 - **Sign-in and access.** People sign in with their DevOps token and their own email address, and add their NetSuite connector link. There's no shared access list: the administrator sections are locked with a password (see below). Settings (People & access, automations, reminders, AI assist…) are kept in the browser of the computer they're saved on.
 - **My day.** Cases and DevOps items in one list, most urgent first, each with a reason and one action. My scorecard and to-dos (own, reminders, automatic).
@@ -101,7 +101,7 @@ How it stays safe:
 - Email text and DevOps descriptions are shown as safe text: scripts and unsafe links are removed.
 
 ### Who sees what: the administrator password
-Everyone on the access list sees every section. **Not assigned, Team, CRM Cases, Automation and Settings** are locked (🔒), and open only with the administrator password.
+Everyone on the access list sees every section. **Not assigned, Team, Automation and Settings** are locked (🔒), and open only with the administrator password.
 - Click a locked section and type the password.
 - *Show My day for* on My day is only for Michael du Plessis (recognised by his own DevOps sign-in), locked or not. Nobody else sees it.
 - **Not assigned** (below Schedule) lists open CRM cases with nobody, Corporate Support or Dealer Support as the owner, oldest first, to assign or close.
@@ -322,7 +322,7 @@ Each ticket shows a **CRM** line and a **DevOps** line (up to two DevOps items):
 - **Who gets a case:** only people ticked under *Who gets cases*, who are not on leave and have room. Among them the best fit wins (product, category, seniority, the client's recent consultant, workload, finish date, fair share).
 - **Limits (never flood people):** max active support cases (team default, or per person), max new cases a day, and max days of work already waiting. At a limit: nothing new. Everyone full: the case waits, says why, and goes out as soon as someone has room.
 - **Active support work:** a person's open cases, except cases whose linked DevOps items are all still with the developers. It counts again once a DevOps item is closed, assigned to the consultant, or in one of the listed states (default: Resolved, Done, Closed, Ready for Testing, Waiting for Support, Info Required, More Info Required, Feedback).
-- **Priority & client rules:** a client is matched by name (or part of it), an exact email address, or an @domain. The email comes from the case's *Email* column in the NetSuite saved search. The people are ranked; the first with room gets the case. *Only these people* or *Prefer these people*. **Priority** clients jump the queue, are assigned without the automatic wait, and may go over a limit for their own consultants (can be switched off under Limits).
+- **Clients & their consultants:** a client is matched by name (or part of it), an exact email address, or an @domain. The email comes from the case's *Email* column in the NetSuite saved search. The people are ranked; the first with room gets the case. *Only these people* or *Prefer these people*. **Priority** clients jump the queue, are assigned without the automatic wait, and may go over a limit for their own consultants (can be switched off under Limits).
 - **Subject rules:** whole words or phrases in the case subject send it to chosen people, in order (*only* or *preferably*).
 - All lists (words, clients, emails, people, DevOps states, "not assigned yet" names) are typed like email addresses: Enter, comma or Tab adds one, ✕ removes it, ◀ moves a person up.
 
@@ -450,8 +450,8 @@ When a case subject names a DevOps item, the Hub links the case and the item in 
 How it works:
 - It runs after each refresh while NetSuite is live. Each case and item pair is done once.
 - The administrator's Hub links every case. A consultant's Hub links only their own cases.
-- A plain number that happens to match a DevOps item (for example *see 2252*) is not linked automatically, because it could be an invoice or another reference. It is only suggested under **Data check › Links**, with **Link them** and **Not a DevOps number**.
-- An item that already belongs to another case is never taken over. It's listed under Data check › Links instead.
+- A plain number that happens to match a DevOps item (for example *see 2252*) is not linked automatically, because it could be an invoice or another reference. It is only suggested under **Settings › Connections & data**, with **Link them** and **Not a DevOps number**.
+- An item that already belongs to another case is never taken over. It is listed under Settings › Connections & data instead.
 - The administrator can switch the automatic linking off on the same screen.
 
 Inside a case, the DevOps tab and the Overview also say when the case subject or description (the case's own message, or the client's first email) mentions an unlinked DevOps item, with a one-click **Link** button.

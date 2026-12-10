@@ -515,3 +515,10 @@ dialog#auDlg{max-width:860px}
 .asph4{margin:6px 0 0;font-size:14px}
 
 .rsugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px}
+
+.tmcard .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tmsum{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+
+.asexplain{background:var(--panel2,#f4f7fb);border:1px solid var(--line,#dde3ea);border-left:4px solid var(--accent,#2563eb);border-radius:10px;padding:12px 14px;margin:4px 0 8px;line-height:1.5}
+.asexplain ul{margin:6px 0 6px 18px;padding:0}
+.asexplain li{margin:2px 0}

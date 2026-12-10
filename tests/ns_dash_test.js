@@ -48,8 +48,8 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
  check('Top line shows the live source', /CRM: NetSuite \(Michael du Plessis\)/.test(d.getElementById('crmLine').textContent), d.getElementById('crmLine').textContent);
  E("show('admin')"); check('Admin shows last fetch', /Last fetched from NetSuite/.test(d.getElementById('nsInfo').textContent));
  // ---- CRM tab + live mode
- E("show('crmall')"); await wait(100);
- check('CRM tab lists every case with all columns', /2 of 2 cases/.test(d.getElementById('ctCount').textContent) && /DEVOPS NUMBER|DevOps Number/i.test(d.getElementById('ctHead').textContent), d.getElementById('ctHead').textContent);
+ E("show('admin')"); await wait(100);
+ check('CRM Cases is gone; Go live sits in Settings › Connections & data', !d.querySelector('#sideNav [data-view="crmall"]') && !!d.getElementById('vAdmin').querySelector('#ctGoLive'));
  d.getElementById('ctGoLive').click();
  check('Go live opens the connector in live mode', /live=1/.test(opened) && /every=2/.test(opened), opened);
  check('Live badge shows', /Live · every 2 min/.test(d.getElementById('ctLive').textContent), d.getElementById('ctLive').textContent);
@@ -60,13 +60,8 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
  upd.rows[0]=['10500','Login fails','Closed','North-West University','Petunia Thipe','2001','Finance Cloud'];
  w.dispatchEvent(new w.MessageEvent('message',{data:upd,origin:'https://8589638.app.netsuite.com'}));
  await wait(400);
- check('Live update arrives silently and updates the tab', /3 of 3 cases/.test(d.getElementById('ctCount').textContent) && E("S.crmData.rows['10500'].status")==='Closed', d.getElementById('ctCount').textContent);
+ check('Live update arrives silently and updates the cases', Object.keys(E("S.crmData.rows")).length===3 && E("S.crmData.rows['10500'].status")==='Closed');
  check('Live update re-links DevOps (2001 now shows CRM closed)', it(2001).crmStatus==='Closed');
- d.getElementById('ctQ').value='clover'; d.getElementById('ctQ').dispatchEvent(new w.Event('input'));
- check('Search any column', /1 of 3 cases/.test(d.getElementById('ctCount').textContent));
- d.getElementById('ctClear').click();
- d.querySelector('[data-ctk="devleft"]').click();
- check('Tile "DevOps left open" filters (closed case, DevOps open)', /2 of 3 cases/.test(d.getElementById('ctCount').textContent), d.getElementById('ctCount').textContent);
  d.getElementById('ctGoLive').click();
  check('Stop live', !E('S.nsLive') && d.getElementById('ctGoLive').textContent==='Go live');
  results.forEach(x=>console.log(x.join('  ')));console.log(results.filter(x=>x[0]==='PASS').length+'/'+results.length+' passed');process.exit(0);

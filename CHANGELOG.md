@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 64 · 2026-12-10 13:37
+- **CRM Cases is removed** from the left menu (All cases, Out of step, Link check). Its live controls (**Go live**, **Update every 2 min**) and the automatic DevOps linking list are now under **Settings › Connections & data**
+- **Clients & their consultants** (was "Priority & client rules") under Team › Assign cases › Set up: a short explanation with an example, each client shown as a sentence (*Clover → Petunia, then Lerato*), **★ Jump the queue** for important clients, and a plain choice for when none of their consultants has room. Client types are an optional second step on the same tab
+- Settings › People & access points to the new place, with an **Open it** button
+- Automation › Remind staff in Teams: **Show less / Show more**. Shown small by default, as a one-line summary (on or off, days and time, how many people, next send) with Preview and Send now; Show more opens every setting. The Hub remembers your choice
+
 ## Build 63 · 2026-12-10 12:52
 - Email the client: when NetSuite gives only the sender's name, the Hub finds their address from the client's contacts (by name), the case contact or company, or their own signature in the email; otherwise the case's email address. So **To** is the person who emailed last again, with them in the dropdown
 - Every other address in the email trail is found too: To and Cc of earlier emails, signatures, and quoted "From:" / "Cc:" lines (with names). They're in the To/Cc dropdown under "In the email trail", and shown as one-click suggestions below Cc ("Also on this case")

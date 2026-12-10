@@ -141,11 +141,6 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: unassigned case with suggestion and reason", /10502/.test(asText) && /Suggested: Petunia Thipe/.test(asText) && /Knows Payroll/.test(asText), asText.slice(0, 300));
   t.d.querySelector('[data-as-go="10502"]').click(); await wait(300);
   ok("admin: allocation opens the case and is saved in this browser's settings", t.calls.urls.some((u) => /9003/.test(u)) && !t.calls.pushes.length && JSON.parse(t.w.localStorage.getItem("sh.cfgLocal")).allocations.some((a) => a.caseKey === "10502" && a.toName === "Petunia Thipe"));
-  t.E("show('links')"); await wait(100);
-  const lk = t.d.getElementById("lkRows").textContent;
-  ok("admin: link check finds case listing a DevOps item without case nr", /Case 10501 lists DevOps 2002, but the DevOps item has no case number/.test(lk), lk.slice(0, 300));
-  t.d.querySelector('[data-fixdo="2002"]').click(); await wait(300);
-  ok("admin: fix writes the case nr to DevOps", t.calls.patches.length === 1 && t.calls.patches[0].body[0].path === "/fields/Custom.CaseNumber" && t.calls.patches[0].body[0].value === "10501");
   t.E("show('access')"); await wait(100);
   ok("admin: people cards", t.d.querySelectorAll("#acCards .pcard").length === 2);
   t.d.getElementById("acAdd").click();
