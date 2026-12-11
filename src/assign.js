@@ -71,7 +71,7 @@ function apptsOf(p) {
 function loadTeamScheds() {
   if (Date.now() - AS.schedAt < 5 * 60000) return;
   AS.schedAt = Date.now();
-  const list = asPeople().filter((p) => p.assignable !== false && !(S.me && lc(p.email) === lc(S.me.email)));
+  const list = asPeople().filter((p) => p.assignable !== false && !isDev(p) && !(S.me && lc(p.email) === lc(S.me.email)));
   Promise.all(list.map((p) => (typeof loadOtherSched === "function" ? loadOtherSched(p.email).catch(() => null) : null))).then(() => { if (S.view === "assign") renderAssign(); });
 }
 /** Everything the ranking needs, in one go. */
@@ -352,7 +352,7 @@ function whyTable(x, s) {
 function renderCapacity(s) {
   const ctx = assignCtx(s);
   const fairTag = (f) => !f || !f.expected ? '<span class="muted">—</span>' : `<span class="pill ${f.ratio > 1.3 ? "warn" : f.ratio < 0.7 ? "blue" : "ok"}" title="${f.received}h received, ${f.expected}h would be their share">${Math.round(f.ratio * 100)}%</span>`;
-  const rows = asPeople().filter((p) => p.assignable !== false).map((p) => {
+  const rows = asPeople().filter((p) => p.assignable !== false && !isDev(p)).map((p) => {
     const k = lc(p.email), pace = ctx.pace[k] || {}, pf = ({ fast: 0.75, normal: 1, slow: 1.35 }[lc(p.pace)] || (pace.measured ? pace.factor : 1));
     const plan = ENGINE.finishPlan(p, ctx.backlog[k] || 0, 1, s, ctx.appts[k] || []);
     const nh = hdUpcoming(p.halfDays)[0];
@@ -394,7 +394,7 @@ function asDraftNew() {
   const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  return { s, clientRules, clientTypes, typeGlow, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  return { s, clientRules, clientTypes, typeGlow, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {

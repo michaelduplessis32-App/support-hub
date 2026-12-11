@@ -125,6 +125,15 @@ function normaliseCfg(c) {
   const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
     || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
   out.owner = own ? own.email : "";
+  // the Development team (added 11 Dec 2026), once per Hub: My day for their own CRM and DevOps work, no support cases
+  if (!S.demo && !(c && c.devSeed1)) {
+    [["Pratik Bhagwan", "pratik.bhagwan@altron.com", "Manager: Deployment - Platform"], ["Clement Kiewiets", "clement.kiewiets@altron.com", "Specialist: Platforms"], ["Sizathu Ntuli", "sizathu.ntuli@altron.com", "Learner: Deployment - Platform"]].forEach(([name, email, title]) => {
+      const had = out.people.find((p) => lc(p.email) === email);
+      if (had) { if (!had.team) { had.team = "Development"; had.assignable = false; } return; }
+      out.people.push({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", name, email, title, team: "Development", assignable: false });
+    });
+    out.devSeed1 = true;
+  }
   out.people.forEach((p) => { p.role = p.email === out.owner || p.role === "admin" ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
@@ -161,6 +170,10 @@ function localCfg() {
 
 /* ---------- sign-in gate ---------- */
 const people = () => (HUB.cfg ? HUB.cfg.people : []);
+/** Is this person in the Development team (not Support)? They use My day for their own work, never get support cases,
+    and their DevOps items count as "with the developers". */
+const isDev = (p) => !!p && /develop/i.test(p.team || "");
+const supportPeople = () => people().filter((p) => p.email && !isDev(p));
 function findPerson(me) {
   if (!me) return null;
   return people().find((p) => me.email && lc(p.email) === lc(me.email)) || people().find((p) => me.name && ENGINE.samePerson(me.name, p)) || null;
@@ -520,7 +533,7 @@ const DAY_RULE_DEFS = [
 ];
 const TONE_ORDER = { red: 0, orange: 1, green: 2 };
 /** Is this DevOps item with the support team (assigned to someone on the team)? If not, it's with the developers. */
-const doWithUs = (d) => !!d && people().some((p) => p.email && (lc(d.assignedEmail) === lc(p.email) || (!d.assignedEmail && ENGINE.samePerson(d.assignedName, p))));
+const doWithUs = (d) => !!d && supportPeople().some((p) => lc(d.assignedEmail) === lc(p.email) || (!d.assignedEmail && ENGINE.samePerson(d.assignedName, p)));   // the Development team doesn't count as "us"
 /** One colour rule with the administrator's choices (tone, days) over the defaults. */
 function dayRule(k) {
   const d = DAY_RULE_DEFS.find((x) => x.k === k) || {}, own = ((HUB.cfg && HUB.cfg.dayRules) || {})[k] || {};

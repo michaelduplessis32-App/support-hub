@@ -142,7 +142,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   t.d.querySelector('[data-as-go="10502"]').click(); await wait(300);
   ok("admin: allocation opens the case and is saved in this browser's settings", t.calls.urls.some((u) => /9003/.test(u)) && !t.calls.pushes.length && JSON.parse(t.w.localStorage.getItem("sh.cfgLocal")).allocations.some((a) => a.caseKey === "10502" && a.toName === "Petunia Thipe"));
   t.E("show('access')"); await wait(100);
-  ok("admin: people cards", t.d.querySelectorAll("#acCards .pcard").length === 2);
+  ok("admin: people cards (the 2 set up, plus the 3 in the Development team)", t.d.querySelectorAll("#acCards .pcard").length === 5 && [...t.d.querySelectorAll("#acCards .pcard")].filter((c) => /Development/.test(c.querySelector(".pchips").textContent)).length === 3);
   t.d.getElementById("acAdd").click();
   const rows = t.d.querySelectorAll("#acCards .pcard"), last = rows[rows.length - 1];
   ok("admin: a new person opens ready to fill in", !!last.querySelector(".pbody") && !!last.querySelector('[data-k="name"]') && !!last.querySelector("[data-wd]") && !last.querySelector('[data-k="seniority"]'));
@@ -201,7 +201,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   ok("admin: Everyone shows all schedules, each with the person's name", /Everyone's arrangements/.test(t.d.getElementById("scHead").textContent) && /Call Hopelands about payslips/.test(allTxt) && /Follow up with Kgosi Foods/.test(allTxt) && /Petunia Thipe/.test(allTxt) && /Sipho Ndlovu/.test(allTxt), allTxt.slice(0, 300));
   ok("admin: everyone's read in one NetSuite request", t.E("__ns.filter((x) => x.a === 'schedList' && x.p.emails.length >= 2).length") >= 1);
   await pickAs("pick");
-  ok("admin: Choose people shows a person picker", t.d.querySelectorAll("#scPick [data-sched-pick]").length === 3 && !t.d.getElementById("scPick").hidden);
+  ok("admin: Choose people shows a person picker (Development team included)", t.d.querySelectorAll("#scPick [data-sched-pick]").length === 6 && !t.d.getElementById("scPick").hidden, t.d.querySelectorAll("#scPick [data-sched-pick]").length);
   t.d.querySelector('#scPick [data-sched-pick="sipho@x.com"]').click(); await wait(400);
   t.d.querySelector('#scPick [data-sched-pick="petunia@x.com"]').click(); await wait(400);
   const someTxt = t.d.getElementById("scList").textContent;

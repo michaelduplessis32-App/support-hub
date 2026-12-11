@@ -20,7 +20,7 @@ function renderPeopleCards(D) {
     const na = ENGINE.nextAway(p);
     const leave = ENGINE.onLeave(p) ? ((ENGINE.awayOn(p, Date.now()) || {}).kind === "project" ? "On a project now" : "Away now") : na ? `${na.kind === "project" ? "Project" : "Leave"} from ${na.from}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
-    const chips = [p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
+    const chips = [isDev(p) ? "Development" : "", p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -38,6 +38,7 @@ function renderPeopleCards(D) {
           ${inp("email", "DevOps sign-in email", 'type="email" placeholder="name@altron.com"')}
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
+          ${sel("team", "Team <span class=\"muted\" style=\"font-weight:400\">(Development: My day for their own work, no support cases)</span>", [["", "Support"], ["Development", "Development"]], isDev(p) ? "Development" : "")}
           ${inp("phone", "Phone", 'type="tel"')}
 
         </div>
@@ -164,7 +165,7 @@ $("vAccess").addEventListener("change", (e) => {
   if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
   if (t.dataset.kon && (D.kpis || []).some((y) => y.k === t.dataset.kon && ENGINE.isCustomKpi(y))) { kpiEdit(D, t.dataset.kon, { on: t.checked }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
-  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
+  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=team], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }
 

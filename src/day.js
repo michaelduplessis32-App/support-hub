@@ -37,7 +37,7 @@ const dayTime = (d) => { if (!d) return ""; const x = new Date(d); if (isNaN(x) 
 /** Two statuses per ticket: the CRM case and its DevOps item(s), each with a robot for its last update and whose move it is. */
 function dayStatusLines(r) {
   const T = (HUB.cfg && HUB.cfg.targets) || ENGINE.DEFAULT_TARGETS, ck = dayCaseOf(r), ci = ck ? caseInfo(ck) : null;
-  const support = people().filter((p) => p.email);
+  const support = typeof supportPeople === "function" ? supportPeople() : people().filter((p) => p.email);   // the Development team isn't "us"
   const ROBOT = { green: "Updated recently", orange: "Due for an update", red: `No update for more than ${T.updateDays} days`, grey: "Last update not known" };
   const line = (kind, ref, status, when, w, created) => {
     const rb = ENGINE.robot(when, T.updateDays);

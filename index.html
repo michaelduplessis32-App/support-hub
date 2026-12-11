@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="100">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 100, "at": "2026-12-11 15:43", "recent": [{"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}, {"n": 94, "at": "2026-12-11 13:20", "notes": ["Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:", "So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types", "Connector version 9 (not uploaded yet): caseTexts also returns each case's email address"]}, {"n": 93, "at": "2026-12-11 13:05", "notes": ["Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again", "A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses"]}, {"n": 92, "at": "2026-12-11 12:47", "notes": ["The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet", "Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order"]}, {"n": 91, "at": "2026-12-11 12:26", "notes": ["The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day"]}, {"n": 90, "at": "2026-12-11 12:13", "notes": ["**Which clients go first** when cases are assigned (automatic run, suggestions, Assign all, and the order of the Not assigned lists): ★ jump-the-queue clients, then **Strategic**, then **Dealer**, then everyone else; oldest first within each", "Client types (Team › Assign cases › Clients & their consultants): each line has an **Email contains** field (e.g. `@isuzu.co.za, isuzu`). A case whose email address contains one of these counts as that client's type, also when NetSuite didn't link the customer. It counts for the queue order, the strategic rules and the My day glow. The customer's name is still checked first"]}, {"n": 89, "at": "2026-12-11 12:06", "notes": ["**Isuzu Motors South Africa (N1581259)** added to the standard strategic clients, next to the 14 from Build 87. Hubs that already have those 14 get Isuzu too, once (a Hub that already lists Isuzu, or later removes it, keeps its own choice)"]}]};</script>
+<meta name="hub-build" content="101">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 101, "at": "2026-12-11 15:50", "recent": [{"n": 101, "at": "2026-12-11 15:50", "notes": ["New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them", "New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:"]}, {"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}, {"n": 94, "at": "2026-12-11 13:20", "notes": ["Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:", "So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types", "Connector version 9 (not uploaded yet): caseTexts also returns each case's email address"]}, {"n": 93, "at": "2026-12-11 13:05", "notes": ["Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again", "A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses"]}, {"n": 92, "at": "2026-12-11 12:47", "notes": ["The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet", "Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order"]}, {"n": 91, "at": "2026-12-11 12:26", "notes": ["The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day"]}, {"n": 90, "at": "2026-12-11 12:13", "notes": ["**Which clients go first** when cases are assigned (automatic run, suggestions, Assign all, and the order of the Not assigned lists): ★ jump-the-queue clients, then **Strategic**, then **Dealer**, then everyone else; oldest first within each", "Client types (Team › Assign cases › Clients & their consultants): each line has an **Email contains** field (e.g. `@isuzu.co.za, isuzu`). A case whose email address contains one of these counts as that client's type, also when NetSuite didn't link the customer. It counts for the queue order, the strategic rules and the My day glow. The customer's name is still checked first"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -6200,7 +6200,7 @@ const ENGINE = (() => {
     const w = { ...DEFAULT_WEIGHTS, ...(ctx.weights || {}) };
     const strategic = !!(ctx.isStrategic && ctx.isStrategic(c.client));
     const now = ctx.now || Date.now();
-    const out = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false).map((p) => {
+    const out = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || "")).map((p) => {
       const reasons = [];
       const load = (ctx.load && ctx.load[low(p.email)]) || 0;
       const max = Number(p.max) || 10;
@@ -7139,7 +7139,7 @@ const ENGINE = (() => {
     const diff = caseDifficulty(c, s.difficultyRules, s.defaultDifficulty);
     const ageD = c.created ? Math.max(0, (now - new Date(c.created).getTime()) / DAY) : 0;
     const targetD = Math.max(1, Number(s.targetDays[diff.level]) || 5);
-    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || ""));
     const maxBacklog = Math.max(Number(s.hoursPerDay) * 3 || 18, ...pool.map((p) => (ctx.backlog && ctx.backlog[low(p.email)]) || 0)) * 1.1;
     const out = pool.map((p) => {
       const k = low(p.email), r = { email: p.email, name: p.name || p.email, seniority: p.seniority || "Mid", score: 0, parts: {}, reasons: [], warnings: [], excluded: false, why: "" };
@@ -7279,7 +7279,7 @@ const ENGINE = (() => {
   function fairShare(people, received, settings = {}, now = Date.now()) {
     const s = { ...ASSIGN_DEFAULTS, ...settings };
     const days = Math.max(3, Number(s.fairDays) || 14), from = new Date(now - days * DAY), to = new Date(now);
-    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || ""));
     const avail = {}; let totA = 0, totR = 0;
     pool.forEach((p) => { const k = low(p.email); avail[k] = availableHours(p, s, from, to); totA += avail[k]; totR += Number(received[k]) || 0; });
     const out = {};
@@ -7664,6 +7664,15 @@ function normaliseCfg(c) {
   const own = (c && c.owner && out.people.find((p) => p.email === lc(c.owner))) || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "") && p.role === "admin")
     || out.people.find((p) => /michael\s*du\s*plessis/i.test(p.name || "")) || out.people.find((p) => p.role === "admin") || out.people[0];
   out.owner = own ? own.email : "";
+  // the Development team (added 11 Dec 2026), once per Hub: My day for their own CRM and DevOps work, no support cases
+  if (!S.demo && !(c && c.devSeed1)) {
+    [["Pratik Bhagwan", "pratik.bhagwan@altron.com", "Manager: Deployment - Platform"], ["Clement Kiewiets", "clement.kiewiets@altron.com", "Specialist: Platforms"], ["Sizathu Ntuli", "sizathu.ntuli@altron.com", "Learner: Deployment - Platform"]].forEach(([name, email, title]) => {
+      const had = out.people.find((p) => lc(p.email) === email);
+      if (had) { if (!had.team) { had.team = "Development"; had.assignable = false; } return; }
+      out.people.push({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", name, email, title, team: "Development", assignable: false });
+    });
+    out.devSeed1 = true;
+  }
   out.people.forEach((p) => { p.role = p.email === out.owner || p.role === "admin" ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
@@ -7700,6 +7709,10 @@ function localCfg() {
 
 /* ---------- sign-in gate ---------- */
 const people = () => (HUB.cfg ? HUB.cfg.people : []);
+/** Is this person in the Development team (not Support)? They use My day for their own work, never get support cases,
+    and their DevOps items count as "with the developers". */
+const isDev = (p) => !!p && /develop/i.test(p.team || "");
+const supportPeople = () => people().filter((p) => p.email && !isDev(p));
 function findPerson(me) {
   if (!me) return null;
   return people().find((p) => me.email && lc(p.email) === lc(me.email)) || people().find((p) => me.name && ENGINE.samePerson(me.name, p)) || null;
@@ -8059,7 +8072,7 @@ const DAY_RULE_DEFS = [
 ];
 const TONE_ORDER = { red: 0, orange: 1, green: 2 };
 /** Is this DevOps item with the support team (assigned to someone on the team)? If not, it's with the developers. */
-const doWithUs = (d) => !!d && people().some((p) => p.email && (lc(d.assignedEmail) === lc(p.email) || (!d.assignedEmail && ENGINE.samePerson(d.assignedName, p))));
+const doWithUs = (d) => !!d && supportPeople().some((p) => lc(d.assignedEmail) === lc(p.email) || (!d.assignedEmail && ENGINE.samePerson(d.assignedName, p)));   // the Development team doesn't count as "us"
 /** One colour rule with the administrator's choices (tone, days) over the defaults. */
 function dayRule(k) {
   const d = DAY_RULE_DEFS.find((x) => x.k === k) || {}, own = ((HUB.cfg && HUB.cfg.dayRules) || {})[k] || {};
@@ -9750,7 +9763,7 @@ async function teamsRun({ trigger = "now", settings, send = true } = {}) {
   const nsOk = S.demo || nsAgeMin() <= 60;
   const notes = [];
   if (!nsOk) notes.push(S.crmData ? `NetSuite cases are ${Math.round(nsAgeMin())} minutes old, so reminders about cases were left out (they need data from the last hour).` : "No NetSuite cases are loaded, so reminders about cases were left out.");
-  const plan = people().filter((p) => p.active !== false && p.email && lc(p.email) !== senderEmail && lc(p.email) !== senderHub)
+  const plan = people().filter((p) => p.active !== false && p.email && !isDev(p) && lc(p.email) !== senderEmail && lc(p.email) !== senderHub)
     .sort((a, b) => String(a.name).localeCompare(b.name)).map((p) => {
       if (s.exclude.includes(lc(p.email))) return { person: p, skip: "Not on the reminder list" };
       if (ENGINE.onLeave(p)) return { person: p, skip: "On leave" };
@@ -9971,7 +9984,7 @@ function tmCard(r, i) {
   const next = ENGINE.teamsNextSlot(s, store.get("sh.tmLast", null));
   const lastRun = myRuns().slice(-1)[0];
   const sender = lc((acct && acct.email) || "");
-  const ppl = people().filter((x) => x.active !== false && x.email && lc(x.email) !== me && lc(x.email) !== sender).sort((a, b) => String(a.name).localeCompare(b.name));
+  const ppl = people().filter((x) => x.active !== false && x.email && !isDev(x) && lc(x.email) !== me && lc(x.email) !== sender).sort((a, b) => String(a.name).localeCompare(b.name));
   const conn = S.demo ? `<div class="banner info">Sample mode: messages aren't really sent. Preview and Send now show exactly what would go out.</div>`
     : signed && !otherSender ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="pill ok">Connected</span><span>Sending as <b>${esc(acct.name)}</b> (${esc(acct.email)}). Signed in until <b>${esc(shortDT(MS.tok.refreshExp))}</b>.</span>
         <button class="btn2 small" type="button" data-ms-signin="">Renew sign-in</button><button class="btn2 small" type="button" id="tmDisconnect">Disconnect</button></div>
@@ -12270,7 +12283,7 @@ function apptsOf(p) {
 function loadTeamScheds() {
   if (Date.now() - AS.schedAt < 5 * 60000) return;
   AS.schedAt = Date.now();
-  const list = asPeople().filter((p) => p.assignable !== false && !(S.me && lc(p.email) === lc(S.me.email)));
+  const list = asPeople().filter((p) => p.assignable !== false && !isDev(p) && !(S.me && lc(p.email) === lc(S.me.email)));
   Promise.all(list.map((p) => (typeof loadOtherSched === "function" ? loadOtherSched(p.email).catch(() => null) : null))).then(() => { if (S.view === "assign") renderAssign(); });
 }
 /** Everything the ranking needs, in one go. */
@@ -12551,7 +12564,7 @@ function whyTable(x, s) {
 function renderCapacity(s) {
   const ctx = assignCtx(s);
   const fairTag = (f) => !f || !f.expected ? '<span class="muted">—</span>' : `<span class="pill ${f.ratio > 1.3 ? "warn" : f.ratio < 0.7 ? "blue" : "ok"}" title="${f.received}h received, ${f.expected}h would be their share">${Math.round(f.ratio * 100)}%</span>`;
-  const rows = asPeople().filter((p) => p.assignable !== false).map((p) => {
+  const rows = asPeople().filter((p) => p.assignable !== false && !isDev(p)).map((p) => {
     const k = lc(p.email), pace = ctx.pace[k] || {}, pf = ({ fast: 0.75, normal: 1, slow: 1.35 }[lc(p.pace)] || (pace.measured ? pace.factor : 1));
     const plan = ENGINE.finishPlan(p, ctx.backlog[k] || 0, 1, s, ctx.appts[k] || []);
     const nh = hdUpcoming(p.halfDays)[0];
@@ -12593,7 +12606,7 @@ function asDraftNew() {
   const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  return { s, clientRules, clientTypes, typeGlow, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  return { s, clientRules, clientTypes, typeGlow, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -13139,7 +13152,7 @@ const dayTime = (d) => { if (!d) return ""; const x = new Date(d); if (isNaN(x) 
 /** Two statuses per ticket: the CRM case and its DevOps item(s), each with a robot for its last update and whose move it is. */
 function dayStatusLines(r) {
   const T = (HUB.cfg && HUB.cfg.targets) || ENGINE.DEFAULT_TARGETS, ck = dayCaseOf(r), ci = ck ? caseInfo(ck) : null;
-  const support = people().filter((p) => p.email);
+  const support = typeof supportPeople === "function" ? supportPeople() : people().filter((p) => p.email);   // the Development team isn't "us"
   const ROBOT = { green: "Updated recently", orange: "Due for an update", red: `No update for more than ${T.updateDays} days`, grey: "Last update not known" };
   const line = (kind, ref, status, when, w, created) => {
     const rb = ENGINE.robot(when, T.updateDays);
@@ -13617,7 +13630,7 @@ function renderPeopleCards(D) {
     const na = ENGINE.nextAway(p);
     const leave = ENGINE.onLeave(p) ? ((ENGINE.awayOn(p, Date.now()) || {}).kind === "project" ? "On a project now" : "Away now") : na ? `${na.kind === "project" ? "Project" : "Leave"} from ${na.from}` : nextHalf ? `Half day off: ${hdLabel(nextHalf)}` : "";
     const myClients = rules.filter((r) => (r.people || []).some((e) => lc(e) === lc(p.email))).map((r) => `${r.priority ? "★ " : ""}${r.client || (r.match || [])[0] || ""}`);
-    const chips = [p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
+    const chips = [isDev(p) ? "Development" : "", p.role === "admin" || isOwner ? "Administrator" : "", p.active === false ? "Inactive" : "", leave, p.title || ""].filter(Boolean);
     const inp = (k, label, attrs = "", val) => `<label class="field">${label}<input class="inp small" data-pi="${i}" data-k="${k}" value="${esc(val !== undefined ? val : p[k] || "")}" ${attrs}></label>`;
     const sel = (k, label, opts, val) => `<label class="field">${label}<select class="inp small" data-pi="${i}" data-k="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
     const chk = (k, label, val, help) => `<label class="wcheck"><input type="checkbox" data-pi="${i}" data-k="${k}" ${val ? "checked" : ""}> <span>${label}${help ? `<span class="muted" style="display:block;font-size:12px">${help}</span>` : ""}</span></label>`;
@@ -13635,6 +13648,7 @@ function renderPeopleCards(D) {
           ${inp("email", "DevOps sign-in email", 'type="email" placeholder="name@altron.com"')}
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
+          ${sel("team", "Team <span class=\"muted\" style=\"font-weight:400\">(Development: My day for their own work, no support cases)</span>", [["", "Support"], ["Development", "Development"]], isDev(p) ? "Development" : "")}
           ${inp("phone", "Phone", 'type="tel"')}
 
         </div>
@@ -13761,7 +13775,7 @@ $("vAccess").addEventListener("change", (e) => {
   if (t.dataset.wd !== undefined) { const p = D.people[Number(t.dataset.wd)]; const cur = new Set(ENGINE.listOf(p.workDays).length ? ENGINE.listOf(p.workDays).map(String) : ["1", "2", "3", "4", "5"]); t.checked ? cur.add(t.value) : cur.delete(t.value); p.workDays = [...cur]; return; }
   if (t.dataset.kon && (D.kpis || []).some((y) => y.k === t.dataset.kon && ENGINE.isCustomKpi(y))) { kpiEdit(D, t.dataset.kon, { on: t.checked }); renderKpiSetup(D); renderPeopleCards(D); return; }
   if (t.dataset.kon) { const on = t.checked; const c = ENGINE.KPI_CATALOG.find((y) => y.k === t.dataset.kon); if (!(D.kpis || []).some((y) => y.k === c.k)) (D.kpis = D.kpis || []).push({ k: c.k, on, target: c.def, days: c.days || null }); else kpiEdit(D, c.k, { on }); renderKpiSetup(D); renderPeopleCards(D); return; }
-  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
+  if (t.matches("[data-pi][data-k=role], [data-pi][data-k=team], [data-pi][data-k=name], [data-pi][data-k=email], [data-pi][data-k=active], [data-pi][data-k=seniority], [data-pi][data-k=assignable], [data-pi][data-k=leaveFrom], [data-pi][data-k=leaveTo], [data-pi][data-k=products]")) setTimeout(() => renderPeopleCards(D), 0);
 });
 function kpiEdit(D, k, patch) { D.kpis = D.kpis || []; const x = D.kpis.find((y) => y.k === k); if (x) Object.assign(x, patch); else { const c = ENGINE.KPI_CATALOG.find((y) => y.k === k); D.kpis.push({ k, on: true, target: c.def, days: c.days || null, ...patch }); } }
 

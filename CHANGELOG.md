@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 101 · 2026-12-11 15:50
+- New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them
+- New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:
+  - never get support cases (not in Assign cases, suggestions or the automatic run)
+  - aren't "us": a DevOps item assigned to them is with the developers, so the case waits for development (On track) instead of "with support – action needed"
+  - aren't sent the Teams reminder about support work
+
 ## Build 100 · 2026-12-11 15:43
 - Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case
 - Saved search columns: a column named "Category" is the category; a "Type" / "Case type" column only counts when there's no category column. A "Sub Category" column is read as the sub category

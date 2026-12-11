@@ -77,7 +77,7 @@ const ENGINE = (() => {
     const w = { ...DEFAULT_WEIGHTS, ...(ctx.weights || {}) };
     const strategic = !!(ctx.isStrategic && ctx.isStrategic(c.client));
     const now = ctx.now || Date.now();
-    const out = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false).map((p) => {
+    const out = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || "")).map((p) => {
       const reasons = [];
       const load = (ctx.load && ctx.load[low(p.email)]) || 0;
       const max = Number(p.max) || 10;
@@ -1016,7 +1016,7 @@ const ENGINE = (() => {
     const diff = caseDifficulty(c, s.difficultyRules, s.defaultDifficulty);
     const ageD = c.created ? Math.max(0, (now - new Date(c.created).getTime()) / DAY) : 0;
     const targetD = Math.max(1, Number(s.targetDays[diff.level]) || 5);
-    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || ""));
     const maxBacklog = Math.max(Number(s.hoursPerDay) * 3 || 18, ...pool.map((p) => (ctx.backlog && ctx.backlog[low(p.email)]) || 0)) * 1.1;
     const out = pool.map((p) => {
       const k = low(p.email), r = { email: p.email, name: p.name || p.email, seniority: p.seniority || "Mid", score: 0, parts: {}, reasons: [], warnings: [], excluded: false, why: "" };
@@ -1156,7 +1156,7 @@ const ENGINE = (() => {
   function fairShare(people, received, settings = {}, now = Date.now()) {
     const s = { ...ASSIGN_DEFAULTS, ...settings };
     const days = Math.max(3, Number(s.fairDays) || 14), from = new Date(now - days * DAY), to = new Date(now);
-    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false);
+    const pool = (people || []).filter((p) => p && p.email && p.active !== false && p.assignable !== false && !/develop/i.test(p.team || ""));
     const avail = {}; let totA = 0, totR = 0;
     pool.forEach((p) => { const k = low(p.email); avail[k] = availableHours(p, s, from, to); totA += avail[k]; totR += Number(received[k]) || 0; });
     const out = {};

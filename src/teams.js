@@ -285,7 +285,7 @@ async function teamsRun({ trigger = "now", settings, send = true } = {}) {
   const nsOk = S.demo || nsAgeMin() <= 60;
   const notes = [];
   if (!nsOk) notes.push(S.crmData ? `NetSuite cases are ${Math.round(nsAgeMin())} minutes old, so reminders about cases were left out (they need data from the last hour).` : "No NetSuite cases are loaded, so reminders about cases were left out.");
-  const plan = people().filter((p) => p.active !== false && p.email && lc(p.email) !== senderEmail && lc(p.email) !== senderHub)
+  const plan = people().filter((p) => p.active !== false && p.email && !isDev(p) && lc(p.email) !== senderEmail && lc(p.email) !== senderHub)
     .sort((a, b) => String(a.name).localeCompare(b.name)).map((p) => {
       if (s.exclude.includes(lc(p.email))) return { person: p, skip: "Not on the reminder list" };
       if (ENGINE.onLeave(p)) return { person: p, skip: "On leave" };
@@ -506,7 +506,7 @@ function tmCard(r, i) {
   const next = ENGINE.teamsNextSlot(s, store.get("sh.tmLast", null));
   const lastRun = myRuns().slice(-1)[0];
   const sender = lc((acct && acct.email) || "");
-  const ppl = people().filter((x) => x.active !== false && x.email && lc(x.email) !== me && lc(x.email) !== sender).sort((a, b) => String(a.name).localeCompare(b.name));
+  const ppl = people().filter((x) => x.active !== false && x.email && !isDev(x) && lc(x.email) !== me && lc(x.email) !== sender).sort((a, b) => String(a.name).localeCompare(b.name));
   const conn = S.demo ? `<div class="banner info">Sample mode: messages aren't really sent. Preview and Send now show exactly what would go out.</div>`
     : signed && !otherSender ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="pill ok">Connected</span><span>Sending as <b>${esc(acct.name)}</b> (${esc(acct.email)}). Signed in until <b>${esc(shortDT(MS.tok.refreshExp))}</b>.</span>
         <button class="btn2 small" type="button" data-ms-signin="">Renew sign-in</button><button class="btn2 small" type="button" id="tmDisconnect">Disconnect</button></div>
