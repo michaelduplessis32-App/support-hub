@@ -53,6 +53,8 @@ function world(params = {}) {
       if (o.type === 'customer') { calls.custSearch = o.filters; return rows([{ id: 56, getValue: (c) => ({ entityid: 'C2087', companyname: 'Clover Industries', phone: '012', email: '', custentity_practice: '0456789' }[c]), getText: () => '' }]); }
       if (o.type === 'supportcase' && o.columns.includes('email')) return rows([{ id: 101, getValue: (c) => ({ email: 'pieter@isuzu.co.za' }[c]) }, { id: 102, getValue: () => '' }]);
       if (o.type === 'supportcase' && (o.columns.includes('incomingmessage') || o.columns.includes('message'))) return rows([{ id: 101, getValue: () => 'Hi, printer broken. From pieter@isuzu.co.za' }, { id: 102, getValue: () => 'Login fails' }]);
+      if (o.type === 'timebill' && JSON.stringify(o.filters).includes('within')) { calls.timeFilters = o.filters; const R = (emp, name, mail, h) => ({ getValue: (c) => (typeof c === 'object' && c.join === 'employee' ? mail : { employee: emp, hours: h }[c.name || c]), getText: () => name });
+        return rows([R('7', 'Lerato M', 'lerato@aht.co.za', '1:30'), R('7', 'Lerato M', 'lerato@aht.co.za', '0:45'), R('8', 'Johan V', 'johan@aht.co.za', '2.5')]); }
       if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
       return rows([]);
     },
@@ -64,7 +66,7 @@ function world(params = {}) {
     'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => params[name] }), getCurrentUser: () => ({ id: 7, name: 'Lerato M' }) },
     'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => ({ ...o, save: () => { calls.created.push({ ...o }); return 555; } }),
       load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', url: '/core/media/media.nl?id=' + id + '&c=1234&h=abc', getContents: () => 'iVBORw0KGgo=' }) },
-    'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value) },
+    'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value), format: ({ value }) => `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}` },
     'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', CUSTOMER: 'customer' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
       create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
     'N/email': { send: (o) => calls.email.push(o) },
@@ -238,6 +240,10 @@ ok('case: categories and sub categories read', c.data && c.data.categories.lengt
     ok('de-escalate: everyone off, status back to In Progress', d2.data && d2.data.left === 0 && svd.vals.status === '2', { d2, vals: svd && svd.vals });
     const d3 = world({ aht: true, esc: ['501'] }).post('deescalate', { caseId: '123', all: true, status: '1' }, 'D3');
     ok('de-escalate: the Hub can choose the status', d3.data && d3.data.status === '1', d3);
+    const tt = world({}).post('timeTotals', { from: '2026-12-07', to: '2026-12-11' }, 'TT1');
+    const lm = tt.data && tt.data.people.find((x) => x.email === 'lerato@aht.co.za'), jv = tt.data && tt.data.people.find((x) => x.email === 'johan@aht.co.za');
+    ok('timeTotals: hours per person in the period (h:mm and decimal), with their email', lm && lm.minutes === 135 && lm.entries === 2 && jv && jv.minutes === 150, tt);
+    ok('timeTotals: refuses bad dates', /yyyy-mm-dd/.test(world({}).post('timeTotals', { from: '7 Dec', to: '2026-12-11' }, 'TT2').error || ''));
     const wb = world({ aht: true, custscript_aht_shc_cat: 'category' });
     ok('v10: the deployment setting can still choose the category field', wb.post('case', { caseId: '123' }, 'B1').data.case.categoryField === 'category');
   }

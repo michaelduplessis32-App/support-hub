@@ -345,19 +345,45 @@ const ENGINE = (() => {
       newIn: newIn.size,
       open: cases.filter((c) => !c.closed).length + dos.filter((i) => !i.closed).length,
       reminders: (d.reminders || []).filter((e) => (e.status === "acted" || e.status === "late") && today(e.actedAt)).length,
+      remIgnored: (d.reminders || []).filter((e) => e.status === "ignored" && today(e.at)).length,
     };
   }
+  /**
+   * South African public holidays for a year (yyyy-mm-dd → name). Fixed days, Good Friday and Family Day (from Easter),
+   * a holiday on a Sunday moves to the Monday (Public Holidays Act), plus days the government declared once.
+   */
+  const SA_EXTRA_HOLIDAYS = { "2024-05-29": "Election day", "2023-08-25": "Rugby World Cup holiday (declared, later withdrawn)" };
+  const SA_HOL_CACHE = {};
+  function saHolidays(year) {
+    if (SA_HOL_CACHE[year]) return SA_HOL_CACHE[year];
+    const k = (m, d) => `${year}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const out = {};
+    [[1, 1, "New Year's Day"], [3, 21, "Human Rights Day"], [4, 27, "Freedom Day"], [5, 1, "Workers' Day"], [6, 16, "Youth Day"], [8, 9, "National Women's Day"], [9, 24, "Heritage Day"], [12, 16, "Day of Reconciliation"], [12, 25, "Christmas Day"], [12, 26, "Day of Goodwill"]]
+      .forEach(([m, d, n]) => { out[k(m, d)] = n; if (new Date(year, m - 1, d, 12).getDay() === 0) { const x = new Date(year, m - 1, d + 1, 12); out[k(x.getMonth() + 1, x.getDate())] = n + " (observed)"; } });
+    // Easter Sunday (anonymous Gregorian algorithm)
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), kk = c % 4, l = (32 + 2 * e + 2 * i - h - kk) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const em = Math.floor((h + l - 7 * m + 114) / 31), ed = ((h + l - 7 * m + 114) % 31) + 1;
+    const gf = new Date(year, em - 1, ed - 2, 12), fd = new Date(year, em - 1, ed + 1, 12);
+    out[k(gf.getMonth() + 1, gf.getDate())] = "Good Friday"; out[k(fd.getMonth() + 1, fd.getDate())] = "Family Day";
+    Object.keys(SA_EXTRA_HOLIDAYS).filter((x) => x.startsWith(year + "-") && !/withdrawn/.test(SA_EXTRA_HOLIDAYS[x])).forEach((x) => { out[x] = SA_EXTRA_HOLIDAYS[x]; });
+    return (SA_HOL_CACHE[year] = out);
+  }
+  const saHoliday = (d) => { const x = new Date(d); return saHolidays(x.getFullYear())[dk(x)] || ""; };
   /**
    * Days away in a period (from/to = yyyy-mm-dd, both included), on the person's working days:
    * leave days, project/other days, half days (each morning or afternoon off), and the days left to work.
    */
   function awayCounts(p, from, to) {
-    const out = { workDays: 0, leave: 0, project: 0, halfDays: 0, available: 0 };
+    const out = { workDays: 0, leave: 0, project: 0, halfDays: 0, available: 0, holidays: 0 };
     if (!p || !from || !to || from > to) return out;
-    const wd = listOf(p.workDays).map(String), working = wd.length ? wd : ["1", "2", "3", "4", "5"];
+    // South African working days only: Monday to Friday (and only the person's own working days), never a public holiday
+    const wd = listOf(p.workDays).map(String).filter((x) => ["1", "2", "3", "4", "5"].includes(x)), working = wd.length ? wd : ["1", "2", "3", "4", "5"];
     const d = new Date(from + "T12:00:00"), end = new Date(to + "T12:00:00");
+    out.holidays = 0;
     for (let i = 0; d <= end && i < 400; i++, d.setDate(d.getDate() + 1)) {
       if (!working.includes(String(d.getDay()))) continue;
+      if (saHoliday(d)) { out.holidays++; continue; }
       out.workDays++;
       if (awayOn(p, d, "leave")) { out.leave++; continue; }
       if (awayOn(p, d, "project")) { out.project++; continue; }
@@ -1242,7 +1268,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

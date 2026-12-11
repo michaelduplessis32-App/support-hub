@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 110 · 2026-12-11 22:34
+- Staff performance: **Days available** count South African working days only: Monday to Friday, public holidays left out (New Year, Human Rights Day, Good Friday, Family Day, Freedom Day, Workers' Day, Youth Day, Women's Day, Heritage Day, Reconciliation, Christmas, Day of Goodwill; a holiday on a Sunday moves to the Monday)
+- **Reminders** column (shorter heading): ✓ attended to and ✗ ignored in the period
+- **Hours logged** next to Activity: the time each person logged on activities in NetSuite in the period, in hours and minutes. Needs NetSuite connector version 10 (now also with this)
+
 ## Build 109 · 2026-12-11 22:16
 - The section is called **Staff performance** and is locked with the other administrator sections (support users don't see it until it's unlocked)
 

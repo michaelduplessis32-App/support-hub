@@ -28,6 +28,8 @@
  *       Escalation: the case's "Escalate To" list is shown, with who it can be escalated to. escalate adds people or
  *       departments and sets the status to Escalated (with the escalation message); deescalate takes them off again
  *       and, once nobody is left, sets the status back (In Progress unless the Hub says otherwise).
+ *       timeTotals: hours logged per person in a period (time entries on cases, tasks and events), for the Hub's
+ *       Staff performance. Shows what the signed-in role may see of other people's time entries.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -174,7 +176,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 10;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'escalate', 'deescalate', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
@@ -560,6 +562,27 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       if (st) rec.setValue({ fieldId: 'status', value: st });
       rec.save({ ignoreMandatoryFields: true });
       return { ok: true, removed, left, status: st };
+    },
+    /* hours logged per person in a period (yyyy-mm-dd to yyyy-mm-dd), on cases, tasks and events */
+    timeTotals: (p) => {
+      const ymd = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); if (!m) throw bad('Give the dates as yyyy-mm-dd.'); return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12); };
+      const from = ymd(p.from), to = ymd(p.to);
+      if (to < from || to - from > 370 * 86400000) throw bad('Choose a period of up to a year.');
+      const F = (x) => format.format({ value: x, type: format.Type.DATE });
+      const filters = [['date', 'within', F(from), F(to)], 'AND', ['casetaskevent', 'noneof', '@NONE@']];
+      const by = {};
+      let n = 0;
+      const each = (withMail) => search.create({ type: search.Type.TIME_BILL, filters, columns: withMail ? ['employee', 'hours', search.createColumn({ name: 'email', join: 'employee' })] : ['employee', 'hours'] })
+        .run().each((r) => {
+          const emp = String(r.getValue('employee') || ''), h = String(r.getValue('hours') || ''), m = /^(\d+):(\d{2})$/.exec(h);
+          const min = m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(h || 0) * 60);
+          const k = emp || r.getText('employee') || '?';
+          if (!by[k]) by[k] = { employee: emp, name: r.getText('employee') || '', email: withMail ? String(r.getValue({ name: 'email', join: 'employee' }) || '') : '', minutes: 0, entries: 0 };
+          by[k].minutes += min; by[k].entries++;
+          return ++n < 4000;
+        });
+      tryRun([() => each(true), () => { Object.keys(by).forEach((k) => delete by[k]); n = 0; return each(false); }]);
+      return { from: p.from, to: p.to, people: Object.keys(by).map((k) => by[k]), more: n >= 4000 };
     },
     /* find a company by practice number, customer ID or name */
     searchCompany: (p) => {

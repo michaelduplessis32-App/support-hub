@@ -295,6 +295,19 @@ function dpPreset(k, now = Date.now()) {
 }
 S.dpRange = store.get("sh.dpRange", null) || { preset: "today", ...dpPreset("today") };
 function dpRangeNow() { const r = S.dpRange || {}; return r.preset && r.preset !== "custom" ? { preset: r.preset, ...dpPreset(r.preset) } : { preset: "custom", from: r.from || dpKey(Date.now()), to: r.to || dpKey(Date.now()) }; }
+/* hours logged per person in the period, from NetSuite's time entries (connector version 10: timeTotals) */
+S.dpTime = null;
+function dpTimeFor(R) {
+  const key = R.from + "|" + R.to, t = S.dpTime;
+  if (t && t.key === key && (t.busy || Date.now() - t.at < 5 * 60000)) return t;
+  if (!(S.demo || (typeof nsLiveNow === "function" && nsLiveNow() && nsCan("timeTotals")))) return { key, none: true };
+  S.dpTime = { key, busy: true, at: Date.now(), list: t && t.key === key ? t.list : null };
+  nsAct("timeTotals", { from: R.from, to: R.to })
+    .then((r) => { if (S.dpTime && S.dpTime.key === key) { S.dpTime = { key, at: Date.now(), list: (r && r.people) || [], more: !!(r && r.more) }; if (S.view === "dperf") renderDperf(); } })
+    .catch((x) => { if (S.dpTime && S.dpTime.key === key) { S.dpTime = { key, at: Date.now(), list: null, err: x.message }; if (S.view === "dperf") renderDperf(); } });
+  return S.dpTime;
+}
+const dpMins = (m) => { if (m === null || m === undefined) return "–"; const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h ${String(r).padStart(2, "0")} min` : `${r} min`; };
 function renderDperf() {
   const box = $("dayPerf"); if (!box) return;
   const R = dpRangeNow(), today = dpKey(Date.now());
@@ -303,7 +316,9 @@ function renderDperf() {
   const me = meP();
   const isMe = (p) => !!me && (me.email ? lc(p.email) === lc(me.email) : !!me.name && lc(p.name) === lc(me.name));
   const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
-  const rows = team.map((p) => { const d = ENGINE.dayStats(personData(p), Date.now(), range), a = ENGINE.awayCounts(p, R.from, R.to); return { p, d, a, perDay: a.available ? d.closed / a.available : null, away: a.workDays > 0 && a.available === 0 }; });
+  const TM = dpTimeFor(R);
+  const minsOf = (p) => { if (!TM.list) return null; const hit = TM.list.filter((x) => (x.email && lc(x.email) === lc(p.email)) || (!x.email && ENGINE.samePerson(x.name, p))); return hit.reduce((t, x) => t + (Number(x.minutes) || 0), 0); };
+  const rows = team.map((p) => { const d = ENGINE.dayStats(personData(p), Date.now(), range), a = ENGINE.awayCounts(p, R.from, R.to); return { p, d, a, mins: minsOf(p), perDay: a.available ? d.closed / a.available : null, away: a.workDays > 0 && a.available === 0 }; });
   const mine = rows.find((r) => isMe(r.p));
   const working = rows.filter((r) => !r.away);
   const avg = (k) => (working.length ? working.reduce((t, r) => t + r.d[k], 0) / working.length : 0);
@@ -320,7 +335,7 @@ function renderDperf() {
     { k: "closed", l: `Closed ${word}`, s: `${plural(mine.d.casesClosed, "case")} · ${plural(mine.d.devopsClosed, "DevOps item")}` },
     { k: "activity", l: "Activity", s: `Tickets updated ${word}` },
     { k: "newIn", l: "New in", s: `Cases received ${word}` },
-    { k: "reminders", l: "Reminders attended", s: `Acted on ${word}` },
+    { k: "reminders", l: "Reminders attended", s: `${mine.d.remIgnored ? mine.d.remIgnored + " ignored" : "None ignored"} ${word}` },
   ].map((t) => `<div class="dpt"><span class="l">${t.l}</span><span class="v">${mine.d[t.k]}</span><span class="s">${esc(t.s)}</span><span class="cmp">Team average ${n1(avg(t.k))}${place(t.k) ? " · " + esc(place(t.k)) : ""}</span></div>`).join("") : "";
   const sorted = rows.slice().sort((a, b) => (a.away - b.away) || b.d.closed - a.d.closed || b.d.activity - a.d.activity || String(a.p.name).localeCompare(String(b.p.name)));
   const maxC = Math.max(1, ...rows.map((r) => r.d.closed)), maxA = Math.max(1, ...rows.map((r) => r.d.activity));
@@ -334,14 +349,16 @@ function renderDperf() {
       <label class="field" style="margin:0">To<input class="inp small" type="date" id="dpTo" value="${esc(R.to)}" max="${esc(today)}"></label>
       <span class="muted" style="font-size:13px"><b>${esc(period)}</b></span>
     </div>
+    ${TM.none ? '<div class="help" style="margin-top:0;color:var(--amber)">Hours logged need the NetSuite connector version 10 and NetSuite connected (Go live).</div>' : TM.err ? `<div class="help" style="margin-top:0;color:var(--amber)">Hours logged couldn't be read from NetSuite: ${esc(TM.err)}</div>` : ""}
     ${mine ? `<div class="dptiles" aria-label="You, ${esc(period)}">${tiles}</div>` : ""}
-    <div class="tablebox"><table class="dptable"><thead><tr><th>Person</th><th>Closed</th><th>Activity</th><th>New in</th><th>Reminders attended</th><th>Open now</th><th>Away</th><th title="Working days minus leave, project and half days">Days available</th><th title="Closed per available day">Closed per day</th></tr></thead><tbody>
+    <div class="tablebox"><table class="dptable"><thead><tr><th>Person</th><th>Closed</th><th>Activity</th><th title="Time logged on activities in NetSuite">Hours logged</th><th>New in</th><th title="Reminders attended to / ignored">Reminders</th><th>Open now</th><th>Away</th><th title="Working days minus leave, project and half days">Days available</th><th title="Closed per available day">Closed per day</th></tr></thead><tbody>
       ${sorted.map((r) => { const self = r === mine;
         return `<tr class="${self ? "me" : ""} ${r.away ? "away" : ""}"><td><b>${esc(r.p.name || r.p.email)}</b>${self && !/^you$/i.test(r.p.name || "") ? ' <span class="pill">You</span>' : ""}${r.away ? ' <span class="pill">Away all period</span>' : ""}</td>
-          <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td>${r.d.newIn}</td><td>${r.d.reminders}</td><td>${r.d.open}</td>
-          <td class="nowrap ${awayTxt(r.a) ? "" : "muted"}">${esc(awayTxt(r.a) || "–")}</td><td>${n1(r.a.available)} <span class="muted">of ${r.a.workDays}</span></td><td>${r.perDay === null ? "–" : n1(r.perDay)}</td></tr>`; }).join("")}
+          <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td class="nowrap">${TM.busy && !TM.list ? '<span class="muted">…</span>' : esc(dpMins(r.mins))}</td><td>${r.d.newIn}</td>
+          <td class="nowrap dprem"><span title="Attended to">✓ ${r.d.reminders}</span> <span class="${r.d.remIgnored ? "ign" : "muted"}" title="Ignored">✗ ${r.d.remIgnored}</span></td><td>${r.d.open}</td>
+          <td class="nowrap ${awayTxt(r.a) ? "" : "muted"}">${esc(awayTxt(r.a) || "–")}</td><td title="${r.a.workDays} working days${r.a.holidays ? `, ${plural(r.a.holidays, "public holiday")} left out` : ""}">${n1(r.a.available)} <span class="muted">of ${r.a.workDays}</span></td><td>${r.perDay === null ? "–" : n1(r.perDay)}</td></tr>`; }).join("")}
     </tbody></table></div>
-    <div class="help" style="margin-top:0"><b>Closed</b>: CRM cases and DevOps items closed in the period. <b>Activity</b>: their tickets whose latest update falls in the period (an email, a note, a status). <b>New in</b>: cases they received. <b>Away</b>: leave days, project days and half days on their working days (from People &amp; access). <b>Days available</b>: working days minus time away; <b>Closed per day</b> = closed ÷ days available, so time away is taken into account. Averages leave out people away for the whole period. The Development team isn't included.</div>`;
+    <div class="help" style="margin-top:0"><b>Closed</b>: CRM cases and DevOps items closed in the period. <b>Activity</b>: their tickets whose latest update falls in the period (an email, a note, a status). <b>New in</b>: cases they received. <b>Away</b>: leave days, project days and half days on their working days (from People &amp; access). <b>Hours logged</b>: time logged on activities in NetSuite (cases and their tasks). <b>Reminders</b>: ✓ attended to, ✗ ignored. <b>Days available</b>: South African working days (Monday to Friday, public holidays left out) minus time away; <b>Closed per day</b> = closed ÷ days available, so time away is taken into account. Averages leave out people away for the whole period. The Development team isn't included.</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-dprange]"); if (!b) return;

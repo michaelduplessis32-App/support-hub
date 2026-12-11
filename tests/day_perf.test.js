@@ -35,6 +35,12 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
   const a = E.awayCounts(p, "2026-12-07", "2026-12-13");
   ok("away: leave, project and half days on working days; days available", a.workDays === 5 && a.leave === 2 && a.project === 1 && a.halfDays === 1 && a.available === 1.5, a);
   ok("away: nothing away = all working days available", E.awayCounts({}, "2026-12-07", "2026-12-11").available === 5); }
+{ const a = E.awayCounts({}, "2026-12-14", "2026-12-31");
+  ok("SA working days: weekends and public holidays (16 and 25 Dec) left out", a.workDays === 12 && a.holidays === 2 && a.available === 12, a);
+  ok("SA working days: a Saturday working day doesn't count", E.awayCounts({ workDays: ["1", "2", "3", "4", "5", "6"] }, "2026-12-07", "2026-12-13").workDays === 5);
+  const h = E.saHolidays(2026);
+  ok("SA holidays 2026: Good Friday 3 Apr, Family Day 6 Apr, Women's Day observed on Mon 10 Aug", h["2026-04-03"] === "Good Friday" && h["2026-04-06"] === "Family Day" && /observed/.test(h["2026-08-10"]), h);
+  ok("SA holidays 2025: Good Friday 18 Apr, Family Day 21 Apr", E.saHolidays(2025)["2025-04-18"] === "Good Friday" && E.saHolidays(2025)["2025-04-21"] === "Family Day"); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
 const log = [
@@ -78,7 +84,12 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     p.away = [{ from: d(0), to: d(0), kind: "leave" }, { from: d(1), to: d(1), kind: "project" }]; p.halfDays = [{ date: d(2), part: "pm" }]; })()`);
   box.querySelector('[data-dprange="week"]').click(); await wait(200);
   const jr = rows().find((r) => r.textContent.includes("Johan V."));
-  ok("This week: Johan's leave, project and half day shown, days available reduced", jr && /1 leave · 1 project · 1 half day/.test(jr.textContent) && jr.children[7].textContent.startsWith(String(T.E("ENGINE.awayCounts(supportPeople().find((x) => x.name === 'Johan V.'), dpRangeNow().from, dpRangeNow().to).available")).replace(".", ",")), jr && jr.textContent);
+  ok("This week: Johan's leave, project and half day shown, days available reduced", jr && /1 leave · 1 project · 1 half day/.test(jr.textContent) && jr.children[8].textContent.startsWith(String(T.E("ENGINE.awayCounts(supportPeople().find((x) => x.name === 'Johan V.'), dpRangeNow().from, dpRangeNow().to).available")).replace(".", ",")), jr && jr.textContent);
+  await wait(400);
+  { const rr = rows().find((r) => r.textContent.includes("Johan V.")), want = T.E(`(() => { const r = S.dpTime.list.find((x) => x.email === supportPeople().find((y) => y.name === "Johan V.").email); return dpMins(r.minutes); })()`);
+    ok("Hours logged next to Activity: NetSuite time for the period, in hours and minutes", [...box.querySelectorAll(".dptable th")].map((h) => h.textContent).indexOf("Hours logged") === 3 && rr.children[3].textContent.trim() === want && / h \d\d min$/.test(want), { got: rr.children[3].textContent, want }); }
+  { const rr = rows().find((r) => r.textContent.includes("Johan V.")), st = T.E(`ENGINE.dayStats(personData(supportPeople().find((x) => x.name === "Johan V.")), Date.now(), { start: new Date(dpRangeNow().from + "T00:00:00").getTime(), end: Date.now() })`);
+    ok("Reminders: short heading, attended and ignored", [...box.querySelectorAll(".dptable th")].some((h) => h.textContent === "Reminders") && rr.querySelector(".dprem").textContent.replace(/\s+/g, " ").trim() === `✓ ${st.reminders} ✗ ${st.remIgnored}`, rr.querySelector(".dprem").textContent); }
   ok("This week: period shown, button pressed, remembered", /This week/.test(box.querySelector('[aria-pressed="true"]').textContent) && T.E('store.get("sh.dpRange").preset') === "week");
   const from = T.d.getElementById("dpFrom"), to = T.d.getElementById("dpTo");
   const y = T.E('dpPreset("yesterday").from');

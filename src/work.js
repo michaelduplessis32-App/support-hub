@@ -974,6 +974,8 @@ async function demoNs(action, p) {
     case "deescalate": { const E = c.escalation, before = E.to.length; E.to = p.all ? [] : E.to.filter((x) => !(p.remove || []).includes(x.id));
       let st = ""; if (p.status || !E.to.length) { const s = p.status ? c.statuses.find((x) => x.id === p.status) : c.statuses.find((x) => /in\s*progress/i.test(x.name)); st = s.id; c.case.status = s.id; c.case.statusText = s.name; }
       c.case.escalatedTo = E.to.map((x) => x.name).join(", "); return { ok: true, removed: before - E.to.length, left: E.to.length, status: st }; }
+    case "timeTotals": { const days = Math.max(1, Math.round((new Date(p.to) - new Date(p.from)) / 86400000) + 1);
+      return { from: p.from, to: p.to, people: people().filter((x) => x.email && !isDev(x)).map((x, i) => ({ employee: String(100 + i), name: x.name, email: x.email, minutes: ((i * 37 + 95) % 240 + 30) * Math.min(days, 22), entries: 3 * Math.min(days, 22) })) }; }
     case "searchCompany": { const q = lc(p.q); return { results: DEMO_COMPANIES.filter((x) => lc(`${x.name} ${x.code} ${x.practice}`).includes(q)) }; }
     case "setCompany": { const co = DEMO_COMPANIES.find((x) => x.id === p.companyId) || { id: p.companyId, name: c.case.companyText };
       if (co.id !== c.case.company) { c.case.company = co.id; c.case.companyText = co.name; c.case.companyCode = co.code; c.case.practice = co.practice; c.contacts = co.id === "56" ? [{ id: "90", name: "Pieter Venter", email: "pieter@clover.co.za", title: "Payroll", phone: "" }] : []; }
