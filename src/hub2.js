@@ -268,16 +268,38 @@ function crmCols() {
   const find = (re) => cols.findIndex((c) => re.test(c));
   return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
 }
+/** Every email address the Hub knows for a case: the saved search's Email column, the case's own address and the
+    addresses in its description (read with the descriptions), and the people on its emails once someone opened it. */
+const EMAIL_RX = /[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+function caseMails(k, r, viaCol) {
+  const out = new Set();
+  const add = (x) => String(x || "").match(EMAIL_RX)?.forEach((m) => out.add(m.toLowerCase()));
+  add(r && r.email); add(viaCol);
+  try { const d = (typeof alDescs === "function" ? alDescs() : store.get("sh.caseDesc", {}))[String(k)]; if (d) { add(d.email); add(d.text); } } catch (e) { /* no descriptions yet */ }
+  add((store.get("sh.caseMail", {}) || {})[String(k)]);
+  return [...out].join(" ");
+}
+/** Remember the addresses on a case someone opened (client, contact, senders), for the client type. */
+function caseMailRemember(k, d) {
+  if (!k || !d || S.demo) return;
+  const bits = [d.case && d.case.email, d.case && d.case.contactEmail, d.case && d.case.companyEmail, ...((d.messages || d.msgs || []).flatMap((m) => [m.authorEmail, m.from, m.author]))].filter(Boolean).join(" ");
+  const found = (bits.match(EMAIL_RX) || []).map((x) => x.toLowerCase()).filter((x) => !/(netsuite\.com|altron|aht)/i.test(x));
+  if (!found.length) return;
+  const all = store.get("sh.caseMail", {}) || {}; all[String(k)] = [...new Set(found)].slice(0, 12).join(" ");
+  const keys = Object.keys(all); if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach((x) => delete all[x]);
+  store.set("sh.caseMail", all);
+}
 function caseInfo(k) {
   const d = tabCrm(); if (!d || !d.rows[k]) return null;
   const r = d.rows[k], ci = crmCols(), at = (i) => (i >= 0 && r.all ? r.all[i] : "");
   const closed = isCrmClosed(r.status);
   const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
-  const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, r.email || at(ci.email));
+  const mails = caseMails(k, r, `${at(ci.email)} ${at(ci.description)} ${r.description || ""}`);
+  const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
   const tRank = (t) => (/strategic/i.test(t || "") ? 0 : /dealer/i.test(t || "") ? 1 : 2);
   const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
-  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };

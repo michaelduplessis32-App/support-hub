@@ -32,7 +32,7 @@ function unassignedCases() {
 const keyRuleFor = (c) => ENGINE.clientRuleFor(typeof c === "string" ? { client: c } : c, (HUB.cfg && HUB.cfg.clientRules) || []);
 const nameOf = (email) => { const p = people().find((x) => lc(x.email) === lc(email)); return p ? p.name || p.email : email; };
 /** What auto-assign knows about a case: client and subject rules, priority, who made its DevOps items. */
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client, c.email) || /strategic/i.test(c.clientType || ""), clientType: c.clientType || clientTypeOf(c.client, c.email), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client, c.mails || c.email) || /strategic/i.test(c.clientType || ""), clientType: c.clientType || clientTypeOf(c.client, c.mails || c.email), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
   subjectRule: (() => { const r = ENGINE.subjectRuleFor(c, asCfg().subjectRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
@@ -319,7 +319,7 @@ function renderAssignMain() {
       + (batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
-        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.email) : { colour: "" };
+        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email) : { colour: "" };
         return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}">
         <span class="bar ${c.prioClient ? "red" : c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>

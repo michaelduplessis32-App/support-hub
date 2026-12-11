@@ -69,7 +69,7 @@ function dayCard(r) {
   const timing = S.workTimer && ((ck && S.workTimer.caseKey === ck) || (r.kind === "do" && S.workTimer.devopsId === r.id));
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   // a flashing glow in the colour set for the client's type (Strategic red, Dealer blue, …) draws the consultant's eye
-  const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client, ci && ci.email) : { colour: "" };
+  const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client, ci && (ci.mails || ci.email)) : { colour: "" };
   return `<article class="wkcard pri-${r.tone}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}" aria-label="${esc(r.title)}${gl.colour ? ` (${esc(gl.type)} customer)` : ""}">
     <div class="wkmain">
       <div class="wkrefs">${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
@@ -214,7 +214,7 @@ function dayUnassigned(view) {
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `${view.unas ? `${overrideNote()}<div style="margin-top:10px">${asFilterBar(all)}</div>${rows.length ? "" : '<div class="empty">No cases match these filters.</div>'}` : ""}<div class="wklist" style="margin-top:4px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
-      const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.email) : { colour: "" };   // the client type's glow, as on My day
+      const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email) : { colour: "" };   // the client type's glow, as on My day
       return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}"${gl.colour ? ` aria-label="${esc(c.subject || "")} (${esc(gl.type)} customer)"` : ""}>
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>

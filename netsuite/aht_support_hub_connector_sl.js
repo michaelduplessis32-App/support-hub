@@ -18,6 +18,7 @@
  *   v9 (added after the version 8 file uploaded on 10 December):
  *       Tasks made or completed from the Hub never make NetSuite send an email (Notify assignee by email is off).
  *       The practice number is read from the customer's "AHT PRACTICE NO" field (Classification), also with no setting.
+ *       caseTexts also gives each case's email address, so the Hub knows the client's type when the customer isn't linked.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -576,8 +577,11 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     /* The descriptions of up to 200 cases (read only), so the Hub can link DevOps numbers named in them. */
     caseTexts: (p) => {
       const ids = [...new Set((Array.isArray(p.caseIds) ? p.caseIds : []).map((x) => String(x)).filter((x) => /^\d{1,12}$/.test(x)))].slice(0, 200);
-      const texts = {};
-      if (!ids.length) return { texts };
+      const texts = {}, emails = {};
+      if (!ids.length) return { texts, emails };
+      // the email address on each case (where the client wrote from), also when NetSuite didn't link the customer
+      try { search.create({ type: search.Type.SUPPORT_CASE, filters: [['internalid', 'anyof', ids]], columns: ['internalid', 'email'] }).run().each((r) => { const e = String(r.getValue('email') || '').trim(); if (e) emails[String(r.id)] = e.slice(0, 200); return true; }); }
+      catch (e) { /* no email column on this account: the descriptions still help */ }
       // the description is "incomingmessage" on the case; some accounts only offer it as "message" in searches
       const bySearch = (col) => { search.create({ type: search.Type.SUPPORT_CASE, filters: [['internalid', 'anyof', ids]], columns: ['internalid', col] })
         .run().each((r) => { texts[String(r.id)] = textOf(r.getValue(col)).slice(0, 4000); return true; }); return true; };
@@ -586,7 +590,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         // last resort: one case at a time (at most 40 per request)
         ids.slice(0, 40).forEach((id) => { try { const f = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['incomingmessage'] }); texts[id] = textOf(f.incomingmessage).slice(0, 4000); } catch (e2) { /* skip */ } });
       }
-      return { texts };
+      return { texts, emails };
     },
     completeTask: (p) => {
       taskSubmit(id12(p.taskId), { status: 'COMPLETE' });

@@ -2,6 +2,14 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 94 · 2026-12-11 13:20
+- Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:
+  - the case's own email address and any addresses written in its description (read in the background with the descriptions; needs connector **version 9** for the case's own address)
+  - the saved search's Description column, when it has one
+  - the client, contact and senders on the case's emails, once someone has opened the case in the Hub (kept on this computer)
+- So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types
+- Connector version 9 (not uploaded yet): caseTexts also returns each case's email address
+
 ## Build 93 · 2026-12-11 13:05
 - Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again
 - A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses

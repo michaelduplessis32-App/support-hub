@@ -36,7 +36,7 @@ async function alLink(k, id) {
 /* ---------- case descriptions (kept in this browser: case -> { text, mod, at }) ---------- */
 const alDescs = () => { if (!AL.descs) AL.descs = store.get("sh.caseDesc", {}); return AL.descs; };
 function alDescSet(k, text, mod) {
-  const d = alDescs(); d[String(k)] = { text: String(text || "").slice(0, 4000), mod: mod || "", at: new Date().toISOString() };
+  const d = alDescs(); d[String(k)] = { text: String(text || "").slice(0, 4000), mod: mod || "", at: new Date().toISOString(), ...(arguments[3] ? { email: String(arguments[3]).slice(0, 200) } : {}) };
   // keep it small: open cases only, at most 3,000
   const rows = (tabCrm() && tabCrm().rows) || {};
   Object.keys(d).forEach((x) => { if (rows[x] && rows[x].closed) delete d[x]; });
@@ -55,7 +55,8 @@ async function alFetchDescs(force) {
   if (!want.length) return 0;
   const res = await nsAct("caseTexts", { caseIds: want.map(([, r]) => r.nsId) });
   const byNs = (res && res.texts) || {};
-  want.forEach(([k, r]) => { const ci = caseInfo(k); alDescSet(k, byNs[String(r.nsId)] || "", ci && ci.modified ? ci.modified.toISOString() : ""); });
+  const mails = (res && res.emails) || {};
+  want.forEach(([k, r]) => { const ci = caseInfo(k); alDescSet(k, byNs[String(r.nsId)] || "", ci && ci.modified ? ci.modified.toISOString() : "", mails[String(r.nsId)] || ""); });
   return want.length;
 }
 /** Runs after each refresh: links what the subjects and descriptions name, once per case and item. */

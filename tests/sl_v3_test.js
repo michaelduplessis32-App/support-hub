@@ -20,7 +20,7 @@ function world(params = {}) {
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
-  const rows = (list) => ({ run: () => ({ getRange: () => list }) });
+  const rows = (list) => ({ run: () => ({ getRange: () => list, each: (fn) => { for (const r of list) if (fn(r) === false) break; } }) });
   const msgRow = (id, inc) => ({ getValue: (c) => ({ messagedate: '2026-12-04T08:00:00Z', internalid: id, authoremail: 'thandi@client.co.za', recipientemail: 'lerato@aht.co.za', subject: 'Any news?', message: '<p>Hi,</p><p>Our month-end is <b>Friday</b>.<br>Thanks</p><script>x</script>', isincoming: inc ? 'T' : 'F', cc: '' }[c.name]), getText: (c) => (c.name === 'author' ? 'Thandi N' : '') });
   const search = {
     Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee', CUSTOMER: 'customer' }, Sort: { DESC: 'DESC' },
@@ -37,6 +37,8 @@ function world(params = {}) {
       if (o.type === 'employee') { calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
       if (o.type === 'contact') return rows([{ getValue: (c) => ({ entityid: 'Thandi Nkosi', firstname: 'Thandi', lastname: 'Nkosi', email: 'thandi@client.co.za', title: 'Finance' }[c]) }, { getValue: (c) => ({ entityid: 'Sam B', firstname: 'Sam', lastname: 'Botha', email: 'sam@client.co.za', title: '' }[c]) }]);
       if (o.type === 'customer') { calls.custSearch = o.filters; return rows([{ id: 56, getValue: (c) => ({ entityid: 'C2087', companyname: 'Clover Industries', phone: '012', email: '', custentity_practice: '0456789' }[c]), getText: () => '' }]); }
+      if (o.type === 'supportcase' && o.columns.includes('email')) return rows([{ id: 101, getValue: (c) => ({ email: 'pieter@isuzu.co.za' }[c]) }, { id: 102, getValue: () => '' }]);
+      if (o.type === 'supportcase' && (o.columns.includes('incomingmessage') || o.columns.includes('message'))) return rows([{ id: 101, getValue: () => 'Hi, printer broken. From pieter@isuzu.co.za' }, { id: 102, getValue: () => 'Login fails' }]);
       if (o.type === 'timebill') return rows([{ getValue: (c) => ({ date: '2026-12-04', hours: '1:30', memo: 'Investigated' }[c.name || c]), getText: (c) => ((c.name || c) === 'employee' ? 'Lerato M' : '') }]);
       return rows([]);
     },
@@ -106,6 +108,8 @@ ok('task bad date refused', /valid date/.test(w.post('addTask', { caseId: '123',
 w.post('addTask', { caseId: '123', title: 'For the case owner', assigned: '42' });
 ok('task can be assigned to the case owner', w.calls.created.slice(-1)[0].vals.assigned === '42');
 w.post('completeTask', { taskId: '55' });
+{ const tx = world().post('caseTexts', { caseIds: ['101', '102'] }).data;
+  ok('caseTexts: descriptions and each case\'s own email address', !!tx && /printer/.test(tx.texts['101']) && tx.emails && tx.emails['101'] === 'pieter@isuzu.co.za' && !tx.emails['102'], tx); }
 ok('task completed', w.calls.submit.slice(-1)[0].type === 'task' && w.calls.submit.slice(-1)[0].values.status === 'COMPLETE');
 ok('no NetSuite email when a task is made or completed', w.calls.created.slice(-1)[0].vals.sendemail === false && w.calls.submit.slice(-1)[0].values.sendemail === false);
 ok('case: practice number from the customer field labelled AHT PRACTICE NO (no setting needed)', c.case.practice === '0123456', c.case.practice);
