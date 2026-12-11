@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 83 · 2026-12-11 08:14
+- Left menu: **Unlock** button at the bottom left, next to Account and Sign out. It asks for the administrator PIN; once unlocked it says **Lock**
+- **Not assigned, Team, Automation and Settings** only appear in the menu after unlocking (they used to show with a padlock). Locking again, or 15 minutes unused, hides them again
+- **Account** (bottom left) now holds both connections: **Azure DevOps** (organisation, token) and **NetSuite CRM** (the connector link, Get cases from NetSuite, Go live, Update every 2 min). Settings › Connections & data points there
+
 ## Build 82 · 2026-12-10 22:32
 - Test updated for the new standard colours (a case ready to close is Urgent); no change to the Hub itself
 

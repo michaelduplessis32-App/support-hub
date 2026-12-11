@@ -1,6 +1,7 @@
 /* =====================================================================
    AHT Support Hub – administrator password for Not assigned, Team, Automation and Settings.
-   Everyone sees every section in the menu; these five are locked until the password is typed in. Unlocking also
+   Not assigned, Team, Automation and Settings are hidden from the menu until the password is typed in with the
+   Unlock button (bottom left, next to Account and Sign out). Unlocking also
    shows the administrator parts of My day (Show My day for, Not assigned yet). It stays unlocked in this browser
    until it's closed or after 15 minutes without using the Hub, or until "Lock".
    Only a scrambled check value of the password is kept (PBKDF2-SHA256), never the password itself.
@@ -31,13 +32,15 @@ async function lockVerify(pw) { const c = lockCheck(); return (await lockHash(pw
 /** After the role or lock changes: the role follows the lock. */
 function lockApply() {
   if (HUB.role !== null && HUB.role !== undefined) HUB.role = isUnlocked() ? "admin" : "staff";
-  document.querySelectorAll("#sideNav .navbtn").forEach((b) => {
-    const locked = isLockedGroup(b.dataset.group) && !isUnlocked();
-    let i = b.querySelector(".navlock");
-    if (locked && !i) b.insertAdjacentHTML("beforeend", '<span class="navlock" aria-label="locked" title="Locked: needs the administrator password">🔒</span>');
-    if (!locked && i) i.remove();
+  // the administrator sections are hidden until the PIN is typed in (Unlock, bottom left)
+  document.querySelectorAll("#sideNav .navbtn, #sideNav .subnav button, #sideNav [data-group]").forEach((b) => {
+    const g = b.dataset.group || (b.dataset.view && VIEW_GROUP[b.dataset.view]);
+    if (!g || !isLockedGroup(g)) return;
+    b.hidden = !isUnlocked();
+    const i = b.querySelector(".navlock"); if (i) i.remove();
   });
-  const lb = $("lockBtn"); if (lb) { lb.hidden = !isUnlocked(); }
+  const lb = $("lockBtn");
+  if (lb) { const u = isUnlocked(); lb.hidden = false; lb.textContent = u ? "🔒 Lock" : "🔓 Unlock"; lb.title = u ? "Lock and hide the administrator sections again" : "Unlock the administrator sections with the PIN"; lb.setAttribute("aria-pressed", String(u)); }
 }
 function lockAsk(next) {
   LOCK.next = next;
@@ -71,7 +74,7 @@ function lockAsk(next) {
       const to = LOCK.next; LOCK.next = null; show(to || S.view); render();
     });
   }
-  $("lockWhat").textContent = `${GROUP_TITLE[VIEW_GROUP[next]] || "This section"} is for the administrator. It stays unlocked in this browser until you close it, click Lock, or leave the Hub unused for 15 minutes.`;
+  $("lockWhat").textContent = `${next ? GROUP_TITLE[VIEW_GROUP[next]] || "This section" : "Not assigned, Team, Automation and Settings"} ${next && GROUP_TITLE[VIEW_GROUP[next]] ? "is" : "are"} for the administrator. The administrator sections show in the menu once unlocked and stay unlocked in this browser until you close it, click Lock, or leave the Hub unused for 15 minutes.`;
   $("lockMsg").hidden = true; $("lockPw").value = "";
   if (d.showModal) d.showModal(); else d.open = true;
   setTimeout(() => $("lockPw").focus(), 30);
@@ -84,7 +87,7 @@ function lockNow() {
   if (isLockedGroup(VIEW_GROUP[S.view])) show("day"); else render();
 }
 setInterval(() => { if (!S.demo && HUB.role === "admin" && !isUnlocked()) lockNow(); }, 30000);    // locked again after 15 idle minutes
-document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#lockBtn")) lockNow(); });
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#lockBtn")) { if (isUnlocked()) lockNow(); else lockAsk(null); } });
 
 /* ---------- Settings: change the password ---------- */
 function lockPanel() {

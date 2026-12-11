@@ -22,8 +22,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
   t.E(`HUB.cfg.lock = ${testLock}`);
-  ok("everyone sees every section; Enhancements and CRM Cases are gone", ["day", "sched", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio") && !t.d.querySelector('#sideNav [data-view="crmall"]'));
-  ok("Not assigned, Team, Automation and Settings are locked", ["unas", "team", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="sched"] .navlock'));
+  ok("locked: only My day and Schedule in the menu; Enhancements and CRM Cases are gone", ["day", "sched"].every((v) => vis(t, v)) && !vis(t, "prio") && !t.d.querySelector('#sideNav [data-view="crmall"]'));
+  ok("locked: Not assigned, Team, Automation and Settings are hidden until the PIN is typed in", ["unas", "team", "auto", "access"].every((v) => t.d.querySelector(`#sideNav [data-view="${v}"]`).hidden) && !t.d.querySelector("#sideNav .navlock"));
+  ok("locked: Unlock button at the bottom left, next to Account and Sign out", !t.d.getElementById("lockBtn").hidden && /Unlock/.test(t.d.getElementById("lockBtn").textContent) && t.d.getElementById("lockBtn").parentElement === t.d.getElementById("settingsBtn").parentElement);
   t.E('show("day")'); await wait(200);
   ok("locked: no 'Show My day for'", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");
   ok("locked: no 'Not assigned yet'", !t.d.getElementById("dayUnassigned").textContent.trim());
@@ -31,10 +32,10 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("locked: always their own day", t.E("dayPerson().self") === true);
   ok("locked: no count of unassigned cases", t.d.getElementById("unasCount").hidden);
   for (const v of ["unas", "crmall", "crm", "links", "team", "perf", "access", "auto"]) { t.E(`show("${v}")`); await wait(30); ok(`locked: ${v} doesn't open by itself`, t.E("S.view") === "day"); }
-  // clicking a locked section asks for the password
-  t.d.querySelector('#sideNav [data-view="team"]').click(); await wait(300);
+  // the Unlock button asks for the PIN
+  t.d.getElementById("lockBtn").click(); await wait(300);
   const dlg = t.d.getElementById("lockDlg");
-  ok("click a locked section: asks for the administrator password", dlg && dlg.open && /Team is for the administrator/.test(dlg.textContent) && t.E("S.view") === "day");
+  ok("Unlock: asks for the administrator password", dlg && dlg.open && /Not assigned, Team, Automation and Settings are for the administrator/.test(dlg.textContent) && t.E("S.view") === "day");
   const pw = t.d.getElementById("lockPw"), form = dlg.querySelector("form");
   pw.value = "wrong"; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(300);
   ok("wrong password: refused", /isn't right/.test(t.d.getElementById("lockMsg").textContent) && t.E("S.view") === "day" && t.E("HUB.role") === "staff");
@@ -43,8 +44,8 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("after 5 wrong tries: wait 30 seconds", /Wait \d+ seconds/.test(t.d.getElementById("lockMsg").textContent) && t.E("S.view") === "day");
   t.E("LOCK.waitUntil = 0"); t.E(`HUB.cfg.lock = ${testLock}`);
   pw.value = TEST_PW; form.dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(600);
-  ok("right password: opens the section", !dlg.open && t.E("S.view") === "team" && t.E("HUB.role") === "admin");
-  ok("unlocked: no locks, Lock button shown, My day's administrator parts back", !t.d.querySelector("#sideNav .navlock") && !t.d.getElementById("lockBtn").hidden);
+  ok("right password: unlocked, still on My day", !dlg.open && t.E("S.view") === "day" && t.E("HUB.role") === "admin");
+  ok("unlocked: the four sections appear; the button now says Lock", ["unas", "team", "auto", "access"].every((v) => vis(t, v)) && /Lock/.test(t.d.getElementById("lockBtn").textContent) && !/Unlock/.test(t.d.getElementById("lockBtn").textContent));
   ok("the password itself is never stored", !JSON.stringify(t.w.localStorage).includes(TEST_PW) && !JSON.stringify(t.w.sessionStorage).includes(TEST_PW) && !/P@ss/.test(require("fs").readFileSync(__dirname + "/../index.html", "utf8")));
   // change the password
   t.E('show("access")'); await wait(300);
@@ -53,7 +54,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   ok("password changed: the old one no longer works", (await t.E('lockVerify("a-new-long-pass")')) === true && (await t.E(`lockVerify("${TEST_PW}")`)) === false && t.E("isUnlocked()"));
   // lock again
   t.d.getElementById("lockBtn").click(); await wait(300);
-  ok("Lock: back to My day, sections locked", t.E("S.view") === "day" && t.E("HUB.role") === "staff" && !!t.d.querySelector('#sideNav [data-view="team"] .navlock'));
+  ok("Lock: back to My day, sections hidden again", t.E("S.view") === "day" && t.E("HUB.role") === "staff" && t.d.querySelector('#sideNav [data-view="team"]').hidden && /Unlock/.test(t.d.getElementById("lockBtn").textContent));
   // "Show My day for": Michael only, locked or not
   const asShown = () => !t.d.getElementById("dayAs").closest("label").hidden;
   t.E('S.demo = false; HUB.role = "staff"; S.me = { name: "Michael du Plessis", email: "michael@altron.com" }; renderDay()');

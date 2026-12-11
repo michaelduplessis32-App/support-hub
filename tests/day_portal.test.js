@@ -18,7 +18,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   // ---------- a consultant ----------
   let t = start("staff");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1200);
-  ok("user: every section in the menu, the administrator ones locked", ["day", "sched", "team", "auto", "access"].every((v) => vis(t, v)) && !vis(t, "prio") && !t.d.querySelector('#sideNav [data-view="crmall"]') && ["team", "auto", "access"].every((v) => !!t.d.querySelector(`#sideNav [data-view="${v}"] .navlock`)) && !t.d.querySelector('#sideNav [data-view="day"] .navlock'));
+  ok("user: My day and Schedule in the menu; the administrator sections hidden until unlocked", ["day", "sched"].every((v) => vis(t, v)) && !vis(t, "prio") && !t.d.querySelector('#sideNav [data-view="crmall"]') && ["unas", "team", "auto", "access"].every((v) => !vis(t, v)));
   t.E('show("auto")'); await wait(100);
   ok("consultant: admin screens can't be opened", t.E("S.view") === "day");
   t.E('show("crmall")'); await wait(100);

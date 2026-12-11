@@ -84,7 +84,7 @@ html = once(html, '<form class="dlg" method="dialog">\n    <h1 id="setH">Connect
             '<div class="loginwrap">\n  <div class="loginbrand"><span style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#7FD3D7">' + read("login_mark.html").strip() + 'AHT Support Hub</span><h2>Cases and DevOps in one place</h2>'
             '<ul style="margin:0;padding-left:18px;line-height:1.5"><li>Your day: what to do first, and why</li><li>Every NetSuite case with its DevOps work</li><li>History and a summary for every case</li><li>Your scorecard, live</li></ul>'
             '<span style="margin-top:auto;font-size:12.5px;color:#9FB0C0">Access is managed by the AHT Support Hub administrator.</span></div>\n'
-            '  <form class="dlg" method="dialog">\n    <h1 id="setH">Your connection</h1>')
+            '  <form class="dlg" method="dialog">\n    <h1 id="setH">Your account</h1>')
 html = once(html, '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</dialog>',
             '      <button class="btn" type="button" id="connectBtn">Connect</button>\n    </div>\n  </form>\n</div>\n</dialog>')
 # logo: browser-tab icon (the sign-in page mark is in step 5)

@@ -22,13 +22,13 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
  const DEF='https://8589638.app.netsuite.com/app/site/hosting/scriptlet.nl?script=6506&deploy=1';
  check('Default NetSuite link set without saving anything', E('S.nsUrl')===DEF && w.localStorage.getItem('sh.nsUrl')===null && d.getElementById('nsUrl').value===DEF && /default connector link/.test(d.getElementById('nsInfo').textContent));
  // bad link rejected
- d.getElementById('nsUrl').value='https://evil.example.com/x';d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ d.getElementById('nsUrl').value='https://evil.example.com/x';d.getElementById('nsSave').click();
  check('Non-NetSuite link rejected', E('S.nsUrl')===DEF);
  d.getElementById('nsUrl').value='https://1234.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1';
- d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ d.getElementById('nsSave').click();
  check('Another NetSuite link saved in this browser', w.localStorage.getItem('sh.nsUrl')!==null && E('S.nsUrl').includes('1234'));
  d.getElementById('nsUrl').value='';
- d.getElementById('nsForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ d.getElementById('nsSave').click();
  check('Clearing the box goes back to the default', w.localStorage.getItem('sh.nsUrl')===null && E('S.nsUrl')===DEF);
  d.querySelector('[data-ns-get]').click();
  check('Opens the connector with the dashboard origin', opened && opened.includes('script=6506') && opened.includes('origin=https%3A%2F%2Fmichaelduplessis32-app.github.io'), opened);
@@ -49,7 +49,7 @@ const w=dom.window,d=w.document,E=(x)=>w.eval(x),wait=(n=400)=>new Promise(r=>se
  E("show('admin')"); check('Admin shows last fetch', /Last fetched from NetSuite/.test(d.getElementById('nsInfo').textContent));
  // ---- CRM tab + live mode
  E("show('admin')"); await wait(100);
- check('CRM Cases is gone; Go live sits in Settings › Connections & data', !d.querySelector('#sideNav [data-view="crmall"]') && !!d.getElementById('vAdmin').querySelector('#ctGoLive'));
+ check('NetSuite link, Get cases and Go live are in Account (next to the DevOps token)', !d.querySelector('#sideNav [data-view="crmall"]') && !!d.getElementById('settings').querySelector('#nsUrl') && !!d.getElementById('settings').querySelector('#ctGoLive') && !!d.getElementById('settings').querySelector('#sPat') && !d.getElementById('vAdmin').querySelector('#nsUrl'));
  d.getElementById('ctGoLive').click();
  check('Go live opens the connector in live mode', /live=1/.test(opened) && /every=2/.test(opened), opened);
  check('Live badge shows', /Live · every 2 min/.test(d.getElementById('ctLive').textContent), d.getElementById('ctLive').textContent);

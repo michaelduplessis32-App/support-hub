@@ -60,7 +60,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   t = world({ locked: true, repo: true, meName: "Petunia Thipe", meEmail: "petunia@x.com" });
   await wait(900);
   ok("staff: signed in", t.d.getElementById("denied").hidden && t.E("HUB.role") === "staff");
-  ok("staff: administrator sections shown, but locked", t.d.body.classList.contains("role-staff") && t.E("getComputedStyle(document.querySelector('.navbtn[data-group=team]')).display") !== "none" && !!t.d.querySelector('.navbtn[data-group=team] .navlock'));
+  ok("staff: administrator sections hidden until the PIN is typed in", t.d.body.classList.contains("role-staff") && t.d.querySelector('.navbtn[data-group=team]').hidden && /Unlock/.test(t.d.getElementById("lockBtn").textContent));
   t.E("show('perf')");
   ok("staff: can't open Performance", t.E("S.view") === "day");
   ok("staff: no 'Show My day for' picker", t.E("getComputedStyle(document.getElementById('dayAs').closest('label')).display") === "none");

@@ -782,7 +782,7 @@ async function openInsight({ caseKey: k, devopsId }) {
           (h.changes || []).filter((n) => n.date).forEach((n) => events.push({ at: n.date, source: "NetSuite", kind: "status", text: `${n.field}: ${n.from ? n.from + " → " : ""}${n.to}${n.by ? ` (${n.by})` : ""}` }));
           if (h.error) notes.push("Some NetSuite history couldn't be read (" + h.error + ").");
         } catch (x) { notes.push(x.message === "timeout" ? "NetSuite didn't answer in time. Try again." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here."); }
-      } else notes.push(ci.nsId ? "Open the live NetSuite window (Settings › Connections & data › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
+      } else notes.push(ci.nsId ? "Open the live NetSuite window (Account › NetSuite CRM › Go live) to include emails and status changes from NetSuite." : "Update the AHT Support Hub Connector in NetSuite to see emails and status changes here.");
     }
   }
   if (seq !== inSeq) return;
@@ -1108,7 +1108,7 @@ function openLogin() {
   $("setH").textContent = "Sign in";
   openSettings();
 }
-$("settings").addEventListener("close", () => { $("settings").classList.remove("login"); $("setH").textContent = "Your connection"; });
+$("settings").addEventListener("close", () => { $("settings").classList.remove("login"); $("setH").textContent = "Your account"; });
 $("signOutBtn").addEventListener("click", () => {
   if (!confirm("Sign out of the AHT Support Hub on this computer?")) return;
   store.del("sh.pat"); try { sessionStorage.removeItem("sh.pat"); } catch (e) {}
