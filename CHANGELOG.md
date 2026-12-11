@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 97 · 2026-12-11 13:47
+- My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. "Update DevOps" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part
+
 ## Build 96 · 2026-12-11 13:36
 - New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins
 - Project is offered in the type lists and in "3. Glow on My day", where it glows **purple** by default (can be changed)

@@ -555,7 +555,7 @@ function doNextRows(view = dayPerson()) {
     else if (i.changed && ageDays(i.changed) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
-    rows.push({ kind: "do", refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
+    rows.push({ kind: "do", ck, refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
@@ -573,7 +573,17 @@ function doNextRows(view = dayPerson()) {
     const flags = { closeCase: ds.length > 0 && !open.length };
     rows.push({ kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
-  return rows.sort(dayRowSort);
+  // one work item per piece of work: a DevOps item and its CRM case, both this person's, show once (the card has both lines).
+  // The one with the more urgent reason stays; on a tie, the case.
+  const byCase = new Map(rows.filter((r) => r.kind === "case").map((r) => [String(r.key), r]));
+  const drop = new Set();
+  rows.filter((r) => r.kind === "do" && r.ck && byCase.has(String(r.ck))).forEach((d) => {
+    const c = byCase.get(String(d.ck));
+    if (drop.has(c)) { drop.add(d); return; }                       // the case already went with another DevOps item: one card is enough
+    const dWorse = TONE_ORDER[d.tone] < TONE_ORDER[c.tone] || (TONE_ORDER[d.tone] === TONE_ORDER[c.tone] && d.rank < c.rank);
+    drop.add(dWorse ? c : d);
+  });
+  return rows.filter((r) => !drop.has(r)).sort(dayRowSort);
 }
 function dayTodos(view = dayPerson()) {
   if (!view.self) {                                                  // someone else's day: what the Hub knows, read-only
