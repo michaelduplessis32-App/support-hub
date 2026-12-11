@@ -72,10 +72,13 @@ Also fill `tenantId` and `clientId` in `auth-config.json` in the repository (nei
 
 ## 6. First sign-in (the administrator)
 
-1. Open the Static Web App address. Microsoft asks for the work account and 2-step verification.
-2. The Hub opens as administrator (from `ADMIN_EMAILS`). On the computer where the Hub was used until now, a banner offers **Move them to the server**: click it. All people, teams, client lists, KPI measurements, colours and automation rules go to the server.
-3. Check Settings › People & access: everyone who should get in is on the list with "Can sign in" ticked, and their email is their Microsoft 365 address. Make others administrator with **Access**.
-4. Each person signs in once, and connects their own DevOps (Microsoft sign-in or token) and NetSuite link, which stay on their own computer.
+The new address starts empty, because each web address has its own browser storage. The administrator brings the settings across once:
+
+1. On the **old** address (GitHub Pages), unlocked as administrator: Settings › People & access › **Download all Hub settings**.
+2. Open the **new** Static Web App address. Microsoft asks for the work account and 2-step verification. The Hub opens as administrator (from `ADMIN_EMAILS`).
+3. A banner says the settings aren't on the server yet: click **Load that file** and choose the file from step 1. People, teams, client lists, KPI measurements, colours and automation rules are now on the server for everyone.
+4. Check People & access: each person's email must be their Microsoft 365 address, with "Can sign in" ticked. Use **Access** to make someone else an administrator.
+5. Each person signs in once and connects their own DevOps (Microsoft sign-in or token) and NetSuite link, which stay on their own computer.
 
 ## 7. Close the old address
 

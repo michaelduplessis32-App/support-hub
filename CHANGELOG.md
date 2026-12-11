@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 103 · 2026-12-11 20:31
+- SETUP-AZURE.md: the first sign-in moves the settings with Download all Hub settings / Load that file (the new address has its own browser storage)
+
 ## Build 102 · 2026-12-11 20:19
 - **Ready for Azure: Microsoft 365 sign-in with 2-step verification, and settings on a server for everyone.** Once IT has set it up (see SETUP-AZURE.md), the Hub runs on Azure Static Web Apps:
   - everyone signs in with their Microsoft 365 work account; 2-step verification comes from the company's Microsoft settings; only people IT assigned to the app get the sign-in
