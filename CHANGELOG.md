@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 92 · 2026-12-11 12:47
+- The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet
+- Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order
+
 ## Build 91 · 2026-12-11 12:26
 - The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day
 

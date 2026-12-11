@@ -56,6 +56,14 @@ const AHT_STRATEGIC_CLIENTS = [
   "M_113761 UNIVERSITY OF PTA", "M_116435 NORTH WEST UNIVER", "M_113347 University of Pretoria", "153448 Stellenbosch University", "M_113762 VWSA OF SA PTY LTD",
   "134706 Drs du Toit Mcadam", "2581 Cancer Care HealthOne", "M_112090 Drs du Toit Mcadam", "M_112092 MOSSELBAY CANCER",
 ];
+/** The email addresses each standard strategic client writes from (set by Michael, 11 Dec 2026). */
+const AHT_STRATEGIC_EMAILS = {
+  "135192 Hopelands Cancer Centr": ["@hopelands.co.za"], "M_113397 TOYOTA SA MANUFAC": ["@toyota.co.za"], "19693 SANDTON ONCOLOGY": ["@sandtononcology.co.za"],
+  "M_113409 IMPALA PLATINUM": ["@implats.co.za"], "M_115051 IMPALA PLATINUM": ["@implats.co.za"], "M_113761 UNIVERSITY OF PTA": ["@up.ac.za"],
+  "M_116435 NORTH WEST UNIVER": ["@nwu.ac.za"], "M_113347 University of Pretoria": ["@up.ac.za"], "153448 Stellenbosch University": ["@sun.ac.za"],
+  "M_113762 VWSA OF SA PTY LTD": ["@vwsa.co.za"], "134706 Drs du Toit Mcadam": ["@cancercare.co.za"], "2581 Cancer Care HealthOne": ["@cancercare.co.za"],
+  "M_112090 Drs du Toit Mcadam": ["@cancercare.co.za"], "M_112092 MOSSELBAY CANCER": ["@cancercare.co.za"], "N1581259 Isuzu Motors South Af": ["@isuzu.co.za"],
+};
 /** Later additions, each batch added once to every Hub (batch 2: 11 Dec 2026). */
 const AHT_STRATEGIC_LATER = { 2: ["N1581259 Isuzu Motors South Af"] };
 function normaliseCfg(c) {
@@ -69,6 +77,15 @@ function normaliseCfg(c) {
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
     Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
+    // their email addresses, once: given to the matching client line (the standard name, or the full name it was typed as) when it has none yet
+    if (!out.ctEmailSeed1) {
+      out.clientTypeEmails = { ...(out.clientTypeEmails || {}) };
+      Object.entries(AHT_STRATEGIC_EMAILS).forEach(([n, em]) => {
+        const k = Object.keys(out.clientTypes || {}).find((x) => lc(x) === lc(n)) || Object.keys(out.clientTypes || {}).find((x) => lc(x).includes(lc(n)) || lc(n).includes(lc(x)));
+        if (k && !(out.clientTypeEmails[k] || []).length) out.clientTypeEmails[k] = em.slice();
+      });
+      out.ctEmailSeed1 = true;
+    }
   }
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
@@ -226,7 +243,9 @@ function caseInfo(k) {
   const closed = isCrmClosed(r.status);
   const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
-  const clientType = at(ci.clientType) || clientTypeOf(r.client, r.email || (ci.email >= 0 ? at(ci.email) : ""));
+  const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, r.email || at(ci.email));
+  const tRank = (t) => (/strategic/i.test(t || "") ? 0 : /dealer/i.test(t || "") ? 1 : 2);
+  const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
@@ -246,11 +265,15 @@ function clientGlow(client, email) {
 function clientTypeOf(client, email) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
   const hit = client ? Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2)) : null;
-  if (hit) return map[hit];
-  const em = lc(email || ""); if (!em) return "";
+  const byName = hit ? map[hit] : "";
+  const em = lc(email || "");
   const parts = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
-  const byMail = Object.keys(parts).find((n) => map[n] && (parts[n] || []).some((x) => x && em.includes(lc(x))));
-  return byMail ? map[byMail] : "";
+  const mailHits = em ? Object.keys(parts).filter((n) => map[n] && (parts[n] || []).some((x) => x && em.includes(lc(x)))).map((n) => map[n]) : [];
+  // the name OR the email: whichever matches; when both match different types, the one that goes first wins (Strategic, Dealer, the rest)
+  const all = [byName, ...mailHits].filter(Boolean);
+  if (!all.length) return "";
+  const rank = (t) => (/strategic/i.test(t) ? 0 : /dealer/i.test(t) ? 1 : 2);
+  return all.reduce((best, t) => (rank(t) < rank(best) ? t : best), all[0]);
 }
 /** The client (as named under Client types) whose "Email contains" matches this address, if any. */
 function clientByEmail(email) {

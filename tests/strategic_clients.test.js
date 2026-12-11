@@ -11,6 +11,11 @@ const E = (x) => dom.window.eval(x);
 setTimeout(() => {
   const c = E("JSON.stringify(normaliseCfg({}).clientTypes)");
   const m = JSON.parse(c);
+  { const em = JSON.parse(E("JSON.stringify(normaliseCfg({}).clientTypeEmails)"));
+    ok("their email addresses are standard too", Object.keys(em).length === 15 && em["N1581259 Isuzu Motors South Af"][0] === "@isuzu.co.za" && em["M_113761 UNIVERSITY OF PTA"][0] === "@up.ac.za" && em["2581 Cancer Care HealthOne"][0] === "@cancercare.co.za" && em["19693 SANDTON ONCOLOGY"][0] === "@sandtononcology.co.za", em);
+    { const m = JSON.parse(E('JSON.stringify(normaliseCfg({ clientTypes: { "135192 Hopelands Cancer Centre Pty Ltd": "Strategic", "M_113397 TOYOTA SA MANUFAC": "Strategic" }, clientTypeEmails: { "M_113397 TOYOTA SA MANUFAC": ["@toyotasa.co.za"] } }).clientTypeEmails)'));
+      ok("…given to a client line typed with its full name, and not over addresses already filled in", m["135192 Hopelands Cancer Centre Pty Ltd"][0] === "@hopelands.co.za" && m["M_113397 TOYOTA SA MANUFAC"].join() === "@toyotasa.co.za", m); }
+    ok("…once: addresses removed later stay removed", E('Object.keys(normaliseCfg({ clientTypes: {}, ctSeed1: true, ctSeed: 2, ctEmailSeed1: true }).clientTypeEmails || {}).length') === 0); }
   ok("all 15 strategic clients are there by default (with Isuzu)", Object.keys(m).length === 15 && m["N1581259 Isuzu Motors South Af"] === "Strategic" && Object.values(m).every((v) => v === "Strategic"), m);
   ok("a client already typed in with its full name isn't added twice", E('Object.keys(normaliseCfg({ clientTypes: { "135192 Hopelands Cancer Centre Pty Ltd": "Strategic" } }).clientTypes).filter((k) => /Hopelands/.test(k)).length') === 1);
   ok("a Hub that already had the first 14 gets Isuzu too, once", E('JSON.stringify(Object.keys(normaliseCfg({ clientTypes: {}, ctSeed1: true }).clientTypes))') === '["N1581259 Isuzu Motors South Af"]' && E('normaliseCfg({ clientTypes: {}, ctSeed1: true }).ctSeed') === 2);
@@ -23,7 +28,8 @@ setTimeout(() => {
   E(`HUB.cfg.clientTypes = { ...HUB.cfg.clientTypes, "Barloworld Dealers": "Dealer" }; HUB.cfg.clientTypeEmails = { "N1581259 Isuzu Motors South Af": ["@isuzu.co.za"], "Barloworld Dealers": ["barloworld", "@bwdealer.co.za"] }`);
   ok("email: a case with no customer but an @isuzu.co.za address is Strategic", E('clientTypeOf("", "thandi.m@isuzu.co.za")') === "Strategic" && E('isStrategicClient("", "Thandi.M@ISUZU.co.za")'));
   ok("email: a dealer recognised by part of the address", E('clientTypeOf("Unknown customer", "ops@barloworld-motors.co.za")') === "Dealer" && E('clientTypeOf("", "x@bwdealer.co.za")') === "Dealer");
-  ok("email: the customer's name still wins; other addresses don't match", E('clientTypeOf("M_113347 University of Pretoria", "a@isuzu.co.za")') === "Strategic" && E('clientTypeOf("", "someone@gmail.com")') === "" && E('clientTypeOf("", "")') === "");
+  ok("name OR email: either one is enough; other addresses don't match", E('clientTypeOf("M_113347 University of Pretoria", "a@gmail.com")') === "Strategic" && E('clientTypeOf("Some other customer", "a@isuzu.co.za")') === "Strategic" && E('clientTypeOf("", "someone@gmail.com")') === "" && E('clientTypeOf("", "")') === "");
+  ok("name OR email: when they point to different types, Strategic wins over Dealer", E('clientTypeOf("Barloworld Dealers", "x@isuzu.co.za")') === "Strategic" && E('clientTypeOf("Barloworld Dealers", "x@gmail.com")') === "Dealer");
   ok("glow: follows the email too", E('clientGlow("", "thandi@isuzu.co.za").colour') === "red" && E('clientGlow("", "ops@barloworld.co.za").colour') === "blue");
   // queue: ★ jump-the-queue, then Strategic, then Dealer, then the rest; oldest first within each
   const EN = require("../src/engine.js");
