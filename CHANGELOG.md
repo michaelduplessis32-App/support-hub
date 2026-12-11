@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 96 · 2026-12-11 13:36
+- New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins
+- Project is offered in the type lists and in "3. Glow on My day", where it glows **purple** by default (can be changed)
+
 ## Build 95 · 2026-12-11 13:27
 - The **time** is shown next to the created date (24-hour, e.g. "created 9 Sept 2026 14:05"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and "Created … at 14:05" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown
 

@@ -1124,10 +1124,12 @@ const ENGINE = (() => {
   const dShortK = (k) => (k ? dShort(new Date(k + "T09:00:00")) : "?");
   /** Assign several cases at once, oldest first; each assignment adds to that person's backlog before the next. */
   /** Which clients go first: Strategic 0, Dealer 1, everyone else 2. */
-  function queueRank(c) { if (!c) return 2; if (c.strategic || /strategic/i.test(c.clientType || "")) return 0; if (/dealer/i.test(c.clientType || "")) return 1; return 2; }
+  /** Which client types go first: Project 0, Strategic 1, Dealer 2, Corporate 3, everyone else (Standard) 4. */
+  function typeRank(t) { t = String(t || ""); return /project/i.test(t) ? 0 : /strategic/i.test(t) ? 1 : /dealer/i.test(t) ? 2 : /corporate/i.test(t) ? 3 : 4; }
+  function queueRank(c) { if (!c) return 4; const r = typeRank(c.clientType); return c.strategic && r > 1 ? 1 : r; }
   function assignBatch(cases, people, ctx, settings, now = Date.now()) {
     const c2 = { ...ctx, received: ctx && ctx.received ? { ...ctx.received } : null, backlog: { ...((ctx && ctx.backlog) || {}) }, open: { ...((ctx && ctx.open) || {}) }, today: { ...((ctx && ctx.today) || {}) } };
-    // ★ jump-the-queue clients first; then Strategic, then Dealer, then everyone else; oldest first within each
+    // ★ jump-the-queue clients first; then Project, Strategic, Dealer, Corporate, everyone else; oldest first within each
     return (cases || []).slice().sort((a, b) => (!!b.prioClient - !!a.prioClient) || (queueRank(a) - queueRank(b)) || (new Date(a.created || now) - new Date(b.created || now))).map((c) => {
       const res = rankConsultants(c, people, c2, settings, now);
       const pick = res.ranked.find((x) => !x.excluded) || null;
@@ -1176,7 +1178,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

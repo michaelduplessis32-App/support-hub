@@ -297,12 +297,12 @@ function caseInfo(k) {
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
   const mails = caseMails(k, r, `${at(ci.email)} ${at(ci.description)} ${r.description || ""}`);
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
-  const tRank = (t) => (/strategic/i.test(t || "") ? 0 : /dealer/i.test(t || "") ? 1 : 2);
+  const tRank = ENGINE.typeRank;
   const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
-const TYPE_GLOW_DEFAULT = { Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
+const TYPE_GLOW_DEFAULT = { Project: "purple", Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
 const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["orange", "Orange"], ["green", "Green"], ["purple", "Purple"]];
 /** The glow colour for a client's work items ("" = none) and the type it comes from. */
 function clientGlow(client, email) {
@@ -322,10 +322,10 @@ function clientTypeOf(client, email) {
   const em = lc(email || "");
   const parts = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
   const mailHits = em ? Object.keys(parts).filter((n) => map[n] && (parts[n] || []).some((x) => x && em.includes(lc(x)))).map((n) => map[n]) : [];
-  // the name OR the email: whichever matches; when both match different types, the one that goes first wins (Strategic, Dealer, the rest)
+  // the name OR the email: whichever matches; when both match different types, the one that goes first wins (Project, Strategic, Dealer, Corporate, the rest)
   const all = [byName, ...mailHits].filter(Boolean);
   if (!all.length) return "";
-  const rank = (t) => (/strategic/i.test(t) ? 0 : /dealer/i.test(t) ? 1 : 2);
+  const rank = ENGINE.typeRank;
   return all.reduce((best, t) => (rank(t) < rank(best) ? t : best), all[0]);
 }
 /** The client (as named under Client types) whose "Email contains" matches this address, if any. */

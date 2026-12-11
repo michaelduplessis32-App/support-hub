@@ -162,7 +162,7 @@ const TEAM = JSON.stringify([
   { click(t, "[data-as-ctadd]"); await wait(30);
     const last = (k) => [...t.d.querySelectorAll(`[data-as-ct][data-k="${k}"]`)].pop();
     const set = (el, v) => { el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); el.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
-    ok("Client types: an Email contains column on each line", !!last("emails") && /Email contains/.test(t.d.getElementById("asSetup").textContent) && /Strategic<\/b> clients are assigned first, then <b>Dealer/.test(t.d.getElementById("asSetup").innerHTML));
+    ok("Client types: an Email contains column on each line", !!last("emails") && /Email contains/.test(t.d.getElementById("asSetup").textContent) && /<b>Project<\/b> clients are assigned first, then <b>Strategic<\/b>, then <b>Dealer<\/b>, then <b>Corporate/.test(t.d.getElementById("asSetup").innerHTML) && !![...t.d.querySelectorAll('[data-as-glow="Project"]')].find((b) => b.getAttribute("aria-pressed") === "true" && b.dataset.v === "purple"));
     set(last("client"), "Isuzu Trucks"); set(last("emails"), "@isuzu.co.za, Isuzu-Trucks"); set(last("type"), "Strategic");
     click(t, "[data-as-save]"); await wait(300);
     ok("Email contains: saved per client, in small letters", t.E('JSON.stringify(HUB.cfg.clientTypeEmails["Isuzu Trucks"])') === '["@isuzu.co.za","isuzu-trucks"]' && t.E('clientTypeOf("", "pieter@isuzu.co.za")') === "Strategic", t.E("JSON.stringify(HUB.cfg.clientTypeEmails)"));

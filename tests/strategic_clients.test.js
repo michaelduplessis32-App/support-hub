@@ -29,6 +29,8 @@ setTimeout(() => {
   ok("email: a case with no customer but an @isuzu.co.za address is Strategic", E('clientTypeOf("", "thandi.m@isuzu.co.za")') === "Strategic" && E('isStrategicClient("", "Thandi.M@ISUZU.co.za")'));
   ok("email: a dealer recognised by part of the address", E('clientTypeOf("Unknown customer", "ops@barloworld-motors.co.za")') === "Dealer" && E('clientTypeOf("", "x@bwdealer.co.za")') === "Dealer");
   ok("name OR email: either one is enough; other addresses don't match", E('clientTypeOf("M_113347 University of Pretoria", "a@gmail.com")') === "Strategic" && E('clientTypeOf("Some other customer", "a@isuzu.co.za")') === "Strategic" && E('clientTypeOf("", "someone@gmail.com")') === "" && E('clientTypeOf("", "")') === "");
+  E(`HUB.cfg.clientTypes = { ...HUB.cfg.clientTypes, "Go-live client": "Project" }; HUB.cfg.clientTypeEmails = { ...HUB.cfg.clientTypeEmails, "Go-live client": ["@golive.co.za"] }`);
+  ok("Project wins over Strategic when both match; glows purple by default", E('clientTypeOf("M_113347 University of Pretoria", "a@golive.co.za")') === "Project" && E('clientGlow("Go-live client").colour') === "purple");
   ok("name OR email: when they point to different types, Strategic wins over Dealer", E('clientTypeOf("Barloworld Dealers", "x@isuzu.co.za")') === "Strategic" && E('clientTypeOf("Barloworld Dealers", "x@gmail.com")') === "Dealer");
   ok("glow: follows the email too", E('clientGlow("", "thandi@isuzu.co.za").colour') === "red" && E('clientGlow("", "ops@barloworld.co.za").colour') === "blue");
   // batch 3: Dealers and SABN, also lines with only an email address
@@ -49,10 +51,10 @@ setTimeout(() => {
   E("S.crmData = window.__keep");
   // queue: ★ jump-the-queue, then Strategic, then Dealer, then the rest; oldest first within each
   const EN = require("../src/engine.js");
-  ok("queue rank: Strategic 0, Dealer 1, rest 2", EN.queueRank({ strategic: true }) === 0 && EN.queueRank({ clientType: "Strategic" }) === 0 && EN.queueRank({ clientType: "Dealer" }) === 1 && EN.queueRank({ clientType: "Corporate" }) === 2 && EN.queueRank({}) === 2);
+  ok("queue rank: Project, Strategic, Dealer, Corporate, the rest", EN.queueRank({ clientType: "Project" }) === 0 && EN.queueRank({ clientType: "Projects" }) === 0 && EN.queueRank({ strategic: true }) === 1 && EN.queueRank({ clientType: "Strategic" }) === 1 && EN.queueRank({ clientType: "Dealer" }) === 2 && EN.queueRank({ clientType: "Corporate" }) === 3 && EN.queueRank({ clientType: "Standard" }) === 4 && EN.queueRank({}) === 4 && EN.queueRank({ clientType: "Project", strategic: true }) === 0);
   const day = (n) => new Date(Date.UTC(2026, 11, n)).toISOString();
-  const cases = [{ key: "old-std", created: day(1) }, { key: "dealer", clientType: "Dealer", created: day(5) }, { key: "strat-new", strategic: true, created: day(9) }, { key: "strat-old", strategic: true, created: day(3) }, { key: "star", prioClient: true, created: day(10) }, { key: "corp", clientType: "Corporate", created: day(2) }];
+  const cases = [{ key: "old-std", created: day(1) }, { key: "dealer", clientType: "Dealer", created: day(5) }, { key: "strat-new", strategic: true, created: day(9) }, { key: "strat-old", strategic: true, created: day(3) }, { key: "star", prioClient: true, created: day(10) }, { key: "corp", clientType: "Corporate", created: day(2) }, { key: "proj", clientType: "Project", created: day(8) }];
   const order = EN.assignBatch(cases, [], {}, {}, Date.UTC(2026, 11, 11)).map((x) => x.c.key);
-  ok("queue: ★ client, Strategic (oldest first), Dealer, then the rest by age", order.join() === "star,strat-old,strat-new,dealer,old-std,corp", order);
+  ok("queue: ★ client, Project, Strategic (oldest first), Dealer, Corporate, then the rest", order.join() === "star,proj,strat-old,strat-new,dealer,corp,old-std", order);
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 }, 800);

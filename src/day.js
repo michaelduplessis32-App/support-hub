@@ -206,13 +206,13 @@ function dayUnassigned(view) {
   const ov = !!view.unas && typeof overrideOn === "function" && overrideOn();
   const { batch } = assignPlan(ov ? overrideCfg() : undefined);
   if (!batch.length) return "";
-  const all = batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || (ENGINE.queueRank(a.c) - ENGINE.queueRank(b.c)) || byAge(a, b));   // ★ clients, then Strategic, Dealer, the rest; oldest first
+  const all = batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || (ENGINE.queueRank(a.c) - ENGINE.queueRank(b.c)) || byAge(a, b));   // ★ clients, then Project, Strategic, Dealer, Corporate, the rest; oldest first
   const rows = view.unas ? all.filter((x) => asFilterOk(x.c)) : all;
   const shown = S.duAll ? rows : rows.slice(0, 5);
   return `<section class="panel duPanel" aria-labelledby="duH">
     <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length < all.length ? `${rows.length} of ${all.length}` : all.length}</span></h2>
       <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>${view.unas ? overrideBtn() : ""}
-      <span class="muted" style="font-size:13px;margin-left:auto">Strategic first, then Dealer, then the rest; oldest first. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
+      <span class="muted" style="font-size:13px;margin-left:auto">Project first, then Strategic, Dealer, Corporate, the rest; oldest first. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `${view.unas ? `${overrideNote()}<div style="margin-top:10px">${asFilterBar(all)}</div>${rows.length ? "" : '<div class="empty">No cases match these filters.</div>'}` : ""}<div class="wklist" style="margin-top:4px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
