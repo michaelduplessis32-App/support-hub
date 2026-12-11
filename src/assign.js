@@ -50,7 +50,7 @@ function caseAgeHtml(c) {
   const t = new Date(c.created), days = Math.floor((Date.now() - t) / 864e5), hrs = Math.floor((Date.now() - t) / 36e5);
   const old = days >= 1 ? `${days} day${days === 1 ? "" : "s"} old` : `${Math.max(0, hrs)} hour${hrs === 1 ? "" : "s"} old`;
   const tone = days >= 7 ? "red" : days >= 2 ? "amber" : "green";
-  return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))} · <b>${old}</b></span>`;
+  return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))}${typeof dayTime === "function" && dayTime(t) ? ` at ${esc(dayTime(t))}` : ""} · <b>${old}</b></span>`;
 }
 /** Where the case is escalated to (NetSuite's "Escalated To"), or that it isn't. */
 function caseEscHtml(c) {

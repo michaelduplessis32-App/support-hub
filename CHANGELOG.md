@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 95 · 2026-12-11 13:27
+- The **time** is shown next to the created date (24-hour, e.g. "created 9 Sept 2026 14:05"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and "Created … at 14:05" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown
+
 ## Build 94 · 2026-12-11 13:20
 - Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:
   - the case's own email address and any addresses written in its description (read in the background with the descriptions; needs connector **version 9** for the case's own address)

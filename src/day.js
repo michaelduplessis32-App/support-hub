@@ -32,6 +32,8 @@ function dayCreatedOf(r) {
 }
 const dayCreatedSort = (r) => { const c = dayCreatedOf(r), x = c.crm || c.devops; return x ? new Date(x).getTime() : null; };
 const dayDate = (d) => (d ? new Date(d).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }) : "");
+/** The time of day (24-hour, e.g. 14:05); empty when only a date is known (exactly midnight). */
+const dayTime = (d) => { if (!d) return ""; const x = new Date(d); if (isNaN(x) || (x.getHours() === 0 && x.getMinutes() === 0 && x.getSeconds() === 0)) return ""; return `${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`; };
 /** Two statuses per ticket: the CRM case and its DevOps item(s), each with a robot for its last update and whose move it is. */
 function dayStatusLines(r) {
   const T = (HUB.cfg && HUB.cfg.targets) || ENGINE.DEFAULT_TARGETS, ck = dayCaseOf(r), ci = ck ? caseInfo(ck) : null;
@@ -41,7 +43,7 @@ function dayStatusLines(r) {
     const rb = ENGINE.robot(when, T.updateDays);
     return `<div class="wkstat"><span class="robot ${rb.tone}" role="img" aria-label="${esc(ROBOT[rb.tone])}" title="${esc(ROBOT[rb.tone])}"></span>
       <b class="wkstatk">${kind}${ref ? ` ${esc(ref)}` : ""}</b><span class="wkstats">${esc(status || "No status")}</span>
-      <span class="muted">${created ? `created <b class="wkcreated">${esc(dayDate(created))}</b> · ` : ""}${when ? `updated ${esc(ago(new Date(when)))}` : "update date not known"}</span>
+      <span class="muted">${created ? `created <b class="wkcreated">${esc(dayDate(created))}</b>${dayTime(created) ? ` <b class="wktime">${esc(dayTime(created))}</b>` : ""} · ` : ""}${when ? `updated ${esc(ago(new Date(when)))}` : "update date not known"}</span>
       <span class="waiton w-${w.who}">Waiting on: <b>${esc(w.label)}</b></span></div>`;
   };
   const out = [];
