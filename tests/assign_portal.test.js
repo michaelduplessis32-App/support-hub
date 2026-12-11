@@ -166,7 +166,13 @@ const TEAM = JSON.stringify([
     set(last("client"), "Isuzu Trucks"); set(last("emails"), "@isuzu.co.za, Isuzu-Trucks"); set(last("type"), "Strategic");
     click(t, "[data-as-save]"); await wait(300);
     ok("Email contains: saved per client, in small letters", t.E('JSON.stringify(HUB.cfg.clientTypeEmails["Isuzu Trucks"])') === '["@isuzu.co.za","isuzu-trucks"]' && t.E('clientTypeOf("", "pieter@isuzu.co.za")') === "Strategic", t.E("JSON.stringify(HUB.cfg.clientTypeEmails)"));
-    await tab("clients"); }
+    await tab("clients");
+    click(t, "[data-as-ctadd]"); await wait(30);
+    set(last("emails"), "@runtech.co.za"); set(last("type"), "Dealer");
+    click(t, "[data-as-save]"); await wait(300);
+    ok("a line with only an email address saves, and matches by that address", t.E('clientTypeOf("", "help@runtech.co.za")') === "Dealer" && Object.keys(t.E("HUB.cfg.clientTypes")).some((k) => k.startsWith("@email:")), Object.keys(t.E("HUB.cfg.clientTypes")));
+    await tab("clients");
+    ok("…and shows with an empty client name", [...t.d.querySelectorAll('[data-as-ct][data-k="emails"]')].some((x) => x.value === "@runtech.co.za" && t.d.querySelector(`[data-as-ct="${x.dataset.asCt}"][data-k="client"]`).value === "")); }
   { const seg = (ty) => [...t.d.querySelectorAll(`[data-as-glow="${ty}"]`)];
     ok("Clients tab: a glow colour per client type, standard Strategic red, Dealer blue, Corporate and Standard none", seg("Strategic").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "red" && seg("Dealer").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "blue" && seg("Corporate").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "" && seg("Standard").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "");
     seg("Dealer").find((b) => b.dataset.v === "orange").click(); await wait(30);

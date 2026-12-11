@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 93 · 2026-12-11 13:05
+- Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again
+- A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses
+
 ## Build 92 · 2026-12-11 12:47
 - The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet
 - Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order

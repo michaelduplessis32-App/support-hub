@@ -392,7 +392,7 @@ function asDraftNew() {
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
   const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
-  const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client, type, emails: (ctEm[client] || []).join(", ") }));
+  const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
   return { s, clientRules, clientTypes, typeGlow, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
@@ -495,7 +495,7 @@ function renderAssignSetup() {
     <p class="help" style="margin-top:0">Group clients by kind, for example Strategic, Dealer or Corporate. Consultants who work with that kind of client are a better fit for its cases (set per person under <b>Who gets cases</b>), and <b>Strategic</b> clients can be kept for trusted consultants (<b>What matters most</b>).</p>
     <datalist id="asClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="asTypeList">${[...new Set(["Strategic", "Dealer", "Corporate", "Standard", ...d.clientTypes.map((x) => x.type)])].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Email contains <span class="muted" style="font-weight:400">(optional)</span></th><th>Type</th><th></th></tr></thead><tbody>
-      ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name" aria-label="Client" style="min-width:240px"></td>
+      ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name (or leave empty)" aria-label="Client" style="min-width:240px"></td>
         <td><input class="inp small" data-as-ct="${i}" data-k="emails" value="${esc(x.emails || "")}" placeholder="e.g. @isuzu.co.za, isuzu" aria-label="Email contains, for ${esc(x.client || "this client")}" style="min-width:220px" title="When the case's email address contains any of these (comma between them), the case counts as this client's type, even if NetSuite didn't link the customer"></td>
         <td><input class="inp small" list="asTypeList" data-as-ct="${i}" data-k="type" value="${esc(x.type)}" placeholder="e.g. Strategic" aria-label="Type"></td>
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No client types yet.</td></tr>'}
@@ -581,7 +581,14 @@ async function asSaveSetup() {
   cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
     subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
   cfg.clientTypes = {}; cfg.clientTypeEmails = {};
-  d.clientTypes.filter((x) => x.client && x.type).forEach((x) => { cfg.clientTypes[x.client] = x.type; const em = String(x.emails || "").split(/[,;\s]+/).map((y) => y.trim().toLowerCase()).filter((y) => y.length > 2); if (em.length) cfg.clientTypeEmails[x.client] = [...new Set(em)]; });
+  // a line needs a type and a client name or an email address (a line with only an address is matched on the address)
+  d.clientTypes.forEach((x) => {
+    const em = [...new Set(String(x.emails || "").split(/[,;\s]+/).map((y) => y.trim().toLowerCase()).filter((y) => y.length > 2))];
+    const name = String(x.client || "").trim(); if (!x.type || (!name && !em.length)) return;
+    const k = name || EMAIL_ONLY + em.join(",");
+    cfg.clientTypes[k] = x.type;
+    if (em.length) cfg.clientTypeEmails[k] = [...new Set([...(cfg.clientTypeEmails[k] || []), ...em])];   // the same client on two lines: their addresses together
+  });
   cfg.typeGlow = { ...(d.typeGlow || {}) };
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));

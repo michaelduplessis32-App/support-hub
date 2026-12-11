@@ -66,6 +66,23 @@ const AHT_STRATEGIC_EMAILS = {
 };
 /** Later additions, each batch added once to every Hub (batch 2: 11 Dec 2026). */
 const AHT_STRATEGIC_LATER = { 2: ["N1581259 Isuzu Motors South Af"] };
+/** Batch 3 (11 Dec 2026): Dealer clients and SABN (Strategic), with their email addresses. A line with no client name
+    is matched on its email address only (kept as "@email:…"). */
+const EMAIL_ONLY = "@email:";
+const AHT_CLIENTS_BATCH3 = [
+  ["148891 BIT MEDICAL ACCOUNT", "Dealer", ["@bitcc.co.za"]], ["158048 Chrismart Support Case", "Dealer", ["@intekom.co.za"]],
+  ["16921 BIT ACCOUNTS BUREAU", "Dealer", ["@bitcc.co.za"]], ["158067 Computer Solutions Supp", "Dealer", ["compsol@telkomsa.net"]],
+  ["M_114356 DATASOLVE", "Dealer", ["@kznmail.co.za"]], ["1580473 Elsolve Billing Services", "Dealer", ["@elsolve.co.za"]],
+  ["EC2071 ELSOLVE", "Dealer", ["@elsolve.co.za"]], ["14736 FLEXITRON DFS", "Dealer", ["@fxsos.co.za"]],
+  ["158064 Flexitron Support Cases", "Dealer", ["@fxsos.co.za"]], ["FLE003 Flexitron SOS", "Dealer", ["@fxsos.co.za"]],
+  ["", "Dealer", ["@runtech.co.za"]], ["", "Dealer", ["sarah@contactcomputers.co.za"]],
+  ["158055 Ian Richards Support", "Dealer", ["@cdtmedical.co.za"]], ["", "Dealer", ["@questit.co.za"]],
+  ["10874 JH COMPUTERS", "Dealer", ["@jhplacements.co.za"]], ["158061 JH Computers Support", "Dealer", ["@jhplacements.co.za"]],
+  ["158054 Joan Body Support Case", "Dealer", ["joan.boddy@absamail.co.za"]], ["158068 Medvic Support cases", "Dealer", ["@newcastlemail.co.za"]],
+  ["M_113578 PERFECT SOLUTIONS", "Dealer", ["perfect@iafrica.com"]], ["158044 Maysolve Support cases", "Dealer", ["solvemed@medi.co.za", "simon@maysolve.co.za"]],
+  ["", "Dealer", ["zirk@3gi.co.za"]], ["", "Dealer", ["@parys.co.za"]], ["", "Dealer", ["@pracworx.co.za"]],
+  ["N189288 South African Bank", "Strategic", ["@sabn.co.za"]],
+];
 function normaliseCfg(c) {
   const d = defaultCfg();
   const out = { ...d, ...(c || {}) };
@@ -77,6 +94,20 @@ function normaliseCfg(c) {
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
     Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
+    if (done < 3 && (Number(out.ctSeed) || 1) < 3) {
+      out.clientTypes = { ...(out.clientTypes || {}) }; out.clientTypeEmails = { ...(out.clientTypeEmails || {}) };
+      const haveMail = (m) => Object.values(out.clientTypeEmails).some((xs) => (xs || []).some((x) => lc(x) === lc(m)));
+      AHT_CLIENTS_BATCH3.forEach(([n, type, em]) => {
+        if (n) {
+          const k = Object.keys(out.clientTypes).find((x) => !x.startsWith(EMAIL_ONLY) && (lc(x).includes(lc(n)) || lc(n).includes(lc(x))));
+          if (k) { const cur = out.clientTypeEmails[k] || []; out.clientTypeEmails[k] = [...new Set([...cur, ...em.filter((m) => !cur.some((c) => lc(c) === lc(m)))])]; return; }   // already there: keep its type, add the addresses
+          out.clientTypes[n] = type; out.clientTypeEmails[n] = em.slice(); return;
+        }
+        const left = em.filter((m) => !haveMail(m)); if (!left.length) return;
+        const k = EMAIL_ONLY + left.join(","); out.clientTypes[k] = type; out.clientTypeEmails[k] = left;
+      });
+      out.ctSeed = 3;
+    }
     // their email addresses, once: given to the matching client line (the standard name, or the full name it was typed as) when it has none yet
     if (!out.ctEmailSeed1) {
       out.clientTypeEmails = { ...(out.clientTypeEmails || {}) };
@@ -264,7 +295,7 @@ function clientGlow(client, email) {
     email address containing one of that client's "Email contains" parts (for cases NetSuite didn't link to the customer). */
 function clientTypeOf(client, email) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
-  const hit = client ? Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2)) : null;
+  const hit = client ? Object.keys(map).find((n) => !n.startsWith(EMAIL_ONLY) && (lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2))) : null;
   const byName = hit ? map[hit] : "";
   const em = lc(email || "");
   const parts = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
