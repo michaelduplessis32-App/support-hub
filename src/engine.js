@@ -206,17 +206,17 @@ const ENGINE = (() => {
   ];
   /* Everything the administrator can measure. `days` = the period/limit the measurement uses (editable). */
   const KPI_CATALOG = [
-    { k: "open", l: "Open work", s: "Cases and DevOps items not closed", better: "low", unit: "", def: 10, note: "Target = most open items one person should have" },
-    { k: "overdue", l: "Overdue DevOps items", s: "Past their due date", better: "low", def: 0 },
-    { k: "stale", l: "No recent update", s: "Cases and DevOps items not updated within the number of days", better: "low", def: 2, days: 3 },
-    { k: "readyToClose", l: "Ready to close", s: "DevOps closed, case still open", better: "low", def: 0 },
-    { k: "closedWeek", l: "Cases closed", s: "Closed within the number of days", better: "high", def: 5, days: 7 },
-    { k: "avgAge", l: "Average age of open cases", s: "Days open", better: "low", def: 21, unit: "d" },
-    { k: "oldCases", l: "Old open cases", s: "Open cases older than the number of days", better: "low", def: 0, days: 30 },
-    { k: "closeDays", l: "Time to close", s: "Median days from opened to closed (last 90 days)", better: "low", def: 5, unit: "d" },
-    { k: "escalated", l: "Escalated cases", s: "Open cases with an Escalated status", better: "low", def: 3 },
-    { k: "newCases", l: "New cases received", s: "Opened within the number of days (workload, for information)", better: "info", def: 0, days: 7 },
-    { k: "reminderPct", l: "Reminders actioned", s: "Acted on, last 30 days", better: "high", def: 90, unit: "%" },
+    { k: "open", l: "My open tickets", s: "CRM cases and DevOps items assigned to me", better: "low", unit: "", def: 10, note: "Target = most open tickets one person should have" },
+    { k: "overdue", l: "DevOps past due date", s: "Open DevOps items past their due date", better: "low", def: 0 },
+    { k: "stale", l: "Tickets waiting for an update", s: "Open tickets with no update in the number of days", better: "low", def: 2, days: 3 },
+    { k: "readyToClose", l: "Cases to close", s: "DevOps is done, but the CRM case is still open", better: "low", def: 0 },
+    { k: "closedWeek", l: "CRM cases closed", s: "Closed in the number of days", better: "high", def: 5, days: 7 },
+    { k: "avgAge", l: "Age of my open cases", s: "Average days since they were logged", better: "low", def: 21, unit: "d" },
+    { k: "oldCases", l: "Long-running cases", s: "Open cases logged more than the number of days ago", better: "low", def: 0, days: 30 },
+    { k: "closeDays", l: "Days to resolve a case", s: "Typical days from logged to closed (last 90 days)", better: "low", def: 5, unit: "d" },
+    { k: "escalated", l: "Escalated cases", s: "Open cases with the status Escalated", better: "low", def: 3 },
+    { k: "newCases", l: "New cases in", s: "Cases logged in the number of days (workload, for information)", better: "info", def: 0, days: 7 },
+    { k: "reminderPct", l: "Reminders attended to", s: "Teams reminders acted on, last 30 days", better: "high", def: 90, unit: "%" },
   ];
   const DEFAULT_KPIS = [["open"], ["overdue"], ["stale"], ["readyToClose"], ["closedWeek"], ["avgAge"], ["reminderPct"]].map(([k]) => { const d = KPI_CATALOG.find((c) => c.k === k); return { k, on: true, target: d.def, days: d.days || null }; });
   /** Turn the old fixed targets into the new KPI list (so existing settings carry over). */
@@ -323,6 +323,49 @@ const ENGINE = (() => {
       casesGone: (d.cases || []).filter((c) => c.gone && inWeek(c.closedAt)).length,
       devopsGone: (d.devops || []).filter((i) => i.gone && inWeek(i.closedDate)).length,
     };
+  }
+  /**
+   * Today's numbers for one person (My day › Today's performance). Same data as personData.
+   * closed = cases + DevOps items closed today; activity = their tickets changed today (by anyone);
+   * newIn = cases they got today (given by the Hub or opened today); open = open now; reminders = reminders they acted on today.
+   */
+  function dayStats(d, now = Date.now()) {
+    const s0 = new Date(now); s0.setHours(0, 0, 0, 0);
+    const st = s0.getTime(), today = (t) => { if (!t) return false; const x = new Date(t).getTime(); return x >= st && x <= now + 60000; };
+    const cases = d.cases || [], dos = d.devops || [];
+    const newIn = new Set();
+    (d.allocations || []).forEach((a) => { if (today(a.at)) newIn.add(String(a.caseKey)); });
+    cases.forEach((c) => { if (today(c.created)) newIn.add(String(c.key)); });
+    const casesClosed = cases.filter((c) => c.closed && today(c.closedAt)).length;
+    const devopsClosed = dos.filter((i) => i.closed && today(i.closedDate || i.changed)).length;
+    return {
+      casesClosed, devopsClosed, closed: casesClosed + devopsClosed,
+      activity: cases.filter((c) => !c.gone && today(c.modified)).length + dos.filter((i) => !i.gone && today(i.changed)).length,
+      newIn: newIn.size,
+      open: cases.filter((c) => !c.closed).length + dos.filter((i) => !i.closed).length,
+      reminders: (d.reminders || []).filter((e) => (e.status === "acted" || e.status === "late") && today(e.actedAt)).length,
+    };
+  }
+  /**
+   * Reminder follow-up board: per person, the tickets they were reminded about since `since`, counted once each
+   * (the latest reminder decides): attended to (acted on, late or the ticket left the Hub), still waiting, not attended (ignored).
+   */
+  function remBoard(log, since, now = Date.now()) {
+    const by = new Map();
+    (log || []).filter((e) => e && e.email && e.at && new Date(e.at).getTime() >= since && new Date(e.at).getTime() <= now + 60000)
+      .sort((a, b) => (a.at < b.at ? -1 : 1))
+      .forEach((e) => {
+        const em = String(e.email).toLowerCase();
+        if (!by.has(em)) by.set(em, { email: em, name: e.name || em, tickets: new Map() });
+        const key = e.itemId ? "d" + e.itemId : e.crm ? "c" + e.crm : "x" + e.id;
+        by.get(em).tickets.set(key, e);                                   // the latest reminder about a ticket wins
+      });
+    return [...by.values()].map((x) => {
+      const t = [...x.tickets.values()];
+      const att = t.filter((e) => e.status === "acted" || e.status === "late" || e.status === "gone").length;
+      const ign = t.filter((e) => e.status === "ignored").length;
+      return { email: x.email, name: x.name, reminded: t.length, attended: att, waiting: t.length - att - ign, ignored: ign, pct: t.length ? Math.round((att / t.length) * 100) : null, tickets: t.slice().reverse() };
+    });
   }
   /** KPIs as the administrator set them up; a person's own target wins over the team's. */
   function computeKpisCfg(d, person, kpis, now = Date.now()) {
@@ -1178,7 +1221,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

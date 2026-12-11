@@ -552,3 +552,16 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .wkacts.wkstack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;width:150px;flex:0 0 150px}
 .wkacts.wkstack>.btn,.wkacts.wkstack>.btn2,.wkacts.wkstack>a{width:100%;justify-content:center;text-align:center;box-sizing:border-box}
 @media (max-width:640px){.wkacts.wkstack{width:100%;flex:1 1 100%}}
+
+/* My day › Today's performance */
+.dperf{display:flex;flex-direction:column;gap:12px}
+.dphead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.dphead h2{margin:0}.dphead .btn2{margin-left:auto}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green,#1f9d55);margin-right:6px;vertical-align:1px;animation:livepulse 2s ease-in-out infinite}
+@keyframes livepulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.livedot{animation:none}}
+.dptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.dpt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;background:var(--card,#fff)}
+.dpt .l{font-size:13px;color:var(--muted);font-weight:500}.dpt .v{font-size:28px;font-weight:700;line-height:1.15}.dpt .s{font-size:12.5px;color:var(--muted)}
+.dpt .cmp{font-size:12.5px;font-weight:600;margin-top:4px;color:var(--accent)}
+.dptable td,.dptable th{padding:7px 10px}.dptable tr.me td{background:color-mix(in srgb,var(--accent) 8%,transparent)}.dptable tr.away td{color:var(--muted)}
+.dpbar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);margin-right:8px;vertical-align:middle;overflow:hidden}
+.dpbar span{display:block;height:100%;border-radius:4px}.dpbar .c{background:var(--green,#1f9d55)}.dpbar .a{background:var(--accent)}

@@ -590,7 +590,7 @@ function renderWeekStatus(box, w) {
   if (!box) return;
   const tile = (v, l, s) => `<div class="wkst"><span class="v">${v === null || v === undefined ? "–" : v}</span><span class="l">${l}</span>${s ? `<span class="s">${s}</span>` : ""}</div>`;
   box.innerHTML = `<div class="wkhead"><b>This week</b><span class="muted">${esc(weekLabel(w))}</span></div>
-    <div class="wkgrid">${tile(w.assigned, "Cases assigned", "")}${tile(fmtDays(w.leaveDays), "Days on leave", "")}${tile(w.casesClosed, "Cases closed", w.casesGone ? `incl. ${w.casesGone} no longer in the Hub` : "")}${tile(w.devopsClosed, "DevOps closed", w.devopsGone ? `incl. ${w.devopsGone} no longer in the Hub` : "")}</div>`;
+    <div class="wkgrid">${tile(w.assigned, "New cases to me", "")}${tile(fmtDays(w.leaveDays), "Leave days", "")}${tile(w.casesClosed, "CRM cases closed", w.casesGone ? `incl. ${w.casesGone} no longer in the Hub` : "")}${tile(w.devopsClosed, "DevOps items closed", w.devopsGone ? `incl. ${w.devopsGone} no longer in the Hub` : "")}</div>`;
 }
 
 /* ---------- My day ---------- */
@@ -819,6 +819,7 @@ function renderDay() {
       <td class="nowrap"><span class="acts" style="display:flex;gap:6px"><button type="button" class="${r.tone !== "green" ? "btn" : "btn2"} small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? (r.flags.closeCase ? "overview" : "") : "devops"}" title="${esc(r.action)}">Work on it</button>${r.url ? `<button type="button" class="btn2 small" data-open="${esc(r.url)}" title="${esc(r.action)} in ${r.kind === "case" ? "NetSuite" : "DevOps"}">${r.kind === "case" ? "Open in NetSuite" : "Open DevOps"}</button>` : ""}<button type="button" class="btn2 small" data-sched-new data-case="${r.kind === "case" ? esc(r.nr) : ""}" data-do="${r.kind === "do" ? esc(r.nr) : ""}" data-client="${esc(r.client || "")}" title="Schedule a callback or follow-up" aria-label="Schedule a follow-up for ${esc(r.nr)}" ${view.self ? "" : "hidden"}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span></td>
     </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now."}</div>`;
   }
+  if (typeof renderDayPerf === "function") try { renderDayPerf(view); } catch (e) { console.error(e); }
   $("dayMore").hidden = list.length <= S.dayLimit;
   $("dayMore").textContent = `Show all ${list.length} items`;
   // scorecard
@@ -826,8 +827,9 @@ function renderDay() {
   if (view.all) { $("daySchedPanel").hidden = false; renderDaySched(view); return; }
   const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
   renderWeekStatus($("dayWeek"), ENGINE.weekStatus(personData(me), me));
-  $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${k.overall}</span>`;
-  $("dayKpis").innerHTML = k.rows.map((r) => `<span>${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Target ${r.better === "high" ? "≥" : "≤"} ${r.target}${r.unit || ""}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit || "")}</span>`).join("");
+  const OVERALL_WORDS = { "On track": "On target", "Needs attention": "Some targets need attention", "Off track": "Behind on targets" };
+  $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${OVERALL_WORDS[k.overall] || k.overall}</span>`;
+  $("dayKpis").innerHTML = k.rows.map((r) => `<span title="${esc(r.s)}">${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Aim: ${r.better === "high" ? "at least" : r.target === 0 ? "none" : "no more than"}${r.target === 0 && r.better !== "high" ? "" : " " + r.target + (r.unit === "d" ? " days" : r.unit || "")}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit === "d" ? " days" : r.unit || "")}</span>`).join("");
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
@@ -835,7 +837,7 @@ function renderDay() {
   $("daySchedH").textContent = view.self ? "Today's schedule" : `${(me.name || "Their").split(" ")[0]}'s schedule today`;
   renderDaySched(view);
   $("dayTodoH").textContent = view.self ? "My to-do list" : `${(me.name || "Their").split(" ")[0]}'s to-dos`;
-  $("dayKpiH").textContent = view.self ? "My scorecard" : `${(me.name || "Their").split(" ")[0]}'s scorecard`;
+  $("dayKpiH").textContent = view.self ? "My targets" : `${(me.name || "Their").split(" ")[0]}'s targets`;
   $("dayTodos").innerHTML = [...open, ...done].map((t) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;${t.done ? "color:var(--muted)" : ""}">
       <input type="checkbox" class="cb" data-dtodo="${t.type}:${esc(t.key)}" ${t.done ? "checked" : ""} ${view.self ? "" : "disabled"} style="margin-top:2px">
       <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="${t.done ? "text-decoration:line-through" : ""}">${esc(t.text)}${t.link && safeUrl(t.link) ? ` <a href="${esc(safeUrl(t.link))}" target="_blank" rel="noopener">Open</a>` : ""}</span><span class="muted" style="font-size:12px">${esc(t.src)}</span></span></label>`).join("") || '<span class="muted">Nothing on your list.</span>';

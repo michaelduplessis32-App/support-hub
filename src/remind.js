@@ -117,3 +117,55 @@ document.addEventListener("click", (e) => {
 });
 const _renderFollowRm = renderFollow;
 renderFollow = function () { const r = _renderFollowRm.apply(this, arguments); try { fuCompact(); } catch (e) { console.error(e); } return r; };
+
+/* ---------- Reminder follow-up board: how many of the tickets each person was reminded about they attended to ----------
+   One line per person; a ticket counts once (the latest reminder about it decides). The count starts again every Monday
+   (or when the administrator clicks "Start again now"); last week's result stays next to it. */
+function remSince(now = Date.now()) { const wk = ENGINE.weekRange(now).start, r = Number(HUB.cfg && HUB.cfg.remReset) || 0; return Math.max(wk, r > now ? 0 : r); }
+function renderRemBoard() {
+  const host = $("vFollow"); if (!host) return;
+  let box = $("remBoard");
+  if (!box) {
+    box = document.createElement("section"); box.className = "card sec"; box.id = "remBoard"; box.setAttribute("aria-labelledby", "remBoardH");
+    const first = host.querySelector('section[aria-labelledby="fuH"]'); (first || host.firstElementChild).after(box);
+    // the detailed statistics fold away under the board
+    const det = document.createElement("details"); det.id = "fuMore"; det.className = "card sec fumore";
+    det.innerHTML = '<summary style="cursor:pointer;font-weight:600">More detail: response times, Teams messages sent and every reminder</summary>';
+    [$("tmLogPanel"), host.querySelector(".kpis"), $("fuAH") && $("fuAH").closest("section"), $("fuPH") && $("fuPH").closest("section")].filter(Boolean).forEach((n) => det.appendChild(n));
+    box.after(det);
+  }
+  const now = Date.now(), since = remSince(now), wk = ENGINE.weekRange(now).start, lastStart = wk - 7 * 86400000;
+  const log = typeof myLog === "function" ? myLog() : S.remlog || [];
+  const cur = ENGINE.remBoard(log, since, now);
+  const last = new Map(ENGINE.remBoard(log.filter((e) => new Date(e.at).getTime() < wk), lastStart, wk - 1).map((x) => [x.email, x]));
+  const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
+  const rows = new Map(cur.map((x) => [x.email, x]));
+  team.forEach((p) => { if (!rows.has(lc(p.email))) rows.set(lc(p.email), { email: lc(p.email), name: p.name || p.email, reminded: 0, attended: 0, waiting: 0, ignored: 0, pct: null, tickets: [] }); });
+  const nameOf = (x) => { const p = people().find((y) => lc(y.email) === x.email); return (p && p.name) || x.name; };
+  const list = [...rows.values()].sort((a, b) => (b.reminded > 0) - (a.reminded > 0) || b.ignored - a.ignored || (a.pct ?? 101) - (b.pct ?? 101) || nameOf(a).localeCompare(nameOf(b)));
+  const tot = cur.reduce((t, x) => ({ r: t.r + x.reminded, a: t.a + x.attended }), { r: 0, a: 0 });
+  const d = (t) => new Date(t).toLocaleString("en-ZA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const open = S.remOpen || "";
+  const st = (e) => e.status === "acted" ? '<span class="pill ok">Attended</span>' : e.status === "late" ? '<span class="pill ok">Attended (late)</span>' : e.status === "gone" ? '<span class="pill ok">Closed / left the Hub</span>' : e.status === "ignored" ? '<span class="pill bad">Not attended</span>' : '<span class="pill">Waiting</span>';
+  box.innerHTML = `<div class="sechead"><h2 id="remBoardH">Reminded tickets attended to</h2>
+      <div class="filters"><span class="muted" style="font-size:13px">Counting since ${esc(d(since))} · starts again every Monday</span>${isUnlocked() ? '<button class="btn2 small" type="button" id="remReset">Start again now</button>' : ""}</div></div>
+    <div class="help" style="margin-top:0">${tot.r ? `<b>${tot.a} of ${tot.r}</b> reminded tickets attended to so far.` : "No reminders sent in this period yet."} A ticket counts once, however often it was reminded. <b>Attended</b>: the person updated it after the reminder (or it closed). <b>Not attended</b>: no update within the time allowed. Click a name to see the tickets.</div>
+    <div class="tablebox"><table class="remboard"><thead><tr><th>Person</th><th>Reminded</th><th>Attended to</th><th>Waiting</th><th>Not attended</th><th style="min-width:170px">Score</th><th>Last week</th></tr></thead><tbody>
+    ${list.map((x) => { const lw = last.get(x.email), on = open === x.email;
+      return `<tr class="${on ? "picked" : ""}"><td><button type="button" class="linkbtn" data-remp="${esc(x.email)}" aria-expanded="${on}" style="font-weight:600">${esc(nameOf(x))}</button></td>
+        <td>${x.reminded}</td><td><b>${x.attended}</b></td><td>${x.waiting}</td><td>${x.ignored ? `<b style="color:var(--red)">${x.ignored}</b>` : 0}</td>
+        <td>${x.pct === null ? '<span class="muted">No reminders</span>' : `<span style="display:flex;gap:8px;align-items:center"><span class="track" style="flex:1"><span class="fill ${x.pct >= 80 ? "" : x.pct >= 50 ? "warn" : "full"}" style="width:${x.pct}%"></span></span><b>${x.pct}%</b></span>`}</td>
+        <td class="muted">${lw && lw.reminded ? `${lw.attended} of ${lw.reminded}` : "–"}</td></tr>
+        ${on ? `<tr class="remtk"><td colspan="7">${x.tickets.length ? `<ul class="celist">${x.tickets.map((e) => `<li><span><b>${e.itemId ? "DevOps " + esc(e.itemId) : ""}${e.itemId && e.crm ? " · " : ""}${e.crm ? "CRM " + esc(e.crm) : ""}</b> ${esc(e.title || "")} <span class="muted" style="display:block;font-size:12.5px">Reminded ${esc(d(e.at))}${e.actedAt ? " · updated " + esc(d(e.actedAt)) : ""}</span></span>${st(e)}</li>`).join("")}</ul>` : '<span class="muted">No reminders in this period.</span>'}</td></tr>` : ""}`; }).join("")}
+    </tbody></table></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const pb = e.target.closest && e.target.closest("[data-remp]");
+  if (pb) { S.remOpen = S.remOpen === pb.dataset.remp ? "" : pb.dataset.remp; renderRemBoard(); return; }
+  if (e.target.closest && e.target.closest("#remReset")) {
+    if (!confirm("Start the reminder count again from now? Earlier reminders stay in the history below.")) return;
+    try { await saveCfg({ ...HUB.cfg, remReset: Date.now() }, "Reminder count started again"); renderRemBoard(); } catch (x) { banner("err", esc(x.message)); }
+  }
+});
+const _renderFollowBoard = renderFollow;
+renderFollow = function () { const r = _renderFollowBoard.apply(this, arguments); try { renderRemBoard(); } catch (e) { console.error(e); } return r; };

@@ -2,6 +2,16 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 107 · 2026-12-11 21:43
+- **My day › Today's performance** (new, live): your numbers for today next to the team's
+  - Closed today (CRM cases + DevOps items), Activity today (your tickets that changed today), New in today, Reminders attended, each with the team average and where you stand (e.g. "2nd of 6")
+  - a table of the support team for today (Closed, Activity, New in, Reminders attended, Open now), you highlighted; people on leave are shown but left out of the averages. **Show less** hides the table
+  - updates with every refresh; counts from midnight
+- **Scorecard is now "My targets"**, in plain words: e.g. My open tickets, DevOps past due date, Tickets waiting for an update, Cases to close, Reminders attended to; "Aim: no more than 10" instead of "Target ≤ 10"; overall On target / Some targets need attention / Behind on targets. This week: New cases to me, Leave days, CRM cases closed, DevOps items closed
+- **Teams reminders screen reworked**: one board at the top, **Reminded tickets attended to**, per person: reminded, attended to, waiting, not attended, a score and last week's result. A ticket counts once (the latest reminder decides). Click a name to see the tickets
+  - starts again every Monday by itself; **Start again now** (administrator) restarts the count for everyone. Nothing is deleted
+  - the detailed statistics (response times, Teams messages sent, every reminder) are folded under **More detail**
+
 ## Build 106 · 2026-12-11 21:21
 - **Type and Priority** can be changed on the case, next to the category and sub category (Do something › **Save changes**). Type is NetSuite's standard Category field, labelled Type on the AHT case form
 - **Escalation** on the case (under DevOps number): see who the case is escalated to, **Escalate** it to another department or person with a reason (the status becomes Escalated), and **take it off** one of them or **De-escalate all** (once nobody has it, the status goes back to In Progress). Same names as NetSuite's Escalate To list. Logged in the Hub's activity log

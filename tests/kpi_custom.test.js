@@ -67,7 +67,7 @@ ok("DevOps closed this week", ws.devopsClosed === 1, ws);
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1500);
   t.E('show("day")'); await wait(200);
   const wk = t.d.getElementById("dayWeek");
-  ok("My day scorecard: This week section", wk && /This week/.test(wk.textContent) && ["Cases assigned", "Days on leave", "Cases closed", "DevOps closed"].every((x) => wk.textContent.includes(x)), wk && wk.textContent);
+  ok("My day scorecard: This week section", wk && /This week/.test(wk.textContent) && ["New cases to me", "Leave days", "CRM cases closed", "DevOps items closed"].every((x) => wk.textContent.includes(x)), wk && wk.textContent);
   t.E('show("perf")'); await wait(200);
   ok("Performance: This week columns", /This week/.test(t.d.getElementById("pfHead").textContent) && /DevOps closed/.test(t.d.getElementById("pfHead").textContent) && t.d.querySelectorAll("#pfRows tr:first-child td.pfwk").length === 4);
   t.E('show("access")'); await wait(200);

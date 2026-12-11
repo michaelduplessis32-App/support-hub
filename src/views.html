@@ -16,6 +16,7 @@
     <div id="dayUnassigned"></div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
+    <section class="panel dperf" id="dayPerf" aria-labelledby="dayPerfH" hidden></section>
     <div class="daygrid">
       <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
@@ -52,10 +53,10 @@
           </form>
         </section>
         <section class="panel" aria-labelledby="dayKpiH">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My scorecard</h2><span id="dayOverall"></span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="dayKpiH">My targets</h2><span id="dayOverall"></span></div>
           <div class="wkbox" id="dayWeek"></div>
           <div class="score" id="dayKpis"></div>
-          <span class="muted" style="font-size:12px">Targets are set by the administrator. Updates live with DevOps and NetSuite.</span>
+          <span class="muted" style="font-size:12px">Green: on target · orange: close · red: behind. The administrator sets the targets; the numbers update with every DevOps and NetSuite refresh.</span>
         </section>
       </aside>
     </div>

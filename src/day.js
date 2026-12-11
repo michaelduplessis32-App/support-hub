@@ -275,3 +275,44 @@ $("vUnas").addEventListener("click", async (e) => {
   catch (err) { banner("err", `Couldn't assign case ${esc(k)}: ${esc(err.message)}`); }
   finally { S.duBusy = ""; reDu(); }
 });
+
+/* ---------- My day › Today's performance: how the day is going, next to the team (live, from the same data as My day) ---------- */
+S.dperfOpen = store.get("sh.dperfOpen", true);
+function renderDayPerf(view) {
+  const box = $("dayPerf"); if (!box) return;
+  const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
+  const me = view.all ? null : view.person;
+  if (!team.length && !me) { box.hidden = true; return; }
+  const isMe = (p) => !!me && (me.email ? lc(p.email) === lc(me.email) : !!me.name && lc(p.name) === lc(me.name));
+  const rows = team.map((p) => ({ p, d: ENGINE.dayStats(personData(p)), leave: !!ENGINE.onLeave(p) }));
+  if (me && (me.email || me.name) && !rows.some((r) => isMe(r.p))) rows.push({ p: me, d: ENGINE.dayStats(personData(me)), leave: !!ENGINE.onLeave(me) });
+  const working = rows.filter((r) => !r.leave);
+  const mine = me && rows.find((r) => isMe(r.p));
+  const avg = (k) => (working.length ? working.reduce((a, r) => a + r.d[k], 0) / working.length : 0);
+  const fmt1 = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const place = (k) => { if (!mine || mine.leave || working.length < 2 || !mine.d[k]) return ""; const n = 1 + working.filter((r) => r !== mine && r.d[k] > mine.d[k]).length; const tie = working.some((r) => r !== mine && r.d[k] === mine.d[k]);
+    return n === 1 && mine.d[k] > 0 ? (tie ? "Joint most in the team" : "Most in the team") : `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]} of ${working.length}`; };
+  const who = view.self ? "You" : me ? (me.name || "").split(" ")[0] : "";
+  const stamp = new Date().toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" });
+  const src = S.demo ? "sample data" : S.nsLive ? "NetSuite live" : S.crmData && S.crmData.importedAt ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data yet";
+  const tiles = mine ? [
+    { k: "closed", l: "Closed today", s: `${plural(mine.d.casesClosed, "case")} · ${plural(mine.d.devopsClosed, "DevOps item")}` },
+    { k: "activity", l: "Activity today", s: "Tickets updated today" },
+    { k: "newIn", l: "New in today", s: "Cases received today" },
+    { k: "reminders", l: "Reminders attended", s: "Acted on today" },
+  ].map((t) => `<div class="dpt"><span class="l">${t.l}</span><span class="v">${mine.d[t.k]}</span><span class="s">${esc(t.s)}</span><span class="cmp">Team average ${fmt1(avg(t.k))}${place(t.k) ? " · " + esc(place(t.k)) : ""}</span></div>`).join("") : "";
+  const sorted = rows.slice().sort((a, b) => (a.leave - b.leave) || b.d.closed - a.d.closed || b.d.activity - a.d.activity || String(a.p.name).localeCompare(String(b.p.name)));
+  const maxC = Math.max(1, ...rows.map((r) => r.d.closed)), maxA = Math.max(1, ...rows.map((r) => r.d.activity));
+  const bar = (v, m, cls) => `<span class="dpbar"><span class="${cls}" style="width:${Math.round((v / m) * 100)}%"></span></span><b>${v}</b>`;
+  box.hidden = false;
+  box.innerHTML = `<div class="dphead"><h2 id="dayPerfH">Today's performance</h2><span class="muted" style="font-size:12.5px"><span class="livedot" aria-hidden="true"></span>Live · updated ${esc(stamp)} · ${esc(src)}</span>
+      <button type="button" class="btn2 small" data-dperf-tog aria-expanded="${S.dperfOpen}">${S.dperfOpen ? "Show less" : "Show the team"}</button></div>
+    ${mine ? `<div class="dptiles" aria-label="${esc(who)} today">${tiles}</div>` : ""}
+    ${S.dperfOpen || !mine ? `<div class="tablebox"><table class="dptable"><thead><tr><th>Team today</th><th>Closed</th><th>Activity</th><th>New in</th><th>Reminders attended</th><th>Open now</th></tr></thead><tbody>
+      ${sorted.map((r) => { const self = mine && r === mine;
+        return `<tr class="${self ? "me" : ""} ${r.leave ? "away" : ""}"><td><b>${esc(r.p.name || r.p.email)}</b>${self && !/^you$/i.test(r.p.name || "") ? ` <span class="pill">${view.self ? "You" : "Viewing"}</span>` : ""}${r.leave ? ' <span class="pill">On leave</span>' : ""}</td>
+          <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td>${r.d.newIn}</td><td>${r.d.reminders}</td><td>${r.d.open}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <div class="help" style="margin-top:6px">Since midnight. <b>Closed</b>: CRM cases and DevOps items closed today. <b>Activity</b>: their tickets that changed today (an email, a note, a status). <b>New in</b>: cases they received today. Team average leaves out people on leave.</div>` : ""}`;
+}
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-dperf-tog]")) { S.dperfOpen = !S.dperfOpen; store.set("sh.dperfOpen", S.dperfOpen); renderDay(); } });

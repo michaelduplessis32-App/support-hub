@@ -79,7 +79,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const clients = [...t.d.querySelectorAll(".daytable tbody tr td:nth-child(5)")].map((x) => x.textContent).filter((x) => x !== "—");
   ok("staff: Do next sorts by column", clients.join() === [...clients].sort((a, b) => a.localeCompare(b)).join(), clients.join());
   t.d.querySelector('[data-dsort="rank"]').click(); await wait(50);
-  ok("staff: scorecard shows", t.d.getElementById("dayKpis").children.length === 14 && /On track|Needs attention|Off track/.test(t.d.getElementById("dayOverall").textContent));
+  ok("staff: scorecard shows", t.d.getElementById("dayKpis").children.length === 14 && /On target|Some targets need attention|Behind on targets/.test(t.d.getElementById("dayOverall").textContent));
   // insights
   await t.E("openInsight({ caseKey: '10500' })");
   await wait(300);
@@ -131,7 +131,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const asDay = t.d.getElementById("dayList").textContent;
   ok("admin: sees Petunia's day", /Petunia Thipe's day/.test(t.d.getElementById("dayHello").textContent) && /10500/.test(asDay) && /10501/.test(asDay) && !t.d.getElementById("dayViewing").hidden, asDay.slice(0, 200));
   ok("admin: Petunia's to-dos are read-only", [...t.d.querySelectorAll("#dayTodos input")].every((c) => c.disabled) && t.d.getElementById("dayTodoForm").hidden);
-  ok("admin: Petunia's scorecard", /Petunia's scorecard/.test(t.d.getElementById("dayKpiH").textContent));
+  ok("admin: Petunia's scorecard", /Petunia's targets/.test(t.d.getElementById("dayKpiH").textContent));
   t.d.getElementById("dayBack").click(); await wait(100);
   ok("admin: back to own day", /Good (morning|afternoon|evening)/.test(t.d.getElementById("dayHello").textContent) && t.d.getElementById("dayViewing").hidden);
   t.E("show('perf')"); await wait(100);
