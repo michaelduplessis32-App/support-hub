@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 88 · 2026-12-11 10:50
+- The My day glow follows the **client type**: Team › Assign cases › Clients & their consultants › **3. Glow on My day** sets a colour per type (No colour, Red, Blue, Orange, Green, Purple). Standard: **Strategic red, Dealer blue, Corporate and Standard no colour**. Types you add yourself appear there too. The badge on the work item names the type, e.g. "★ Dealer customer"
+
 ## Build 87 · 2026-12-11 10:43
 - AHT's 14 strategic clients are now standard in every Hub (Team › Assign cases › Clients & their consultants › Client types): Hopelands Cancer Centre (135192), Toyota SA Manufacturing (M_113397), Sandton Oncology (19693), Impala Platinum (M_113409, M_115051), University of PTA (M_113761), North West University (M_116435), University of Pretoria (M_113347), Stellenbosch University (153448), VWSA of SA (M_113762), Drs du Toit Mcadam (134706, M_112090), Cancer Care HealthOne (2581) and Mosselbay Cancer (M_112092). Matched on customer number and name, so their NetSuite names count. They're added once; a client that's already there (full name, or another type) is left as it is, and one removed later stays removed
 

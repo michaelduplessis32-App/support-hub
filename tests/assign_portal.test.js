@@ -157,6 +157,14 @@ const TEAM = JSON.stringify([
     ok("Project days are not counted as leave days", t.E(`ENGINE.awayOn(${p}, new Date("${iso(21)}T10:00"), "leave")`) === null && !!t.E(`ENGINE.awayOn(${p}, new Date("${iso(21)}T10:00"), "project")`)); }
   const r2 = [...t.d.querySelectorAll(".asrow")].find((r) => /10701/.test(r.textContent));
   ok("easy password case goes to the junior", /Easy/.test(r2.textContent) && /Suggested: Ayesha Khan/.test(r2.textContent), r2.textContent.slice(0, 400));
+  // ---------- glow colour per client type ----------
+  await tab("clients");
+  { const seg = (ty) => [...t.d.querySelectorAll(`[data-as-glow="${ty}"]`)];
+    ok("Clients tab: a glow colour per client type, standard Strategic red, Dealer blue, Corporate and Standard none", seg("Strategic").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "red" && seg("Dealer").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "blue" && seg("Corporate").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "" && seg("Standard").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "");
+    seg("Dealer").find((b) => b.dataset.v === "orange").click(); await wait(30);
+    click(t, "[data-as-save]"); await wait(300);
+    ok("glow colour saved", t.E("HUB.cfg.typeGlow.Dealer") === "orange" && t.E("clientGlow('Hopelands').colour") === (t.E("clientTypeOf('Hopelands')") === "Dealer" ? "orange" : t.E("clientGlow('Hopelands').colour")));
+    t.E("HUB.cfg.typeGlow = {}"); }
   // ---------- assign by hand ----------
   click(t, '[data-as-go="10700"]'); await wait(400);
   let ac = nsCalls(t, "assignCase");

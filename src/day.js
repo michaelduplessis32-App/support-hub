@@ -68,13 +68,13 @@ function dayCard(r) {
   const ci = ck ? caseInfo(ck) : null, canNs = !!ci;
   const timing = S.workTimer && ((ck && S.workTimer.caseKey === ck) || (r.kind === "do" && S.workTimer.devopsId === r.id));
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
-  // Strategic customers: a flashing red glow draws the consultant's eye to the ticket
-  const client = r.client || (ci && ci.client) || "", strat = !!client && typeof isStrategicClient === "function" && isStrategicClient(client);
-  return `<article class="wkcard pri-${r.tone}${strat ? " wkstrat" : ""}" aria-label="${esc(r.title)}${strat ? " (strategic customer)" : ""}">
+  // a flashing glow in the colour set for the client's type (Strategic red, Dealer blue, …) draws the consultant's eye
+  const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client) : { colour: "" };
+  return `<article class="wkcard pri-${r.tone}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}" aria-label="${esc(r.title)}${gl.colour ? ` (${esc(gl.type)} customer)` : ""}">
     <div class="wkmain">
       <div class="wkrefs">${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
       <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
-      <div class="wkmeta">${strat ? '<span class="stratbadge">★ Strategic customer</span> ' : ""}${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
       ${dayStatusLines(r)}
       <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> ${esc(r.why)}</div>
     </div>

@@ -391,7 +391,8 @@ function asDraftNew() {
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client, type }));
-  return { s, clientRules, clientTypes, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
+  return { s, clientRules, clientTypes, typeGlow, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -495,7 +496,13 @@ function renderAssignSetup() {
         <td><input class="inp small" list="asTypeList" data-as-ct="${i}" data-k="type" value="${esc(x.type)}" placeholder="e.g. Strategic" aria-label="Type"></td>
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
-    <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>`;
+    <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>
+    <h4 style="margin:24px 0 4px">3. Glow on My day <span class="muted" style="font-weight:400">per client type</span></h4>
+    <p class="help" style="margin-top:0">A work item on My day for a client of this type flashes with this colour, so the consultant sees it first.</p>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client type</th><th>Glow</th></tr></thead><tbody>
+      ${[...new Set([...Object.keys(TYPE_GLOW_DEFAULT), ...d.clientTypes.map((x) => String(x.type || "").trim()).filter(Boolean)])].map((t) => `<tr><td><b>${esc(t)}</b></td>
+        <td><div class="seg" role="group" aria-label="Glow for ${esc(t)}">${GLOW_COLOURS.map(([v, l]) => `<button type="button" data-as-glow="${esc(t)}" data-v="${v}" aria-pressed="${(d.typeGlow[t] || "") === v}">${v ? `<span class="glowdot glow-${v}" aria-hidden="true"></span> ` : ""}${l}</button>`).join("")}</div></td></tr>`).join("")}
+    </tbody></table></div>`;
   }
   if (tab === "subject") body = `<p class="help">When a case subject contains one of the words, it goes to the people named, in that order. Words are matched as whole words, in any case ("tax" doesn't match "taxonomy"). The first rule that matches counts.</p>
     <div class="asrules">${s.subjectRules.map((r, i) => `<div class="asrulecard">
@@ -570,6 +577,7 @@ async function asSaveSetup() {
   cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
     subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
   cfg.clientTypes = {}; d.clientTypes.filter((x) => x.client && x.type).forEach((x) => { cfg.clientTypes[x.client] = x.type; });
+  cfg.typeGlow = { ...(d.typeGlow || {}) };
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
@@ -606,6 +614,7 @@ function asWire() {
     if (t.dataset.asCradd !== undefined) { AS.draft.clientRules.push({ match: [], people: [], mode: t.dataset.asCradd === "1" ? "prefer" : "always", priority: t.dataset.asCradd === "1" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in^="cr"][data-chip-in$="-match"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asCrdel !== undefined) { AS.draft.clientRules.splice(Number(t.dataset.asCrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asGlow !== undefined) { AS.draft.typeGlow = { ...(AS.draft.typeGlow || {}), [t.dataset.asGlow]: t.dataset.v || "" }; return renderAssignSetup(); }
     if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }

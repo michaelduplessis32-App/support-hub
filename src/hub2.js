@@ -226,6 +226,18 @@ function caseInfo(k) {
   const clientType = at(ci.clientType) || clientTypeOf(r.client);
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
+/* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
+const TYPE_GLOW_DEFAULT = { Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
+const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["orange", "Orange"], ["green", "Green"], ["purple", "Purple"]];
+/** The glow colour for a client's work items ("" = none) and the type it comes from. */
+function clientGlow(client) {
+  if (!client) return { colour: "", type: "" };
+  const map = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
+  let type = clientTypeOf(client);
+  if (!type && isStrategicClient(client)) type = "Strategic";
+  const k = Object.keys(map).find((x) => lc(x) === lc(type));
+  return { colour: k ? map[k] || "" : "", type };
+}
 function clientTypeOf(client) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
   const hit = Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2));
