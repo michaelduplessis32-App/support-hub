@@ -8,7 +8,7 @@
    This is a lock against accidents and curiosity: the Hub is a web page, so someone with the know-how could get past it.
    What people can see and change in DevOps and NetSuite is still decided by their own token and login.
    ===================================================================== */
-const LOCKED_GROUPS = new Set(["unas", "team", "cases", "auto", "admin"]);
+const LOCKED_GROUPS = new Set(["dperf", "unas", "team", "cases", "auto", "admin"]);
 const LOCK_IDLE = 15 * 60000;
 const LOCK_DEFAULT = { salt: "pBqg4odBuc3f2XUmkj4uSw==", hash: "Tr0NyXAV5OT8dEI3FhWFUdjRFhq9SJAFlf6DmqpxIFg=", iter: 210000 };                                   // the first password, until it's changed in Settings
 const LOCK = { tries: 0, waitUntil: 0, next: null, clickAt: 0 };

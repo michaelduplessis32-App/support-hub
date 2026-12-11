@@ -9,12 +9,12 @@ const HUB = {
 };
 /* Screens only the administrator sees. Consultants get My day, Schedule and All cases. */
 /* users (non-administrators) see only My day and Schedule, with their own work */
-const STAFF_VIEWS = new Set(["day", "mine", "sched", "dperf"]);
+const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
 const staffBlocked = (v) => !STAFF_VIEWS.has(v);
 const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
 const VIEW_SECTIONS = { sched: "vSched", dperf: "vDperf", unas: "vUnas", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
 const VIEW_GROUP = { sched: "sched", dperf: "dperf", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
-const GROUP_TITLE = { sched: "Schedule", dperf: "Daily performance", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
+const GROUP_TITLE = { sched: "Schedule", dperf: "Staff performance", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- settings (kept in this browser) ---------- */
 function hubRules() {

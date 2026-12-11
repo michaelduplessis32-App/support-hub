@@ -276,7 +276,7 @@ $("vUnas").addEventListener("click", async (e) => {
   finally { S.duBusy = ""; reDu(); }
 });
 
-/* ---------- Daily performance (own section): each support person's numbers for a period, next to the team,
+/* ---------- Staff performance (own section, administrator only): each support person's numbers for a period, next to the team,
    with their leave, project and half days so a quiet period can be read for what it is ---------- */
 S.dperfOpen = true;
 const dpKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
@@ -327,7 +327,7 @@ function renderDperf() {
   const bar = (v, m, cls) => `<span class="dpbar"><span class="${cls}" style="width:${Math.round((v / m) * 100)}%"></span></span><b>${v}</b>`;
   const P = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["lastweek", "Last week"], ["month", "This month"], ["lastmonth", "Last month"]];
   const awayTxt = (a) => [a.leave ? `${n1(a.leave)} leave` : "", a.project ? `${n1(a.project)} project` : "", a.halfDays ? plural(a.halfDays, "half day") : ""].filter(Boolean).join(" · ");
-  box.innerHTML = `<div class="dphead"><h2 id="dayPerfH">Daily performance</h2><span class="muted" style="font-size:12.5px">${live ? '<span class="livedot" aria-hidden="true"></span>Live · ' : ""}updated ${esc(stamp)} · ${esc(src)}</span></div>
+  box.innerHTML = `<div class="dphead"><h2 id="dayPerfH">Staff performance</h2><span class="muted" style="font-size:12.5px">${live ? '<span class="livedot" aria-hidden="true"></span>Live · ' : ""}updated ${esc(stamp)} · ${esc(src)}</span></div>
     <div class="dpfilters">
       <div class="seg" role="group" aria-label="Period">${P.map(([k, l]) => `<button type="button" data-dprange="${k}" aria-pressed="${R.preset === k}">${l}</button>`).join("")}</div>
       <label class="field" style="margin:0">From<input class="inp small" type="date" id="dpFrom" value="${esc(R.from)}" max="${esc(today)}"></label>

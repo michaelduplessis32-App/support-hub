@@ -63,11 +63,11 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
   T.E('show("day")'); await wait(300);
   ok("My day no longer has the performance panel", !T.d.querySelector("#vDay #dayPerf"));
   const nav = [...T.d.querySelectorAll("#sideNav .navbtn")].map((b) => b.dataset.view);
-  ok("Daily performance: its own section, between Schedule and Not assigned", nav.indexOf("dperf") === nav.indexOf("sched") + 1 && nav.indexOf("unas") === nav.indexOf("dperf") + 1, nav);
+  ok("Staff performance: its own section, between Schedule and Not assigned", nav.indexOf("dperf") === nav.indexOf("sched") + 1 && nav.indexOf("unas") === nav.indexOf("dperf") + 1, nav);
   T.E('show("dperf")'); await wait(300);
   const box = T.d.getElementById("dayPerf");
   const txt = () => box.textContent.replace(/\s+/g, " ");
-  ok("Daily performance: shows, live for today", !T.d.getElementById("vDperf").hidden && /Daily performance/.test(txt()) && /Live · updated \d\d:\d\d/.test(txt()) && T.d.getElementById("pageTitle").textContent === "Daily performance", txt().slice(0, 200));
+  ok("Staff performance: shows, live for today", !T.d.getElementById("vDperf").hidden && /Staff performance/.test(txt()) && /Live · updated \d\d:\d\d/.test(txt()) && T.d.getElementById("pageTitle").textContent === "Staff performance", txt().slice(0, 200));
   ok("…my four numbers, each with the team average", box.querySelectorAll(".dpt").length === 4 && [...box.querySelectorAll(".dpt .cmp")].every((c) => /Team average \d/.test(c.textContent)), txt().slice(0, 400));
   const team = T.E("supportPeople().filter((p) => p.active !== false && p.email).length");
   const rows = () => [...box.querySelectorAll(".dptable tbody tr")];
@@ -88,6 +88,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
   const f2 = T.d.getElementById("dpFrom"); f2.value = T.E('dpPreset("today").from'); f2.dispatchEvent(new T.w.Event("change", { bubbles: true })); await wait(100);
   ok("From/To: From after To moves To along", T.E("dpRangeNow().to") >= T.E("dpRangeNow().from"));
   T.d.querySelector('#dayPerf [data-dprange="today"]').click(); await wait(100);
+  ok("Staff performance: locked like the other administrator sections", T.E('isLockedGroup("dperf")') === true && T.E('LOCKED_GROUPS.has("unas")') === true);
   T.E('show("day")'); await wait(200);
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));

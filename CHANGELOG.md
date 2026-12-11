@@ -2,8 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 109 · 2026-12-11 22:16
+- The section is called **Staff performance** and is locked with the other administrator sections (support users don't see it until it's unlocked)
+
 ## Build 108 · 2026-12-11 22:03
-- **Daily performance is its own section** in the menu, between Schedule and Not assigned (no longer on My day). Everyone can open it
+- **Staff performance is its own section** in the menu, between Schedule and Not assigned (no longer on My day). It's locked with the other administrator sections (Unlock / administrator sign-in)
 - **Period:** Today, Yesterday, This week, Last week, This month, Last month, or your own **From** and **To** dates (remembered). Live when the period includes today
 - **Time away per person** for the period: leave days, project days and half days (from People & access), **Days available** (working days minus time away) and **Closed per day** (closed ÷ days available), so a manager can see who was away before comparing. People away the whole period are marked and left out of the averages
 
