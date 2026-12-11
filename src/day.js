@@ -214,10 +214,11 @@ function dayUnassigned(view) {
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `${view.unas ? `${overrideNote()}<div style="margin-top:10px">${asFilterBar(all)}</div>${rows.length ? "" : '<div class="empty">No cases match these filters.</div>'}` : ""}<div class="wklist" style="margin-top:4px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
-      return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}">
+      const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.email) : { colour: "" };   // the client type's glow, as on My day
+      return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}"${gl.colour ? ` aria-label="${esc(c.subject || "")} (${esc(gl.type)} customer)"` : ""}>
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
-          <div class="wkmeta">${[c.client, c.product, c.category, c.status].filter(Boolean).map(esc).join(" · ")}</div>
+          <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[c.client, c.product, c.category, c.status].filter(Boolean).map(esc).join(" · ")}</div>
           <div class="wkmeta" style="display:flex;flex-wrap:wrap;gap:4px 0">${caseAgeHtml(c)}${caseEscHtml(c)}</div>
           ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>

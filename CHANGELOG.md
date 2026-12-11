@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 91 · 2026-12-11 12:26
+- The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day
+
 ## Build 90 · 2026-12-11 12:13
 - **Which clients go first** when cases are assigned (automatic run, suggestions, Assign all, and the order of the Not assigned lists): ★ jump-the-queue clients, then **Strategic**, then **Dealer**, then everyone else; oldest first within each
 - Client types (Team › Assign cases › Clients & their consultants): each line has an **Email contains** field (e.g. `@isuzu.co.za, isuzu`). A case whose email address contains one of these counts as that client's type, also when NetSuite didn't link the customer. It counts for the queue order, the strategic rules and the My day glow. The customer's name is still checked first

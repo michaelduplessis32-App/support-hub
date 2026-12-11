@@ -319,9 +319,10 @@ function renderAssignMain() {
       + (batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
-        return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}">
+        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.email) : { colour: "" };
+        return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}">
         <span class="bar ${c.prioClient ? "red" : c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
-        <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
+        <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
           ${c.subjectRule ? `<span class="m">Subject has "<b>${esc(c.subjectRule.hit)}</b>": ${c.subjectRule.mode === "prefer" ? "preferably" : "only"} for ${esc(c.subjectRule.names.join(", "))}</span>` : ""}
           ${c.keyRule && !c.prioClient ? `<span class="m">Client rule (${esc(c.keyRule.hit)}): ${esc((c.keyRule.people || []).map(nameOf).join(", "))}</span>` : ""}
           <span class="m">${caseAgeHtml(c)} ${caseEscHtml(c)}</span><span class="m">${[c.client, c.strategic ? "Strategic" : c.clientType, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>

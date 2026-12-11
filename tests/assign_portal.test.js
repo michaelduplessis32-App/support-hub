@@ -214,6 +214,17 @@ const TEAM = JSON.stringify([
     t.d.querySelector("#unasBody [data-as-fclear]").click(); await wait(100);
     t.E('show("day")'); await wait(100);
     ok("My day's small Not assigned panel stays simple (no filters)", !t.d.querySelector("#vDay [data-as-fdo]"));
+    { const k = t.E('[...document.querySelectorAll("#vDay [data-du-go], #unasBody [data-du-go]")].map((b) => b.dataset.duGo)[0] || unassignedCases()[0].key');
+      const cl = t.E(`caseInfo("${k}").client`);
+      t.E(`HUB.cfg.clientTypes = { ...HUB.cfg.clientTypes, ${JSON.stringify(cl)}: "Strategic" }; HUB.cfg.typeGlow = {}`);
+      t.E('show("unas")'); await wait(150);
+      const card = [...t.d.querySelectorAll("#unasBody .wkcard")].find((c) => c.querySelector(`[data-du-go="${k}"]`));
+      ok("Not assigned screen: a strategic client's case glows red, with the badge", card && card.classList.contains("glow-red") && /Strategic customer/.test(card.textContent));
+      const other = [...t.d.querySelectorAll("#unasBody .wkcard")].find((c) => !c.textContent.includes(cl));
+      ok("…a client without a glow type doesn't glow", !other || other.classList.contains("wkglow") === !!t.E(`clientGlow(${JSON.stringify((other.querySelector(".wkmeta") || {}).textContent || "")}).colour`) || !other.classList.contains("glow-red"));
+      t.E('show("assign")'); await wait(150);
+      ok("Team › Assign cases list: the same glow", !!t.d.querySelector("#asList .asrow.glow-red") && /Strategic customer/.test(t.d.querySelector("#asList .asrow.glow-red").textContent));
+      t.E(`delete HUB.cfg.clientTypes[${JSON.stringify(cl)}]`); }
     t.E('show("assign")'); await wait(200);
   }
   // ---------- override: anyone, whatever their workload or leave (needs the PIN) ----------
