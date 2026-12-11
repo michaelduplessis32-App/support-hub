@@ -163,6 +163,7 @@ function openWork({ caseKey: k, devopsId, tab } = {}) {
   if (ck) ids = devopsOfCase(ck);
   else if (devopsId) { const ks = casesOfDevops(Number(devopsId)); if (ks.length) ck = ks[0]; ids = [...new Set([Number(devopsId), ...(ck ? devopsOfCase(ck) : [])])]; }
   if (typeof AI !== "undefined") { AI.out = null; AI.err = ""; AI.undo = null; }
+  if (typeof CE !== "undefined") { CE.subs = null; CE.subsFor = ""; CE.res = null; }   // nothing of the last case's category choice carries over
   Object.assign(W, { histLoading: false, open: true, seq: W.seq + 1, caseKey: ck, ids: ids.map(Number), doSel: devopsId ? Number(devopsId) : ids[0] ? Number(ids[0]) : null, tab: tab || (ck ? "overview" : "devops"), ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} });
   if (!ck && W.tab === "overview") W.tab = "devops";
   wRender();
@@ -435,7 +436,7 @@ function wOverview() {
       ["Contact", n ? [n.contactText, n.contactEmail || n.email, n.phone].filter(Boolean).join(" · ") : ""],
       ["Assigned to", n ? n.assignedText : ci.assigned], ["Priority", n ? n.priorityText : ""], ["Product", ci.product],
       ["Opened", dfmt((n && n.created) || ci.created)], ["Last update", (n && n.modified) || ci.modified ? ago(new Date((n && n.modified) || ci.modified)) : ""],
-      ["Origin", n && n.origin], ["Category", n && n.category],
+      ["Origin", n && n.origin], ["Category", n && n.category], ["Sub category", n && (n.subcategory || (ci && ci.subcategory))],
     ])}
     ${(() => { const canNs = S.demo || (nsLiveNow() && nsCan("assignCase")); const ps = people().filter((p) => p.active !== false && p.email);
       return `<div class="wrow" style="flex-wrap:wrap"><label class="wlabel" for="wReCase">Reassign the case to</label><select class="inp small" id="wReCase" data-wf="reCase"><option value="">Choose a consultant…</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${wf("reCase") === lc(p.email) ? "selected" : ""}>${esc(p.name || p.email)}${typeof ENGINE !== "undefined" && ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</select>

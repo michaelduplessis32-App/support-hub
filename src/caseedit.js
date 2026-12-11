@@ -17,9 +17,18 @@ function ceChosen() {
   return { cat, sub, subs, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || ""), needsSub: !!(n.subcategoryField && subs.length) };
 }
 /** Category and sub category, with the same lists as NetSuite (sub categories follow the category). Shown with the Status. */
+/** A list of options that always holds the case's own value (NetSuite can leave out an inactive or filtered one). */
+function ceWithCurrent(list, id, name) {
+  const xs = (list || []).slice();
+  if (id && !xs.some((o) => String(o.id) === String(id))) xs.unshift({ id: String(id), name: name || `(current, number ${id})` });
+  return xs;
+}
 function wCategoryRow() {
   const n = W.ns && W.ns.case; if (!n) return "";
-  const cats = W.ns.categories || [], canCat = ceCan("setCategory"), x = ceChosen();
+  const canCat = ceCan("setCategory"), x0 = ceChosen();
+  const cats = ceWithCurrent(W.ns.categories, n.categoryId, n.category);
+  const x = { ...x0, subs: x0.cat === (n.categoryId || "") ? ceWithCurrent(x0.subs, n.subcategoryId, n.subcategory) : x0.subs };
+  if (!cats.length && (n.category || n.subcategory)) return `<div class="wrow cecat"><span><b>Category:</b> ${esc(n.category || "(none)")}${n.subcategoryField || n.subcategory ? ` · <b>Sub category:</b> ${esc(n.subcategory || "(none)")}` : ""}</span></div>${canCat ? "" : ceOld()}`;
   const closing = ceIsClosing(wf("status", n.status)) && wf("status", n.status) !== n.status;
   const missing = closing && (!x.cat || (x.needsSub && !x.sub));
   return `<div class="wrow cecat ${closing ? "closing" : ""}" style="flex-wrap:wrap;align-items:flex-end">

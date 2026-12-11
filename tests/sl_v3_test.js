@@ -5,7 +5,7 @@ const ok = (n, c, i) => { if (c) pass++; else { fail++; console.log('FAIL', n, i
 
 function world(params = {}) {
   const calls = { submit: [], created: [], email: [], cache: {}, audit: [], errors: [] };
-  const caseFields = { casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x' };
+  const caseFields = { custevent_subcat_old: '', casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x', custevent_subcat: '31' };
   const texts = { status: 'In Progress', priority: 'High', company: 'Hopelands', contact: 'Thandi N', assigned: 'Lerato M' };
   const fakeRec = (type) => {
     const vals = {}, txt = {};
@@ -16,7 +16,7 @@ function world(params = {}) {
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
       getFields: () => (type === 'customer' ? ['custentity_region', 'custentity_aht_practice_no'] : Object.keys(caseFields)),
-      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat_old: { label: 'Sub Category (old)', getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
@@ -189,7 +189,9 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
 { // v7: category, company, contacts
   const w = world({ custscript_aht_shc_subcat: 'custevent_subcat', custscript_aht_shc_practice: 'custentity_practice' });
   const c = w.post('case', { caseId: '123' });
-  ok('case: categories and sub categories read', c.data && c.data.categories.length === 2 && c.data.subcategories[0].name === 'Exports' && c.data.case.subcategoryField === 'custevent_subcat', c.data && { cats: c.data.categories, sub: c.data.subcategories, err: c.data.errors });
+  { const w0 = world({}); const c0 = w0.post('case', { caseId: '123' }, 'SC0');
+  ok('sub category field found by its exact label, not the older look-alike', c0.data && c0.data.case.subcategoryField === 'custevent_subcat', c0.data && c0.data.case.subcategoryField); }
+ok('case: categories and sub categories read', c.data && c.data.categories.length === 2 && c.data.subcategories[0].name === 'Exports' && c.data.case.subcategoryField === 'custevent_subcat', c.data && { cats: c.data.categories, sub: c.data.subcategories, err: c.data.errors });
   const sc = w.post('setCategory', { caseId: '123', category: '4', subcategory: '' }, 'C1');
   const saved = w.calls.created.find((x) => x.type === 'supportcase');
   ok('setCategory: saves category and sub category', sc.data && sc.data.ok && saved && saved.vals.category === '4' && saved.vals.custevent_subcat === '', { sc, saved });

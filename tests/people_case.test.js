@@ -101,6 +101,17 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   // ---------- case edits ----------
   t.E('W.tab = "overview"; wRender()'); await wait(100);
   ok("case: editable details card", !!q("#wCaseEdit") && q('[data-wf="ceCat"]').value === "3" && q('[data-wf="ceSub"]').value === "31");
+  // the case's own category and sub category always show, even when NetSuite's lists leave them out
+  { const keep = t.E("JSON.stringify({ c: W.ns.case, cats: W.ns.categories, subs: W.ns.subcategories })");
+    t.E('W.ns.case.categoryId = "77"; W.ns.case.category = "Payroll (old)"; W.ns.case.subcategoryId = "771"; W.ns.case.subcategory = "Tax certificates"; W.ns.categories = W.ns.categories.filter((c) => c.id !== "77"); W.ns.subcategories = []; delete W.f.ceCat; delete W.f.ceSub; wRender()'); await wait(50);
+    const cat = q('[data-wf="ceCat"]'), sub = q('[data-wf="ceSub"]');
+    ok("case: its category shows even when it isn't in NetSuite's list", cat.value === "77" && cat.options[cat.selectedIndex].textContent === "Payroll (old)", cat && cat.value);
+    ok("case: its sub category shows too", sub && sub.value === "771" && sub.options[sub.selectedIndex].textContent === "Tax certificates", sub && sub.value);
+    ok("case: nothing counts as changed (Save category stays off)", q('[data-ce="saveCat"]').disabled);
+    ok("case: the details list shows the sub category", /Sub category\s*Tax certificates/.test(t.d.getElementById("wBody").textContent.replace(/\s+/g, " ")) || /Tax certificates/.test(t.d.getElementById("wBody").textContent));
+    const k = JSON.parse(keep); t.E(`W.ns.case = ${JSON.stringify(k.c)}; W.ns.categories = ${JSON.stringify(k.cats)}; W.ns.subcategories = ${JSON.stringify(k.subs)}; wRender()`); await wait(50); }
+  // saved search columns: "Category" is the category, "Type" isn't when there is one; "Sub Category" is its own column
+  ok("columns: Category over Type; Sub Category found", t.E(`(() => { const keep = S.crmData; S.crmData = { cols: ["Case Number", "Type", "Sub Category", "Category"], rows: {} }; const c = crmCols(); S.crmData = keep; return c.category === 3 && c.subcategory === 2; })()`) && t.E(`(() => { const keep = S.crmData; S.crmData = { cols: ["Case Number", "Type"], rows: {} }; const c = crmCols(); S.crmData = keep; return c.category === 1 && c.subcategory === -1; })()`));
   setv(t, q('[data-wf="ceCat"]'), "1", "change"); await wait(500);
   ok("case: sub categories follow the category", [...q('[data-wf="ceSub"]').options].map((o) => o.textContent).join() === "(none),How to,Licensing");
   setv(t, q('[data-wf="ceSub"]'), "12", "change");

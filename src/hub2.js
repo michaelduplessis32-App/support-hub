@@ -266,7 +266,7 @@ const isDoClosed = (i) => CLOSED.includes(i.state);
 function crmCols() {
   const d = tabCrm(); const cols = (d && d.cols) || [];
   const find = (re) => cols.findIndex((c) => re.test(c));
-  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/case\s*category|issue\s*(type|category)|^category$|^case\s*type$|^type$/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
+  return { created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: find(/^(case\s*)?category$|issue\s*category/i) >= 0 ? find(/^(case\s*)?category$|issue\s*category/i) : find(/(?<!sub\s*-?\s*)case\s*category|issue\s*type|^case\s*type$|^type$/i), subcategory: find(/sub\s*-?\s*categ/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
 }
 /** Every email address the Hub knows for a case: the saved search's Email column, the case's own address and the
     addresses in its description (read with the descriptions), and the people on its emails once someone opened it. */
@@ -299,7 +299,7 @@ function caseInfo(k) {
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
   const tRank = ENGINE.typeRank;
   const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
-  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", subcategory: at(ci.subcategory) || r.subcategory || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Project: "purple", Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };

@@ -14,6 +14,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
   - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so new DevOps items get it, and the *Practice number field* setting can stay empty.
   - The Hub gets each open case's **email address** (with the descriptions it already reads), so it knows a Strategic or Dealer client by its email when NetSuite didn't link the customer on the case.
+  - The **sub category** field on the case is found by its exact label ("Sub Category") first, so an older look-alike field isn't used by mistake. If the Hub still shows the wrong sub category, set **Sub category field** (`custscript_aht_shc_subcat`) on the deployment to the right field ID.
 - **What to do:**
   1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 9 file in **Select File**, keep the same name and folder, and click **Save**.
   2. Open the file again. Its second line must say **Version 9**. Nothing needs to be redeployed, and no settings change.

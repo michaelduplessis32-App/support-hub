@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 100 · 2026-12-11 15:43
+- Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case
+- Saved search columns: a column named "Category" is the category; a "Type" / "Case type" column only counts when there's no category column. A "Sub Category" column is read as the sub category
+- Connector version 9 (not uploaded yet): the sub category field is found by its exact label ("Sub Category") first, not an older look-alike field
+
 ## Build 99 · 2026-12-11 14:04
 - My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item
 

@@ -19,6 +19,7 @@
  *       Tasks made or completed from the Hub never make NetSuite send an email (Notify assignee by email is off).
  *       The practice number is read from the customer's "AHT PRACTICE NO" field (Classification), also with no setting.
  *       caseTexts also gives each case's email address, so the Hub knows the client's type when the customer isn't linked.
+ *       The sub category field is found by its exact label first ("Sub Category"), not an older look-alike field.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -192,8 +193,12 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     const p = param('custscript_aht_shc_subcat');
     if (p) return String(p);
     try {
+      // the field labelled exactly "Sub Category" (or "Subcategory", "Case Sub Category") first; another "…sub category…" field only if there's none
       const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
-      for (const f of ids) { const fl = rec.getField({ fieldId: f }); if (fl && /sub\s*-?\s*categor/i.test(fl.label || '')) return f; }
+      const lab = (f) => { try { const fl = rec.getField({ fieldId: f }); return String((fl && fl.label) || '').trim(); } catch (e) { return ''; } };
+      const withLab = ids.map((f) => ({ f, l: lab(f) })).filter((x) => /sub\s*-?\s*categor/i.test(x.l) && !/old|legacy|previous|inactive/i.test(x.l));
+      const exact = withLab.find((x) => /^(case\s*)?sub\s*-?\s*categor(y|ies)$/i.test(x.l));
+      return (exact || withLab[0] || { f: '' }).f;
     } catch (e) { /* not found */ }
     return '';
   };
