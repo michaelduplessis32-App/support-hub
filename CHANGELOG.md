@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 86 · 2026-12-11 09:52
+- My day: work items for **Strategic customers** flash with a red glow and show a red **★ Strategic customer** badge, so the consultant sees them first. Only strategic customers flash (client type "Strategic" under Team › Assign cases › Clients & their consultants, or a strategic rule). On computers set to reduce motion, the glow stays on without flashing
+
 ## Build 85 · 2026-12-11 09:36
 - **Not assigned** (the menu item): filter the list by **Escalated** (tick one or more: escalated to each person or team, escalated but not known to whom, or not escalated, with a count each) and by **DevOps** (all / yes: has a DevOps item / no). The same filters are on Team › Assign cases, where "Assign all" then assigns only the cases shown. Remembered on this computer; **Clear filters** shows everything again
 - The **Override** button from Build 84 (it was only on Team › Assign cases) is now also on the Not assigned screen, with the same PIN, and shared between the two

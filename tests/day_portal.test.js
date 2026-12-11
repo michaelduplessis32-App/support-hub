@@ -40,6 +40,12 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     t.d.querySelector('[data-dmode="table"]').click(); await wait(100);
     ok("Table: a Created column you can sort by", !!t.d.querySelector('[data-dsort="created"]') && /CRM \d{1,2} \w{3} \d{4}/.test(t.d.getElementById("dayList").textContent));
     t.d.querySelector('[data-dmode="cards"]').click(); sel.value = "rank:1"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
+    { const rows = JSON.parse(t.E('JSON.stringify(doNextRows().map((r) => ({ client: r.client || ((dayCaseOf(r) && caseInfo(dayCaseOf(r))) || {}).client || "" })))'));
+      const strat = rows.map((r) => r.client).filter((c) => c && t.E(`isStrategicClient(${JSON.stringify(c)})`));
+      if (!strat.length) { const c = rows.find((r) => r.client).client; t.E(`HUB.cfg.clientTypes = { ...(HUB.cfg.clientTypes || {}), ${JSON.stringify(c)}: "Strategic" }; renderDay()`); await wait(50); }
+      const cards = [...t.d.querySelectorAll("#dayList .wkcard")];
+      const on = cards.filter((c) => c.classList.contains("wkstrat")), off = cards.filter((c) => !c.classList.contains("wkstrat"));
+      ok("Strategic customers: their work items flash red, with a badge; others don't", on.length > 0 && off.length > 0 && on.every((c) => /Strategic customer/.test(c.textContent)) && off.every((c) => !/Strategic customer/.test(c.textContent)) && /stratGlow/.test(t.E("[...document.styleSheets].map((x) => [...x.cssRules].map((r) => r.cssText).join(' ')).join(' ')")), { on: on.length, off: off.length }); }
     ok("Layout buttons: Table first (the grouped view), then List", [...t.d.querySelectorAll("[data-dmode]")].map((b) => b.textContent).join() === "Table,List");
     // My day colours can be changed
     const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
