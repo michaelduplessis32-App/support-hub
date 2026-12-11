@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 90 · 2026-12-11 12:13
+- **Which clients go first** when cases are assigned (automatic run, suggestions, Assign all, and the order of the Not assigned lists): ★ jump-the-queue clients, then **Strategic**, then **Dealer**, then everyone else; oldest first within each
+- Client types (Team › Assign cases › Clients & their consultants): each line has an **Email contains** field (e.g. `@isuzu.co.za, isuzu`). A case whose email address contains one of these counts as that client's type, also when NetSuite didn't link the customer. It counts for the queue order, the strategic rules and the My day glow. The customer's name is still checked first
+
 ## Build 89 · 2026-12-11 12:06
 - **Isuzu Motors South Africa (N1581259)** added to the standard strategic clients, next to the 14 from Build 87. Hubs that already have those 14 get Isuzu too, once (a Hub that already lists Isuzu, or later removes it, keeps its own choice)
 

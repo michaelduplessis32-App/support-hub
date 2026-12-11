@@ -239,8 +239,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const maker = cardDo && (cardDo.textContent.match(/created by ([^·\n]+?)\s*(Suggested|$)/) || [])[1];
   ok("unassigned: who created the linked DevOps item, and they're suggested", !!cardDo && !!maker && new RegExp("Suggested: " + maker.trim().replace(".", "\\.")).test(cardDo.textContent) && /Created DevOps \d+ for this case/.test(cardDo.textContent), cardDo && cardDo.textContent.replace(/\s+/g, " ").slice(0, 300));
   { const keys = [...du().querySelectorAll("[data-du-go]")].map((b) => b.dataset.duGo);
-    const ts = keys.map((k) => { const c = t.E(`JSON.stringify(caseInfo("${k}"))`); const o = JSON.parse(c); return o.created ? new Date(o.created).getTime() : Infinity; });
-    ok("unassigned: oldest case first", ts.every((v, i) => i === 0 || v >= ts[i - 1]), ts);
+    const info = keys.map((k) => { const x = t.E(`JSON.stringify((() => { const b = assignPlan().batch.find((y) => y.c.key === "${k}"); return { star: !!b.c.prioClient, rank: ENGINE.queueRank(b.c), created: b.c.created }; })())`); const o = JSON.parse(x); return { ...o, ts: o.created ? new Date(o.created).getTime() : Infinity }; });
+    const okOrder = info.every((v, i) => { if (!i) return true; const a = info[i - 1]; if (a.star !== v.star) return a.star; if (a.rank !== v.rank) return a.rank < v.rank; return v.ts >= a.ts; });
+    ok("unassigned: ★ clients, then Strategic, Dealer, the rest; oldest first within each", okOrder, info);
     ok("unassigned: created date and age on each case", [...du().querySelectorAll(".wkcard")].every((c) => /Created .+ · \d+ (day|hour)s? old|Created date unknown/.test(c.textContent))); }
   ok("unassigned: where the case is escalated to", /Escalated to Finance Cloud development/.test(du().textContent));
   const firstKey = du().querySelector("[data-du-go]").dataset.duGo;

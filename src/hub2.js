@@ -226,29 +226,41 @@ function caseInfo(k) {
   const closed = isCrmClosed(r.status);
   const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
-  const clientType = at(ci.clientType) || clientTypeOf(r.client);
+  const clientType = at(ci.clientType) || clientTypeOf(r.client, r.email || (ci.email >= 0 ? at(ci.email) : ""));
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
 const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["orange", "Orange"], ["green", "Green"], ["purple", "Purple"]];
 /** The glow colour for a client's work items ("" = none) and the type it comes from. */
-function clientGlow(client) {
-  if (!client) return { colour: "", type: "" };
+function clientGlow(client, email) {
+  if (!client && !email) return { colour: "", type: "" };
   const map = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  let type = clientTypeOf(client);
-  if (!type && isStrategicClient(client)) type = "Strategic";
+  let type = clientTypeOf(client, email);
+  if (!type && isStrategicClient(client, email)) type = "Strategic";
   const k = Object.keys(map).find((x) => lc(x) === lc(type));
   return { colour: k ? map[k] || "" : "", type };
 }
-function clientTypeOf(client) {
+/** The client's type from Team › Assign cases › Client types: by the customer's name, or else by the case's
+    email address containing one of that client's "Email contains" parts (for cases NetSuite didn't link to the customer). */
+function clientTypeOf(client, email) {
   const map = (HUB.cfg && HUB.cfg.clientTypes) || {};
-  const hit = Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2));
-  return hit ? map[hit] : "";
+  const hit = client ? Object.keys(map).find((n) => lc(n) === lc(client) || (lc(client).includes(lc(n)) && n.length > 2)) : null;
+  if (hit) return map[hit];
+  const em = lc(email || ""); if (!em) return "";
+  const parts = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
+  const byMail = Object.keys(parts).find((n) => map[n] && (parts[n] || []).some((x) => x && em.includes(lc(x))));
+  return byMail ? map[byMail] : "";
 }
-function isStrategicClient(client) {
+/** The client (as named under Client types) whose "Email contains" matches this address, if any. */
+function clientByEmail(email) {
+  const em = lc(email || ""), parts = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
+  return em ? Object.keys(parts).find((n) => (parts[n] || []).some((x) => x && em.includes(lc(x)))) || "" : "";
+}
+function isStrategicClient(client, email) {
+  if (!client && !email) return false;
+  if (/strategic/i.test(clientTypeOf(client, email))) return true;
   if (!client) return false;
-  if (/strategic/i.test(clientTypeOf(client))) return true;
   try { return typeof P !== "undefined" && P.rules && strategicHits([client], P.rules).length > 0; } catch (e) { return false; }
 }
 function caseUrl(info) {

@@ -159,6 +159,14 @@ const TEAM = JSON.stringify([
   ok("easy password case goes to the junior", /Easy/.test(r2.textContent) && /Suggested: Ayesha Khan/.test(r2.textContent), r2.textContent.slice(0, 400));
   // ---------- glow colour per client type ----------
   await tab("clients");
+  { click(t, "[data-as-ctadd]"); await wait(30);
+    const last = (k) => [...t.d.querySelectorAll(`[data-as-ct][data-k="${k}"]`)].pop();
+    const set = (el, v) => { el.value = v; el.dispatchEvent(new t.w.Event("input", { bubbles: true })); el.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
+    ok("Client types: an Email contains column on each line", !!last("emails") && /Email contains/.test(t.d.getElementById("asSetup").textContent) && /Strategic<\/b> clients are assigned first, then <b>Dealer/.test(t.d.getElementById("asSetup").innerHTML));
+    set(last("client"), "Isuzu Trucks"); set(last("emails"), "@isuzu.co.za, Isuzu-Trucks"); set(last("type"), "Strategic");
+    click(t, "[data-as-save]"); await wait(300);
+    ok("Email contains: saved per client, in small letters", t.E('JSON.stringify(HUB.cfg.clientTypeEmails["Isuzu Trucks"])') === '["@isuzu.co.za","isuzu-trucks"]' && t.E('clientTypeOf("", "pieter@isuzu.co.za")') === "Strategic", t.E("JSON.stringify(HUB.cfg.clientTypeEmails)"));
+    await tab("clients"); }
   { const seg = (ty) => [...t.d.querySelectorAll(`[data-as-glow="${ty}"]`)];
     ok("Clients tab: a glow colour per client type, standard Strategic red, Dealer blue, Corporate and Standard none", seg("Strategic").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "red" && seg("Dealer").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "blue" && seg("Corporate").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "" && seg("Standard").find((b) => b.getAttribute("aria-pressed") === "true").dataset.v === "");
     seg("Dealer").find((b) => b.dataset.v === "orange").click(); await wait(30);

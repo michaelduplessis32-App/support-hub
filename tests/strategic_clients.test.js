@@ -19,5 +19,18 @@ setTimeout(() => {
   E("HUB.cfg = normaliseCfg({})");
   ok("NetSuite's full names count as strategic", E('isStrategicClient("M_113397 TOYOTA SA MANUFACTURING (PTY) LTD")') && E('isStrategicClient("2581 Cancer Care HealthOne Oncology")') && E('isStrategicClient("19693 SANDTON ONCOLOGY")') && E('isStrategicClient("m_112092 mosselbay cancer care")') && E('isStrategicClient("N1581259 Isuzu Motors South Africa (Pty) Ltd")'));
   ok("other clients don't", !E('isStrategicClient("12581 Something else")') && !E('isStrategicClient("Lindiwe Textiles")'));
+  // the client's type from the case's email address, when NetSuite didn't link the customer
+  E(`HUB.cfg.clientTypes = { ...HUB.cfg.clientTypes, "Barloworld Dealers": "Dealer" }; HUB.cfg.clientTypeEmails = { "N1581259 Isuzu Motors South Af": ["@isuzu.co.za"], "Barloworld Dealers": ["barloworld", "@bwdealer.co.za"] }`);
+  ok("email: a case with no customer but an @isuzu.co.za address is Strategic", E('clientTypeOf("", "thandi.m@isuzu.co.za")') === "Strategic" && E('isStrategicClient("", "Thandi.M@ISUZU.co.za")'));
+  ok("email: a dealer recognised by part of the address", E('clientTypeOf("Unknown customer", "ops@barloworld-motors.co.za")') === "Dealer" && E('clientTypeOf("", "x@bwdealer.co.za")') === "Dealer");
+  ok("email: the customer's name still wins; other addresses don't match", E('clientTypeOf("M_113347 University of Pretoria", "a@isuzu.co.za")') === "Strategic" && E('clientTypeOf("", "someone@gmail.com")') === "" && E('clientTypeOf("", "")') === "");
+  ok("glow: follows the email too", E('clientGlow("", "thandi@isuzu.co.za").colour') === "red" && E('clientGlow("", "ops@barloworld.co.za").colour') === "blue");
+  // queue: ★ jump-the-queue, then Strategic, then Dealer, then the rest; oldest first within each
+  const EN = require("../src/engine.js");
+  ok("queue rank: Strategic 0, Dealer 1, rest 2", EN.queueRank({ strategic: true }) === 0 && EN.queueRank({ clientType: "Strategic" }) === 0 && EN.queueRank({ clientType: "Dealer" }) === 1 && EN.queueRank({ clientType: "Corporate" }) === 2 && EN.queueRank({}) === 2);
+  const day = (n) => new Date(Date.UTC(2026, 11, n)).toISOString();
+  const cases = [{ key: "old-std", created: day(1) }, { key: "dealer", clientType: "Dealer", created: day(5) }, { key: "strat-new", strategic: true, created: day(9) }, { key: "strat-old", strategic: true, created: day(3) }, { key: "star", prioClient: true, created: day(10) }, { key: "corp", clientType: "Corporate", created: day(2) }];
+  const order = EN.assignBatch(cases, [], {}, {}, Date.UTC(2026, 11, 11)).map((x) => x.c.key);
+  ok("queue: ★ client, Strategic (oldest first), Dealer, then the rest by age", order.join() === "star,strat-old,strat-new,dealer,old-std,corp", order);
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 }, 800);

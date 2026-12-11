@@ -32,7 +32,7 @@ function unassignedCases() {
 const keyRuleFor = (c) => ENGINE.clientRuleFor(typeof c === "string" ? { client: c } : c, (HUB.cfg && HUB.cfg.clientRules) || []);
 const nameOf = (email) => { const p = people().find((x) => lc(x.email) === lc(email)); return p ? p.name || p.email : email; };
 /** What auto-assign knows about a case: client and subject rules, priority, who made its DevOps items. */
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client), clientType: c.clientType || clientTypeOf(c.client), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
+const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client, c.email) || /strategic/i.test(c.clientType || ""), clientType: c.clientType || clientTypeOf(c.client, c.email), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
   subjectRule: (() => { const r = ENGINE.subjectRuleFor(c, asCfg().subjectRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
@@ -309,7 +309,7 @@ function renderAssignMain() {
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`);
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const allBatch = assignPlan(overrideOn() ? { ...s, override: true } : s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
+    const allBatch = assignPlan(overrideOn() ? { ...s, override: true } : s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || (ENGINE.queueRank(a.c) - ENGINE.queueRank(b.c)) || byAge(a, b));
     const batch = allBatch.filter((x) => asFilterOk(x.c));
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
     const nPrio = batch.filter((x) => x.c.prioClient).length, nWait = batch.filter((x) => !x.pick).length, nGo = batch.filter((x) => x.pick).length;
@@ -390,7 +390,8 @@ function asDraftNew() {
   s.devopsBackStates = [...(s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)];
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
-  const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client, type }));
+  const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
+  const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
   return { s, clientRules, clientTypes, typeGlow, people: people().map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
@@ -489,12 +490,14 @@ function renderAssignSetup() {
     </div>`).join("") || '<p class="muted">No clients set up yet. Add one below.</p>'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-as-cradd="0">+ Add a client</button><button type="button" class="btn2 small" data-as-cradd="1">+ Add an important client (★ jump the queue)</button></div>
     <h4 style="margin:24px 0 4px">2. Client types <span class="muted" style="font-weight:400">(optional)</span></h4>
+    <p class="help" style="margin-top:0"><b>Which clients go first:</b> new cases from <b>Strategic</b> clients are assigned first, then <b>Dealer</b> clients, then everyone else (★ jump-the-queue clients above come before all of them). The Hub knows the client from the customer on the case, or from the case's <b>email address</b> when it contains what you put under <i>Email contains</i>, for when NetSuite didn't link the customer.</p>
     <p class="help" style="margin-top:0">Group clients by kind, for example Strategic, Dealer or Corporate. Consultants who work with that kind of client are a better fit for its cases (set per person under <b>Who gets cases</b>), and <b>Strategic</b> clients can be kept for trusted consultants (<b>What matters most</b>).</p>
     <datalist id="asClientList">${clients.map((c) => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="asTypeList">${[...new Set(["Strategic", "Dealer", "Corporate", "Standard", ...d.clientTypes.map((x) => x.type)])].map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
-    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Type</th><th></th></tr></thead><tbody>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client</th><th>Email contains <span class="muted" style="font-weight:400">(optional)</span></th><th>Type</th><th></th></tr></thead><tbody>
       ${d.clientTypes.map((x, i) => `<tr><td><input class="inp small" list="asClientList" data-as-ct="${i}" data-k="client" value="${esc(x.client)}" placeholder="Client name" aria-label="Client" style="min-width:240px"></td>
+        <td><input class="inp small" data-as-ct="${i}" data-k="emails" value="${esc(x.emails || "")}" placeholder="e.g. @isuzu.co.za, isuzu" aria-label="Email contains, for ${esc(x.client || "this client")}" style="min-width:220px" title="When the case's email address contains any of these (comma between them), the case counts as this client's type, even if NetSuite didn't link the customer"></td>
         <td><input class="inp small" list="asTypeList" data-as-ct="${i}" data-k="type" value="${esc(x.type)}" placeholder="e.g. Strategic" aria-label="Type"></td>
-        <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="3" class="muted">No client types yet.</td></tr>'}
+        <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>
     <h4 style="margin:24px 0 4px">3. Glow on My day <span class="muted" style="font-weight:400">per client type</span></h4>
@@ -576,7 +579,8 @@ async function asSaveSetup() {
   const { queueList, ...rest } = d.s;
   cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
     subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
-  cfg.clientTypes = {}; d.clientTypes.filter((x) => x.client && x.type).forEach((x) => { cfg.clientTypes[x.client] = x.type; });
+  cfg.clientTypes = {}; cfg.clientTypeEmails = {};
+  d.clientTypes.filter((x) => x.client && x.type).forEach((x) => { cfg.clientTypes[x.client] = x.type; const em = String(x.emails || "").split(/[,;\s]+/).map((y) => y.trim().toLowerCase()).filter((y) => y.length > 2); if (em.length) cfg.clientTypeEmails[x.client] = [...new Set(em)]; });
   cfg.typeGlow = { ...(d.typeGlow || {}) };
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
@@ -613,7 +617,7 @@ function asWire() {
     if (t.dataset.asTab) { AS.tab = t.dataset.asTab; store.set("sh.asTab", AS.tab); return renderAssignSetup(); }
     if (t.dataset.asCradd !== undefined) { AS.draft.clientRules.push({ match: [], people: [], mode: t.dataset.asCradd === "1" ? "prefer" : "always", priority: t.dataset.asCradd === "1" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in^="cr"][data-chip-in$="-match"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asCrdel !== undefined) { AS.draft.clientRules.splice(Number(t.dataset.asCrdel), 1); return renderAssignSetup(); }
-    if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "", emails: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asGlow !== undefined) { AS.draft.typeGlow = { ...(AS.draft.typeGlow || {}), [t.dataset.asGlow]: t.dataset.v || "" }; return renderAssignSetup(); }
     if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
