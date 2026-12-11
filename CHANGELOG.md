@@ -2,6 +2,17 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 102 · 2026-12-11 20:19
+- **Ready for Azure: Microsoft 365 sign-in with 2-step verification, and settings on a server for everyone.** Once IT has set it up (see SETUP-AZURE.md), the Hub runs on Azure Static Web Apps:
+  - everyone signs in with their Microsoft 365 work account; 2-step verification comes from the company's Microsoft settings; only people IT assigned to the app get the sign-in
+  - the Hub also checks its own user list: only people in Settings › People & access with **Can sign in** ticked get in; anyone else sees "You don't have access" with the account they used and Sign out. Untick someone and they're out at once
+  - users, teams, clients, KPI, colours, targets and automation rules are kept in Azure Table Storage: the same for everyone, and only an administrator can change them (the server refuses anyone else)
+  - administrator rights come from the sign-in, not a PIN; the Unlock button is gone there. New **Access** choice per person: User or Administrator
+  - two administrators saving at once: the second is told to reload instead of overwriting; every save is logged (who, when, what changed)
+  - each person's DevOps sign-in or token, NetSuite link and to-dos stay on their own computer
+- New in People & access: **Download all Hub settings** and **Load Hub settings file** (a backup, and the way to move everything to the new address)
+- The current GitHub address keeps working as before until the switch
+
 ## Build 101 · 2026-12-11 15:50
 - New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them
 - New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:

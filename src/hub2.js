@@ -152,11 +152,50 @@ function normaliseCfg(c) {
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
   return out;
 }
-/** Save the settings on this computer (they aren't shared with other computers). */
+/* ---------- hosted on Azure (Microsoft 365 sign-in): the server decides who may use the Hub and keeps the settings ----------
+   On Azure Static Web Apps everyone has signed in with their Altron Microsoft 365 account before the page loads.
+   /api/me says who they are and whether they're on the Hub's user list (and as administrator or user); /api/config holds
+   the shared settings, which only an administrator can change. On GitHub Pages or a file there is no /api: the Hub then
+   works as before, with the settings on this computer. */
+var HOST = { on: false, me: null, etag: "", empty: false, checked: null };   // var: the lock code (loaded earlier) may look at it during start-up
+function hostedCheck() {
+  if (HOST.checked) return HOST.checked;
+  HOST.checked = (async () => {
+    if (typeof location === "undefined" || !/^https?:$/.test(location.protocol) || /github\.io$/i.test(location.hostname)) return false;
+    try {
+      const r = await fetch("/api/me", { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!/json/i.test((r.headers && r.headers.get && r.headers.get("content-type")) || "")) return false;
+      const j = await r.json().catch(() => null);
+      if (!j || j.hosted !== true) return false;
+      HOST.on = true; HOST.me = j;
+      return true;
+    } catch (e) { return false; }
+  })();
+  return HOST.checked;
+}
+async function hostGetCfg() {
+  const r = await fetch("/api/config", { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!/json/i.test(r.headers.get("content-type") || "")) { location.reload(); throw new Error("Your sign-in has ended. Signing in again…"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || `The settings couldn't be loaded (${r.status}).`), { status: r.status });
+  HOST.etag = j.etag || ""; HOST.empty = !j.cfg;
+  return j.cfg;
+}
+/** Save the settings: on the server when hosted (administrators only), otherwise on this computer. */
 async function saveCfg(cfg, what) {
   cfg.updatedAt = new Date().toISOString();
-  cfg.updatedBy = (S.me && (S.me.name || S.me.email)) || "";
+  cfg.updatedBy = (HOST.on && HOST.me && HOST.me.name) || (S.me && (S.me.name || S.me.email)) || "";
   if (S.demo) { HUB.cfg = cfg; return "demo"; }
+  if (HOST.on) {
+    if (HUB.role !== "admin") throw new Error("Only the administrator can change the Hub's settings.");
+    const r = await fetch("/api/config", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cfg, etag: HOST.etag, what: what || "" }) });
+    if (!/json/i.test(r.headers.get("content-type") || "")) throw new Error("Your sign-in has ended. Reload the page to sign in again, then save once more.");
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 412) { HUB.cfgAt = 0; try { await hubGate(true); } catch (e) { /* shown elsewhere */ } throw new Error(j.error || "Someone else saved the settings in the meantime. They've been reloaded; make your change again."); }
+    if (!r.ok) throw new Error(j.error || `The settings couldn't be saved (${r.status}).`);
+    HOST.etag = j.etag || HOST.etag; HOST.empty = false; HUB.cfg = cfg; HUB.cfgAt = Date.now();
+    return "server";
+  }
   HUB.cfg = cfg; store.set("sh.cfgLocal", cfg); return "local";
 }
 /** This computer's settings (older cached settings are taken over once). */
@@ -183,11 +222,60 @@ async function hubGate(force) {
   if (S.demo) { HUB.cfg = normaliseCfg(demoCfg()); HUB.mode = "demo"; HUB.role = "admin"; applyCfg(); applyRole(); return true; }
   if (!force && HUB.cfg && Date.now() - HUB.cfgAt < 5 * 60000) return HUB.role !== null;
   HUB.err = "";
+  if (await hostedCheck()) {
+    if (!HOST.me.ok) { HUB.role = null; showDenied(`You're signed in with Microsoft as <b>${esc(HOST.me.email || "")}</b>, but you can't use the Support Hub (${esc(HOST.me.why || "no access")}). Ask the administrator to add you under <b>Settings › People & access</b>. <a href="/logout">Sign out</a>`); return false; }
+    let c;
+    try { c = await hostGetCfg(); }
+    catch (e) { if (e.status === 403) { HUB.role = null; showDenied(esc(e.message) + ' <a href="/logout">Sign out</a>'); return false; } HUB.err = e.message; banner("err", esc(e.message)); c = HUB.cfg; }
+    HUB.role = HOST.me.role === "admin" ? "admin" : "staff";            // from the server: Settings › People & access, nothing on this computer
+    HUB.cfg = normaliseCfg(c || (HUB.role === "admin" ? localCfg() : null)); HUB.mode = "server"; HUB.cfgAt = Date.now();
+    hideDenied(); applyCfg(); applyRole(); hostMoveOffer();
+    return true;
+  }
   HUB.cfg = normaliseCfg(localCfg()); HUB.mode = "local"; HUB.cfgAt = Date.now();
   HUB.role = isUnlocked() ? "admin" : "staff";                         // the administrator sections open with the password (lock.js)
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
+/** First time on the server: the administrator moves this computer's settings up, once. */
+function hostMoveOffer() {
+  if (!HOST.on || !HOST.empty || HUB.role !== "admin" || HOST.offered) return;
+  HOST.offered = true;
+  const local = localCfg();
+  banner("warn", `<b>The Support Hub's settings aren't on the server yet.</b> ${local ? "Move the settings from this computer (team, targets, clients, automations) to the server, so everyone uses them?" : "Set up People & access and save, and they're stored on the server for everyone."} ${local ? '<button type="button" class="btn small" id="hostMoveBtn">Move them to the server</button>' : ""} Coming from the old address? There, click <b>Download all Hub settings</b> (Settings › People &amp; access), then <label class="btn2 small" for="hubCfgFile" style="cursor:pointer">Load that file</label> here.`);
+}
+document.addEventListener("click", async (e) => {
+  if (!(e.target.closest && e.target.closest("#hostMoveBtn"))) return;
+  const b = e.target.closest("#hostMoveBtn"); b.disabled = true; b.textContent = "Moving…";
+  try { await saveCfg(normaliseCfg(localCfg()), "Moved this computer's settings to the server"); banner("info", "Done: the settings are on the server now, and everyone uses them."); applyCfg(); applyRole(); if (typeof refresh === "function") refresh(); }
+  catch (x) { b.disabled = false; b.textContent = "Move them to the server"; banner("err", esc(x.message)); }
+});
+// all of the Hub's shared settings in one file: a backup, and the way across from the old address (each web address has its own browser storage)
+document.addEventListener("click", (e) => {
+  if (!(e.target.closest && e.target.closest("#hubCfgDown"))) return;
+  if (!isUnlocked()) { banner("err", "Only the administrator can download the Hub's settings."); return; }
+  download("support-hub-all-settings-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ kind: "support-hub-cfg", version: 1, saved: new Date().toISOString(), cfg: HUB.cfg }, null, 2), "application/json");
+});
+document.addEventListener("change", (e) => {
+  if (!e.target || e.target.id !== "hubCfgFile") return;
+  const inp = e.target, f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    inp.value = "";
+    try {
+      if (!isUnlocked()) throw new Error("Only the administrator can load the Hub's settings.");
+      let d; try { d = JSON.parse(r.result); } catch { throw new Error("That file isn't a Hub settings file."); }
+      const cfg = d && d.kind === "support-hub-cfg" ? d.cfg : null;
+      if (!cfg || !Array.isArray(cfg.people)) throw new Error("That file isn't a Hub settings file (use Download all Hub settings).");
+      const n = cfg.people.length;
+      if (!confirm(`Replace the Hub's settings with the ones in this file (${n} people)${HOST.on ? " for everyone" : ""}?`)) return;
+      const where = await saveCfg(normaliseCfg(cfg), "Loaded the Hub settings from a file");
+      banner("info", `Loaded: ${n} people, with their teams, clients, KPI, colours and automations${where === "server" ? ", on the server for everyone" : ""}.`);
+      applyCfg(); applyRole(); if (typeof renderAccess === "function") try { renderAccess(); } catch {} if (typeof refresh === "function") refresh();
+    } catch (x) { banner("err", esc(x.message)); }
+  };
+  r.readAsText(f);
+});
 function showDenied(html) { $("deniedText").innerHTML = html; $("denied").hidden = false; $("app").setAttribute("aria-hidden", "true"); }
 function hideDenied() { $("denied").hidden = true; $("app").removeAttribute("aria-hidden"); }
 function applyCfg() {
@@ -195,7 +283,7 @@ function applyCfg() {
   if (c.netsuite && c.netsuite.connectorUrl && !store.get("sh.nsUrl", "") && typeof nsLinkOk === "function" && nsLinkOk(c.netsuite.connectorUrl)) { S.nsUrl = c.netsuite.connectorUrl; if (typeof renderNsInfo === "function") renderNsInfo(); }
   const st = document.querySelector('section[aria-labelledby="staffH"]');
   // once People & access has been saved on this computer, it's the team list (the old Staff list is only used until then)
-  const saved = !S.demo && !!store.get("sh.cfgLocal", null);
+  const saved = !S.demo && ((typeof HOST !== "undefined" && HOST.on) || !!store.get("sh.cfgLocal", null));
   if (st) st.hidden = saved;
   if (saved) S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
 }
@@ -203,9 +291,10 @@ function applyRole() {
   if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
   document.body.classList.toggle("role-staff", HUB.role === "staff");
   const me = S.me || {};
-  $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
+  $("whoName").textContent = S.demo ? "Sample data" : HOST.on && HOST.me ? (HOST.me.name || HOST.me.email) : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
     ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
+    : HOST.on ? esc(HUB.role === "admin" ? "Administrator · signed in with Microsoft" : HUB.role === "staff" ? "Signed in with Microsoft" : "")
     : esc(HUB.role === "admin" ? "Administrator sections unlocked" : HUB.role === "staff" ? "Administrator sections locked" : "");
   document.querySelectorAll("#sideNav [data-view]").forEach((b) => { b.hidden = b.dataset.group === "prio"; });   // Enhancements is gone
   if (typeof lockApply === "function") lockApply();
@@ -1251,7 +1340,9 @@ $("signOutBtn").addEventListener("click", () => {
   if (!confirm("Sign out of the AHT Support Hub on this computer?")) return;
   store.del("sh.pat"); try { sessionStorage.removeItem("sh.pat"); } catch (e) {}
   store.del("sh.cfgShared"); store.del("sh.me");
-  if (typeof msaSignOut === "function") msaSignOut(); S.pat = ""; location.reload();
+  if (typeof msaSignOut === "function") msaSignOut(); S.pat = "";
+  if (HOST.on) { location.assign("/logout"); return; }                // also out of Microsoft 365 for the Hub
+  location.reload();
 });
 $("deniedRetry").addEventListener("click", () => { HUB.cfgAt = 0; refresh(); });
 $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); });
@@ -1263,4 +1354,5 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
   if (!store.get("sh.v2seen", false)) { S.view = "day"; store.set("sh.v2seen", true); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();
+  hostedCheck().then((on) => { if (!on) return; if (!HOST.me.ok) { HUB.role = null; showDenied(`You're signed in with Microsoft as <b>${esc(HOST.me.email || "")}</b>, but you can't use the Support Hub (${esc(HOST.me.why || "no access")}). Ask the administrator to add you under <b>Settings › People & access</b>. <a href="/logout">Sign out</a>`); return; } HUB.role = HOST.me.role === "admin" ? "admin" : "staff"; applyRole(); });
 })();

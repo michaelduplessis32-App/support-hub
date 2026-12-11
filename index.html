@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="101">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 101, "at": "2026-12-11 15:50", "recent": [{"n": 101, "at": "2026-12-11 15:50", "notes": ["New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them", "New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:"]}, {"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}, {"n": 94, "at": "2026-12-11 13:20", "notes": ["Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:", "So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types", "Connector version 9 (not uploaded yet): caseTexts also returns each case's email address"]}, {"n": 93, "at": "2026-12-11 13:05", "notes": ["Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again", "A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses"]}, {"n": 92, "at": "2026-12-11 12:47", "notes": ["The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet", "Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order"]}, {"n": 91, "at": "2026-12-11 12:26", "notes": ["The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day"]}, {"n": 90, "at": "2026-12-11 12:13", "notes": ["**Which clients go first** when cases are assigned (automatic run, suggestions, Assign all, and the order of the Not assigned lists): ★ jump-the-queue clients, then **Strategic**, then **Dealer**, then everyone else; oldest first within each", "Client types (Team › Assign cases › Clients & their consultants): each line has an **Email contains** field (e.g. `@isuzu.co.za, isuzu`). A case whose email address contains one of these counts as that client's type, also when NetSuite didn't link the customer. It counts for the queue order, the strategic rules and the My day glow. The customer's name is still checked first"]}]};</script>
+<meta name="hub-build" content="102">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 102, "at": "2026-12-11 20:19", "recent": [{"n": 102, "at": "2026-12-11 20:19", "notes": ["**Ready for Azure: Microsoft 365 sign-in with 2-step verification, and settings on a server for everyone.** Once IT has set it up (see SETUP-AZURE.md), the Hub runs on Azure Static Web Apps:", "New in People & access: **Download all Hub settings** and **Load Hub settings file** (a backup, and the way to move everything to the new address)", "The current GitHub address keeps working as before until the switch"]}, {"n": 101, "at": "2026-12-11 15:50", "notes": ["New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them", "New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:"]}, {"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}, {"n": 94, "at": "2026-12-11 13:20", "notes": ["Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:", "So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types", "Connector version 9 (not uploaded yet): caseTexts also returns each case's email address"]}, {"n": 93, "at": "2026-12-11 13:05", "notes": ["Standard client types, batch 3: **23 Dealer** lines (BIT, Chrismart, Computer Solutions, Datasolve, Elsolve, Flexitron, Runtech, Contact Computers, Ian Richards / CDT Medical, Questit, JH Computers, Joan Boddy, Medvic, Perfect Solutions, Maysolve, 3GI, Parys, Pracworx) and **SABN, South African Bank Note (Strategic)**, each with its email addresses. Given once to every Hub: a client already listed keeps its type and gets the addresses; an address already on another line isn't added again", "A Client types line can now have **only an email address** (no client name): it's saved and matched on the address alone. Two lines for the same client are saved together with both addresses"]}, {"n": 92, "at": "2026-12-11 12:47", "notes": ["The 15 standard strategic clients now come with their email addresses (Hopelands @hopelands.co.za, Toyota @toyota.co.za, Sandton Oncology @sandtononcology.co.za, Impala Platinum @implats.co.za, University of Pretoria @up.ac.za, North West University @nwu.ac.za, Stellenbosch @sun.ac.za, VWSA @vwsa.co.za, the Cancer Care practices @cancercare.co.za, Isuzu @isuzu.co.za). Given once to every Hub, to the matching client line when it has no addresses yet", "Client type by **name OR email**: a case counts as a client's type when either the customer's name or the case's email address matches. When they point to different types (or NetSuite's own client type column says something else), the one that goes first wins: Strategic, then Dealer, then the rest. This drives the glow, the strategic rules and the queue order"]}, {"n": 91, "at": "2026-12-11 12:26", "notes": ["The client-type glow (Strategic red, Dealer blue, …) and its badge now also show on the **Not assigned** screen, the Not assigned panel on My day, and the list on Team › Assign cases. It uses the customer's name or the case's email address, like My day"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -989,6 +989,7 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
       <div class="help" hidden><b>AI summaries (Claude):</b> off. The Hub currently writes its own automatic summaries from the facts. Switching on AI needs a company Claude API key kept on a server, and a decision on which client details may be sent (POPIA). Until then, nothing leaves DevOps, NetSuite and your browser.</div>
     </section>
     <div class="savebar"><button class="btn" type="button" id="acSave">Save changes</button><span class="muted" id="acDirty">Changes on this page are only kept after you click Save.</span></div>
+    <div class="prow" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn2 small" type="button" id="hubCfgDown">Download all Hub settings</button><label class="btn2 small" for="hubCfgFile" style="cursor:pointer">Load Hub settings file</label><input id="hubCfgFile" type="file" accept=".json,application/json" class="sr"><span class="muted" style="font-size:12.5px">People, teams, clients, KPI, colours and automations in one file: a backup, or to move them to the Hub on Azure.</span></div>
   </section>
 
 <!--/HUB2-VIEWS-->
@@ -7437,6 +7438,7 @@ const lockCheck = () => (HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? HUB.cfg.
 const isLockedGroup = (g) => LOCKED_GROUPS.has(g);
 function isUnlocked() {
   if (S.demo) return store.get("sh.demoAs", "admin") !== "staff";
+  if (typeof HOST !== "undefined" && HOST.on) return !!(HOST.me && HOST.me.ok && HOST.me.role === "admin");   // hosted: the server's role, no PIN
   try { const u = JSON.parse(sessionStorage.getItem("sh.unlock") || "null"); return !!(u && u.until > Date.now() && u.check === lockCheck().hash.slice(0, 12)); } catch (e) { return false; }
 }
 function lockTouch() { if (!S.demo && isUnlocked()) sessionStorage.setItem("sh.unlock", JSON.stringify({ until: Date.now() + LOCK_IDLE, check: lockCheck().hash.slice(0, 12) })); }
@@ -7459,7 +7461,8 @@ function lockApply() {
     const i = b.querySelector(".navlock"); if (i) i.remove();
   });
   const lb = $("lockBtn");
-  if (lb) { const u = isUnlocked(); lb.hidden = false; lb.textContent = u ? "🔒 Lock" : "🔓 Unlock"; lb.title = u ? "Lock and hide the administrator sections again" : "Unlock the administrator sections with the PIN"; lb.setAttribute("aria-pressed", String(u)); }
+  if (lb && typeof HOST !== "undefined" && HOST.on) { lb.hidden = true; }                 // hosted: access comes from the Microsoft sign-in
+  else if (lb) { const u = isUnlocked(); lb.hidden = false; lb.textContent = u ? "🔒 Lock" : "🔓 Unlock"; lb.title = u ? "Lock and hide the administrator sections again" : "Unlock the administrator sections with the PIN"; lb.setAttribute("aria-pressed", String(u)); }
 }
 function lockAsk(next) {
   LOCK.next = next;
@@ -7691,11 +7694,50 @@ function normaliseCfg(c) {
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
   return out;
 }
-/** Save the settings on this computer (they aren't shared with other computers). */
+/* ---------- hosted on Azure (Microsoft 365 sign-in): the server decides who may use the Hub and keeps the settings ----------
+   On Azure Static Web Apps everyone has signed in with their Altron Microsoft 365 account before the page loads.
+   /api/me says who they are and whether they're on the Hub's user list (and as administrator or user); /api/config holds
+   the shared settings, which only an administrator can change. On GitHub Pages or a file there is no /api: the Hub then
+   works as before, with the settings on this computer. */
+var HOST = { on: false, me: null, etag: "", empty: false, checked: null };   // var: the lock code (loaded earlier) may look at it during start-up
+function hostedCheck() {
+  if (HOST.checked) return HOST.checked;
+  HOST.checked = (async () => {
+    if (typeof location === "undefined" || !/^https?:$/.test(location.protocol) || /github\.io$/i.test(location.hostname)) return false;
+    try {
+      const r = await fetch("/api/me", { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!/json/i.test((r.headers && r.headers.get && r.headers.get("content-type")) || "")) return false;
+      const j = await r.json().catch(() => null);
+      if (!j || j.hosted !== true) return false;
+      HOST.on = true; HOST.me = j;
+      return true;
+    } catch (e) { return false; }
+  })();
+  return HOST.checked;
+}
+async function hostGetCfg() {
+  const r = await fetch("/api/config", { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!/json/i.test(r.headers.get("content-type") || "")) { location.reload(); throw new Error("Your sign-in has ended. Signing in again…"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || `The settings couldn't be loaded (${r.status}).`), { status: r.status });
+  HOST.etag = j.etag || ""; HOST.empty = !j.cfg;
+  return j.cfg;
+}
+/** Save the settings: on the server when hosted (administrators only), otherwise on this computer. */
 async function saveCfg(cfg, what) {
   cfg.updatedAt = new Date().toISOString();
-  cfg.updatedBy = (S.me && (S.me.name || S.me.email)) || "";
+  cfg.updatedBy = (HOST.on && HOST.me && HOST.me.name) || (S.me && (S.me.name || S.me.email)) || "";
   if (S.demo) { HUB.cfg = cfg; return "demo"; }
+  if (HOST.on) {
+    if (HUB.role !== "admin") throw new Error("Only the administrator can change the Hub's settings.");
+    const r = await fetch("/api/config", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cfg, etag: HOST.etag, what: what || "" }) });
+    if (!/json/i.test(r.headers.get("content-type") || "")) throw new Error("Your sign-in has ended. Reload the page to sign in again, then save once more.");
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 412) { HUB.cfgAt = 0; try { await hubGate(true); } catch (e) { /* shown elsewhere */ } throw new Error(j.error || "Someone else saved the settings in the meantime. They've been reloaded; make your change again."); }
+    if (!r.ok) throw new Error(j.error || `The settings couldn't be saved (${r.status}).`);
+    HOST.etag = j.etag || HOST.etag; HOST.empty = false; HUB.cfg = cfg; HUB.cfgAt = Date.now();
+    return "server";
+  }
   HUB.cfg = cfg; store.set("sh.cfgLocal", cfg); return "local";
 }
 /** This computer's settings (older cached settings are taken over once). */
@@ -7722,11 +7764,60 @@ async function hubGate(force) {
   if (S.demo) { HUB.cfg = normaliseCfg(demoCfg()); HUB.mode = "demo"; HUB.role = "admin"; applyCfg(); applyRole(); return true; }
   if (!force && HUB.cfg && Date.now() - HUB.cfgAt < 5 * 60000) return HUB.role !== null;
   HUB.err = "";
+  if (await hostedCheck()) {
+    if (!HOST.me.ok) { HUB.role = null; showDenied(`You're signed in with Microsoft as <b>${esc(HOST.me.email || "")}</b>, but you can't use the Support Hub (${esc(HOST.me.why || "no access")}). Ask the administrator to add you under <b>Settings › People & access</b>. <a href="/logout">Sign out</a>`); return false; }
+    let c;
+    try { c = await hostGetCfg(); }
+    catch (e) { if (e.status === 403) { HUB.role = null; showDenied(esc(e.message) + ' <a href="/logout">Sign out</a>'); return false; } HUB.err = e.message; banner("err", esc(e.message)); c = HUB.cfg; }
+    HUB.role = HOST.me.role === "admin" ? "admin" : "staff";            // from the server: Settings › People & access, nothing on this computer
+    HUB.cfg = normaliseCfg(c || (HUB.role === "admin" ? localCfg() : null)); HUB.mode = "server"; HUB.cfgAt = Date.now();
+    hideDenied(); applyCfg(); applyRole(); hostMoveOffer();
+    return true;
+  }
   HUB.cfg = normaliseCfg(localCfg()); HUB.mode = "local"; HUB.cfgAt = Date.now();
   HUB.role = isUnlocked() ? "admin" : "staff";                         // the administrator sections open with the password (lock.js)
   hideDenied(); applyCfg(); applyRole();
   return true;
 }
+/** First time on the server: the administrator moves this computer's settings up, once. */
+function hostMoveOffer() {
+  if (!HOST.on || !HOST.empty || HUB.role !== "admin" || HOST.offered) return;
+  HOST.offered = true;
+  const local = localCfg();
+  banner("warn", `<b>The Support Hub's settings aren't on the server yet.</b> ${local ? "Move the settings from this computer (team, targets, clients, automations) to the server, so everyone uses them?" : "Set up People & access and save, and they're stored on the server for everyone."} ${local ? '<button type="button" class="btn small" id="hostMoveBtn">Move them to the server</button>' : ""} Coming from the old address? There, click <b>Download all Hub settings</b> (Settings › People &amp; access), then <label class="btn2 small" for="hubCfgFile" style="cursor:pointer">Load that file</label> here.`);
+}
+document.addEventListener("click", async (e) => {
+  if (!(e.target.closest && e.target.closest("#hostMoveBtn"))) return;
+  const b = e.target.closest("#hostMoveBtn"); b.disabled = true; b.textContent = "Moving…";
+  try { await saveCfg(normaliseCfg(localCfg()), "Moved this computer's settings to the server"); banner("info", "Done: the settings are on the server now, and everyone uses them."); applyCfg(); applyRole(); if (typeof refresh === "function") refresh(); }
+  catch (x) { b.disabled = false; b.textContent = "Move them to the server"; banner("err", esc(x.message)); }
+});
+// all of the Hub's shared settings in one file: a backup, and the way across from the old address (each web address has its own browser storage)
+document.addEventListener("click", (e) => {
+  if (!(e.target.closest && e.target.closest("#hubCfgDown"))) return;
+  if (!isUnlocked()) { banner("err", "Only the administrator can download the Hub's settings."); return; }
+  download("support-hub-all-settings-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ kind: "support-hub-cfg", version: 1, saved: new Date().toISOString(), cfg: HUB.cfg }, null, 2), "application/json");
+});
+document.addEventListener("change", (e) => {
+  if (!e.target || e.target.id !== "hubCfgFile") return;
+  const inp = e.target, f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    inp.value = "";
+    try {
+      if (!isUnlocked()) throw new Error("Only the administrator can load the Hub's settings.");
+      let d; try { d = JSON.parse(r.result); } catch { throw new Error("That file isn't a Hub settings file."); }
+      const cfg = d && d.kind === "support-hub-cfg" ? d.cfg : null;
+      if (!cfg || !Array.isArray(cfg.people)) throw new Error("That file isn't a Hub settings file (use Download all Hub settings).");
+      const n = cfg.people.length;
+      if (!confirm(`Replace the Hub's settings with the ones in this file (${n} people)${HOST.on ? " for everyone" : ""}?`)) return;
+      const where = await saveCfg(normaliseCfg(cfg), "Loaded the Hub settings from a file");
+      banner("info", `Loaded: ${n} people, with their teams, clients, KPI, colours and automations${where === "server" ? ", on the server for everyone" : ""}.`);
+      applyCfg(); applyRole(); if (typeof renderAccess === "function") try { renderAccess(); } catch {} if (typeof refresh === "function") refresh();
+    } catch (x) { banner("err", esc(x.message)); }
+  };
+  r.readAsText(f);
+});
 function showDenied(html) { $("deniedText").innerHTML = html; $("denied").hidden = false; $("app").setAttribute("aria-hidden", "true"); }
 function hideDenied() { $("denied").hidden = true; $("app").removeAttribute("aria-hidden"); }
 function applyCfg() {
@@ -7734,7 +7825,7 @@ function applyCfg() {
   if (c.netsuite && c.netsuite.connectorUrl && !store.get("sh.nsUrl", "") && typeof nsLinkOk === "function" && nsLinkOk(c.netsuite.connectorUrl)) { S.nsUrl = c.netsuite.connectorUrl; if (typeof renderNsInfo === "function") renderNsInfo(); }
   const st = document.querySelector('section[aria-labelledby="staffH"]');
   // once People & access has been saved on this computer, it's the team list (the old Staff list is only used until then)
-  const saved = !S.demo && !!store.get("sh.cfgLocal", null);
+  const saved = !S.demo && ((typeof HOST !== "undefined" && HOST.on) || !!store.get("sh.cfgLocal", null));
   if (st) st.hidden = saved;
   if (saved) S.staff = people().filter((p) => p.active !== false).map((p) => ({ id: p.email, name: p.name || p.email, email: p.email, max: Number(p.max) || 10, leave: ENGINE.onLeave(p) }));
 }
@@ -7742,9 +7833,10 @@ function applyRole() {
   if (S.demo) HUB.role = store.get("sh.demoAs", "admin") === "staff" ? "staff" : "admin";
   document.body.classList.toggle("role-staff", HUB.role === "staff");
   const me = S.me || {};
-  $("whoName").textContent = S.demo ? "Sample data" : (me.name || me.email || "Not signed in");
+  $("whoName").textContent = S.demo ? "Sample data" : HOST.on && HOST.me ? (HOST.me.name || HOST.me.email) : (me.name || me.email || "Not signed in");
   $("whoRole").innerHTML = S.demo
     ? `${HUB.role === "staff" ? "User (sample)" : "Administrator (sample)"} <button type="button" class="linkbtn" id="demoAsBtn" style="color:#7FD3D7;font-size:12px">See it as ${HUB.role === "staff" ? "the administrator" : "a user"}</button>`
+    : HOST.on ? esc(HUB.role === "admin" ? "Administrator · signed in with Microsoft" : HUB.role === "staff" ? "Signed in with Microsoft" : "")
     : esc(HUB.role === "admin" ? "Administrator sections unlocked" : HUB.role === "staff" ? "Administrator sections locked" : "");
   document.querySelectorAll("#sideNav [data-view]").forEach((b) => { b.hidden = b.dataset.group === "prio"; });   // Enhancements is gone
   if (typeof lockApply === "function") lockApply();
@@ -8790,7 +8882,9 @@ $("signOutBtn").addEventListener("click", () => {
   if (!confirm("Sign out of the AHT Support Hub on this computer?")) return;
   store.del("sh.pat"); try { sessionStorage.removeItem("sh.pat"); } catch (e) {}
   store.del("sh.cfgShared"); store.del("sh.me");
-  if (typeof msaSignOut === "function") msaSignOut(); S.pat = ""; location.reload();
+  if (typeof msaSignOut === "function") msaSignOut(); S.pat = "";
+  if (HOST.on) { location.assign("/logout"); return; }                // also out of Microsoft 365 for the Hub
+  location.reload();
 });
 $("deniedRetry").addEventListener("click", () => { HUB.cfgAt = 0; refresh(); });
 $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); });
@@ -8802,6 +8896,7 @@ $("deniedSwitch").addEventListener("click", () => { hideDenied(); openLogin(); }
   if (!store.get("sh.v2seen", false)) { S.view = "day"; store.set("sh.v2seen", true); }
   if (S.ct && !S.ct.hideInit) { S.ct.hide = [...new Set([...(S.ct.hide || []), "Internal ID"])]; S.ct.hideInit = true; saveCt(); }
   applyRole();
+  hostedCheck().then((on) => { if (!on) return; if (!HOST.me.ok) { HUB.role = null; showDenied(`You're signed in with Microsoft as <b>${esc(HOST.me.email || "")}</b>, but you can't use the Support Hub (${esc(HOST.me.why || "no access")}). Ask the administrator to add you under <b>Settings › People & access</b>. <a href="/logout">Sign out</a>`); return; } HUB.role = HOST.me.role === "admin" ? "admin" : "staff"; applyRole(); });
 })();
 
 /* =====================================================================
@@ -13652,7 +13747,8 @@ function renderPeopleCards(D) {
           ${inp("phone", "Phone", 'type="tel"')}
 
         </div>
-        <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
+        <div class="prow" style="flex-wrap:wrap;gap:16px;align-items:flex-end">${chk("active", "Can sign in to the Hub", p.active !== false, typeof HOST !== "undefined" && HOST.on ? "Signs in with their Microsoft 365 account (with 2-step verification). Untick to block them straight away." : "")}
+          ${isOwner ? '<span class="muted" style="font-size:12.5px">Main administrator: always an administrator.</span>' : sel("role", "Access", [["staff", "User: works in the Hub"], ["admin", "Administrator: also changes settings, users and automations"]], p.role === "admin" ? "admin" : "staff")}</div></section>
         <section><h4>Working days</h4>
         <div class="field"><span class="sr">Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
         <div class="help" style="margin:4px 0 0">How they get cases (products, seniority, limits, leave and half days) is set under <b>Team › Assign cases › Set up</b>. <button type="button" class="linkbtn" data-go-asteam style="color:var(--accent);font-weight:600">Open it</button></div></section>

@@ -34,6 +34,8 @@ run node roles_activity.test.js
 run node kpi_custom.test.js
 run node strategic_clients.test.js
 run node dev_team.test.js
+run node hosted.test.js
+run node api.test.js
 run node anytype.test.js
 run node build_version.test.js
 run node pics_sched.test.js

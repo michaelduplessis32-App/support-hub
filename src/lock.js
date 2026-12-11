@@ -18,6 +18,7 @@ const lockCheck = () => (HUB.cfg && HUB.cfg.lock && HUB.cfg.lock.hash ? HUB.cfg.
 const isLockedGroup = (g) => LOCKED_GROUPS.has(g);
 function isUnlocked() {
   if (S.demo) return store.get("sh.demoAs", "admin") !== "staff";
+  if (typeof HOST !== "undefined" && HOST.on) return !!(HOST.me && HOST.me.ok && HOST.me.role === "admin");   // hosted: the server's role, no PIN
   try { const u = JSON.parse(sessionStorage.getItem("sh.unlock") || "null"); return !!(u && u.until > Date.now() && u.check === lockCheck().hash.slice(0, 12)); } catch (e) { return false; }
 }
 function lockTouch() { if (!S.demo && isUnlocked()) sessionStorage.setItem("sh.unlock", JSON.stringify({ until: Date.now() + LOCK_IDLE, check: lockCheck().hash.slice(0, 12) })); }
@@ -40,7 +41,8 @@ function lockApply() {
     const i = b.querySelector(".navlock"); if (i) i.remove();
   });
   const lb = $("lockBtn");
-  if (lb) { const u = isUnlocked(); lb.hidden = false; lb.textContent = u ? "🔒 Lock" : "🔓 Unlock"; lb.title = u ? "Lock and hide the administrator sections again" : "Unlock the administrator sections with the PIN"; lb.setAttribute("aria-pressed", String(u)); }
+  if (lb && typeof HOST !== "undefined" && HOST.on) { lb.hidden = true; }                 // hosted: access comes from the Microsoft sign-in
+  else if (lb) { const u = isUnlocked(); lb.hidden = false; lb.textContent = u ? "🔒 Lock" : "🔓 Unlock"; lb.title = u ? "Lock and hide the administrator sections again" : "Unlock the administrator sections with the PIN"; lb.setAttribute("aria-pressed", String(u)); }
 }
 function lockAsk(next) {
   LOCK.next = next;

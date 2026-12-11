@@ -29,6 +29,15 @@ A browser dashboard that helps the support team keep track of their Azure DevOps
 
 In Azure DevOps click the **user settings** icon (top right) > **Personal access tokens** > **New Token**. Name it "Support Hub", set an expiry date, and tick **Work Items: Read & write**. Managers also tick **Project and Team: Read**. Copy the token and paste it into the dashboard's Settings.
 
+## Secure hosting (Azure, Microsoft 365 sign-in)
+
+The Hub can run on **Azure Static Web Apps** with Microsoft 365 sign-in (2-step verification from the company tenant) and its shared settings in **Azure Table Storage**. Setup steps for IT: [SETUP-AZURE.md](SETUP-AZURE.md).
+
+- `staticwebapp.config.json`: everything needs a signed-in company account; `/login`, `/logout`.
+- `api/`: the server part (`/api/me`, `/api/config`, `/api/audit`). It checks the Hub's user list and lets only administrators save.
+- `.github/workflows/azure-static-web-apps.yml`: deploys on every push to main once IT has added the token and tenant ID.
+- On GitHub Pages or opened as a file, the Hub works as before (settings in the browser).
+
 ## Files
 
 | File | Purpose |

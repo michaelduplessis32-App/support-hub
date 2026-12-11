@@ -1,0 +1,36 @@
+# Deploys the AHT Support Hub to Azure Static Web Apps on every push to main.
+# Does nothing until IT has set up Azure: needs the repository variable AZURE_TENANT_ID and the secret
+# AZURE_STATIC_WEB_APPS_API_TOKEN (Settings › Secrets and variables › Actions). See SETUP-AZURE.md.
+name: Deploy to Azure Static Web Apps
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: ${{ vars.AZURE_TENANT_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put together only what the website needs
+        run: |
+          mkdir -p _site
+          cp index.html signed-out.html staticwebapp.config.json auth-config.json _site/
+          cp -r assets _site/
+          sed -i "s/__TENANT_ID__/${{ vars.AZURE_TENANT_ID }}/" _site/staticwebapp.config.json
+          grep -q "__TENANT_ID__" _site/staticwebapp.config.json && { echo "Tenant ID missing"; exit 1; } || true
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Test the server side
+        run: node tests/api.test.js
+      - name: Deploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: _site
+          api_location: api
+          output_location: ""
+          skip_app_build: true

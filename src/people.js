@@ -42,7 +42,8 @@ function renderPeopleCards(D) {
           ${inp("phone", "Phone", 'type="tel"')}
 
         </div>
-        <div class="prow">${chk("active", "Can sign in to the Hub", p.active !== false)}</div></section>
+        <div class="prow" style="flex-wrap:wrap;gap:16px;align-items:flex-end">${chk("active", "Can sign in to the Hub", p.active !== false, typeof HOST !== "undefined" && HOST.on ? "Signs in with their Microsoft 365 account (with 2-step verification). Untick to block them straight away." : "")}
+          ${isOwner ? '<span class="muted" style="font-size:12.5px">Main administrator: always an administrator.</span>' : sel("role", "Access", [["staff", "User: works in the Hub"], ["admin", "Administrator: also changes settings, users and automations"]], p.role === "admin" ? "admin" : "staff")}</div></section>
         <section><h4>Working days</h4>
         <div class="field"><span class="sr">Working days</span><div class="pdays">${DAYS.map(([d, l]) => `<label class="pday"><input type="checkbox" data-wd="${i}" value="${d}" ${wd.includes(d) ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
         <div class="help" style="margin:4px 0 0">How they get cases (products, seniority, limits, leave and half days) is set under <b>Team › Assign cases › Set up</b>. <button type="button" class="linkbtn" data-go-asteam style="color:var(--accent);font-weight:600">Open it</button></div></section>
