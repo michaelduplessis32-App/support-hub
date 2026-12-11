@@ -1025,7 +1025,9 @@ const ENGINE = (() => {
       const plan = finishPlan(p, (ctx.backlog && ctx.backlog[k]) || 0, effortH, s, (ctx.appts && ctx.appts[k]) || [], now);
       Object.assign(r, { start: plan.start, finish: plan.finish, backlogDays: plan.backlogDays, leaveSoon: plan.leaveSoon, pace: pf, effortH: Math.round(effortH * 10) / 10 });
       const ex = (why) => { r.excluded = true; r.why = why; return r; };
-      if (onLeave(p, now)) return ex("On leave today");
+      // override (unlocked with the administrator PIN): anyone can be given work, whatever their workload or leave
+      const ovr = !!s.override;
+      if (onLeave(p, now)) { if (ovr) r.warnings.push("On leave today (override)"); else return ex("On leave today"); }
       // preferred people: client rules and subject rules (their place in the list = their rank)
       const kpos0 = c.keyRule ? (c.keyRule.people || []).map(low).indexOf(k) : -1, spos0 = c.subjectRule ? (c.subjectRule.people || []).map(low).indexOf(k) : -1;
       if (c.subjectRule && c.subjectRule.mode !== "prefer" && spos0 < 0) return ex(`The subject has "${c.subjectRule.hit}": only for ${(c.subjectRule.names || c.subjectRule.people).join(", ")}`);
@@ -1033,9 +1035,9 @@ const ENGINE = (() => {
       // limits: never more than they can handle (priority clients may go over for their own consultants)
       const active = (ctx.active && ctx.active[k]) || 0, maxA = Number(p.maxActive) || Number(s.maxActive) || 0;
       r.active = active; r.maxActive = maxA;
-      if (maxA && active >= maxA) { if (overOk) r.warnings.push(`Over their limit (${active} of ${maxA} active support cases): priority client`); else return ex(`At their limit: ${active} of ${maxA} active support cases`); }
-      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { if (overOk) r.warnings.push("Over the daily limit: priority client"); else return ex(`Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`); }
-      if (Number(s.maxBacklogDays) > 0 && plan.backlogDays > Number(s.maxBacklogDays)) { if (overOk) r.warnings.push(`${plan.backlogDays} days of work waiting: priority client`); else return ex(`Already has ${plan.backlogDays} days of work waiting (limit ${s.maxBacklogDays})`); }
+      if (maxA && active >= maxA) { if (ovr) r.warnings.push(`At their limit: ${active} of ${maxA} active support cases (override)`); else if (overOk) r.warnings.push(`Over their limit (${active} of ${maxA} active support cases): priority client`); else return ex(`At their limit: ${active} of ${maxA} active support cases`); }
+      if (s.maxPerDay && ((ctx.today && ctx.today[k]) || 0) >= Number(s.maxPerDay)) { if (ovr) r.warnings.push(`Already got ${s.maxPerDay} new cases today (override)`); else if (overOk) r.warnings.push("Over the daily limit: priority client"); else return ex(`Already got ${s.maxPerDay} new case${Number(s.maxPerDay) === 1 ? "" : "s"} today`); }
+      if (Number(s.maxBacklogDays) > 0 && plan.backlogDays > Number(s.maxBacklogDays)) { if (ovr) r.warnings.push(`${plan.backlogDays} days of work waiting (override)`); else if (overOk) r.warnings.push(`${plan.backlogDays} days of work waiting: priority client`); else return ex(`Already has ${plan.backlogDays} days of work waiting (limit ${s.maxBacklogDays})`); }
       const knowsProduct = c.product ? hasMatch(p.products, c.product) : null;
       if (s.requireProduct && c.product && !knowsProduct) return ex(`Doesn't know ${c.product}`);
       if (s.hardSeniorOnly && diff.level === "Hard" && low(r.seniority) === "junior") return ex("Hard case: juniors don't get these");

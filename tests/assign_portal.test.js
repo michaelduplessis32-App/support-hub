@@ -18,7 +18,7 @@ function world(opts = {}) {
   ];
   const t0 = new Date(); t0.setDate(t0.getDate() - 2);
   const t1 = new Date(); t1.setDate(t1.getDate() + 8);
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://michaelduplessis32-app.github.io/support-hub/", beforeParse(w) { try { if (!w.crypto || !w.crypto.subtle) Object.defineProperty(w, "crypto", { value: require("crypto").webcrypto, configurable: true }); } catch (e) { /* has one */ } if (!w.__locked) require(require("path").join(__dirname, "./_unlock.js"))(w, html);
     w.localStorage.setItem("sh.org", JSON.stringify("contoso")); w.localStorage.setItem("sh.pat", JSON.stringify("abc"));
     w.localStorage.setItem("sh.nsUrl", JSON.stringify(NSO + "/app/site/hosting/scriptlet.nl?script=1&deploy=1"));
     w.localStorage.setItem("sh.nsAuto", JSON.stringify(false));
@@ -162,6 +162,35 @@ const TEAM = JSON.stringify([
   let ac = nsCalls(t, "assignCase");
   ok("Assign: NetSuite assigns the case by email", ac.length === 1 && ac[0].m.params.caseId === "9701" && ac[0].m.params.email === "lerato@x.com", ac.map((c) => c.m.params));
   ok("Assign: recorded and gone from the list", t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10700" && a.to === "lerato@x.com" && a.mode === "manual" && a.done)') && !/10700/.test(list()) && /Lerato Mokoena/.test(t.d.getElementById("asLog").textContent));
+  // ---------- override: anyone, whatever their workload or leave (needs the PIN) ----------
+  {
+    const crypto = require("crypto"), salt = crypto.randomBytes(16).toString("base64"), PIN = "test-pin-7788";
+    const hash = crypto.pbkdf2Sync(PIN, Buffer.from(salt, "base64"), 1000, 32, "sha256").toString("base64");
+    t.E(`HUB.cfg.lock = { salt: "${salt}", iter: 1000, hash: "${hash}" }; sessionStorage.setItem("sh.unlock", JSON.stringify({ until: Date.now() + 864e5, check: "${hash}".slice(0, 12) }))`);
+    const today = t.E('exclToday()');
+    t.E(`HUB.cfg.people.find((p) => p.email === "lerato@x.com").away = [{ from: "${today}", to: "${today}", kind: "leave", note: "test" }]`);
+    t.E("renderAssign()"); await wait(100);
+    const key = t.E('[...document.querySelectorAll("[data-as-go]")][0].dataset.asGo');
+    const opt = () => t.d.querySelector(`#as-${key} option[value="lerato@x.com"]`);
+    ok("override off: someone on leave can't be picked", !!opt() && opt().disabled && /Override: off/.test(t.d.getElementById("asOverride").textContent));
+    t.d.getElementById("asOverride").click(); await wait(100);
+    const dlg = t.d.getElementById("pinDlg");
+    ok("override: asks for the administrator PIN", dlg && dlg.open && /any consultant/.test(dlg.textContent));
+    t.d.getElementById("pinPw").value = "wrong"; dlg.querySelector("form").dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(300);
+    ok("override: a wrong PIN is refused", dlg.open && /isn't right/.test(t.d.getElementById("pinMsg").textContent) && !t.E("AS.override"));
+    t.d.getElementById("pinPw").value = PIN; dlg.querySelector("form").dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); await wait(400);
+    ok("override on: shown clearly", !dlg.open && t.E("AS.override") && /Override: on/.test(t.d.getElementById("asOverride").textContent) && /Override is on/.test(t.d.getElementById("asHelp").textContent), [t.d.getElementById("asOverride").textContent, t.d.getElementById("asHelp").textContent.slice(0, 80)]);
+    ok("override on: the person on leave can be picked", !!opt() && !opt().disabled, opt() && opt().outerHTML);
+    t.E('globalThis.__ac = assignCaseTo; assignCaseTo = async (c, who, how) => { globalThis.__last = { key: c.key, to: who.email, how, warn: who.warnings }; return true; }');
+    t.d.getElementById("as-" + key).value = "lerato@x.com";
+    click(t, `[data-as-go="${key}"]`); await wait(300);
+    const last = t.E("globalThis.__last");
+    ok("override: Assign gives it to the person on leave, marked as override", last && last.key === key && last.to === "lerato@x.com" && last.how === "override" && last.warn.some((w) => /On leave today \(override\)/.test(w)), last);
+    t.E("assignCaseTo = globalThis.__ac");
+    t.E("AS.overrideAt = Date.now() - 16 * 60000");
+    ok("override: switches itself off after 15 minutes", t.E("overrideOn()") === false);
+    t.E(`HUB.cfg.people.find((p) => p.email === "lerato@x.com").away = []`);
+  }
   // ---------- automatic ----------
   t.goLive(undefined, [["10702", "Report filter", "Not Started", "Orbit", "", nsDate(0), nsDate(0), "", "Finance", "9703", "Reports", "Low", ""]]); await wait(300);
   t.E('AUTO.excl = [{ key: "case:10702", reason: "Client wants Michael", by: "boss@x.com", byName: "Michael du Plessis", at: new Date().toISOString() }]');

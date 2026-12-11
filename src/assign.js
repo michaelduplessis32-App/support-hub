@@ -5,7 +5,7 @@
    recent consultant (if they can finish in time), real capacity (open work in hours × pace, hours per
    day, appointments, leave), age of the case, and a fair share per day.
    ===================================================================== */
-const AS = { open: store.get("sh.asOpen", false), draft: null, why: new Set(), busy: new Set(), tried: {}, schedAt: 0, last: null, err: "" };
+const AS = { open: store.get("sh.asOpen", false), override: false, overrideAt: 0, draft: null, why: new Set(), busy: new Set(), tried: {}, schedAt: 0, last: null, err: "" };
 const asCfg = () => (HUB.cfg && HUB.cfg.assign) || ENGINE.ASSIGN_DEFAULTS;
 const asPeople = () => people().filter((p) => p.active !== false);
 const iAmAssignRunner = () => S.demo || (!!S.me && lc(asCfg().runnerHub) === lc(S.me.email));
@@ -111,6 +111,51 @@ function assignCtx(settings) {
   const fair = ENGINE.fairShare(ps, received, s);
   return { backlog, open, active, history, appts, today, received, fair: fair.people, fairDays: fair.days, speed, pace: pace.people, teamMedian: pace.team };
 }
+/* ---------- Override: assign to anyone, whatever their workload or leave ----------
+   Switched on with the administrator PIN, for this screen only (manual Assign and Assign all, never the automatic run).
+   It switches itself off after 15 minutes, when the Hub is locked, or with the button. */
+const OVR_IDLE = 15 * 60000;
+function overrideOn() { if (AS.override && (Date.now() - AS.overrideAt > OVR_IDLE || (typeof isUnlocked === "function" && !isUnlocked()))) AS.override = false; return AS.override; }
+function overrideCfg() { const s = asCfg(); return overrideOn() ? { ...s, override: true } : s; }
+function askPin(title, text) {
+  return new Promise((resolve) => {
+    let d = $("pinDlg");
+    if (!d) {
+      document.body.insertAdjacentHTML("beforeend", `<dialog id="pinDlg" class="lockdlg" aria-labelledby="pinH"><form method="dialog" class="dlg" style="gap:12px">
+        <h1 id="pinH" style="margin:0"></h1><div class="help" id="pinWhat" style="margin:0"></div>
+        <label class="field">Administrator PIN<input class="inp" type="password" id="pinPw" autocomplete="current-password"></label>
+        <div id="pinMsg" class="banner err" hidden></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn2" type="button" id="pinCancel">Cancel</button><button class="btn" type="submit" id="pinGo">Switch on</button></div>
+      </form></dialog>`);
+      d = $("pinDlg");
+    }
+    $("pinH").textContent = title; $("pinWhat").innerHTML = text; $("pinMsg").hidden = true; $("pinPw").value = "";
+    const form = d.querySelector("form");
+    const done = (v) => { form.onsubmit = null; $("pinCancel").onclick = null; try { d.close(); } catch (e) { d.open = false; } resolve(v); };
+    $("pinCancel").onclick = () => done(false);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const msg = $("pinMsg");
+      if (Date.now() < LOCK.waitUntil) { msg.hidden = false; msg.textContent = `Too many wrong tries. Wait ${Math.ceil((LOCK.waitUntil - Date.now()) / 1000)} seconds.`; return; }
+      let good = false; try { good = await lockVerify($("pinPw").value); } catch (x) { good = false; }
+      if (!good) { LOCK.tries++; if (LOCK.tries >= 5) { LOCK.waitUntil = Date.now() + 30000; LOCK.tries = 0; } msg.hidden = false; msg.textContent = "That PIN isn't right."; $("pinPw").select(); return; }
+      LOCK.tries = 0; done(true);
+    };
+    if (d.showModal) d.showModal(); else d.open = true;
+    setTimeout(() => $("pinPw").focus(), 30);
+  });
+}
+document.addEventListener("click", async (e) => {
+  if (!(e.target.closest && e.target.closest("#asOverride"))) return;
+  if (overrideOn()) { AS.override = false; banner("info", "Override is off. The Hub follows the limits and leave again."); return renderAssign(); }
+  const ok = await askPin("Override the limits", "With override on you can give a case to <b>any consultant</b>, also when they're at their limit or on leave. It's for this screen only, and switches off by itself after 15 minutes.");
+  if (!ok) return;
+  AS.override = true; AS.overrideAt = Date.now();
+  if (typeof hubLog === "function") hubLog("assign", `Assign override switched on by ${(S.me && (S.me.name || S.me.email)) || "someone"}`);
+  renderAssign();
+});
+setInterval(() => { if (AS.override && !overrideOn() && S.view === "unas") renderAssign(); }, 30000);
+
 /** Suggestions for every new case, oldest first; each pick counts towards the next. */
 function assignPlan(settings) {
   const s = settings || asCfg();
@@ -217,17 +262,18 @@ function renderAssignMain() {
   hubPrepare && hubPrepare();
   loadTeamScheds();
   const s = asCfg();
+  { const ob = $("asOverride"), on = overrideOn(); if (ob) { ob.textContent = on ? "⚠ Override: on" : "Override: off"; ob.setAttribute("aria-pressed", String(on)); ob.classList.toggle("on", on); } }
   $("asMode").innerHTML = `<div class="seg" role="group" aria-label="Auto-assign mode">${[["off", "Off"], ["suggest", "Suggest"], ["auto", "Automatic"]].map(([v, l]) => `<button type="button" data-as-mode="${v}" aria-pressed="${s.mode === v}">${l}</button>`).join("")}</div>`;
   const nsOk = S.demo || (nsLiveNow() && nsCan("assignCase"));
   const runner = s.runnerName || s.runnerHub;
   const why = assignWhyNot();
-  $("asHelp").innerHTML = (why && tabCrm() && s.mode !== "off" ? `<div class="banner warn" style="margin-bottom:8px">${why}</div>` : "") + (!tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
+  $("asHelp").innerHTML = (overrideOn() ? `<div class="banner warn" style="margin-bottom:8px"><b>Override is on.</b> You can give a case to anyone, also people at their limit or on leave (shown with a warning). It switches off by itself after 15 minutes. <button type="button" class="linkbtn" onclick="document.getElementById('asOverride').click()" style="font-weight:600">Switch off</button></div>` : "") + (why && tabCrm() && s.mode !== "off" ? `<div class="banner warn" style="margin-bottom:8px">${why}</div>` : "") + (!tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
     : s.mode === "off" ? "Auto-assign is off. Choose <b>Suggest</b> to see who should take each new case, or <b>Automatic</b> to let the Hub assign them."
     : s.mode === "suggest" ? `The Hub suggests who should take each new case and why. Click <b>Assign</b> to give it to them${nsOk ? " in NetSuite" : " (opens the case in NetSuite until the connector is updated)"}.`
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`);
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const batch = assignPlan(s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
+    const batch = assignPlan(overrideOn() ? { ...s, override: true } : s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
     const nPrio = batch.filter((x) => x.c.prioClient).length, nWait = batch.filter((x) => !x.pick).length, nGo = batch.filter((x) => x.pick).length;
     const tile = (n, l, cls, help) => `<div class="astile ${cls || ""}" title="${esc(help || "")}"><b>${n}</b><span>${esc(l)}</span></div>`;
@@ -247,7 +293,7 @@ function renderAssignMain() {
         <span class="why" style="flex-basis:320px">${best ? `<span>Suggested: <b style="color:var(--ink)">${esc(best.name)}</b> <span class="muted" title="Match score out of 100">${best.score}/100</span></span><span style="display:block;font-weight:400">${esc(best.reasons.slice(0, 5).join(" · "))}</span>${best.warnings.length ? `<span style="display:block;color:var(--amber)">${esc(best.warnings.join(" · "))}</span>` : ""}` : `<span style="color:var(--amber)"><b>Waiting:</b> ${esc(x.waitWhy || "Nobody available")}</span>`}
           ${done ? `<span style="display:block;color:var(--green)">${done.done ? "Assigned" : "Sent to NetSuite for"} ${esc(done.toName)} ${esc(ago(new Date(done.at)))}</span>` : ""}
           <button type="button" class="linkbtn" data-as-why="${esc(c.key)}" aria-expanded="${AS.why.has(c.key)}">${AS.why.has(c.key) ? "Hide the comparison" : "Why? Compare everyone"}</button></span>
-        <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? ` – ${esc(r.why || "busy")}` : ` – ${r.score}`}</option>`).join("")}</select>
+        <span class="acts"><label class="sr" for="as-${esc(c.key)}">Assign to</label><select class="inp small" id="as-${esc(c.key)}" data-as-pick="${esc(c.key)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full && !overrideOn() ? "disabled" : ""}>${esc(r.name)}${r.excluded ? ` – ${esc(r.why || "busy")}` : ` – ${r.score}`}</option>`).join("")}</select>
           <button type="button" class="btn small" data-as-go="${esc(c.key)}" ${AS.busy.has(c.key) ? "disabled" : ""}>${AS.busy.has(c.key) ? "Assigning…" : "Assign"}</button></span>
         ${AS.why.has(c.key) ? whyTable(x, s) : ""}
       </div>`;
@@ -534,15 +580,16 @@ function asWire() {
     if (t.dataset.asWhy) { const k = t.dataset.asWhy; AS.why.has(k) ? AS.why.delete(k) : AS.why.add(k); return renderAssign(); }
     if (t.dataset.asGo) {
       const k = t.dataset.asGo, pick = document.getElementById("as-" + k);
-      const x = assignPlan().batch.find((b) => b.c.key === k); if (!x) return;
-      const who = x.ranked.find((r) => r.email === (pick && pick.value)) || x.pick; if (!who) return;
+      const ov = overrideOn(), x = assignPlan(overrideCfg()).batch.find((b) => b.c.key === k); if (!x) return;
+      const who = x.ranked.find((r) => r.email === (pick && pick.value) && (!r.excluded || ov)) || x.pick; if (!who) return;
+      if (ov) AS.overrideAt = Date.now();
       t.disabled = true; t.textContent = "Assigning…";
-      try { const ok = await assignCaseTo(x.c, who, "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
+      try { const ok = await assignCaseTo(x.c, who, ov && (who.excluded || who.warnings.some((w) => /override/.test(w))) ? "override" : "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}${ov && who.warnings.some((w) => /override/.test(w)) ? " (override)" : ""}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
       catch (err) { banner("err", `Couldn't assign case ${esc(k)}: ${esc(err.message)}`); }
       return renderAssign();
     }
     if (t.dataset.asAll !== undefined) {
-      const { batch } = assignPlan(), go = batch.filter((x) => x.pick);
+      const { batch } = assignPlan(overrideCfg()), go = batch.filter((x) => x.pick);
       if (!(S.demo || (nsLiveNow() && nsCan("assignCase")))) return banner("warn", "Assigning several at once needs NetSuite connected with connector version 4. Use <b>Assign</b> per case for now.");
       if (!S.demo && !confirm(`Assign ${go.length} case${go.length === 1 ? "" : "s"} in NetSuite as suggested?`)) return;
       t.disabled = true;

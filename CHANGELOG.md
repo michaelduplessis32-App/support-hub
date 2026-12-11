@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 84 · 2026-12-11 09:28
+- Not assigned: **Override** button next to Off / Suggest / Automatic. It asks for the administrator PIN; while it's on you can give a case to **any consultant**, also someone at their limit (active cases, new cases today, days of work waiting) or on leave / project. They show with a warning such as "On leave today (override)", the suggestions and Assign all use it too, and the assignment is recorded as "override"
+- Override is for that screen only, never the automatic run. It switches off by itself after 15 minutes, when the Hub is locked, or with the button
+
 ## Build 83 · 2026-12-11 08:14
 - Left menu: **Unlock** button at the bottom left, next to Account and Sign out. It asks for the administrator PIN; once unlocked it says **Lock**
 - **Not assigned, Team, Automation and Settings** only appear in the menu after unlocking (they used to show with a padlock). Locking again, or 15 minutes unused, hides them again

@@ -536,3 +536,4 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 
 .req{color:var(--red,#c62828);font-weight:700}
 .wkst .s{font-size:11.5px;color:var(--muted,#667)}
+.asovr.on{background:#fff4e5;border-color:#e07b00;color:#8a4b00;font-weight:700}
