@@ -51,10 +51,22 @@ function demoCfg() {
   assign: { ...ENGINE.ASSIGN_DEFAULTS, graceMinutes: 15, difficultyRules: [{ field: "subject", op: "contains", value: "password", level: "Easy" }, { field: "subject", op: "contains", value: "migration", level: "Hard" }, { field: "priority", op: "is", value: "High", level: "Hard" }] },
   clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
 }
+const AHT_STRATEGIC_CLIENTS = [
+  "135192 Hopelands Cancer Centr", "M_113397 TOYOTA SA MANUFAC", "19693 SANDTON ONCOLOGY", "M_113409 IMPALA PLATINUM", "M_115051 IMPALA PLATINUM",
+  "M_113761 UNIVERSITY OF PTA", "M_116435 NORTH WEST UNIVER", "M_113347 University of Pretoria", "153448 Stellenbosch University", "M_113762 VWSA OF SA PTY LTD",
+  "134706 Drs du Toit Mcadam", "2581 Cancer Care HealthOne", "M_112090 Drs du Toit Mcadam", "M_112092 MOSSELBAY CANCER",
+];
 function normaliseCfg(c) {
   const d = defaultCfg();
   const out = { ...d, ...(c || {}) };
   out.targets = { ...ENGINE.DEFAULT_TARGETS, ...((c && c.targets) || {}) };
+  // AHT's strategic clients (set by Michael, 11 Dec 2026): added once to every Hub; anything removed afterwards stays removed.
+  // Matched on "name contains", so the customer number with the start of the name is enough.
+  if (!S.demo && !out.ctSeed1) {
+    out.clientTypes = { ...(out.clientTypes || {}) };
+    AHT_STRATEGIC_CLIENTS.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; });   // already there (perhaps with the full name): left as it is
+    out.ctSeed1 = true;
+  }
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
   out.people = ((c && c.people) || d.people).map((p) => ({ role: "staff", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", ...p, email: lc(p.email) }));

@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 87 · 2026-12-11 10:43
+- AHT's 14 strategic clients are now standard in every Hub (Team › Assign cases › Clients & their consultants › Client types): Hopelands Cancer Centre (135192), Toyota SA Manufacturing (M_113397), Sandton Oncology (19693), Impala Platinum (M_113409, M_115051), University of PTA (M_113761), North West University (M_116435), University of Pretoria (M_113347), Stellenbosch University (153448), VWSA of SA (M_113762), Drs du Toit Mcadam (134706, M_112090), Cancer Care HealthOne (2581) and Mosselbay Cancer (M_112092). Matched on customer number and name, so their NetSuite names count. They're added once; a client that's already there (full name, or another type) is left as it is, and one removed later stays removed
+
 ## Build 86 · 2026-12-11 09:52
 - My day: work items for **Strategic customers** flash with a red glow and show a red **★ Strategic customer** badge, so the consultant sees them first. Only strategic customers flash (client type "Strategic" under Team › Assign cases › Clients & their consultants, or a strategic rule). On computers set to reduce motion, the glow stays on without flashing
 
