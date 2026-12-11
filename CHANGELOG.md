@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 89 · 2026-12-11 12:06
+- **Isuzu Motors South Africa (N1581259)** added to the standard strategic clients, next to the 14 from Build 87. Hubs that already have those 14 get Isuzu too, once (a Hub that already lists Isuzu, or later removes it, keeps its own choice)
+
 ## Build 88 · 2026-12-11 10:50
 - The My day glow follows the **client type**: Team › Assign cases › Clients & their consultants › **3. Glow on My day** sets a colour per type (No colour, Red, Blue, Orange, Green, Purple). Standard: **Strategic red, Dealer blue, Corporate and Standard no colour**. Types you add yourself appear there too. The badge on the work item names the type, e.g. "★ Dealer customer"
 

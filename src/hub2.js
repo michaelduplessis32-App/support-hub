@@ -56,16 +56,19 @@ const AHT_STRATEGIC_CLIENTS = [
   "M_113761 UNIVERSITY OF PTA", "M_116435 NORTH WEST UNIVER", "M_113347 University of Pretoria", "153448 Stellenbosch University", "M_113762 VWSA OF SA PTY LTD",
   "134706 Drs du Toit Mcadam", "2581 Cancer Care HealthOne", "M_112090 Drs du Toit Mcadam", "M_112092 MOSSELBAY CANCER",
 ];
+/** Later additions, each batch added once to every Hub (batch 2: 11 Dec 2026). */
+const AHT_STRATEGIC_LATER = { 2: ["N1581259 Isuzu Motors South Af"] };
 function normaliseCfg(c) {
   const d = defaultCfg();
   const out = { ...d, ...(c || {}) };
   out.targets = { ...ENGINE.DEFAULT_TARGETS, ...((c && c.targets) || {}) };
   // AHT's strategic clients (set by Michael, 11 Dec 2026): added once to every Hub; anything removed afterwards stays removed.
   // Matched on "name contains", so the customer number with the start of the name is enough.
-  if (!S.demo && !out.ctSeed1) {
-    out.clientTypes = { ...(out.clientTypes || {}) };
-    AHT_STRATEGIC_CLIENTS.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; });   // already there (perhaps with the full name): left as it is
-    out.ctSeed1 = true;
+  if (!S.demo) {
+    const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
+    if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
+    const done = Number(out.ctSeed) || 1;
+    Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
   }
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));
