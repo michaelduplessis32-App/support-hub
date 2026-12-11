@@ -3,23 +3,24 @@
 Michael collects the NetSuite changes the Hub needs here and sends them to the CRM administrator together, so the administrator isn't asked for each change separately.
 
 **How this list works**
-- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. Version 8 is uploaded (10 December); everything added since is in **version 9**, the file in this repository now.
+- Each new change gets the next number under *Waiting*. Changes to the connector script are all made in the next connector version, so one file upload covers all of them. Version 8 is uploaded (10 December); everything added since is in **version 10**, the file in this repository now.
 - When Michael sends the list, the batch moves to *Sent* with the date. When the administrator confirms, it moves to *Done*.
 - The detailed how-to for each kind of change is in the administrator steps doc: https://claude.ai/artifact/16TDVXGCntNcKwCMCJ5SKY
 
 ## Waiting (not sent yet)
 
-### 1. Upload connector version 9
-- **Why:** the administrator uploaded **version 8** on 10 December. Two changes came after it, in **version 9**:
+### 1. Upload connector version 10
+- **Why:** the administrator uploaded **version 8** on 10 December. These changes came after it (versions 9 and 10, all in the one file):
+  - **Category and sub category:** the Hub now reads and saves the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** fields. Version 8 reads NetSuite's standard *Category* field instead, so the Hub can show a different category from the case (e.g. "System issue - Customer environment" instead of "Clinical - HCR"). Until version 10 is uploaded, the Hub won't let anyone change the category, so nothing gets saved in the wrong field.
   - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
   - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so new DevOps items get it, and the *Practice number field* setting can stay empty.
   - The Hub gets each open case's **email address** (with the descriptions it already reads), so it knows a Strategic or Dealer client by its email when NetSuite didn't link the customer on the case.
-  - The **sub category** field on the case is found by its exact label ("Sub Category") first, so an older look-alike field isn't used by mistake. If the Hub still shows the wrong sub category, set **Sub category field** (`custscript_aht_shc_subcat`) on the deployment to the right field ID.
 - **What to do:**
-  1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 9 file in **Select File**, keep the same name and folder, and click **Save**.
-  2. Open the file again. Its second line must say **Version 9**. Nothing needs to be redeployed, and no settings change.
-- **Check:** log an activity on a test case in the Hub: no notification email arrives. Then on a case whose customer has an AHT PRACTICE NO, click *Create a new DevOps item*: the Practice Number is filled in.
-- **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 9). It contains everything in versions 7 and 8.
+  1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 10 file in **Select File**, keep the same name and folder, and click **Save**.
+  2. Open the file again. It must say **VERSION = 10**. Nothing needs to be redeployed, and no settings change.
+  3. Optional, only if the Hub still shows the wrong fields: on the deployment, set **Category field** (`custscript_aht_shc_cat`) and **Sub category field** (`custscript_aht_shc_subcat`) to the field IDs of AHT|CATEGORY and AHT|SUB-CATEGORY. (A new script parameter has to be added on the script record first: ID `custscript_aht_shc_cat`, type Free-Form Text.)
+- **Check:** open a case in the Hub whose AHT|CATEGORY is e.g. *Clinical - HCR*: the Hub shows the same category and sub category as NetSuite. Log an activity on a test case: no notification email arrives.
+- **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 10). It contains everything in versions 7, 8 and 9.
 
 ## Check with the administrator: may still be open from before 8 December
 

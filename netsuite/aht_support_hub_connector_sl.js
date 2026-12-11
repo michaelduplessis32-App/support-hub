@@ -20,6 +20,9 @@
  *       The practice number is read from the customer's "AHT PRACTICE NO" field (Classification), also with no setting.
  *       caseTexts also gives each case's email address, so the Hub knows the client's type when the customer isn't linked.
  *       The sub category field is found by its exact label first ("Sub Category"), not an older look-alike field.
+ *   v10:
+ *       Category and sub category are the case's AHT fields ("AHT|CATEGORY" and "AHT|SUB-CATEGORY") when the case has them,
+ *       not NetSuite's standard Category field. Shown, listed and saved from the Hub on those fields.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -57,7 +60,8 @@
  *   custscript_aht_shc_time_item – service item for time entries, if your account requires one
  *   custscript_aht_shc_from_emp  – internal ID of a shared support employee (e.g. "AHT Support") whose
  *                                  name and address clients see on emails sent from the Hub
- *   custscript_aht_shc_subcat    – case field for the sub category (empty: the field whose label has "sub" and "categor")
+ *   custscript_aht_shc_cat       – case field for the category (empty: the field labelled "AHT|CATEGORY", else the standard Category)
+ *   custscript_aht_shc_subcat    – case field for the sub category (empty: "AHT|SUB-CATEGORY", else the field labelled "Sub Category")
  *   custscript_aht_shc_practice  – customer field for the practice number (empty: the customer field labelled
  *                                  "AHT PRACTICE NO" is found by itself)
  *   custscript_aht_shc_img_folder – File Cabinet folder (internal ID) for pictures put in the body of emails sent from the Hub.
@@ -164,7 +168,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 9;
+  const VERSION = 10;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
@@ -189,18 +193,31 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     } catch (e) { /* not found */ }
     return '';
   };
+  // custom case fields with their labels (AHT|CATEGORY, AHT|SUB-CATEGORY, …)
+  const caseLabels = (rec) => {
+    try {
+      const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
+      const lab = (f) => { try { const fl = rec.getField({ fieldId: f }); return String((fl && fl.label) || '').trim(); } catch (e) { return ''; } };
+      return ids.map((f) => ({ f, l: lab(f) })).filter((x) => x.l && !/old|legacy|previous|inactive/i.test(x.l));
+    } catch (e) { return []; }
+  };
+  const AHT = '^aht\\s*[|:\\-/]?\\s*';
+  /** The case's category field: the AHT one ("AHT|CATEGORY") when the case has it, else NetSuite's standard Category. */
+  const catFieldOf = (rec) => {
+    const p = param('custscript_aht_shc_cat');
+    if (p) return String(p);
+    const L = caseLabels(rec).filter((x) => !/sub\s*-?\s*categor/i.test(x.l));
+    const hit = L.find((x) => new RegExp(AHT + '(case\\s*)?categor(y|ies)$', 'i').test(x.l)) || L.find((x) => /^aht\b/i.test(x.l) && /categor/i.test(x.l));
+    return hit ? hit.f : 'category';
+  };
   const subcatFieldOf = (rec) => {
     const p = param('custscript_aht_shc_subcat');
     if (p) return String(p);
-    try {
-      // the field labelled exactly "Sub Category" (or "Subcategory", "Case Sub Category") first; another "…sub category…" field only if there's none
-      const ids = (rec.getFields() || []).filter((f) => /^custevent/i.test(f));
-      const lab = (f) => { try { const fl = rec.getField({ fieldId: f }); return String((fl && fl.label) || '').trim(); } catch (e) { return ''; } };
-      const withLab = ids.map((f) => ({ f, l: lab(f) })).filter((x) => /sub\s*-?\s*categor/i.test(x.l) && !/old|legacy|previous|inactive/i.test(x.l));
-      const exact = withLab.find((x) => /^(case\s*)?sub\s*-?\s*categor(y|ies)$/i.test(x.l));
-      return (exact || withLab[0] || { f: '' }).f;
-    } catch (e) { /* not found */ }
-    return '';
+    // "AHT|SUB-CATEGORY" first, then the field labelled exactly "Sub Category"; another "…sub category…" field only if there's neither
+    const withLab = caseLabels(rec).filter((x) => /sub\s*-?\s*categor/i.test(x.l));
+    const aht = withLab.find((x) => new RegExp(AHT + '(case\\s*)?sub\\s*-?\\s*categor(y|ies)$', 'i').test(x.l)) || withLab.find((x) => /^aht\b/i.test(x.l));
+    const exact = withLab.find((x) => /^(case\s*)?sub\s*-?\s*categor(y|ies)$/i.test(x.l));
+    return (aht || exact || withLab[0] || { f: '' }).f;
   };
   const bad = (msg) => Object.assign(new Error(msg), { name: 'AHT_BAD_VALUE' });
   const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -313,13 +330,13 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     out.case = { id, number: String(v('casenumber') || ''), title: String(v('title') || ''), status: String(v('status') || ''), statusText: t('status'),
       priority: String(v('priority') || ''), priorityText: t('priority'), company: String(v('company') || ''), companyText: t('company'),
       contact: String(v('contact') || ''), contactText: t('contact'), email: String(v('email') || ''), phone: String(v('phone') || ''),
-      assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t('category'), categoryId: String(v('category') || ''),
+      assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t(catFieldOf(rec)), categoryId: String(v(catFieldOf(rec)) || ''), categoryField: catFieldOf(rec),
       created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
       devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '', description: textOf(v('incomingmessage')).slice(0, 4000) };
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');
-    out.categories = optionsOf(rec, 'category');
+    out.categories = optionsOf(rec, catFieldOf(rec));
     const scf = subcatFieldOf(rec);
     out.case.subcategoryField = scf; out.case.subcategoryId = scf ? String(v(scf) || '') : ''; out.case.subcategory = scf ? t(scf) : '';
     out.subcategories = scf ? optionsOf(rec, scf) : [];
@@ -463,12 +480,12 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     subcats: (p) => {
       const rec = loadCase(p.caseId), scf = subcatFieldOf(rec);
       if (!scf) return { field: '', options: [] };
-      if (p.category) rec.setValue({ fieldId: 'category', value: id12(p.category) });
+      if (p.category) rec.setValue({ fieldId: catFieldOf(rec), value: id12(p.category) });
       return { field: scf, options: optionsOf(rec, scf) };
     },
     setCategory: (p) => {
       const rec = loadCase(p.caseId);
-      if (p.category !== undefined) rec.setValue({ fieldId: 'category', value: p.category ? id12(p.category) : '' });
+      if (p.category !== undefined) rec.setValue({ fieldId: catFieldOf(rec), value: p.category ? id12(p.category) : '' });
       const scf = subcatFieldOf(rec);
       if (p.subcategory !== undefined) {
         if (!scf) throw Object.assign(new Error('No sub category field was found on the case. Set it on the connector deployment (custscript_aht_shc_subcat).'), { name: 'AHT_NO_FIELD' });

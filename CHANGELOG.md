@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 105 · 2026-12-11 21:03
+- **Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)
+  - the case list also takes the AHT|CATEGORY / AHT|SUB-CATEGORY columns when the saved search has them
+  - until version 10 is uploaded, the case says the category may differ from NetSuite, and the category can't be changed from the Hub (so nothing is saved in the wrong field) or block closing
+
 ## Build 104 · 2026-12-11 20:53
 - On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of "on this computer"
 - New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST

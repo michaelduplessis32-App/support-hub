@@ -110,8 +110,16 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
     ok("case: nothing counts as changed (Save category stays off)", q('[data-ce="saveCat"]').disabled);
     ok("case: the details list shows the sub category", /Sub category\s*Tax certificates/.test(t.d.getElementById("wBody").textContent.replace(/\s+/g, " ")) || /Tax certificates/.test(t.d.getElementById("wBody").textContent));
     const k = JSON.parse(keep); t.E(`W.ns.case = ${JSON.stringify(k.c)}; W.ns.categories = ${JSON.stringify(k.cats)}; W.ns.subcategories = ${JSON.stringify(k.subs)}; wRender()`); await wait(50); }
+  { // connector before version 10: reads the standard Category, so a note, and no saving into the wrong field
+    const row = (v) => t.E(`(() => { const d = S.demo, k = NSCAP.version; S.demo = false; NSCAP.version = ${v}; try { return wCategoryRow(); } finally { S.demo = d; NSCAP.version = k; } })()`);
+    const h8 = row(8), h10 = row(10);
+    ok("old connector: the case says the category may differ from AHT|CATEGORY until version 10", /AHT\|CATEGORY/.test(h8) && /version 10/.test(h8), h8.slice(0, 300));
+    ok("old connector: category can't be changed or saved", /data-wf="ceCat" disabled/.test(h8) && /data-ce="saveCat"\s+disabled/.test(h8), h8.slice(0, 600));
+    ok("connector version 10: no note", !/AHT\|CATEGORY/.test(h10));
+  }
   // saved search columns: "Category" is the category, "Type" isn't when there is one; "Sub Category" is its own column
   ok("columns: Category over Type; Sub Category found", t.E(`(() => { const keep = S.crmData; S.crmData = { cols: ["Case Number", "Type", "Sub Category", "Category"], rows: {} }; const c = crmCols(); S.crmData = keep; return c.category === 3 && c.subcategory === 2; })()`) && t.E(`(() => { const keep = S.crmData; S.crmData = { cols: ["Case Number", "Type"], rows: {} }; const c = crmCols(); S.crmData = keep; return c.category === 1 && c.subcategory === -1; })()`));
+  ok("columns: AHT|CATEGORY and AHT|SUB-CATEGORY win over the standard Category and Sub Category", t.E(`(() => { const keep = S.crmData; S.crmData = { cols: ["Case Number", "Category", "Sub Category", "AHT|CATEGORY", "AHT|SUB-CATEGORY"], rows: {} }; const c = crmCols(); S.crmData = keep; return c.category === 3 && c.subcategory === 4; })()`));
   setv(t, q('[data-wf="ceCat"]'), "1", "change"); await wait(500);
   ok("case: sub categories follow the category", [...q('[data-wf="ceSub"]').options].map((o) => o.textContent).join() === "(none),How to,Licensing");
   setv(t, q('[data-wf="ceSub"]'), "12", "change");

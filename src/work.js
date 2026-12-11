@@ -710,7 +710,8 @@ document.addEventListener("click", async (e) => {
       if (!status || (n && status === n.status && a !== "closeCase")) { W.msg.status = { ok: false, text: "Pick a different status first." }; wRender(); break; }
       const name = ((W.ns && W.ns.statuses) || []).find((x) => x.id === status);
       // closing: the category (and sub category) must be chosen, and any change to them is saved first
-      const cc = typeof ceChosen === "function" && W.ns && W.ns.categories ? ceChosen() : null;
+      // (a connector before version 10 reads the wrong category field, so it neither blocks closing nor saves it)
+      const cc = typeof ceChosen === "function" && W.ns && W.ns.categories && !(typeof ceOldCat === "function" && ceOldCat()) ? ceChosen() : null;
       if (cc && typeof ceIsClosing === "function" && ceIsClosing(status)) {
         if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
       }

@@ -7,6 +7,7 @@ function world(params = {}) {
   const calls = { submit: [], created: [], email: [], cache: {}, audit: [], errors: [] };
   const caseFields = { custevent_subcat_old: '', casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x', custevent_subcat: '31' };
   const texts = { status: 'In Progress', priority: 'High', company: 'Hopelands', contact: 'Thandi N', assigned: 'Lerato M' };
+  if (params.aht) { Object.assign(caseFields, { category: '3', custevent_aht_cat: '12', custevent_aht_subcat: '44' }); Object.assign(texts, { category: 'System issue - Customer environment', custevent_aht_cat: 'Clinical - HCR', custevent_aht_subcat: 'Reports' }); }
   const fakeRec = (type) => {
     const vals = {}, txt = {};
     return {
@@ -16,7 +17,7 @@ function world(params = {}) {
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
       getFields: () => (type === 'customer' ? ['custentity_region', 'custentity_aht_practice_no'] : Object.keys(caseFields)),
-      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat_old: { label: 'Sub Category (old)', getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat_old: { label: 'Sub Category (old)', getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, custevent_aht_cat: { label: 'AHT|Category', getSelectOptions: () => [{ value: '11', text: 'Billing' }, { value: '12', text: 'Clinical - HCR' }] }, custevent_aht_subcat: { label: 'AHT|Sub-Category', getSelectOptions: () => [{ value: '44', text: 'Reports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
@@ -150,7 +151,7 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   let mod2; const srch = { load: () => ({ columns: [{ label: 'Number' }], runPaged: () => ({ count: 1, pageRanges: [0], fetch: () => ({ data: [{ id: 1, getText: () => null, getValue: () => '10440' }] }) }) }) };
   new Function('define', src)((deps, f) => { mod2 = f(...deps.map((d) => ({ 'N/search': srch, 'N/log': { audit() {}, error() {} }, 'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => ({ custscript_aht_shc_search_id: 'customsearch_x', custscript_aht_shc_origins: 'https://hub.example.com' }[name]) }), getCurrentUser: () => ({ id: 7, name: 'L' }) }, 'N/file': {}, 'N/format': {}, 'N/record': {}, 'N/email': {}, 'N/cache': {}, 'N/encode': {} }[d]))); });
   mod2.onRequest({ request: { method: 'GET', url: 'https://1.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1&deploy=1', parameters: { script: '1', deploy: '1', origin: 'https://hub.example.com', live: '1' } }, response: { write: (h) => (out += h), setHeader() {} } });
-  ok('live page says version 9 and lists its actions', out.includes('"version":9') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
+  ok('live page says version 10 and lists its actions', out.includes('"version":10') && out.includes('"actions":["case","setStatus"') && out.includes('"assignCase"'));
   ok('live page forwards actions as POST with the Hub header', /method: 'POST'/.test(out) && /'X-AHT-Hub': '1'/.test(out) && /actions.indexOf\(m.action\) < 0/.test(out));
   ok('live page never updates during a change', /if \(pending > 0 \|\| busy\) \{ timer = setTimeout\(update, 3000\)/.test(out));
   ok('live page updates quietly as data, not by reloading', /format=json&action=cases/.test(out) && /quiet: true/.test(out) && /m.type === 'refresh'/.test(out));
@@ -195,6 +196,17 @@ ok('case: categories and sub categories read', c.data && c.data.categories.lengt
   const sc = w.post('setCategory', { caseId: '123', category: '4', subcategory: '' }, 'C1');
   const saved = w.calls.created.find((x) => x.type === 'supportcase');
   ok('setCategory: saves category and sub category', sc.data && sc.data.ok && saved && saved.vals.category === '4' && saved.vals.custevent_subcat === '', { sc, saved });
+  { // v10: the AHT fields (AHT|CATEGORY, AHT|SUB-CATEGORY) win over NetSuite's standard Category
+    const wa = world({ aht: true }), ca = wa.post('case', { caseId: '123' }, 'A1');
+    ok('v10: category is AHT|CATEGORY (Clinical - HCR), not the standard Category', ca.data && ca.data.case.category === 'Clinical - HCR' && ca.data.case.categoryId === '12' && ca.data.case.categoryField === 'custevent_aht_cat', ca.data && ca.data.case);
+    ok('v10: category list is the AHT list', ca.data && ca.data.categories.map((x) => x.name).join() === 'Billing,Clinical - HCR', ca.data && ca.data.categories);
+    ok('v10: sub category is AHT|SUB-CATEGORY (Reports)', ca.data && ca.data.case.subcategoryField === 'custevent_aht_subcat' && ca.data.case.subcategory === 'Reports', ca.data && ca.data.case);
+    wa.post('setCategory', { caseId: '123', category: '11', subcategory: '44' }, 'A2');
+    const sv = wa.calls.created.find((x) => x.type === 'supportcase');
+    ok('v10: Save category writes the AHT fields, not the standard one', sv && sv.vals.custevent_aht_cat === '11' && sv.vals.custevent_aht_subcat === '44' && sv.vals.category === undefined, sv && sv.vals);
+    const wb = world({ aht: true, custscript_aht_shc_cat: 'category' });
+    ok('v10: the deployment setting can still choose the category field', wb.post('case', { caseId: '123' }, 'B1').data.case.categoryField === 'category');
+  }
   const bad = w.post('setCategory', { caseId: '123', category: 'x; drop' });
   ok('setCategory: refuses a bad value', /not valid/.test(bad.error || ''), bad);
   const f = w.post('searchCompany', { q: '0456789' });

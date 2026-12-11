@@ -23,12 +23,16 @@ function ceWithCurrent(list, id, name) {
   if (id && !xs.some((o) => String(o.id) === String(id))) xs.unshift({ id: String(id), name: name || `(current, number ${id})` });
   return xs;
 }
+/** Connector before version 10: it reads NetSuite's standard Category, not the case's AHT|CATEGORY field. */
+function ceOldCat() { return !S.demo && typeof NSCAP !== "undefined" && Number(NSCAP.version) > 0 && Number(NSCAP.version) < 10; }
+const CE_OLDCAT_NOTE = `<div class="help" style="color:var(--amber);margin-top:2px">This NetSuite connector reads NetSuite's standard Category, not the case's <b>AHT|CATEGORY</b> and <b>AHT|SUB-CATEGORY</b>, so they may differ from NetSuite. Saving the category is off until the CRM administrator uploads connector version 10.</div>`;
 function wCategoryRow() {
   const n = W.ns && W.ns.case; if (!n) return "";
-  const canCat = ceCan("setCategory"), x0 = ceChosen();
+  const oldCat = ceOldCat();
+  const canCat = ceCan("setCategory") && !oldCat, x0 = ceChosen();
   const cats = ceWithCurrent(W.ns.categories, n.categoryId, n.category);
   const x = { ...x0, subs: x0.cat === (n.categoryId || "") ? ceWithCurrent(x0.subs, n.subcategoryId, n.subcategory) : x0.subs };
-  if (!cats.length && (n.category || n.subcategory)) return `<div class="wrow cecat"><span><b>Category:</b> ${esc(n.category || "(none)")}${n.subcategoryField || n.subcategory ? ` · <b>Sub category:</b> ${esc(n.subcategory || "(none)")}` : ""}</span></div>${canCat ? "" : ceOld()}`;
+  if (!cats.length && (n.category || n.subcategory)) return `<div class="wrow cecat"><span><b>Category:</b> ${esc(n.category || "(none)")}${n.subcategoryField || n.subcategory ? ` · <b>Sub category:</b> ${esc(n.subcategory || "(none)")}` : ""}</span></div>${oldCat ? CE_OLDCAT_NOTE : canCat ? "" : ceOld()}`;
   const closing = ceIsClosing(wf("status", n.status)) && wf("status", n.status) !== n.status;
   const missing = closing && (!x.cat || (x.needsSub && !x.sub));
   return `<div class="wrow cecat ${closing ? "closing" : ""}" style="flex-wrap:wrap;align-items:flex-end">
@@ -36,7 +40,7 @@ function wCategoryRow() {
       <label class="field" style="flex:1 1 220px;margin:0">Sub category${n.subcategoryField || x.subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat && (x.subs.length || !x.cat) ? "" : "disabled"} aria-required="${closing && x.needsSub}"><option value="">${CE.subsFor === x.cat && CE.subs === null && x.cat ? "Loading…" : x.cat && !x.subs.length ? "None for this category" : "(none)"}</option>${x.subs.map((c) => `<option value="${esc(c.id)}" ${x.sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.subcategory || "Not set")}</span>`}</label>
       <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
     ${closing ? `<div class="help ${missing ? "warnline" : ""}" style="margin-top:2px">${missing ? "<b>Before closing:</b> choose the category" + (x.needsSub ? " and sub category" : "") + "." : "Check the category and sub category: they're saved with the status when you close the case."}</div>` : ""}
-    ${canCat ? "" : ceOld()}${wMsg("ceCat")}`;
+    ${oldCat ? CE_OLDCAT_NOTE : canCat ? "" : ceOld()}${wMsg("ceCat")}`;
 }
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
