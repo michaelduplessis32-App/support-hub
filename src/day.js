@@ -276,43 +276,80 @@ $("vUnas").addEventListener("click", async (e) => {
   finally { S.duBusy = ""; reDu(); }
 });
 
-/* ---------- My day › Today's performance: how the day is going, next to the team (live, from the same data as My day) ---------- */
-S.dperfOpen = store.get("sh.dperfOpen", true);
-function renderDayPerf(view) {
+/* ---------- Daily performance (own section): each support person's numbers for a period, next to the team,
+   with their leave, project and half days so a quiet period can be read for what it is ---------- */
+S.dperfOpen = true;
+const dpKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+function dpPreset(k, now = Date.now()) {
+  const t = new Date(now); t.setHours(12, 0, 0, 0);
+  const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const mon = add(t, -((t.getDay() + 6) % 7));
+  switch (k) {
+    case "yesterday": return { from: dpKey(add(t, -1)), to: dpKey(add(t, -1)) };
+    case "week": return { from: dpKey(mon), to: dpKey(t) };
+    case "lastweek": return { from: dpKey(add(mon, -7)), to: dpKey(add(mon, -1)) };
+    case "month": return { from: dpKey(new Date(t.getFullYear(), t.getMonth(), 1, 12)), to: dpKey(t) };
+    case "lastmonth": return { from: dpKey(new Date(t.getFullYear(), t.getMonth() - 1, 1, 12)), to: dpKey(new Date(t.getFullYear(), t.getMonth(), 0, 12)) };
+    default: return { from: dpKey(t), to: dpKey(t) };
+  }
+}
+S.dpRange = store.get("sh.dpRange", null) || { preset: "today", ...dpPreset("today") };
+function dpRangeNow() { const r = S.dpRange || {}; return r.preset && r.preset !== "custom" ? { preset: r.preset, ...dpPreset(r.preset) } : { preset: "custom", from: r.from || dpKey(Date.now()), to: r.to || dpKey(Date.now()) }; }
+function renderDperf() {
   const box = $("dayPerf"); if (!box) return;
-  const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
-  const me = view.all ? null : view.person;
-  if (!team.length && !me) { box.hidden = true; return; }
+  const R = dpRangeNow(), today = dpKey(Date.now());
+  const range = { start: new Date(R.from + "T00:00:00").getTime(), end: new Date(R.to + "T23:59:59.999").getTime() };
+  const live = R.to >= today;
+  const me = meP();
   const isMe = (p) => !!me && (me.email ? lc(p.email) === lc(me.email) : !!me.name && lc(p.name) === lc(me.name));
-  const rows = team.map((p) => ({ p, d: ENGINE.dayStats(personData(p)), leave: !!ENGINE.onLeave(p) }));
-  if (me && (me.email || me.name) && !rows.some((r) => isMe(r.p))) rows.push({ p: me, d: ENGINE.dayStats(personData(me)), leave: !!ENGINE.onLeave(me) });
-  const working = rows.filter((r) => !r.leave);
-  const mine = me && rows.find((r) => isMe(r.p));
-  const avg = (k) => (working.length ? working.reduce((a, r) => a + r.d[k], 0) / working.length : 0);
-  const fmt1 = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
-  const place = (k) => { if (!mine || mine.leave || working.length < 2 || !mine.d[k]) return ""; const n = 1 + working.filter((r) => r !== mine && r.d[k] > mine.d[k]).length; const tie = working.some((r) => r !== mine && r.d[k] === mine.d[k]);
-    return n === 1 && mine.d[k] > 0 ? (tie ? "Joint most in the team" : "Most in the team") : `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]} of ${working.length}`; };
-  const who = view.self ? "You" : me ? (me.name || "").split(" ")[0] : "";
+  const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
+  const rows = team.map((p) => { const d = ENGINE.dayStats(personData(p), Date.now(), range), a = ENGINE.awayCounts(p, R.from, R.to); return { p, d, a, perDay: a.available ? d.closed / a.available : null, away: a.workDays > 0 && a.available === 0 }; });
+  const mine = rows.find((r) => isMe(r.p));
+  const working = rows.filter((r) => !r.away);
+  const avg = (k) => (working.length ? working.reduce((t, r) => t + r.d[k], 0) / working.length : 0);
+  const n1 = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const nd = (n) => (n ? n1(n) : "–");
+  const place = (k) => { if (!mine || mine.away || working.length < 2 || !mine.d[k]) return ""; const n = 1 + working.filter((r) => r !== mine && r.d[k] > mine.d[k]).length; const tie = working.some((r) => r !== mine && r.d[k] === mine.d[k]);
+    return n === 1 ? (tie ? "Joint most in the team" : "Most in the team") : `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]} of ${working.length}`; };
+  const fmtD = (k) => new Date(k + "T12:00:00").toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "short" });
+  const period = R.from === R.to ? (R.from === today ? "Today" : fmtD(R.from)) : `${fmtD(R.from)} – ${fmtD(R.to)}`;
   const stamp = new Date().toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" });
   const src = S.demo ? "sample data" : S.nsLive ? "NetSuite live" : S.crmData && S.crmData.importedAt ? "NetSuite " + ago(new Date(S.crmData.importedAt)) : "no NetSuite data yet";
+  const word = R.from === R.to && R.from === today ? "today" : "in this period";
   const tiles = mine ? [
-    { k: "closed", l: "Closed today", s: `${plural(mine.d.casesClosed, "case")} · ${plural(mine.d.devopsClosed, "DevOps item")}` },
-    { k: "activity", l: "Activity today", s: "Tickets updated today" },
-    { k: "newIn", l: "New in today", s: "Cases received today" },
-    { k: "reminders", l: "Reminders attended", s: "Acted on today" },
-  ].map((t) => `<div class="dpt"><span class="l">${t.l}</span><span class="v">${mine.d[t.k]}</span><span class="s">${esc(t.s)}</span><span class="cmp">Team average ${fmt1(avg(t.k))}${place(t.k) ? " · " + esc(place(t.k)) : ""}</span></div>`).join("") : "";
-  const sorted = rows.slice().sort((a, b) => (a.leave - b.leave) || b.d.closed - a.d.closed || b.d.activity - a.d.activity || String(a.p.name).localeCompare(String(b.p.name)));
+    { k: "closed", l: `Closed ${word}`, s: `${plural(mine.d.casesClosed, "case")} · ${plural(mine.d.devopsClosed, "DevOps item")}` },
+    { k: "activity", l: "Activity", s: `Tickets updated ${word}` },
+    { k: "newIn", l: "New in", s: `Cases received ${word}` },
+    { k: "reminders", l: "Reminders attended", s: `Acted on ${word}` },
+  ].map((t) => `<div class="dpt"><span class="l">${t.l}</span><span class="v">${mine.d[t.k]}</span><span class="s">${esc(t.s)}</span><span class="cmp">Team average ${n1(avg(t.k))}${place(t.k) ? " · " + esc(place(t.k)) : ""}</span></div>`).join("") : "";
+  const sorted = rows.slice().sort((a, b) => (a.away - b.away) || b.d.closed - a.d.closed || b.d.activity - a.d.activity || String(a.p.name).localeCompare(String(b.p.name)));
   const maxC = Math.max(1, ...rows.map((r) => r.d.closed)), maxA = Math.max(1, ...rows.map((r) => r.d.activity));
   const bar = (v, m, cls) => `<span class="dpbar"><span class="${cls}" style="width:${Math.round((v / m) * 100)}%"></span></span><b>${v}</b>`;
-  box.hidden = false;
-  box.innerHTML = `<div class="dphead"><h2 id="dayPerfH">Today's performance</h2><span class="muted" style="font-size:12.5px"><span class="livedot" aria-hidden="true"></span>Live · updated ${esc(stamp)} · ${esc(src)}</span>
-      <button type="button" class="btn2 small" data-dperf-tog aria-expanded="${S.dperfOpen}">${S.dperfOpen ? "Show less" : "Show the team"}</button></div>
-    ${mine ? `<div class="dptiles" aria-label="${esc(who)} today">${tiles}</div>` : ""}
-    ${S.dperfOpen || !mine ? `<div class="tablebox"><table class="dptable"><thead><tr><th>Team today</th><th>Closed</th><th>Activity</th><th>New in</th><th>Reminders attended</th><th>Open now</th></tr></thead><tbody>
-      ${sorted.map((r) => { const self = mine && r === mine;
-        return `<tr class="${self ? "me" : ""} ${r.leave ? "away" : ""}"><td><b>${esc(r.p.name || r.p.email)}</b>${self && !/^you$/i.test(r.p.name || "") ? ` <span class="pill">${view.self ? "You" : "Viewing"}</span>` : ""}${r.leave ? ' <span class="pill">On leave</span>' : ""}</td>
-          <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td>${r.d.newIn}</td><td>${r.d.reminders}</td><td>${r.d.open}</td></tr>`; }).join("")}
-      </tbody></table></div>
-      <div class="help" style="margin-top:6px">Since midnight. <b>Closed</b>: CRM cases and DevOps items closed today. <b>Activity</b>: their tickets that changed today (an email, a note, a status). <b>New in</b>: cases they received today. Team average leaves out people on leave.</div>` : ""}`;
+  const P = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["lastweek", "Last week"], ["month", "This month"], ["lastmonth", "Last month"]];
+  const awayTxt = (a) => [a.leave ? `${n1(a.leave)} leave` : "", a.project ? `${n1(a.project)} project` : "", a.halfDays ? plural(a.halfDays, "half day") : ""].filter(Boolean).join(" · ");
+  box.innerHTML = `<div class="dphead"><h2 id="dayPerfH">Daily performance</h2><span class="muted" style="font-size:12.5px">${live ? '<span class="livedot" aria-hidden="true"></span>Live · ' : ""}updated ${esc(stamp)} · ${esc(src)}</span></div>
+    <div class="dpfilters">
+      <div class="seg" role="group" aria-label="Period">${P.map(([k, l]) => `<button type="button" data-dprange="${k}" aria-pressed="${R.preset === k}">${l}</button>`).join("")}</div>
+      <label class="field" style="margin:0">From<input class="inp small" type="date" id="dpFrom" value="${esc(R.from)}" max="${esc(today)}"></label>
+      <label class="field" style="margin:0">To<input class="inp small" type="date" id="dpTo" value="${esc(R.to)}" max="${esc(today)}"></label>
+      <span class="muted" style="font-size:13px"><b>${esc(period)}</b></span>
+    </div>
+    ${mine ? `<div class="dptiles" aria-label="You, ${esc(period)}">${tiles}</div>` : ""}
+    <div class="tablebox"><table class="dptable"><thead><tr><th>Person</th><th>Closed</th><th>Activity</th><th>New in</th><th>Reminders attended</th><th>Open now</th><th>Away</th><th title="Working days minus leave, project and half days">Days available</th><th title="Closed per available day">Closed per day</th></tr></thead><tbody>
+      ${sorted.map((r) => { const self = r === mine;
+        return `<tr class="${self ? "me" : ""} ${r.away ? "away" : ""}"><td><b>${esc(r.p.name || r.p.email)}</b>${self && !/^you$/i.test(r.p.name || "") ? ' <span class="pill">You</span>' : ""}${r.away ? ' <span class="pill">Away all period</span>' : ""}</td>
+          <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td>${r.d.newIn}</td><td>${r.d.reminders}</td><td>${r.d.open}</td>
+          <td class="nowrap ${awayTxt(r.a) ? "" : "muted"}">${esc(awayTxt(r.a) || "–")}</td><td>${n1(r.a.available)} <span class="muted">of ${r.a.workDays}</span></td><td>${r.perDay === null ? "–" : n1(r.perDay)}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <div class="help" style="margin-top:0"><b>Closed</b>: CRM cases and DevOps items closed in the period. <b>Activity</b>: their tickets whose latest update falls in the period (an email, a note, a status). <b>New in</b>: cases they received. <b>Away</b>: leave days, project days and half days on their working days (from People &amp; access). <b>Days available</b>: working days minus time away; <b>Closed per day</b> = closed ÷ days available, so time away is taken into account. Averages leave out people away for the whole period. The Development team isn't included.</div>`;
 }
-document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-dperf-tog]")) { S.dperfOpen = !S.dperfOpen; store.set("sh.dperfOpen", S.dperfOpen); renderDay(); } });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-dprange]"); if (!b) return;
+  S.dpRange = { preset: b.dataset.dprange, ...dpPreset(b.dataset.dprange) }; store.set("sh.dpRange", { preset: S.dpRange.preset }); renderDperf();
+});
+document.addEventListener("change", (e) => {
+  if (!e.target || (e.target.id !== "dpFrom" && e.target.id !== "dpTo")) return;
+  let from = $("dpFrom").value, to = $("dpTo").value; if (!from || !to) return;
+  if (from > to) { if (e.target.id === "dpFrom") to = from; else from = to; }
+  S.dpRange = { preset: "custom", from, to }; store.set("sh.dpRange", S.dpRange); renderDperf();
+});

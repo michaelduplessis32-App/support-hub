@@ -16,7 +16,6 @@
     <div id="dayUnassigned"></div>
     <div class="nextbox" id="dayViewing" hidden></div>
     <div class="tiles" id="dayTiles"></div>
-    <section class="panel dperf" id="dayPerf" aria-labelledby="dayPerfH" hidden></section>
     <div class="daygrid">
       <section class="panel" aria-labelledby="dayListH">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
@@ -89,6 +88,9 @@
   </section>
 
   <!-- ===================== ASSIGN CASES ===================== -->
+  <section id="vDperf" aria-labelledby="dayPerfH" style="display:flex;flex-direction:column;gap:16px" hidden>
+    <section class="panel dperf" id="dayPerf"></section>
+  </section>
   <section id="vUnas" aria-labelledby="unasH" style="display:flex;flex-direction:column;gap:16px" hidden>
     <div class="help" style="margin:0">Open CRM cases with nobody, Corporate Support or Dealer Support as the owner. Assign each one to a consultant, or close it.</div>
     <div id="unasBody"></div>

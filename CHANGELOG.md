@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 108 · 2026-12-11 22:03
+- **Daily performance is its own section** in the menu, between Schedule and Not assigned (no longer on My day). Everyone can open it
+- **Period:** Today, Yesterday, This week, Last week, This month, Last month, or your own **From** and **To** dates (remembered). Live when the period includes today
+- **Time away per person** for the period: leave days, project days and half days (from People & access), **Days available** (working days minus time away) and **Closed per day** (closed ÷ days available), so a manager can see who was away before comparing. People away the whole period are marked and left out of the averages
+
 ## Build 107 · 2026-12-11 21:43
 - **My day › Today's performance** (new, live): your numbers for today next to the team's
   - Closed today (CRM cases + DevOps items), Activity today (your tickets that changed today), New in today, Reminders attended, each with the team average and where you stand (e.g. "2nd of 6")

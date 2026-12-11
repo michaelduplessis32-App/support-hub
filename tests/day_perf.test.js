@@ -29,6 +29,12 @@ ok("activity today: tickets changed today (not the one that left the Hub)", s.ac
 ok("new in today: given by the Hub or opened today, once each", s.newIn === 2, s);                   // 7 and 2
 ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s);
 
+{ const r = E.dayStats(d, now, { start: now - 40 * H, end: now - 16 * H });     // yesterday only
+  ok("range: closed and new in a past period", r.casesClosed === 1 && r.newIn === 1, r); }
+{ const p = { away: [{ from: "2026-12-07", to: "2026-12-08", kind: "leave" }, { from: "2026-12-10", to: "2026-12-10", kind: "project" }], halfDays: [{ date: "2026-12-09", part: "am" }] };
+  const a = E.awayCounts(p, "2026-12-07", "2026-12-13");
+  ok("away: leave, project and half days on working days; days available", a.workDays === 5 && a.leave === 2 && a.project === 1 && a.halfDays === 1 && a.available === 1.5, a);
+  ok("away: nothing away = all working days available", E.awayCounts({}, "2026-12-07", "2026-12-11").available === 5); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
 const log = [
@@ -55,17 +61,34 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
   const T = { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
   await wait(800); T.d.getElementById("demoBtn").click(); await wait(1500);
   T.E('show("day")'); await wait(300);
+  ok("My day no longer has the performance panel", !T.d.querySelector("#vDay #dayPerf"));
+  const nav = [...T.d.querySelectorAll("#sideNav .navbtn")].map((b) => b.dataset.view);
+  ok("Daily performance: its own section, between Schedule and Not assigned", nav.indexOf("dperf") === nav.indexOf("sched") + 1 && nav.indexOf("unas") === nav.indexOf("dperf") + 1, nav);
+  T.E('show("dperf")'); await wait(300);
   const box = T.d.getElementById("dayPerf");
   const txt = () => box.textContent.replace(/\s+/g, " ");
-  ok("Today's performance: on My day, live", box && !box.hidden && /Today's performance/.test(txt()) && /Live · updated \d\d:\d\d/.test(txt()), box && txt().slice(0, 200));
-  ok("…my four numbers, each with the team average", box.querySelectorAll(".dpt").length === 4 && [...box.querySelectorAll(".dpt .cmp")].every((c) => /Team average \d/.test(c.textContent)) && /Closed today/.test(txt()) && /Activity today/.test(txt()) && /New in today/.test(txt()), txt().slice(0, 400));
-  const team = T.E("supportPeople().filter((p) => p.active !== false && p.email).length"), devs = T.E("people().filter((p) => isDev(p)).map((p) => p.name)");
-  const rows = [...box.querySelectorAll(".dptable tbody tr")];
-  ok("…the support team in a table, me marked; not the Development team", rows.length === team && rows.filter((r) => r.classList.contains("me")).length === 1 && !devs.some((n) => txt().includes(n)), { rows: rows.length, team, devs });
-  ok("…the numbers in the table are each person's own", (() => { const p = T.E("supportPeople().filter((p) => p.active !== false && p.email)[0]"); const st = T.E(`ENGINE.dayStats(personData(supportPeople().filter((p) => p.active !== false && p.email)[0]))`); const r = rows.find((x) => x.textContent.includes(p.name)); return r && r.children[1].textContent.trim().endsWith(String(st.closed)) && r.children[5].textContent.trim() === String(st.open); })());
-  box.querySelector("[data-dperf-tog]").click(); await wait(100);
-  ok("…Show less hides the team table (remembered)", !T.d.querySelector("#dayPerf .dptable") && T.d.querySelectorAll("#dayPerf .dpt").length === 4 && T.E('store.get("sh.dperfOpen")') === false);
-  T.d.querySelector("#dayPerf [data-dperf-tog]").click(); await wait(100);
+  ok("Daily performance: shows, live for today", !T.d.getElementById("vDperf").hidden && /Daily performance/.test(txt()) && /Live · updated \d\d:\d\d/.test(txt()) && T.d.getElementById("pageTitle").textContent === "Daily performance", txt().slice(0, 200));
+  ok("…my four numbers, each with the team average", box.querySelectorAll(".dpt").length === 4 && [...box.querySelectorAll(".dpt .cmp")].every((c) => /Team average \d/.test(c.textContent)), txt().slice(0, 400));
+  const team = T.E("supportPeople().filter((p) => p.active !== false && p.email).length");
+  const rows = () => [...box.querySelectorAll(".dptable tbody tr")];
+  ok("…the support team in a table, me marked", rows().length === team && rows().filter((r) => r.classList.contains("me")).length === 1);
+  ok("…columns for time away, days available and closed per day", ["Away", "Days available", "Closed per day"].every((h) => [...box.querySelectorAll(".dptable th")].some((th) => th.textContent === h)));
+  // a person with leave, project and a half day this week
+  T.E(`(() => { const p = supportPeople().find((x) => x.name === "Johan V."); const d = (n) => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + n); return dpKey(x); };
+    p.away = [{ from: d(0), to: d(0), kind: "leave" }, { from: d(1), to: d(1), kind: "project" }]; p.halfDays = [{ date: d(2), part: "pm" }]; })()`);
+  box.querySelector('[data-dprange="week"]').click(); await wait(200);
+  const jr = rows().find((r) => r.textContent.includes("Johan V."));
+  ok("This week: Johan's leave, project and half day shown, days available reduced", jr && /1 leave · 1 project · 1 half day/.test(jr.textContent) && jr.children[7].textContent.startsWith(String(T.E("ENGINE.awayCounts(supportPeople().find((x) => x.name === 'Johan V.'), dpRangeNow().from, dpRangeNow().to).available")).replace(".", ",")), jr && jr.textContent);
+  ok("This week: period shown, button pressed, remembered", /This week/.test(box.querySelector('[aria-pressed="true"]').textContent) && T.E('store.get("sh.dpRange").preset') === "week");
+  const from = T.d.getElementById("dpFrom"), to = T.d.getElementById("dpTo");
+  const y = T.E('dpPreset("yesterday").from');
+  from.value = y; from.dispatchEvent(new T.w.Event("change", { bubbles: true })); await wait(50);
+  T.d.getElementById("dpTo").value = y; T.d.getElementById("dpTo").dispatchEvent(new T.w.Event("change", { bubbles: true })); await wait(100);
+  ok("From/To: a past day; not live; custom range kept", T.E("dpRangeNow().from") === y && T.E("dpRangeNow().to") === y && T.E("dpRangeNow().preset") === "custom" && !/Live ·/.test(txt()), txt().slice(0, 300));
+  const f2 = T.d.getElementById("dpFrom"); f2.value = T.E('dpPreset("today").from'); f2.dispatchEvent(new T.w.Event("change", { bubbles: true })); await wait(100);
+  ok("From/To: From after To moves To along", T.E("dpRangeNow().to") >= T.E("dpRangeNow().from"));
+  T.d.querySelector('#dayPerf [data-dprange="today"]').click(); await wait(100);
+  T.E('show("day")'); await wait(200);
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

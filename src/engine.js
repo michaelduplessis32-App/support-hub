@@ -329,9 +329,10 @@ const ENGINE = (() => {
    * closed = cases + DevOps items closed today; activity = their tickets changed today (by anyone);
    * newIn = cases they got today (given by the Hub or opened today); open = open now; reminders = reminders they acted on today.
    */
-  function dayStats(d, now = Date.now()) {
+  function dayStats(d, now = Date.now(), range) {
     const s0 = new Date(now); s0.setHours(0, 0, 0, 0);
-    const st = s0.getTime(), today = (t) => { if (!t) return false; const x = new Date(t).getTime(); return x >= st && x <= now + 60000; };
+    const st = range && range.start !== undefined ? range.start : s0.getTime(), en = range && range.end !== undefined ? Math.min(range.end, now + 60000) : now + 60000;
+    const today = (t) => { if (!t) return false; const x = new Date(t).getTime(); return x >= st && x <= en; };
     const cases = d.cases || [], dos = d.devops || [];
     const newIn = new Set();
     (d.allocations || []).forEach((a) => { if (today(a.at)) newIn.add(String(a.caseKey)); });
@@ -345,6 +346,26 @@ const ENGINE = (() => {
       open: cases.filter((c) => !c.closed).length + dos.filter((i) => !i.closed).length,
       reminders: (d.reminders || []).filter((e) => (e.status === "acted" || e.status === "late") && today(e.actedAt)).length,
     };
+  }
+  /**
+   * Days away in a period (from/to = yyyy-mm-dd, both included), on the person's working days:
+   * leave days, project/other days, half days (each morning or afternoon off), and the days left to work.
+   */
+  function awayCounts(p, from, to) {
+    const out = { workDays: 0, leave: 0, project: 0, halfDays: 0, available: 0 };
+    if (!p || !from || !to || from > to) return out;
+    const wd = listOf(p.workDays).map(String), working = wd.length ? wd : ["1", "2", "3", "4", "5"];
+    const d = new Date(from + "T12:00:00"), end = new Date(to + "T12:00:00");
+    for (let i = 0; d <= end && i < 400; i++, d.setDate(d.getDate() + 1)) {
+      if (!working.includes(String(d.getDay()))) continue;
+      out.workDays++;
+      if (awayOn(p, d, "leave")) { out.leave++; continue; }
+      if (awayOn(p, d, "project")) { out.project++; continue; }
+      const h = halfDayOn(p, d);
+      if (h === "day") out.halfDays += 2; else if (h) out.halfDays += 1;
+    }
+    out.available = Math.max(0, out.workDays - out.leave - out.project - out.halfDays * 0.5);
+    return out;
   }
   /**
    * Reminder follow-up board: per person, the tickets they were reminded about since `since`, counted once each
@@ -1221,7 +1242,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

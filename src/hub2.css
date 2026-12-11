@@ -555,7 +555,8 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 
 /* My day › Today's performance */
 .dperf{display:flex;flex-direction:column;gap:12px}
-.dphead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.dphead h2{margin:0}.dphead .btn2{margin-left:auto}
+.dphead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.dphead h2{margin:0}
+.dpfilters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green,#1f9d55);margin-right:6px;vertical-align:1px;animation:livepulse 2s ease-in-out infinite}
 @keyframes livepulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.livedot{animation:none}}
 .dptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
