@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 106 · 2026-12-11 21:21
+- **Type and Priority** can be changed on the case, next to the category and sub category (Do something › **Save changes**). Type is NetSuite's standard Category field, labelled Type on the AHT case form
+- **Escalation** on the case (under DevOps number): see who the case is escalated to, **Escalate** it to another department or person with a reason (the status becomes Escalated), and **take it off** one of them or **De-escalate all** (once nobody has it, the status goes back to In Progress). Same names as NetSuite's Escalate To list. Logged in the Hub's activity log
+- Both need NetSuite connector version 10 (now also with these changes)
+
 ## Build 105 · 2026-12-11 21:03
 - **Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)
   - the case list also takes the AHT|CATEGORY / AHT|SUB-CATEGORY columns when the saved search has them

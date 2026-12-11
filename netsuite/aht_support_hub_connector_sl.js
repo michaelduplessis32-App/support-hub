@@ -23,6 +23,11 @@
  *   v10:
  *       Category and sub category are the case's AHT fields ("AHT|CATEGORY" and "AHT|SUB-CATEGORY") when the case has them,
  *       not NetSuite's standard Category field. Shown, listed and saved from the Hub on those fields.
+ *       Type (NetSuite's standard Category field, labelled "Type" on the AHT case form) and Priority can be changed
+ *       from the Hub with the category (setCategory).
+ *       Escalation: the case's "Escalate To" list is shown, with who it can be escalated to. escalate adds people or
+ *       departments and sets the status to Escalated (with the escalation message); deescalate takes them off again
+ *       and, once nobody is left, sets the status back (In Progress unless the Hub says otherwise).
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -169,7 +174,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 10;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'escalate', 'deescalate', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
@@ -319,6 +324,29 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   const optionsOf = (rec, fieldId) => { try { const f = rec.getField({ fieldId }); return (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id); } catch (e) { return []; } };
 
   const loadCase = (caseId) => record.load({ type: record.Type.SUPPORT_CASE, id: id12(caseId), isDynamic: true });
+  // the case's "Escalate To" list (sublist escalateto, one line per person or department it's escalated to)
+  const ESC = 'escalateto';
+  const escLines = (rec) => {
+    const out = [];
+    try {
+      const n = rec.getLineCount({ sublistId: ESC }) || 0;
+      for (let i = 0; i < n; i++) {
+        const g = (f, txt) => { try { return String((txt ? rec.getSublistText({ sublistId: ESC, fieldId: f, line: i }) : rec.getSublistValue({ sublistId: ESC, fieldId: f, line: i })) || ''); } catch (e) { return ''; } };
+        const id = g('escalatee'); if (id) out.push({ id, name: g('escalatee', true) || id, email: g('email') });
+      }
+    } catch (e) { /* no escalation list on this form */ }
+    return out;
+  };
+  const escOptions = (rec) => {
+    try {
+      rec.selectNewLine({ sublistId: ESC });
+      const f = rec.getCurrentSublistField({ sublistId: ESC, fieldId: 'escalatee' });
+      const list = (f && f.getSelectOptions ? f.getSelectOptions() : []).map((o) => ({ id: String(o.value), name: o.text })).filter((o) => o.id);
+      try { rec.cancelLine({ sublistId: ESC }); } catch (e) { /* nothing to cancel */ }
+      return list;
+    } catch (e) { return []; }
+  };
+  const statusNamed = (rec, re) => { const o = optionsOf(rec, 'status').find((x) => re.test(x.name)); return o ? o.id : ''; };
 
   /** Everything the Case workspace shows about one case. */
   const caseFull = (caseId) => {
@@ -337,6 +365,9 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');
     out.categories = optionsOf(rec, catFieldOf(rec));
+    // Type: NetSuite's standard Category field (the AHT category is its own field), and the escalation list
+    if (catFieldOf(rec) !== 'category') { out.case.typeField = 'category'; out.case.typeId = String(v('category') || ''); out.case.type = t('category'); out.types = optionsOf(rec, 'category'); } else out.types = [];
+    out.escalation = { to: escLines(rec), options: escOptions(rec), message: String(v('escalationmessage') || '') };
     const scf = subcatFieldOf(rec);
     out.case.subcategoryField = scf; out.case.subcategoryId = scf ? String(v(scf) || '') : ''; out.case.subcategory = scf ? t(scf) : '';
     out.subcategories = scf ? optionsOf(rec, scf) : [];
@@ -486,6 +517,8 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     setCategory: (p) => {
       const rec = loadCase(p.caseId);
       if (p.category !== undefined) rec.setValue({ fieldId: catFieldOf(rec), value: p.category ? id12(p.category) : '' });
+      if (p.type !== undefined && catFieldOf(rec) !== 'category') rec.setValue({ fieldId: 'category', value: p.type ? id12(p.type) : '' });
+      if (p.priority) rec.setValue({ fieldId: 'priority', value: id12(p.priority) });
       const scf = subcatFieldOf(rec);
       if (p.subcategory !== undefined) {
         if (!scf) throw Object.assign(new Error('No sub category field was found on the case. Set it on the connector deployment (custscript_aht_shc_subcat).'), { name: 'AHT_NO_FIELD' });
@@ -493,6 +526,40 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       }
       rec.save({ ignoreMandatoryFields: true });
       return { ok: true };
+    },
+    /* escalate the case to one or more people or departments (the case's Escalate To list) */
+    escalate: (p) => {
+      const rec = loadCase(p.caseId);
+      const to = [].concat(p.to || []).slice(0, 10).map((x) => id12(x)).filter(Boolean);
+      if (!to.length) throw bad('Choose who to escalate the case to.');
+      const have = new Set(escLines(rec).map((x) => x.id));
+      to.filter((id) => !have.has(id)).forEach((id) => {
+        rec.selectNewLine({ sublistId: ESC });
+        rec.setCurrentSublistValue({ sublistId: ESC, fieldId: 'escalatee', value: id });
+        rec.commitLine({ sublistId: ESC });
+      });
+      const msg = clean(p.message, 3900);
+      if (msg) { try { rec.setValue({ fieldId: 'escalationmessage', value: msg }); } catch (e) { /* no message field on this form */ } }
+      const st = p.status ? id12(p.status) : statusNamed(rec, /escalat/i);
+      if (st) rec.setValue({ fieldId: 'status', value: st });
+      rec.save({ ignoreMandatoryFields: true });
+      return { ok: true, status: st, to: escLines(loadCase(p.caseId)) };
+    },
+    /* take the case off one, several or all of the people or departments it's escalated to */
+    deescalate: (p) => {
+      const rec = loadCase(p.caseId);
+      const rm = p.all ? null : new Set([].concat(p.remove || []).map((x) => id12(x)).filter(Boolean));
+      if (rm && !rm.size) throw bad('Choose who to take the case off.');
+      let removed = 0;
+      for (let i = (rec.getLineCount({ sublistId: ESC }) || 0) - 1; i >= 0; i--) {
+        const id = String(rec.getSublistValue({ sublistId: ESC, fieldId: 'escalatee', line: i }) || '');
+        if (!rm || rm.has(id)) { rec.removeLine({ sublistId: ESC, line: i, ignoreRecalc: true }); removed++; }
+      }
+      const left = rec.getLineCount({ sublistId: ESC }) || 0;
+      const st = p.status ? id12(p.status) : left ? '' : statusNamed(rec, /in\s*progress/i);
+      if (st) rec.setValue({ fieldId: 'status', value: st });
+      rec.save({ ignoreMandatoryFields: true });
+      return { ok: true, removed, left, status: st };
     },
     /* find a company by practice number, customer ID or name */
     searchCompany: (p) => {

@@ -7,6 +7,8 @@ function world(params = {}) {
   const calls = { submit: [], created: [], email: [], cache: {}, audit: [], errors: [] };
   const caseFields = { custevent_subcat_old: '', casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x', custevent_subcat: '31' };
   const texts = { status: 'In Progress', priority: 'High', company: 'Hopelands', contact: 'Thandi N', assigned: 'Lerato M' };
+  const ESC_PEOPLE = [{ id: '501', name: 'Dealer Support', email: 'dealer@aht.co.za' }, { id: '502', name: 'Development', email: 'dev@aht.co.za' }, { id: '503', name: 'Finance', email: 'fin@aht.co.za' }];
+  const escLines = (params.esc || ['501']).map((id) => ({ ...ESC_PEOPLE.find((x) => x.id === id) }));
   if (params.aht) { Object.assign(caseFields, { category: '3', custevent_aht_cat: '12', custevent_aht_subcat: '44' }); Object.assign(texts, { category: 'System issue - Customer environment', custevent_aht_cat: 'Clinical - HCR', custevent_aht_subcat: 'Reports' }); }
   const fakeRec = (type) => {
     const vals = {}, txt = {};
@@ -17,7 +19,18 @@ function world(params = {}) {
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
       getFields: () => (type === 'customer' ? ['custentity_region', 'custentity_aht_practice_no'] : Object.keys(caseFields)),
-      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat_old: { label: 'Sub Category (old)', getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, custevent_aht_cat: { label: 'AHT|Category', getSelectOptions: () => [{ value: '11', text: 'Billing' }, { value: '12', text: 'Clinical - HCR' }] }, custevent_aht_subcat: { label: 'AHT|Sub-Category', getSelectOptions: () => [{ value: '44', text: 'Reports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }] } }[fieldId] || null),
+      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other' }, custevent_subcat_old: { label: 'Sub Category (old)', getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, custevent_aht_cat: { label: 'AHT|Category', getSelectOptions: () => [{ value: '11', text: 'Billing' }, { value: '12', text: 'Clinical - HCR' }] }, custevent_aht_subcat: { label: 'AHT|Sub-Category', getSelectOptions: () => [{ value: '44', text: 'Reports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '4', text: 'Escalated' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }, { value: '4', text: '4 - Low' }] } }[fieldId] || null),
+      // the case's Escalate To list
+      esc: escLines, cur: null,
+      getLineCount: ({ sublistId }) => (sublistId === 'escalateto' && type === 'supportcase' ? escLines.length : 0),
+      getSublistValue: ({ fieldId, line }) => (escLines[line] || {})[fieldId === 'escalatee' ? 'id' : fieldId],
+      getSublistText: ({ fieldId, line }) => (fieldId === 'escalatee' ? (escLines[line] || {}).name : ''),
+      selectNewLine: function () { this.cur = {}; },
+      cancelLine: function () { this.cur = null; },
+      getCurrentSublistField: () => ({ getSelectOptions: () => ESC_PEOPLE.map((x) => ({ value: x.id, text: x.name })) }),
+      setCurrentSublistValue: function ({ value }) { this.cur.id = value; },
+      commitLine: function () { const x = ESC_PEOPLE.find((y) => y.id === this.cur.id) || { id: this.cur.id, name: '?' }; escLines.push({ ...x }); this.cur = null; },
+      removeLine: ({ line }) => { escLines.splice(line, 1); },
       save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
@@ -74,7 +87,7 @@ ok('unknown action refused', /Unknown action/.test(w.post('deleteCase', { caseId
 const c = w.post('case', { caseId: '123' }).data;
 ok('case: fields', c.case.number === '10440' && c.case.statusText === 'In Progress' && c.case.companyText === 'Hopelands' && c.case.contactEmail === 'thandi@client.co.za');
 ok('case: DevOps field found by its label', c.case.devopsField === 'custevent_devops_nr' && c.case.devops === '2201');
-ok('case: status choices', c.statuses.length === 3 && c.statuses[2].name === 'Closed');
+ok('case: status choices', c.statuses.length === 4 && c.statuses[3].name === 'Closed');
 ok('case: emails as plain text, no duplicates, no script', c.messages.length === 2 && c.messages[0].body === 'Hi,\nOur month-end is Friday.\nThanks' && c.messages[0].incoming === true && c.messages[1].incoming === false, c.messages);
 ok('case: email attachment listed', c.messages[0].attachments.length === 1 && c.messages[0].attachments[0].name === 'export.csv');
 ok('case: case files', c.files.length === 1 && c.files[0].name === 'screenshot.png');
@@ -204,6 +217,27 @@ ok('case: categories and sub categories read', c.data && c.data.categories.lengt
     wa.post('setCategory', { caseId: '123', category: '11', subcategory: '44' }, 'A2');
     const sv = wa.calls.created.find((x) => x.type === 'supportcase');
     ok('v10: Save category writes the AHT fields, not the standard one', sv && sv.vals.custevent_aht_cat === '11' && sv.vals.custevent_aht_subcat === '44' && sv.vals.category === undefined, sv && sv.vals);
+    ok('v10: Type is the standard Category field, with its list', ca.data && ca.data.case.type === 'System issue - Customer environment' && ca.data.case.typeId === '3' && ca.data.case.typeField === 'category' && ca.data.types.length === 2, ca.data && ca.data.case);
+    const wt = world({ aht: true }); wt.post('setCategory', { caseId: '123', category: '12', type: '4', priority: '4' }, 'T1');
+    const svt = wt.calls.created.find((x) => x.type === 'supportcase');
+    ok('v10: Type and Priority saved with the category', svt && svt.vals.category === '4' && svt.vals.priority === '4' && svt.vals.custevent_aht_cat === '12', svt && svt.vals);
+    const wn = world({}); wn.post('setCategory', { caseId: '123', category: '3', type: '4' }, 'T2');
+    const svn = wn.calls.created.find((x) => x.type === 'supportcase');
+    ok('v10: without AHT fields, Type never overwrites the category', svn && svn.vals.category === '3', svn && svn.vals);
+    ok('v10: escalation list and who it can go to', ca.data && ca.data.escalation.to.map((x) => x.name).join() === 'Dealer Support' && ca.data.escalation.options.length === 3, ca.data && ca.data.escalation);
+    const we = world({ aht: true });
+    const e1 = we.post('escalate', { caseId: '123', to: ['502', '501'], message: 'Needs a developer' }, 'E1');
+    const sve = we.calls.created.find((x) => x.type === 'supportcase');
+    ok('escalate: adds Development (not Dealer Support twice), status Escalated, with the message', e1.data && e1.data.ok && e1.data.to.map((x) => x.name).join() === 'Dealer Support,Development' && sve.vals.status === '4' && sve.vals.escalationmessage === 'Needs a developer', { e1, vals: sve && sve.vals });
+    ok('escalate: refuses nobody', /Choose who/.test(we.post('escalate', { caseId: '123', to: [] }, 'E2').error || ''));
+    const wd = world({ aht: true, esc: ['501', '502'] });
+    const d1 = wd.post('deescalate', { caseId: '123', remove: ['501'] }, 'D1');
+    ok('de-escalate: takes the case off Dealer Support only; still escalated, status unchanged', d1.data && d1.data.removed === 1 && d1.data.left === 1 && !d1.data.status, d1);
+    const d2 = wd.post('deescalate', { caseId: '123', all: true }, 'D2');
+    const svd = wd.calls.created.filter((x) => x.type === 'supportcase').pop();
+    ok('de-escalate: everyone off, status back to In Progress', d2.data && d2.data.left === 0 && svd.vals.status === '2', { d2, vals: svd && svd.vals });
+    const d3 = world({ aht: true, esc: ['501'] }).post('deescalate', { caseId: '123', all: true, status: '1' }, 'D3');
+    ok('de-escalate: the Hub can choose the status', d3.data && d3.data.status === '1', d3);
     const wb = world({ aht: true, custscript_aht_shc_cat: 'category' });
     ok('v10: the deployment setting can still choose the category field', wb.post('case', { caseId: '123' }, 'B1').data.case.categoryField === 'category');
   }

@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="105">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 105, "at": "2026-12-11 21:03", "recent": [{"n": 105, "at": "2026-12-11 21:03", "notes": ["**Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)"]}, {"n": 104, "at": "2026-12-11 20:53", "notes": ["On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of \"on this computer\"", "New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST"]}, {"n": 103, "at": "2026-12-11 20:31", "notes": ["SETUP-AZURE.md: the first sign-in moves the settings with Download all Hub settings / Load that file (the new address has its own browser storage)"]}, {"n": 102, "at": "2026-12-11 20:19", "notes": ["**Ready for Azure: Microsoft 365 sign-in with 2-step verification, and settings on a server for everyone.** Once IT has set it up (see SETUP-AZURE.md), the Hub runs on Azure Static Web Apps:", "New in People & access: **Download all Hub settings** and **Load Hub settings file** (a backup, and the way to move everything to the new address)", "The current GitHub address keeps working as before until the switch"]}, {"n": 101, "at": "2026-12-11 15:50", "notes": ["New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them", "New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:"]}, {"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}, {"n": 94, "at": "2026-12-11 13:20", "notes": ["Client type for a case with **no customer linked** in NetSuite: the Hub now looks for the client's email address in more places, not only the saved search's Email column:", "So a case glows (and goes first in the queue) for a Strategic or Dealer client by its customer name **or** an email address that contains what's set under Client types", "Connector version 9 (not uploaded yet): caseTexts also returns each case's email address"]}]};</script>
+<meta name="hub-build" content="106">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 106, "at": "2026-12-11 21:21", "recent": [{"n": 106, "at": "2026-12-11 21:21", "notes": ["**Type and Priority** can be changed on the case, next to the category and sub category (Do something › **Save changes**). Type is NetSuite's standard Category field, labelled Type on the AHT case form", "**Escalation** on the case (under DevOps number): see who the case is escalated to, **Escalate** it to another department or person with a reason (the status becomes Escalated), and **take it off** one of them or **De-escalate all** (once nobody has it, the status goes back to In Progress). Same names as NetSuite's Escalate To list. Logged in the Hub's activity log", "Both need NetSuite connector version 10 (now also with these changes)"]}, {"n": 105, "at": "2026-12-11 21:03", "notes": ["**Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)"]}, {"n": 104, "at": "2026-12-11 20:53", "notes": ["On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of \"on this computer\"", "New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST"]}, {"n": 103, "at": "2026-12-11 20:31", "notes": ["SETUP-AZURE.md: the first sign-in moves the settings with Download all Hub settings / Load that file (the new address has its own browser storage)"]}, {"n": 102, "at": "2026-12-11 20:19", "notes": ["**Ready for Azure: Microsoft 365 sign-in with 2-step verification, and settings on a server for everyone.** Once IT has set it up (see SETUP-AZURE.md), the Hub runs on Azure Static Web Apps:", "New in People & access: **Download all Hub settings** and **Load Hub settings file** (a backup, and the way to move everything to the new address)", "The current GitHub address keeps working as before until the switch"]}, {"n": 101, "at": "2026-12-11 15:50", "notes": ["New users in the **Development team**: Pratik Bhagwan, Clement Kiewiets and Sizathu Ntuli (@altron.com). Added once to every Hub. They sign in with their own DevOps token, and My day shows their own DevOps items and any CRM cases assigned to them", "New **Team** field per person (Settings › People & access › Who they are): Support (standard) or **Development**. Development people:"]}, {"n": 100, "at": "2026-12-11 15:43", "notes": ["Case screen: the case's **own category and sub category** always show and are selected, also when NetSuite's lists leave them out (an inactive category, or a list NetSuite filters or cuts short). The details list shows the sub category too. Nothing from the previous case's category choice carries over to the next case", "Saved search columns: a column named \"Category\" is the category; a \"Type\" / \"Case type\" column only counts when there's no category column. A \"Sub Category\" column is read as the sub category", "Connector version 9 (not uploaded yet): the sub category field is found by its exact label (\"Sub Category\") first, not an older look-alike field"]}, {"n": 99, "at": "2026-12-11 14:04", "notes": ["My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item"]}, {"n": 98, "at": "2026-12-11 13:53", "notes": ["Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself"]}, {"n": 97, "at": "2026-12-11 13:47", "notes": ["My day: a CRM case and its DevOps item that are both yours now show as **one** work item (with its CRM and DevOps lines), not twice. The item keeps the more urgent reason and button (e.g. \"Update DevOps\" when the DevOps item needs action); on a tie, the case's. In the Everyone view each person still sees their own part"]}, {"n": 96, "at": "2026-12-11 13:36", "notes": ["New client type **Project**, above Strategic. The order in which new cases are assigned (and listed on Not assigned) is now: ★ jump-the-queue clients, then **Project, Strategic, Dealer, Corporate**, then everyone else (Standard); oldest first within each. When a case's name and email point to different types, the one higher in this order wins", "Project is offered in the type lists and in \"3. Glow on My day\", where it glows **purple** by default (can be changed)"]}, {"n": 95, "at": "2026-12-11 13:27", "notes": ["The **time** is shown next to the created date (24-hour, e.g. \"created 9 Sept 2026 14:05\"): on each My day work item (CRM case and DevOps item), the Created column in the List view, and \"Created … at 14:05\" on Not assigned and Team › Assign cases. When NetSuite only gives a date, no time is shown"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -10816,6 +10816,7 @@ function wOverview() {
     <div class="wrow"><label class="wlabel" for="wDevNr">DevOps number</label><input class="inp small" id="wDevNr" data-wf="devnr" value="${esc(wf("devnr", n ? n.devops : (ci.devops || []).join(", ")))}" placeholder="e.g. 2201" style="max-width:220px" inputmode="numeric"><button class="btn small" type="button" data-w="saveDevNr" ${disabledIfNs()} ${wBusy("devnr") ? "disabled" : ""}>${wBusy("devnr") ? "Saving…" : "Save"}</button></div>
     ${n && !String(n.devops || "").trim() && W.ids.length && wf("devnr", "") === "" ? `<div class="help">The DevOps number isn't filled in on the case yet, but DevOps ${W.ids.join(", ")} ${W.ids.length === 1 ? "points" : "point"} to this case. <button type="button" class="linkbtn" data-w="fillDev" style="color:var(--accent);font-weight:600">Fill in ${W.ids.join(", ")}</button></div>` : ""}
     ${wMsg("devnr")}
+    ${typeof wEscalationRow === "function" ? wEscalationRow() : ""}
   </section>
   <section class="wcard"><h3>Details</h3>
     ${facts([
@@ -11103,7 +11104,7 @@ document.addEventListener("click", async (e) => {
         if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
       }
       await wDo("status", async () => {
-        if (cc && cc.changed && ceCan("setCategory")) { const p = { caseId: wNsId(), category: cc.cat }; if (W.ns.case.subcategoryField || cc.subs.length) p.subcategory = cc.sub; await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; }
+        if (cc && cc.changed && ceCan("setCategory")) { await nsAct("setCategory", ceParams(cc)); ceClear(); }
         await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs();
       }, `Status changed to ${name ? name.name : status}${cc && cc.changed ? ", with the category" : ""}.`);
       break;
@@ -11304,7 +11305,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", typeField: "category", typeId: "1", type: "System issue - Customer environment", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", html: '<p>Hi,</p><p>Any news on this? Our month-end is on <b>Friday</b> and we need the export to work. This is what we see:</p><p><img src="cid:export-error.png@01DB4F2A"></p><p>Thanks<br>Thandi</p>', incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }, { id: "f4", name: "settings-screen.jpg", size: 96000 }] },
@@ -11314,6 +11315,8 @@ function demoCase(id) {
     files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
     contacts: [{ id: "77", name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager", phone: "011 555 0101" }, { id: "78", name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director", phone: "" }, { id: "79", name: "Grace Mokoena", email: "grace@client.co.za", title: "IT", phone: "082 555 0199" }, { id: "80", name: "Reception", email: "", title: "", phone: "011 555 0100" }],
     categories: DEMO_CATS.map(([id, name]) => ({ id, name })), subcategories: DEMO_SUBS["3"],
+    types: DEMO_TYPES.map(([id, name]) => ({ id, name })),
+    escalation: { to: ci.escalatedTo ? [{ id: (DEMO_ESC.find((x) => lc(x.name) === lc(ci.escalatedTo)) || { id: "699" }).id, name: ci.escalatedTo, email: "" }] : [], options: DEMO_ESC.some((x) => lc(x.name) === lc(ci.escalatedTo || "")) || !ci.escalatedTo ? DEMO_ESC.slice() : [...DEMO_ESC, { id: "699", name: ci.escalatedTo }], message: "" },
     sender: { shared: true, name: "AHT Support" },
     tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
@@ -11321,6 +11324,8 @@ function demoCase(id) {
   });
 }
 const DEMO_MENTION = { "10431": "2271" };
+const DEMO_TYPES = [["1", "System issue - Customer environment"], ["2", "System issue - AHT"], ["3", "Training"], ["4", "Change request"]];
+const DEMO_ESC = [{ id: "601", name: "Dealer Support" }, { id: "602", name: "Corporate Support" }, { id: "603", name: "Development" }, { id: "604", name: "Finance" }, { id: "605", name: "Implementations" }];
 const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
 const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
 const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];
@@ -11347,7 +11352,15 @@ async function demoNs(action, p) {
     case "file": { const pic = { f1: "", f2: "export-error.png", f4: "settings-screen.jpg" }[p.fileId]; return pic ? { name: pic, base64: SAMPLE_PNG } : { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") }; }
     case "subcats": return { field: "custevent_sub_category", options: DEMO_SUBS[p.category] || [] };
     case "setCategory": { if (p.category !== undefined) { const k = DEMO_CATS.find(([id]) => id === p.category); c.case.categoryId = p.category; c.case.category = k ? k[1] : ""; c.subcategories = DEMO_SUBS[p.category] || []; }
-      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; } return { ok: true }; }
+      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; }
+      if (p.type !== undefined) { const ty = DEMO_TYPES.find(([id]) => id === p.type); c.case.typeId = p.type; c.case.type = ty ? ty[1] : ""; }
+      if (p.priority) { const pr = c.priorities.find((x) => x.id === p.priority); c.case.priority = p.priority; c.case.priorityText = pr ? pr.name : ""; }
+      return { ok: true }; }
+    case "escalate": { const E = c.escalation; (p.to || []).forEach((id) => { if (!E.to.some((x) => x.id === id)) { const o = E.options.find((x) => x.id === id); E.to.push({ id, name: o ? o.name : id, email: "" }); } });
+      if (p.message) E.message = p.message; const s = c.statuses.find((x) => /escalat/i.test(x.name)); c.case.status = s.id; c.case.statusText = s.name; c.case.escalatedTo = E.to.map((x) => x.name).join(", "); return { ok: true, status: s.id, to: E.to }; }
+    case "deescalate": { const E = c.escalation, before = E.to.length; E.to = p.all ? [] : E.to.filter((x) => !(p.remove || []).includes(x.id));
+      let st = ""; if (p.status || !E.to.length) { const s = p.status ? c.statuses.find((x) => x.id === p.status) : c.statuses.find((x) => /in\s*progress/i.test(x.name)); st = s.id; c.case.status = s.id; c.case.statusText = s.name; }
+      c.case.escalatedTo = E.to.map((x) => x.name).join(", "); return { ok: true, removed: before - E.to.length, left: E.to.length, status: st }; }
     case "searchCompany": { const q = lc(p.q); return { results: DEMO_COMPANIES.filter((x) => lc(`${x.name} ${x.code} ${x.practice}`).includes(q)) }; }
     case "setCompany": { const co = DEMO_COMPANIES.find((x) => x.id === p.companyId) || { id: p.companyId, name: c.case.companyText };
       if (co.id !== c.case.company) { c.case.company = co.id; c.case.companyText = co.name; c.case.companyCode = co.code; c.case.practice = co.practice; c.contacts = co.id === "56" ? [{ id: "90", name: "Pieter Venter", email: "pieter@clover.co.za", title: "Payroll", phone: "" }] : []; }
@@ -14299,8 +14312,18 @@ function ceChosen() {
   const n = (W.ns && W.ns.case) || {};
   const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", cat === (n.categoryId || "") ? n.subcategoryId || "" : "");
   const subs = CE.subsFor && CE.subsFor === cat ? CE.subs || [] : cat === (n.categoryId || "") ? W.ns.subcategories || [] : [];
-  return { cat, sub, subs, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || ""), needsSub: !!(n.subcategoryField && subs.length) };
+  const type = wf("ceType", n.typeId || ""), pri = wf("cePri", n.priority || "");
+  return { cat, sub, subs, type, pri, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || "") || (!!n.typeField && type !== (n.typeId || "")) || (!!pri && pri !== (n.priority || "")), needsSub: !!(n.subcategoryField && subs.length) };
 }
+/** What Save sends to NetSuite: category, sub category, and Type and Priority when they're there. */
+function ceParams(x) {
+  const n = W.ns.case, p = { caseId: wNsId(), category: x.cat };
+  if (n.subcategoryField || (x.subs || []).length) p.subcategory = x.sub;
+  if (n.typeField) p.type = x.type;
+  if (x.pri && x.pri !== (n.priority || "")) p.priority = x.pri;
+  return p;
+}
+const ceClear = () => { ["ceCat", "ceSub", "ceType", "cePri"].forEach((k) => delete W.f[k]); CE.subsFor = ""; };
 /** Category and sub category, with the same lists as NetSuite (sub categories follow the category). Shown with the Status. */
 /** A list of options that always holds the case's own value (NetSuite can leave out an inactive or filtered one). */
 function ceWithCurrent(list, id, name) {
@@ -14310,7 +14333,7 @@ function ceWithCurrent(list, id, name) {
 }
 /** Connector before version 10: it reads NetSuite's standard Category, not the case's AHT|CATEGORY field. */
 function ceOldCat() { return !S.demo && typeof NSCAP !== "undefined" && Number(NSCAP.version) > 0 && Number(NSCAP.version) < 10; }
-const CE_OLDCAT_NOTE = `<div class="help" style="color:var(--amber);margin-top:2px">This NetSuite connector reads NetSuite's standard Category, not the case's <b>AHT|CATEGORY</b> and <b>AHT|SUB-CATEGORY</b>, so they may differ from NetSuite. Saving the category is off until the CRM administrator uploads connector version 10.</div>`;
+const CE_OLDCAT_NOTE = `<div class="help" style="color:var(--amber);margin-top:2px">This NetSuite connector reads NetSuite's standard Category, not the case's <b>AHT|CATEGORY</b> and <b>AHT|SUB-CATEGORY</b>, so they may differ from NetSuite. Changing the category, type and priority is off until the CRM administrator uploads connector version 10.</div>`;
 function wCategoryRow() {
   const n = W.ns && W.ns.case; if (!n) return "";
   const oldCat = ceOldCat();
@@ -14323,9 +14346,27 @@ function wCategoryRow() {
   return `<div class="wrow cecat ${closing ? "closing" : ""}" style="flex-wrap:wrap;align-items:flex-end">
       <label class="field" style="flex:1 1 220px;margin:0">Category${cats.length ? `<select class="inp small" data-wf="ceCat" ${canCat ? "" : "disabled"} aria-required="${closing}"><option value="">(none)</option>${cats.map((c) => `<option value="${esc(c.id)}" ${x.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.category || "Not set")}</span>`}</label>
       <label class="field" style="flex:1 1 220px;margin:0">Sub category${n.subcategoryField || x.subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat && (x.subs.length || !x.cat) ? "" : "disabled"} aria-required="${closing && x.needsSub}"><option value="">${CE.subsFor === x.cat && CE.subs === null && x.cat ? "Loading…" : x.cat && !x.subs.length ? "None for this category" : "(none)"}</option>${x.subs.map((c) => `<option value="${esc(c.id)}" ${x.sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.subcategory || "Not set")}</span>`}</label>
-      <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
+      ${n.typeField ? `<label class="field" style="flex:1 1 220px;margin:0">Type<select class="inp small" data-wf="ceType" ${canCat ? "" : "disabled"}><option value="">(none)</option>${ceWithCurrent(W.ns.types, n.typeId, n.type).map((c) => `<option value="${esc(c.id)}" ${x.type === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+      ${(W.ns.priorities || []).length ? `<label class="field" style="flex:0 1 160px;margin:0">Priority<select class="inp small" data-wf="cePri" ${canCat ? "" : "disabled"}>${ceWithCurrent(W.ns.priorities, n.priority, n.priorityText).map((c) => `<option value="${esc(c.id)}" ${x.pri === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+      <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save changes"}</button></div>
     ${closing ? `<div class="help ${missing ? "warnline" : ""}" style="margin-top:2px">${missing ? "<b>Before closing:</b> choose the category" + (x.needsSub ? " and sub category" : "") + "." : "Check the category and sub category: they're saved with the status when you close the case."}</div>` : ""}
     ${oldCat ? CE_OLDCAT_NOTE : canCat ? "" : ceOld()}${wMsg("ceCat")}`;
+}
+/** Escalation: who the case is escalated to (NetSuite's Escalate To), escalate to another department, or take it off one. */
+function wEscalationRow() {
+  const n = W.ns && W.ns.case; if (!n) return "";
+  const e = W.ns.escalation;
+  if (!e) return n.escalatedTo ? `<div class="wrow"><label class="wlabel">Escalated to</label><span>${esc(n.escalatedTo)}</span></div>` : "";
+  const can = ceCan("escalate"), busy = wBusy("ceEsc");
+  const have = new Set(e.to.map((x) => x.id)), opts = (e.options || []).filter((o) => !have.has(o.id));
+  return `<div class="wrow ceesc" style="flex-wrap:wrap;align-items:center"><label class="wlabel">Escalated to</label>
+      ${e.to.length ? e.to.map((x) => `<span class="pill" title="${esc(x.email || "")}">${esc(x.name)} <button type="button" class="linkbtn" data-ce="deesc" data-id="${esc(x.id)}" ${can && !busy ? "" : "disabled"} aria-label="Take the case off ${esc(x.name)}">✕ take off</button></span>`).join(" ") : '<span class="muted">Not escalated</span>'}
+      ${e.to.length > 1 ? `<button class="btn2 small" type="button" data-ce="deescAll" ${can && !busy ? "" : "disabled"}>De-escalate all</button>` : ""}</div>
+    <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
+      <label class="field" style="flex:1 1 200px;margin:0">Escalate to<select class="inp small" data-wf="ceEscTo" ${can ? "" : "disabled"}><option value="">Choose a department or person…</option>${opts.map((o) => `<option value="${esc(o.id)}" ${wf("ceEscTo", "") === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>
+      <label class="field" style="flex:2 1 260px;margin:0">Why (escalation message)<input class="inp small" data-wf="ceEscMsg" value="${esc(wf("ceEscMsg", ""))}" maxlength="3900" placeholder="e.g. Needs a developer: export misses the tax line" autocomplete="off"></label>
+      <button class="btn small" type="button" data-ce="esc" ${can && !busy && wf("ceEscTo", "") ? "" : "disabled"}>${busy ? "Saving…" : "Escalate"}</button></div>
+    ${can ? "" : ceOldCat() || (typeof NSCAP !== "undefined" && NSCAP.version) ? '<div class="help" style="margin-top:0">Escalating from the Hub needs NetSuite connector version 10 (item 1 for the CRM administrator).</div>' : ""}${wMsg("ceEsc")}`;
 }
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
@@ -14377,10 +14418,28 @@ $("work").addEventListener("click", async (e) => {
   if (a === "addOpen") { W.f.ceAdding = "1"; wRender(); const f = $("wBody").querySelector('[data-wf="ceFirst"]'); if (f) f.focus(); return; }
   if (a === "addCancel") { W.f.ceAdding = ""; wRender(); return; }
   if (a === "saveCat") {
-    const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", n.subcategoryId || "");
-    const p = { caseId: wNsId(), category: cat };
-    if (n.subcategoryField || (CE.subs || []).length) p.subcategory = sub;
-    return wDo("ceCat", async () => { await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; await ceReload(); }, "Category saved on the case.");
+    const p = ceParams(ceChosen());
+    return wDo("ceCat", async () => { await nsAct("setCategory", p); ceClear(); await ceReload(); }, "Saved on the case.");
+  }
+  if (a === "esc") {
+    const to = wf("ceEscTo", ""), msg = String(wf("ceEscMsg", "")).trim();
+    const opt = ((W.ns.escalation && W.ns.escalation.options) || []).find((o) => o.id === to);
+    if (!to) { W.msg.ceEsc = { ok: false, text: "Choose who to escalate the case to." }; wRender(); return; }
+    return wDo("ceEsc", async () => {
+      await nsAct("escalate", { caseId: wNsId(), to: [to], message: msg });
+      hubLog("case", `Case ${W.caseKey} escalated to ${opt ? opt.name : to} by ${(S.me && S.me.name) || ""}${msg ? ": " + msg : ""}`);
+      delete W.f.ceEscTo; delete W.f.ceEscMsg; await ceReload();
+    }, `Escalated to ${opt ? opt.name : "them"}. The case status is Escalated.`);
+  }
+  if (a === "deesc" || a === "deescAll") {
+    const to = (W.ns.escalation && W.ns.escalation.to) || [], one = to.find((x) => x.id === b.dataset.id);
+    const last = a === "deescAll" || to.length <= 1;
+    if (!confirm(a === "deescAll" ? `Take case ${W.caseKey} off everyone it's escalated to (${to.map((x) => x.name).join(", ")})?\n\nThe status goes back to In Progress.` : `Take case ${W.caseKey} off ${one ? one.name : "them"}?${last ? "\n\nNobody else has it, so the status goes back to In Progress." : ""}`)) return;
+    return wDo("ceEsc", async () => {
+      await nsAct("deescalate", a === "deescAll" ? { caseId: wNsId(), all: true } : { caseId: wNsId(), remove: [b.dataset.id] });
+      hubLog("case", `Case ${W.caseKey} de-escalated${a === "deescAll" ? "" : " from " + (one ? one.name : b.dataset.id)} by ${(S.me && S.me.name) || ""}`);
+      await ceReload();
+    }, a === "deescAll" ? "De-escalated: nobody has it escalated now, and it's In Progress." : `${one ? one.name : "They"} no longer ${last ? "have it. The case is In Progress again." : "have the case."}`);
   }
   if (a === "coFind") {
     const q = String(wf("ceCoQ", "")).trim();
@@ -14414,6 +14473,8 @@ $("work").addEventListener("click", async (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ceCoQ") { e.preventDefault(); const b = $("wBody").querySelector('[data-ce="coFind"]'); if (b) b.click(); } });
+// Type, Priority and Escalate to: redraw so Save changes / Escalate switch on
+document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest('#work [data-wf="ceType"], #work [data-wf="cePri"], #work [data-wf="ceEscTo"]')) setTimeout(wRender, 0); });
 document.addEventListener("change", async (e) => {
   const el = e.target.closest && e.target.closest('#work [data-wf="ceCat"]'); if (!el) return;
   const n = W.ns && W.ns.case; if (!n) return;

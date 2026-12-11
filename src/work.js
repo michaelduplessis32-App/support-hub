@@ -429,6 +429,7 @@ function wOverview() {
     <div class="wrow"><label class="wlabel" for="wDevNr">DevOps number</label><input class="inp small" id="wDevNr" data-wf="devnr" value="${esc(wf("devnr", n ? n.devops : (ci.devops || []).join(", ")))}" placeholder="e.g. 2201" style="max-width:220px" inputmode="numeric"><button class="btn small" type="button" data-w="saveDevNr" ${disabledIfNs()} ${wBusy("devnr") ? "disabled" : ""}>${wBusy("devnr") ? "Saving…" : "Save"}</button></div>
     ${n && !String(n.devops || "").trim() && W.ids.length && wf("devnr", "") === "" ? `<div class="help">The DevOps number isn't filled in on the case yet, but DevOps ${W.ids.join(", ")} ${W.ids.length === 1 ? "points" : "point"} to this case. <button type="button" class="linkbtn" data-w="fillDev" style="color:var(--accent);font-weight:600">Fill in ${W.ids.join(", ")}</button></div>` : ""}
     ${wMsg("devnr")}
+    ${typeof wEscalationRow === "function" ? wEscalationRow() : ""}
   </section>
   <section class="wcard"><h3>Details</h3>
     ${facts([
@@ -716,7 +717,7 @@ document.addEventListener("click", async (e) => {
         if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
       }
       await wDo("status", async () => {
-        if (cc && cc.changed && ceCan("setCategory")) { const p = { caseId: wNsId(), category: cc.cat }; if (W.ns.case.subcategoryField || cc.subs.length) p.subcategory = cc.sub; await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; }
+        if (cc && cc.changed && ceCan("setCategory")) { await nsAct("setCategory", ceParams(cc)); ceClear(); }
         await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs();
       }, `Status changed to ${name ? name.name : status}${cc && cc.changed ? ", with the category" : ""}.`);
       break;
@@ -917,7 +918,7 @@ function demoCase(id) {
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
   return (DEMO_W.ns[id] = {
-    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
+    case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", typeField: "category", typeId: "1", type: "System issue - Customer environment", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
     statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", html: '<p>Hi,</p><p>Any news on this? Our month-end is on <b>Friday</b> and we need the export to work. This is what we see:</p><p><img src="cid:export-error.png@01DB4F2A"></p><p>Thanks<br>Thandi</p>', incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }, { id: "f4", name: "settings-screen.jpg", size: 96000 }] },
@@ -927,6 +928,8 @@ function demoCase(id) {
     files: [{ id: "f3", name: "client-setup-notes.pdf", size: 96000, date: h(24 * 10) }],
     contacts: [{ id: "77", name: "Thandi Nkosi", email: "thandi@client.co.za", title: "Finance manager", phone: "011 555 0101" }, { id: "78", name: "Sam Botha", email: "sam.botha@client.co.za", title: "Financial director", phone: "" }, { id: "79", name: "Grace Mokoena", email: "grace@client.co.za", title: "IT", phone: "082 555 0199" }, { id: "80", name: "Reception", email: "", title: "", phone: "011 555 0100" }],
     categories: DEMO_CATS.map(([id, name]) => ({ id, name })), subcategories: DEMO_SUBS["3"],
+    types: DEMO_TYPES.map(([id, name]) => ({ id, name })),
+    escalation: { to: ci.escalatedTo ? [{ id: (DEMO_ESC.find((x) => lc(x.name) === lc(ci.escalatedTo)) || { id: "699" }).id, name: ci.escalatedTo, email: "" }] : [], options: DEMO_ESC.some((x) => lc(x.name) === lc(ci.escalatedTo || "")) || !ci.escalatedTo ? DEMO_ESC.slice() : [...DEMO_ESC, { id: "699", name: ci.escalatedTo }], message: "" },
     sender: { shared: true, name: "AHT Support" },
     tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
@@ -934,6 +937,8 @@ function demoCase(id) {
   });
 }
 const DEMO_MENTION = { "10431": "2271" };
+const DEMO_TYPES = [["1", "System issue - Customer environment"], ["2", "System issue - AHT"], ["3", "Training"], ["4", "Change request"]];
+const DEMO_ESC = [{ id: "601", name: "Dealer Support" }, { id: "602", name: "Corporate Support" }, { id: "603", name: "Development" }, { id: "604", name: "Finance" }, { id: "605", name: "Implementations" }];
 const DEMO_CATS = [["1", "Question"], ["2", "Setup"], ["3", "Software issue"], ["4", "Data fix"]];
 const DEMO_SUBS = { "1": [{ id: "11", name: "How to" }, { id: "12", name: "Licensing" }], "2": [{ id: "21", name: "New company" }, { id: "22", name: "Users" }], "3": [{ id: "31", name: "Exports" }, { id: "32", name: "Payslips" }, { id: "33", name: "Tax" }], "4": [{ id: "41", name: "Payroll data" }] };
 const DEMO_COMPANIES = [{ id: "55", code: "C1042", name: "Hopelands Farming", practice: "0123456", phone: "011 555 0100" }, { id: "56", code: "C2087", name: "Clover Industries", practice: "0456789", phone: "012 555 2200" }, { id: "57", code: "C3101", name: "Cloverleaf Dental", practice: "0789012", phone: "021 555 7700" }];
@@ -960,7 +965,15 @@ async function demoNs(action, p) {
     case "file": { const pic = { f1: "", f2: "export-error.png", f4: "settings-screen.jpg" }[p.fileId]; return pic ? { name: pic, base64: SAMPLE_PNG } : { name: "sample.txt", base64: btoa("Sample file from the Support Hub sample data.") }; }
     case "subcats": return { field: "custevent_sub_category", options: DEMO_SUBS[p.category] || [] };
     case "setCategory": { if (p.category !== undefined) { const k = DEMO_CATS.find(([id]) => id === p.category); c.case.categoryId = p.category; c.case.category = k ? k[1] : ""; c.subcategories = DEMO_SUBS[p.category] || []; }
-      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; } return { ok: true }; }
+      if (p.subcategory !== undefined) { const sb = (DEMO_SUBS[c.case.categoryId] || []).find((x) => x.id === p.subcategory); c.case.subcategoryId = p.subcategory; c.case.subcategory = sb ? sb.name : ""; }
+      if (p.type !== undefined) { const ty = DEMO_TYPES.find(([id]) => id === p.type); c.case.typeId = p.type; c.case.type = ty ? ty[1] : ""; }
+      if (p.priority) { const pr = c.priorities.find((x) => x.id === p.priority); c.case.priority = p.priority; c.case.priorityText = pr ? pr.name : ""; }
+      return { ok: true }; }
+    case "escalate": { const E = c.escalation; (p.to || []).forEach((id) => { if (!E.to.some((x) => x.id === id)) { const o = E.options.find((x) => x.id === id); E.to.push({ id, name: o ? o.name : id, email: "" }); } });
+      if (p.message) E.message = p.message; const s = c.statuses.find((x) => /escalat/i.test(x.name)); c.case.status = s.id; c.case.statusText = s.name; c.case.escalatedTo = E.to.map((x) => x.name).join(", "); return { ok: true, status: s.id, to: E.to }; }
+    case "deescalate": { const E = c.escalation, before = E.to.length; E.to = p.all ? [] : E.to.filter((x) => !(p.remove || []).includes(x.id));
+      let st = ""; if (p.status || !E.to.length) { const s = p.status ? c.statuses.find((x) => x.id === p.status) : c.statuses.find((x) => /in\s*progress/i.test(x.name)); st = s.id; c.case.status = s.id; c.case.statusText = s.name; }
+      c.case.escalatedTo = E.to.map((x) => x.name).join(", "); return { ok: true, removed: before - E.to.length, left: E.to.length, status: st }; }
     case "searchCompany": { const q = lc(p.q); return { results: DEMO_COMPANIES.filter((x) => lc(`${x.name} ${x.code} ${x.practice}`).includes(q)) }; }
     case "setCompany": { const co = DEMO_COMPANIES.find((x) => x.id === p.companyId) || { id: p.companyId, name: c.case.companyText };
       if (co.id !== c.case.company) { c.case.company = co.id; c.case.companyText = co.name; c.case.companyCode = co.code; c.case.practice = co.practice; c.contacts = co.id === "56" ? [{ id: "90", name: "Pieter Venter", email: "pieter@clover.co.za", title: "Payroll", phone: "" }] : []; }

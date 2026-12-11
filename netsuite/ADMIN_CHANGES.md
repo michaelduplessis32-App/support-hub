@@ -12,6 +12,8 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
 ### 1. Upload connector version 10
 - **Why:** the administrator uploaded **version 8** on 10 December. These changes came after it (versions 9 and 10, all in the one file):
   - **Category and sub category:** the Hub now reads and saves the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** fields. Version 8 reads NetSuite's standard *Category* field instead, so the Hub can show a different category from the case (e.g. "System issue - Customer environment" instead of "Clinical - HCR"). Until version 10 is uploaded, the Hub won't let anyone change the category, so nothing gets saved in the wrong field.
+  - **Type and Priority:** consultants can change the case's **Type** (NetSuite's standard Category field, labelled Type on the AHT form) and **Priority** from the Hub, with the category.
+  - **Escalation:** the Hub shows who a case is escalated to (the case's *Escalate To* list), can escalate it to another department or person (with the escalation message, status set to Escalated), and can take it off one or all of them again (de-escalate; once nobody is left, the status goes back to In Progress). The Hub offers the same names NetSuite's *Escalate To* list offers, so departments must be set up there the way you escalate in NetSuite today.
   - Tasks made or completed from the Hub no longer make NetSuite send an email (*Notify assignee by email* is switched off on them).
   - The practice number is read from the customer's **AHT PRACTICE NO** field (Classification) by itself, so new DevOps items get it, and the *Practice number field* setting can stay empty.
   - The Hub gets each open case's **email address** (with the descriptions it already reads), so it knows a Strategic or Dealer client by its email when NetSuite didn't link the customer on the case.
@@ -19,7 +21,7 @@ Michael collects the NetSuite changes the Hub needs here and sends them to the C
   1. Documents › Files › File Cabinet: click **Edit** next to `aht_support_hub_connector_sl.js`, choose the version 10 file in **Select File**, keep the same name and folder, and click **Save**.
   2. Open the file again. It must say **VERSION = 10**. Nothing needs to be redeployed, and no settings change.
   3. Optional, only if the Hub still shows the wrong fields: on the deployment, set **Category field** (`custscript_aht_shc_cat`) and **Sub category field** (`custscript_aht_shc_subcat`) to the field IDs of AHT|CATEGORY and AHT|SUB-CATEGORY. (A new script parameter has to be added on the script record first: ID `custscript_aht_shc_cat`, type Free-Form Text.)
-- **Check:** open a case in the Hub whose AHT|CATEGORY is e.g. *Clinical - HCR*: the Hub shows the same category and sub category as NetSuite. Log an activity on a test case: no notification email arrives.
+- **Check:** open a case in the Hub whose AHT|CATEGORY is e.g. *Clinical - HCR*: the Hub shows the same category, sub category, type and priority as NetSuite. Escalate a test case to a department in the Hub: in NetSuite the case's Escalate To list has it and the status is Escalated; take it off again in the Hub and it's gone in NetSuite. Log an activity on a test case: no notification email arrives.
 - **File:** `netsuite/aht_support_hub_connector_sl.js` in this repository (version 10). It contains everything in versions 7, 8 and 9.
 
 ## Check with the administrator: may still be open from before 8 December

@@ -14,8 +14,18 @@ function ceChosen() {
   const n = (W.ns && W.ns.case) || {};
   const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", cat === (n.categoryId || "") ? n.subcategoryId || "" : "");
   const subs = CE.subsFor && CE.subsFor === cat ? CE.subs || [] : cat === (n.categoryId || "") ? W.ns.subcategories || [] : [];
-  return { cat, sub, subs, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || ""), needsSub: !!(n.subcategoryField && subs.length) };
+  const type = wf("ceType", n.typeId || ""), pri = wf("cePri", n.priority || "");
+  return { cat, sub, subs, type, pri, changed: cat !== (n.categoryId || "") || sub !== (n.subcategoryId || "") || (!!n.typeField && type !== (n.typeId || "")) || (!!pri && pri !== (n.priority || "")), needsSub: !!(n.subcategoryField && subs.length) };
 }
+/** What Save sends to NetSuite: category, sub category, and Type and Priority when they're there. */
+function ceParams(x) {
+  const n = W.ns.case, p = { caseId: wNsId(), category: x.cat };
+  if (n.subcategoryField || (x.subs || []).length) p.subcategory = x.sub;
+  if (n.typeField) p.type = x.type;
+  if (x.pri && x.pri !== (n.priority || "")) p.priority = x.pri;
+  return p;
+}
+const ceClear = () => { ["ceCat", "ceSub", "ceType", "cePri"].forEach((k) => delete W.f[k]); CE.subsFor = ""; };
 /** Category and sub category, with the same lists as NetSuite (sub categories follow the category). Shown with the Status. */
 /** A list of options that always holds the case's own value (NetSuite can leave out an inactive or filtered one). */
 function ceWithCurrent(list, id, name) {
@@ -25,7 +35,7 @@ function ceWithCurrent(list, id, name) {
 }
 /** Connector before version 10: it reads NetSuite's standard Category, not the case's AHT|CATEGORY field. */
 function ceOldCat() { return !S.demo && typeof NSCAP !== "undefined" && Number(NSCAP.version) > 0 && Number(NSCAP.version) < 10; }
-const CE_OLDCAT_NOTE = `<div class="help" style="color:var(--amber);margin-top:2px">This NetSuite connector reads NetSuite's standard Category, not the case's <b>AHT|CATEGORY</b> and <b>AHT|SUB-CATEGORY</b>, so they may differ from NetSuite. Saving the category is off until the CRM administrator uploads connector version 10.</div>`;
+const CE_OLDCAT_NOTE = `<div class="help" style="color:var(--amber);margin-top:2px">This NetSuite connector reads NetSuite's standard Category, not the case's <b>AHT|CATEGORY</b> and <b>AHT|SUB-CATEGORY</b>, so they may differ from NetSuite. Changing the category, type and priority is off until the CRM administrator uploads connector version 10.</div>`;
 function wCategoryRow() {
   const n = W.ns && W.ns.case; if (!n) return "";
   const oldCat = ceOldCat();
@@ -38,9 +48,27 @@ function wCategoryRow() {
   return `<div class="wrow cecat ${closing ? "closing" : ""}" style="flex-wrap:wrap;align-items:flex-end">
       <label class="field" style="flex:1 1 220px;margin:0">Category${cats.length ? `<select class="inp small" data-wf="ceCat" ${canCat ? "" : "disabled"} aria-required="${closing}"><option value="">(none)</option>${cats.map((c) => `<option value="${esc(c.id)}" ${x.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.category || "Not set")}</span>`}</label>
       <label class="field" style="flex:1 1 220px;margin:0">Sub category${n.subcategoryField || x.subs.length ? `<select class="inp small" data-wf="ceSub" ${canCat && (x.subs.length || !x.cat) ? "" : "disabled"} aria-required="${closing && x.needsSub}"><option value="">${CE.subsFor === x.cat && CE.subs === null && x.cat ? "Loading…" : x.cat && !x.subs.length ? "None for this category" : "(none)"}</option>${x.subs.map((c) => `<option value="${esc(c.id)}" ${x.sub === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : `<span class="muted">${esc(n.subcategory || "Not set")}</span>`}</label>
-      <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save category"}</button></div>
+      ${n.typeField ? `<label class="field" style="flex:1 1 220px;margin:0">Type<select class="inp small" data-wf="ceType" ${canCat ? "" : "disabled"}><option value="">(none)</option>${ceWithCurrent(W.ns.types, n.typeId, n.type).map((c) => `<option value="${esc(c.id)}" ${x.type === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+      ${(W.ns.priorities || []).length ? `<label class="field" style="flex:0 1 160px;margin:0">Priority<select class="inp small" data-wf="cePri" ${canCat ? "" : "disabled"}>${ceWithCurrent(W.ns.priorities, n.priority, n.priorityText).map((c) => `<option value="${esc(c.id)}" ${x.pri === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+      <button class="btn2 small" type="button" data-ce="saveCat" ${canCat && x.changed && !wBusy("ceCat") ? "" : "disabled"}>${wBusy("ceCat") ? "Saving…" : "Save changes"}</button></div>
     ${closing ? `<div class="help ${missing ? "warnline" : ""}" style="margin-top:2px">${missing ? "<b>Before closing:</b> choose the category" + (x.needsSub ? " and sub category" : "") + "." : "Check the category and sub category: they're saved with the status when you close the case."}</div>` : ""}
     ${oldCat ? CE_OLDCAT_NOTE : canCat ? "" : ceOld()}${wMsg("ceCat")}`;
+}
+/** Escalation: who the case is escalated to (NetSuite's Escalate To), escalate to another department, or take it off one. */
+function wEscalationRow() {
+  const n = W.ns && W.ns.case; if (!n) return "";
+  const e = W.ns.escalation;
+  if (!e) return n.escalatedTo ? `<div class="wrow"><label class="wlabel">Escalated to</label><span>${esc(n.escalatedTo)}</span></div>` : "";
+  const can = ceCan("escalate"), busy = wBusy("ceEsc");
+  const have = new Set(e.to.map((x) => x.id)), opts = (e.options || []).filter((o) => !have.has(o.id));
+  return `<div class="wrow ceesc" style="flex-wrap:wrap;align-items:center"><label class="wlabel">Escalated to</label>
+      ${e.to.length ? e.to.map((x) => `<span class="pill" title="${esc(x.email || "")}">${esc(x.name)} <button type="button" class="linkbtn" data-ce="deesc" data-id="${esc(x.id)}" ${can && !busy ? "" : "disabled"} aria-label="Take the case off ${esc(x.name)}">✕ take off</button></span>`).join(" ") : '<span class="muted">Not escalated</span>'}
+      ${e.to.length > 1 ? `<button class="btn2 small" type="button" data-ce="deescAll" ${can && !busy ? "" : "disabled"}>De-escalate all</button>` : ""}</div>
+    <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
+      <label class="field" style="flex:1 1 200px;margin:0">Escalate to<select class="inp small" data-wf="ceEscTo" ${can ? "" : "disabled"}><option value="">Choose a department or person…</option>${opts.map((o) => `<option value="${esc(o.id)}" ${wf("ceEscTo", "") === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>
+      <label class="field" style="flex:2 1 260px;margin:0">Why (escalation message)<input class="inp small" data-wf="ceEscMsg" value="${esc(wf("ceEscMsg", ""))}" maxlength="3900" placeholder="e.g. Needs a developer: export misses the tax line" autocomplete="off"></label>
+      <button class="btn small" type="button" data-ce="esc" ${can && !busy && wf("ceEscTo", "") ? "" : "disabled"}>${busy ? "Saving…" : "Escalate"}</button></div>
+    ${can ? "" : ceOldCat() || (typeof NSCAP !== "undefined" && NSCAP.version) ? '<div class="help" style="margin-top:0">Escalating from the Hub needs NetSuite connector version 10 (item 1 for the CRM administrator).</div>' : ""}${wMsg("ceEsc")}`;
 }
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
@@ -92,10 +120,28 @@ $("work").addEventListener("click", async (e) => {
   if (a === "addOpen") { W.f.ceAdding = "1"; wRender(); const f = $("wBody").querySelector('[data-wf="ceFirst"]'); if (f) f.focus(); return; }
   if (a === "addCancel") { W.f.ceAdding = ""; wRender(); return; }
   if (a === "saveCat") {
-    const cat = wf("ceCat", n.categoryId || ""), sub = wf("ceSub", n.subcategoryId || "");
-    const p = { caseId: wNsId(), category: cat };
-    if (n.subcategoryField || (CE.subs || []).length) p.subcategory = sub;
-    return wDo("ceCat", async () => { await nsAct("setCategory", p); delete W.f.ceCat; delete W.f.ceSub; CE.subsFor = ""; await ceReload(); }, "Category saved on the case.");
+    const p = ceParams(ceChosen());
+    return wDo("ceCat", async () => { await nsAct("setCategory", p); ceClear(); await ceReload(); }, "Saved on the case.");
+  }
+  if (a === "esc") {
+    const to = wf("ceEscTo", ""), msg = String(wf("ceEscMsg", "")).trim();
+    const opt = ((W.ns.escalation && W.ns.escalation.options) || []).find((o) => o.id === to);
+    if (!to) { W.msg.ceEsc = { ok: false, text: "Choose who to escalate the case to." }; wRender(); return; }
+    return wDo("ceEsc", async () => {
+      await nsAct("escalate", { caseId: wNsId(), to: [to], message: msg });
+      hubLog("case", `Case ${W.caseKey} escalated to ${opt ? opt.name : to} by ${(S.me && S.me.name) || ""}${msg ? ": " + msg : ""}`);
+      delete W.f.ceEscTo; delete W.f.ceEscMsg; await ceReload();
+    }, `Escalated to ${opt ? opt.name : "them"}. The case status is Escalated.`);
+  }
+  if (a === "deesc" || a === "deescAll") {
+    const to = (W.ns.escalation && W.ns.escalation.to) || [], one = to.find((x) => x.id === b.dataset.id);
+    const last = a === "deescAll" || to.length <= 1;
+    if (!confirm(a === "deescAll" ? `Take case ${W.caseKey} off everyone it's escalated to (${to.map((x) => x.name).join(", ")})?\n\nThe status goes back to In Progress.` : `Take case ${W.caseKey} off ${one ? one.name : "them"}?${last ? "\n\nNobody else has it, so the status goes back to In Progress." : ""}`)) return;
+    return wDo("ceEsc", async () => {
+      await nsAct("deescalate", a === "deescAll" ? { caseId: wNsId(), all: true } : { caseId: wNsId(), remove: [b.dataset.id] });
+      hubLog("case", `Case ${W.caseKey} de-escalated${a === "deescAll" ? "" : " from " + (one ? one.name : b.dataset.id)} by ${(S.me && S.me.name) || ""}`);
+      await ceReload();
+    }, a === "deescAll" ? "De-escalated: nobody has it escalated now, and it's In Progress." : `${one ? one.name : "They"} no longer ${last ? "have it. The case is In Progress again." : "have the case."}`);
   }
   if (a === "coFind") {
     const q = String(wf("ceCoQ", "")).trim();
@@ -129,6 +175,8 @@ $("work").addEventListener("click", async (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ceCoQ") { e.preventDefault(); const b = $("wBody").querySelector('[data-ce="coFind"]'); if (b) b.click(); } });
+// Type, Priority and Escalate to: redraw so Save changes / Escalate switch on
+document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest('#work [data-wf="ceType"], #work [data-wf="cePri"], #work [data-wf="ceEscTo"]')) setTimeout(wRender, 0); });
 document.addEventListener("change", async (e) => {
   const el = e.target.closest && e.target.closest('#work [data-wf="ceCat"]'); if (!el) return;
   const n = W.ns && W.ns.case; if (!n) return;

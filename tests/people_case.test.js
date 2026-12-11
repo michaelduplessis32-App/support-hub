@@ -139,6 +139,29 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   setv(t, q('[data-wf="ceSub"]'), "32", "change"); await wait(50);
   q('[data-w="saveStatus"]').click(); await wait(1500);
   ok("closing: category, sub category and status saved together", t.E("W.ns.case.status") === closedId && t.E("W.ns.case.categoryId") === "3" && t.E("W.ns.case.subcategoryId") === "32", [t.E("W.ns.case.statusText"), t.E("W.ns.case.categoryId"), t.E("W.ns.case.subcategoryId")]);
+  // Type and Priority, changed with the category
+  ok("case: Type and Priority next to the category, with NetSuite's lists", !!q('.cecat [data-wf="ceType"]') && q('[data-wf="ceType"]').value === t.E("W.ns.case.typeId") && q('[data-wf="ceType"]').options.length === t.E("W.ns.types.length") + 1 && !!q('.cecat [data-wf="cePri"]') && q('[data-wf="cePri"]').value === t.E("W.ns.case.priority"));
+  setv(t, q('[data-wf="ceType"]'), "3", "change"); await wait(50); setv(t, q('[data-wf="cePri"]'), "3", "change"); await wait(50);
+  ok("case: changing Type and Priority turns on Save changes", !q('[data-ce="saveCat"]').disabled && /Save changes/.test(q('[data-ce="saveCat"]').textContent));
+  q('[data-ce="saveCat"]').click(); await wait(1200);
+  ok("case: Type and Priority saved on the case (category unchanged)", t.E("W.ns.case.type") === "Training" && t.E("W.ns.case.priorityText") === "Low" && t.E("W.ns.case.categoryId") === "3", [t.E("W.ns.case.type"), t.E("W.ns.case.priorityText")]);
+  // escalation
+  { const row = () => q(".ceesc") ? q(".ceesc").textContent.replace(/\s+/g, " ") : "";
+    ok("escalation: shown with the status, choices to escalate to", !!q(".ceesc") && q('[data-wf="ceEscTo"]').options.length > 3 && q('[data-ce="esc"]').disabled, row());
+    t.E('W.ns.escalation.to = []; DEMO_W.ns[W.ns.case.id] && (DEMO_W.ns[W.ns.case.id].escalation.to = []); wRender()'); await wait(30);
+    setv(t, q('[data-wf="ceEscTo"]'), "603", "change"); await wait(30); setv(t, q('[data-wf="ceEscMsg"]'), "Needs a developer");
+    t.E("wRender()"); await wait(30);
+    q('[data-ce="esc"]').click(); await wait(1200);
+    ok("escalate: escalated to Development, status Escalated, message kept", /Development/.test(row()) && /Escalated/.test(t.E("W.ns.case.statusText")) && t.E("W.ns.escalation.message") === "Needs a developer", [row(), t.E("W.ns.case.statusText")]);
+    ok("escalate: Development isn't offered again", ![...q('[data-wf="ceEscTo"]').options].some((o) => o.value === "603"));
+    setv(t, q('[data-wf="ceEscTo"]'), "604", "change"); await wait(30); t.E("wRender()"); await wait(30);
+    q('[data-ce="esc"]').click(); await wait(1200);
+    ok("escalate: a second department; De-escalate all appears", /Development/.test(row()) && /Finance/.test(row()) && !!q('[data-ce="deescAll"]'), row());
+    q('[data-ce="deesc"][data-id="603"]').click(); await wait(1200);
+    ok("de-escalate: taken off Development, still with Finance and Escalated", !/Development/.test(row()) && /Finance/.test(row()) && /Escalated/.test(t.E("W.ns.case.statusText")), [row(), t.E("W.ns.case.statusText")]);
+    q('[data-ce="deesc"][data-id="604"]').click(); await wait(1200);
+    ok("de-escalate: nobody left: Not escalated, status In Progress", /Not escalated/.test(row()) && t.E("W.ns.case.statusText") === "In Progress", [row(), t.E("W.ns.case.statusText")]);
+  }
   ok("case: all the company's contacts, also without email", q("#wCaseEdit").textContent.includes("Reception") && /Case contact/.test(q("#wCaseEdit").textContent));
   q('[data-ce="addOpen"]').click(); await wait(50);
   setv(t, q('[data-wf="ceFirst"]'), "Nomsa"); setv(t, q('[data-wf="ceLast"]'), "Dlamini"); setv(t, q('[data-wf="ceMail"]'), "not-an-email");
