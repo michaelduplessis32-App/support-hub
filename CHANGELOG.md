@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 85 · 2026-12-11 09:36
+- **Not assigned** (the menu item): filter the list by **Escalated** (tick one or more: escalated to each person or team, escalated but not known to whom, or not escalated, with a count each) and by **DevOps** (all / yes: has a DevOps item / no). The same filters are on Team › Assign cases, where "Assign all" then assigns only the cases shown. Remembered on this computer; **Clear filters** shows everything again
+- The **Override** button from Build 84 (it was only on Team › Assign cases) is now also on the Not assigned screen, with the same PIN, and shared between the two
+- Fixed: "No new cases waiting for an owner" didn't show when the list was empty
+
 ## Build 84 · 2026-12-11 09:28
 - Not assigned: **Override** button next to Off / Suggest / Automatic. It asks for the administrator PIN; while it's on you can give a case to **any consultant**, also someone at their limit (active cases, new cases today, days of work waiting) or on leave / project. They show with a warning such as "On leave today (override)", the suggestions and Assign all use it too, and the assignment is recorded as "override"
 - Override is for that screen only, never the automatic run. It switches off by itself after 15 minutes, when the Hub is locked, or with the button

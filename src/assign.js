@@ -5,7 +5,7 @@
    recent consultant (if they can finish in time), real capacity (open work in hours × pace, hours per
    day, appointments, leave), age of the case, and a fair share per day.
    ===================================================================== */
-const AS = { open: store.get("sh.asOpen", false), override: false, overrideAt: 0, draft: null, why: new Set(), busy: new Set(), tried: {}, schedAt: 0, last: null, err: "" };
+const AS = { open: store.get("sh.asOpen", false), fEsc: store.get("sh.asFEsc", []), fDo: store.get("sh.asFDo", ""), override: false, overrideAt: 0, draft: null, why: new Set(), busy: new Set(), tried: {}, schedAt: 0, last: null, err: "" };
 const asCfg = () => (HUB.cfg && HUB.cfg.assign) || ENGINE.ASSIGN_DEFAULTS;
 const asPeople = () => people().filter((p) => p.active !== false);
 const iAmAssignRunner = () => S.demo || (!!S.me && lc(asCfg().runnerHub) === lc(S.me.email));
@@ -117,6 +117,10 @@ function assignCtx(settings) {
 const OVR_IDLE = 15 * 60000;
 function overrideOn() { if (AS.override && (Date.now() - AS.overrideAt > OVR_IDLE || (typeof isUnlocked === "function" && !isUnlocked()))) AS.override = false; return AS.override; }
 function overrideCfg() { const s = asCfg(); return overrideOn() ? { ...s, override: true } : s; }
+/** Redraw the screens that assign cases (Team › Assign cases and Not assigned). */
+function reAssignViews() { renderAssign(); if (S.view === "unas" && typeof renderUnas === "function") renderUnas(); }
+const overrideBtn = (id) => `<button type="button" class="btn2 small asovr ${overrideOn() ? "on" : ""}" ${id ? `id="${id}"` : ""} data-as-override aria-pressed="${overrideOn()}" title="Assign to anyone, whatever their workload or leave (needs the administrator PIN)">${overrideOn() ? "⚠ Override: on" : "Override: off"}</button>`;
+const overrideNote = () => overrideOn() ? `<div class="banner warn" style="margin:8px 0"><b>Override is on.</b> You can give a case to anyone, also people at their limit or on leave (shown with a warning). It switches off by itself after 15 minutes. <button type="button" class="linkbtn" data-as-override style="font-weight:600">Switch off</button></div>` : "";
 function askPin(title, text) {
   return new Promise((resolve) => {
     let d = $("pinDlg");
@@ -146,15 +150,47 @@ function askPin(title, text) {
   });
 }
 document.addEventListener("click", async (e) => {
-  if (!(e.target.closest && e.target.closest("#asOverride"))) return;
-  if (overrideOn()) { AS.override = false; banner("info", "Override is off. The Hub follows the limits and leave again."); return renderAssign(); }
+  if (!(e.target.closest && e.target.closest("#asOverride, [data-as-override]"))) return;
+  if (overrideOn()) { AS.override = false; banner("info", "Override is off. The Hub follows the limits and leave again."); return reAssignViews(); }
   const ok = await askPin("Override the limits", "With override on you can give a case to <b>any consultant</b>, also when they're at their limit or on leave. It's for this screen only, and switches off by itself after 15 minutes.");
   if (!ok) return;
   AS.override = true; AS.overrideAt = Date.now();
   if (typeof hubLog === "function") hubLog("assign", `Assign override switched on by ${(S.me && (S.me.name || S.me.email)) || "someone"}`);
-  renderAssign();
+  reAssignViews();
 });
-setInterval(() => { if (AS.override && !overrideOn() && S.view === "unas") renderAssign(); }, 30000);
+setInterval(() => { if (AS.override === true && Date.now() - AS.overrideAt > OVR_IDLE) { AS.override = false; if (S.view === "unas" || S.view === "assign") reAssignViews(); } }, 30000);
+
+/* ---------- filters on the Not assigned list: Escalated (several), DevOps (yes / no) ---------- */
+const escKey = (c) => { const v = String(c.escalatedTo || "").trim(); return v ? v : /escalat/i.test(c.status || "") ? "(escalated, not known to whom)" : "(not escalated)"; };
+const asHasDo = (c) => devopsOfCase(c.key).length > 0;
+function asFilterOk(c) {
+  if ((AS.fEsc || []).length && !AS.fEsc.includes(escKey(c))) return false;
+  if (AS.fDo === "yes" && !asHasDo(c)) return false;
+  if (AS.fDo === "no" && asHasDo(c)) return false;
+  return true;
+}
+function asFilterBar(all) {
+  const opts = [...new Set(all.map((x) => escKey(x.c)))].sort((a, b) => (a[0] === "(") - (b[0] === "(") || a.localeCompare(b));
+  const sel = AS.fEsc || [], n = sel.length;
+  const label = (k) => (k === "(not escalated)" ? "Not escalated" : k === "(escalated, not known to whom)" ? "Escalated, not known to whom" : `Escalated to ${k}`);
+  return `<div class="filters asfilters" style="margin-bottom:10px;align-items:center">
+    <details class="asfdrop" ${AS.fOpen ? "open" : ""}><summary class="btn2 small" aria-label="Filter by escalated">Escalated: <b>${n ? n === 1 ? esc(label(sel[0])) : `${n} chosen` : "all"}</b> ▾</summary>
+      <div class="asfmenu" role="group" aria-label="Escalated">${opts.map((k) => `<label class="check"><input type="checkbox" class="cb" data-as-fesc="${esc(k)}" ${sel.includes(k) ? "checked" : ""}> ${esc(label(k))} <span class="muted">(${all.filter((x) => escKey(x.c) === k).length})</span></label>`).join("") || '<span class="muted">No cases</span>'}
+        ${n ? '<button type="button" class="linkbtn" data-as-fesc-clear>Show all</button>' : ""}</div></details>
+    <select class="inp small" data-as-fdo aria-label="Filter by DevOps"><option value="" ${!AS.fDo ? "selected" : ""}>DevOps: all</option><option value="yes" ${AS.fDo === "yes" ? "selected" : ""}>DevOps: yes</option><option value="no" ${AS.fDo === "no" ? "selected" : ""}>DevOps: no</option></select>
+    ${n || AS.fDo ? `<span class="muted">${all.filter((x) => asFilterOk(x.c)).length} of ${all.length} shown</span> <button type="button" class="linkbtn" data-as-fclear>Clear filters</button>` : ""}
+  </div>`;
+}
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.matches && t.matches("[data-as-fesc]")) { const k = t.dataset.asFesc; AS.fEsc = t.checked ? [...new Set([...(AS.fEsc || []), k])] : (AS.fEsc || []).filter((x) => x !== k); store.set("sh.asFEsc", AS.fEsc); AS.fOpen = true; return reAssignViews(); }
+  if (t.matches && t.matches("[data-as-fdo]")) { AS.fDo = t.value; store.set("sh.asFDo", AS.fDo); return reAssignViews(); }
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("[data-as-fesc-clear]")) { AS.fEsc = []; store.set("sh.asFEsc", []); return reAssignViews(); }
+  if (e.target.closest && e.target.closest("[data-as-fclear]")) { AS.fEsc = []; AS.fDo = ""; store.set("sh.asFEsc", []); store.set("sh.asFDo", ""); return reAssignViews(); }
+  if (!(e.target.closest && e.target.closest(".asfdrop"))) AS.fOpen = false;
+});
 
 /** Suggestions for every new case, oldest first; each pick counts towards the next. */
 function assignPlan(settings) {
@@ -267,19 +303,20 @@ function renderAssignMain() {
   const nsOk = S.demo || (nsLiveNow() && nsCan("assignCase"));
   const runner = s.runnerName || s.runnerHub;
   const why = assignWhyNot();
-  $("asHelp").innerHTML = (overrideOn() ? `<div class="banner warn" style="margin-bottom:8px"><b>Override is on.</b> You can give a case to anyone, also people at their limit or on leave (shown with a warning). It switches off by itself after 15 minutes. <button type="button" class="linkbtn" onclick="document.getElementById('asOverride').click()" style="font-weight:600">Switch off</button></div>` : "") + (why && tabCrm() && s.mode !== "off" ? `<div class="banner warn" style="margin-bottom:8px">${why}</div>` : "") + (!tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
+  $("asHelp").innerHTML = (overrideOn() ? `<div class="banner warn" style="margin-bottom:8px"><b>Override is on.</b> You can give a case to anyone, also people at their limit or on leave (shown with a warning). It switches off by itself after 15 minutes. <button type="button" class="linkbtn" data-as-override style="font-weight:600">Switch off</button></div>` : "") + (why && tabCrm() && s.mode !== "off" ? `<div class="banner warn" style="margin-bottom:8px">${why}</div>` : "") + (!tabCrm() ? "No NetSuite cases yet. Go to <b>CRM Cases</b> and click <b>Go live</b>."
     : s.mode === "off" ? "Auto-assign is off. Choose <b>Suggest</b> to see who should take each new case, or <b>Automatic</b> to let the Hub assign them."
     : s.mode === "suggest" ? `The Hub suggests who should take each new case and why. Click <b>Assign</b> to give it to them${nsOk ? " in NetSuite" : " (opens the case in NetSuite until the connector is updated)"}.`
     : `<b>Automatic:</b> new cases are assigned in NetSuite ${S.demo ? "" : `as <b>${esc(runner || "the administrator")}</b>, from their Hub while it is open`}, ${Number(s.graceMinutes) ? `${s.graceMinutes} minutes after they arrive` : "as soon as they arrive"}. Cases marked <b>No automation</b> are left for you.${!iAmAssignRunner() ? ` <span class="muted">This runs in ${esc(runner)}'s Hub, not this one.</span>` : ""}${AS.err ? `<div class="banner warn" style="margin-top:8px">${esc(AS.err)}</div>` : ""}`);
   if (s.mode === "off" || !tabCrm()) { $("asList").innerHTML = ""; }
   else {
-    const batch = assignPlan(overrideOn() ? { ...s, override: true } : s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
+    const allBatch = assignPlan(overrideOn() ? { ...s, override: true } : s).batch.slice().sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || byAge(a, b));
+    const batch = allBatch.filter((x) => asFilterOk(x.c));
     const recent = new Map((HUB.cfg.allocations || []).map((a) => [a.caseKey, a]));
     const nPrio = batch.filter((x) => x.c.prioClient).length, nWait = batch.filter((x) => !x.pick).length, nGo = batch.filter((x) => x.pick).length;
     const tile = (n, l, cls, help) => `<div class="astile ${cls || ""}" title="${esc(help || "")}"><b>${n}</b><span>${esc(l)}</span></div>`;
-    $("asList").innerHTML = (batch.length ? `<div class="astiles">${tile(batch.length, "waiting for an owner")}${tile(nPrio, "priority clients", nPrio ? "prio" : "", "They jump the queue and are assigned first")}${tile(nGo, "have a suggestion", "ok")}${tile(nWait, "nobody has room", nWait ? "warn" : "", "Everyone who could take them is at a limit or on leave")}
-      <span class="spacer"></span><button type="button" class="btn" data-as-all ${nGo ? "" : "disabled"}>Assign all as suggested (${nGo})</button></div>` : "")
-      + batch.map((x) => {
+    $("asList").innerHTML = (allBatch.length ? asFilterBar(allBatch) : "") + (batch.length ? `<div class="astiles">${tile(batch.length, "waiting for an owner")}${tile(nPrio, "priority clients", nPrio ? "prio" : "", "They jump the queue and are assigned first")}${tile(nGo, "have a suggestion", "ok")}${tile(nWait, "nobody has room", nWait ? "warn" : "", "Everyone who could take them is at a limit or on leave")}
+      <span class="spacer"></span><button type="button" class="btn" data-as-all ${nGo ? "" : "disabled"}>Assign all ${AS.fEsc.length || AS.fDo ? "shown " : ""}as suggested (${nGo})</button></div>` : "")
+      + (batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
         return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}">
@@ -297,7 +334,7 @@ function renderAssignMain() {
           <button type="button" class="btn small" data-as-go="${esc(c.key)}" ${AS.busy.has(c.key) ? "disabled" : ""}>${AS.busy.has(c.key) ? "Assigning…" : "Assign"}</button></span>
         ${AS.why.has(c.key) ? whyTable(x, s) : ""}
       </div>`;
-      }).join("") || '<div class="empty">No new cases waiting for an owner.</div>';
+      }).join("") || `<div class="empty">${allBatch.length ? "No cases match these filters." : "No new cases waiting for an owner."}</div>`);
   }
   renderCapacity(s);
   renderAssignSetup();
@@ -589,7 +626,7 @@ function asWire() {
       return renderAssign();
     }
     if (t.dataset.asAll !== undefined) {
-      const { batch } = assignPlan(overrideCfg()), go = batch.filter((x) => x.pick);
+      const { batch } = assignPlan(overrideCfg()), go = batch.filter((x) => x.pick && asFilterOk(x.c));
       if (!(S.demo || (nsLiveNow() && nsCan("assignCase")))) return banner("warn", "Assigning several at once needs NetSuite connected with connector version 4. Use <b>Assign</b> per case for now.");
       if (!S.demo && !confirm(`Assign ${go.length} case${go.length === 1 ? "" : "s"} in NetSuite as suggested?`)) return;
       t.disabled = true;

@@ -162,6 +162,44 @@ const TEAM = JSON.stringify([
   let ac = nsCalls(t, "assignCase");
   ok("Assign: NetSuite assigns the case by email", ac.length === 1 && ac[0].m.params.caseId === "9701" && ac[0].m.params.email === "lerato@x.com", ac.map((c) => c.m.params));
   ok("Assign: recorded and gone from the list", t.E('HUB.cfg.allocations.some((a) => a.caseKey === "10700" && a.to === "lerato@x.com" && a.mode === "manual" && a.done)') && !/10700/.test(list()) && /Lerato Mokoena/.test(t.d.getElementById("asLog").textContent));
+  // ---------- filters: Escalated (several) and DevOps (yes / no) ----------
+  {
+    const keys = () => [...t.d.querySelectorAll("#asList [data-as-go]")].map((b) => b.dataset.asGo);
+    const all = keys();
+    t.E(`tabCrm().rows["${all[0]}"].escalatedTo = "Finance team"`); if (all[1]) t.E(`tabCrm().rows["${all[1]}"].escalatedTo = "Payroll experts"`);
+    t.E("renderAssign()"); await wait(100);
+    const boxes = [...t.d.querySelectorAll("#asList [data-as-fesc]")].map((b) => b.dataset.asFesc);
+    ok("filter: Escalated lists who cases are escalated to (and Not escalated when there are such cases)", boxes.includes("Finance team") && (!all[1] || boxes.includes("Payroll experts")) && (all.length < 3 || boxes.includes("(not escalated)")), boxes);
+    const tick = (k) => { const b = t.d.querySelector(`#asList [data-as-fesc="${k}"]`); b.checked = !b.checked; b.dispatchEvent(new t.w.Event("change", { bubbles: true })); };
+    tick("Finance team"); await wait(50);
+    ok("filter: one escalation picked, only its cases shown", keys().join() === all[0] && /1 of \d+ shown/.test(t.d.getElementById("asList").textContent), keys());
+    if (all[1]) { tick("Payroll experts"); await wait(50); ok("filter: several can be picked", keys().sort().join() === [all[0], all[1]].sort().join() && /2 chosen/.test(t.d.querySelector("#asList .asfdrop summary").textContent), keys()); }
+    t.d.querySelector("#asList [data-as-fclear]").click(); await wait(50);
+    ok("filter: Clear filters shows everything again", keys().length === all.length);
+    const fdo = t.d.querySelector("#asList [data-as-fdo]");
+    const linked = t.E(`(() => { const k = "${all[0]}"; return devopsOfCase(k).length; })()`);
+    fdo.value = "no"; fdo.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(50);
+    const nNo = keys().length;
+    { const f = t.d.querySelector("#asList [data-as-fdo]"); f.value = "yes"; f.dispatchEvent(new t.w.Event("change", { bubbles: true })); } await wait(50);
+    const nYes = keys().length;
+    ok("filter: DevOps yes / no split the list", nNo + nYes === all.length && keys().every((k) => t.E(`devopsOfCase("${k}").length`) > 0), { nNo, nYes, all: all.length });
+    if (!nYes) ok("filter: nothing matching says so", /No cases match these filters/.test(t.d.getElementById("asList").textContent), t.d.getElementById("asList").innerHTML.slice(0, 600));
+    t.d.querySelector("#asList [data-as-fclear]").click(); await wait(50);
+    t.E(`delete tabCrm().rows["${all[0]}"].escalatedTo`); if (all[1]) t.E(`delete tabCrm().rows["${all[1]}"].escalatedTo`); t.E("renderAssign()"); await wait(50);
+  }
+  // ---------- the Not assigned screen has the same filters and Override ----------
+  {
+    t.E('show("unas")'); await wait(200);
+    const body = t.d.getElementById("unasBody");
+    ok("Not assigned screen: Escalated and DevOps filters, and the Override button", !!body.querySelector("[data-as-fesc]") && !!body.querySelector("[data-as-fdo]") && !!body.querySelector("[data-as-override]"));
+    const f = body.querySelector("[data-as-fdo]"); f.value = "yes"; f.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(100);
+    const n = t.d.querySelectorAll("#unasBody [data-du-go]").length;
+    ok("Not assigned screen: the DevOps filter works there too", t.E('AS.fDo') === "yes" && [...t.d.querySelectorAll("#unasBody [data-du-go]")].every((b) => t.E(`devopsOfCase("${b.dataset.duGo}").length`) > 0), n);
+    t.d.querySelector("#unasBody [data-as-fclear]").click(); await wait(100);
+    t.E('show("day")'); await wait(100);
+    ok("My day's small Not assigned panel stays simple (no filters)", !t.d.querySelector("#vDay [data-as-fdo]"));
+    t.E('show("assign")'); await wait(200);
+  }
   // ---------- override: anyone, whatever their workload or leave (needs the PIN) ----------
   {
     const crypto = require("crypto"), salt = crypto.randomBytes(16).toString("base64"), PIN = "test-pin-7788";

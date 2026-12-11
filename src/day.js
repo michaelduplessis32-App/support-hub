@@ -199,16 +199,18 @@ dayTimerPaint();
 S.duAll = false; S.duMin = store.get("sh.duMin", false); S.duBusy = "";
 function dayUnassigned(view) {
   if (!isAdmin() || !view.self || typeof assignPlan !== "function" || !tabCrm()) return "";
-  const { batch } = assignPlan();
+  const ov = !!view.unas && typeof overrideOn === "function" && overrideOn();
+  const { batch } = assignPlan(ov ? overrideCfg() : undefined);
   if (!batch.length) return "";
-  const rows = batch.slice().sort(byAge);   // oldest first; cases without a created date last
+  const all = batch.slice().sort(byAge);   // oldest first; cases without a created date last
+  const rows = view.unas ? all.filter((x) => asFilterOk(x.c)) : all;
   const shown = S.duAll ? rows : rows.slice(0, 5);
   return `<section class="panel duPanel" aria-labelledby="duH">
-    <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length}</span></h2>
-      <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>
+    <div class="sechead" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 id="duH" style="margin:0">Not assigned yet <span class="wcount">${rows.length < all.length ? `${rows.length} of ${all.length}` : all.length}</span></h2>
+      <button type="button" class="btn2 small" data-du-min aria-expanded="${!S.duMin}">${S.duMin ? "Show" : "Minimise"}</button>${view.unas ? overrideBtn() : ""}
       <span class="muted" style="font-size:13px;margin-left:auto">Oldest first. Assign each case to a consultant, or close it. <button type="button" class="linkbtn" data-du-assignview style="color:var(--accent);font-weight:600">Open Assign cases</button></span></div>
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
-    ${S.duMin ? "" : `<div class="wklist" style="margin-top:10px">${shown.map((x) => {
+    ${S.duMin ? "" : `${view.unas ? `${overrideNote()}<div style="margin-top:10px">${asFilterBar(all)}</div>${rows.length ? "" : '<div class="empty">No cases match these filters.</div>'}` : ""}<div class="wklist" style="margin-top:4px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
       return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}">
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
@@ -217,7 +219,7 @@ function dayUnassigned(view) {
           <div class="wkmeta" style="display:flex;flex-wrap:wrap;gap:4px 0">${caseAgeHtml(c)}${caseEscHtml(c)}</div>
           ${devopsCreatedLine(c) ? `<div class="wkmeta">${devopsCreatedLine(c)}</div>` : ""}
           <div class="wkwhy">${best ? `Suggested: <b>${esc(best.name)}</b> <span class="muted" style="font-weight:400">${esc(best.reasons.slice(0, 2).join(" · "))}</span>` : '<span class="muted">Nobody available right now</span>'}</div></div>
-        <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : ""}</option>`).join("")}</select>
+        <div class="wkacts"><label class="sr" for="du-${esc(k)}">Assign case ${esc(k)} to</label><select class="inp small" id="du-${esc(k)}">${x.ranked.map((r) => `<option value="${esc(r.email)}" ${best && r.email === best.email ? "selected" : ""} ${r.excluded && !r.full && !ov ? "disabled" : ""}>${esc(r.name)}${r.excluded ? " – " + esc(r.why || "busy") : r.warnings && r.warnings.some((w) => /override/.test(w)) ? " – " + esc(r.warnings.filter((w) => /override/.test(w)).join(", ")) : ""}</option>`).join("")}</select>
           <button type="button" class="btn small" data-du-go="${esc(k)}" ${busy ? "disabled" : ""}>${busy ? "Assigning…" : "Assign"}</button>
           <button type="button" class="btn2 small" data-du-close="${esc(k)}">Close case</button></div>
       </article>`; }).join("")}</div>
@@ -241,7 +243,7 @@ function dayCloseCase(k) {
   setTimeout(tick, 0);
 }
 function renderUnas() {
-  const html = typeof assignPlan === "function" && tabCrm() ? dayUnassigned({ self: true }) : "";
+  const html = typeof assignPlan === "function" && tabCrm() ? dayUnassigned({ self: true, unas: true }) : "";
   $("unasBody").innerHTML = html || `<section class="panel"><div class="empty">${!tabCrm() ? "Loading the CRM cases…" : "Every open case has a consultant."}</div></section>`;
   unasCount();
 }
@@ -258,11 +260,13 @@ $("vUnas").addEventListener("click", async (e) => {
   if (e.target.closest("[data-du-assignview]")) { show("assign"); return; }
   const cl = e.target.closest("[data-du-close]"); if (cl) { dayCloseCase(cl.dataset.duClose); return; }
   const go = e.target.closest("[data-du-go]"); if (!go || S.duBusy) return;
-  const k = go.dataset.duGo, x = assignPlan().batch.find((b) => b.c.key === k); if (!x) return;
-  const sel = document.getElementById("du-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value)) || x.pick;
+  const ov = S.view === "unas" && typeof overrideOn === "function" && overrideOn();
+  const k = go.dataset.duGo, x = assignPlan(ov ? overrideCfg() : undefined).batch.find((b) => b.c.key === k); if (!x) return;
+  const sel = document.getElementById("du-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value) && (!r.excluded || ov)) || x.pick;
   if (!who) return;
+  if (ov) AS.overrideAt = Date.now();
   S.duBusy = k; reDu();
-  try { const ok = await assignCaseTo(x.c, who, "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
+  try { const ok = await assignCaseTo(x.c, who, ov && (who.warnings || []).some((w) => /override/.test(w)) ? "override" : "manual"); banner("info", ok ? `Case ${esc(k)} assigned to ${esc(who.name)}.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
   catch (err) { banner("err", `Couldn't assign case ${esc(k)}: ${esc(err.message)}`); }
   finally { S.duBusy = ""; reDu(); }
 });
