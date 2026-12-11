@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 104 · 2026-12-11 20:53
+- On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of "on this computer"
+- New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST
+
 ## Build 103 · 2026-12-11 20:31
 - SETUP-AZURE.md: the first sign-in moves the settings with Download all Hub settings / Load that file (the new address has its own browser storage)
 

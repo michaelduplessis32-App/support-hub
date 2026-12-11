@@ -16,6 +16,7 @@ function start(server, local) {
     w.fetch = async (url, o = {}) => {
       const u = String(url), m = (o.method || "GET").toUpperCase();
       if (u === "/api/me") { calls.push(["me"]); return res(server.me.status || 200, server.me); }
+      if (u === "/api/audit") { calls.push(["audit"]); return server.me.role === "admin" ? res(200, { ok: true, entries: [{ at: "2026-12-11T18:20:00Z", who: "michael.duplessis@altron.com", what: "Lerato switched off", detail: "changed lerato.m@altron.com" }] }) : res(403, { ok: false, error: "Only the administrator can see the change log." }); }
       if (u === "/api/config" && m === "GET") { calls.push(["get"]); return res(200, { ok: true, cfg: server.cfg, etag: server.etag }); }
       if (u === "/api/config" && m === "PUT") {
         const b = JSON.parse(o.body); calls.push(["put", b]);
@@ -60,6 +61,9 @@ const PEOPLE = [{ name: "Michael du Plessis", email: "michael.duplessis@altron.c
     sel.value = "admin"; sel.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(30);
     t.d.getElementById("acSave").click(); await wait(400);
     ok("…saved on the server: Lerato is an administrator", server.cfg.people.find((p) => p.email === "lerato.m@altron.com").role === "admin", server.cfg.people);
+    ok("Settings: says they're kept on the server for everyone", /Settings for everyone/.test(t.d.getElementById("cfgPanel").textContent) && !/saved in this browser/.test(t.d.getElementById("cfgPanel").textContent));
+    const ab = t.d.getElementById("auditBox"); ab.open = true; ab.dispatchEvent(new t.w.Event("toggle")); await wait(200);
+    ok("Change log: who changed what, by name, in SAST", /Michael du Plessis/.test(ab.textContent) && /Lerato switched off/.test(ab.textContent) && /20:20/.test(ab.textContent), ab.textContent);
   }
   // ---------- user ----------
   {

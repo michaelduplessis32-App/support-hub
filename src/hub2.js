@@ -276,6 +276,20 @@ document.addEventListener("change", (e) => {
   };
   r.readAsText(f);
 });
+// the change log (hosted only): the server records every save; administrators read it here
+async function loadAudit() {
+  const box = $("auditList"); if (!box) return;
+  try {
+    const r = await fetch("/api/audit", { headers: { accept: "application/json" } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || "The change log isn't available.");
+    const nameOf = (em) => { const p = (HUB.cfg && HUB.cfg.people || []).find((x) => lc(x.email) === lc(em)); return p && p.name || em; };
+    box.classList.remove("muted");
+    box.innerHTML = !d.entries.length ? '<span class="muted">No changes saved yet.</span>'
+      : `<div class="tablewrap"><table class="data"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>${d.entries.slice(0, 100).map((e) => `<tr><td title="${esc(e.at)}" style="white-space:nowrap">${esc(new Date(e.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</td><td>${esc(nameOf(e.who))}</td><td>${esc(e.what)}</td><td class="muted">${esc(e.detail || "")}</td></tr>`).join("")}</tbody></table></div>`;
+  } catch (x) { box.classList.add("muted"); box.textContent = x.message; }
+}
+document.addEventListener("toggle", (e) => { if (e.target && e.target.id === "auditBox" && e.target.open) loadAudit(); }, true);
 function showDenied(html) { $("deniedText").innerHTML = html; $("denied").hidden = false; $("app").setAttribute("aria-hidden", "true"); }
 function hideDenied() { $("denied").hidden = true; $("app").removeAttribute("aria-hidden"); }
 function applyCfg() {
@@ -1113,6 +1127,8 @@ function renderAccess() {
   if (!HUB.draft) HUB.draft = JSON.parse(JSON.stringify({ people: c.people, targets: c.targets, clientTypes: c.clientTypes, kpis: c.kpis, dayRules: c.dayRules || {}, clientRules: c.clientRules || [], ns: c.netsuite.connectorUrl || S.nsUrl || "" }));
   const D = HUB.draft;
   $("cfgPanel").innerHTML = S.demo ? '<h2>Settings</h2><div class="help">Sample mode: changes here aren\'t saved.</div>'
+    : HOST.on ? `<h2>Settings for everyone</h2><div class="help">These settings are kept on the server and used by everyone who signs in${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Each person's DevOps sign-in, NetSuite link and to-dos stay on their own computer.</div>
+      <details id="auditBox" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Change log: who changed what</summary><div id="auditList" class="muted" style="margin-top:8px">Loading…</div></details>`
     : `<h2>Settings on this computer</h2><div class="help">These settings are saved in this browser${c.updatedBy ? ` · last saved by ${esc(c.updatedBy)} ${c.updatedAt ? esc(ago(new Date(c.updatedAt))) : ""}` : ""}. Staff use the Hub with their own email address, DevOps token and NetSuite link.</div>`;
   if (typeof lockPanel === "function") { const old = $("lockPanel"); if (old) old.outerHTML = lockPanel(); else $("cfgPanel").insertAdjacentHTML("afterend", lockPanel()); }
   renderPeopleCards(D); renderKpiSetup(D); if (typeof renderDayRules === "function") renderDayRules(D); renderKeyClients(D);
