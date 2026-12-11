@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 99 · 2026-12-11 14:04
+- My day work items: the buttons (Open / Close / Update DevOps, Open CRM, Open DevOps) sit above each other in a narrow column on the right, so the item's details get more room. On a small screen they go full width under the item
+
 ## Build 98 · 2026-12-11 13:53
 - Tests updated for Build 97 (a case and its DevOps item on one row); no change to the Hub itself
 

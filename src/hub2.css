@@ -548,3 +548,7 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .glowdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:rgb(var(--g));vertical-align:middle}
 @media (prefers-reduced-motion: reduce){.wkcard.wkglow,.asrow.wkglow{animation:none;box-shadow:0 0 0 3px rgba(var(--g),.85),0 0 14px 4px rgba(var(--g),.4)}}
 .asrow.wkglow{border-radius:10px;border:1px solid rgb(var(--g));margin:4px 0}
+/* My day work items: the three buttons above each other, so the item's text gets the width */
+.wkacts.wkstack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;width:150px;flex:0 0 150px}
+.wkacts.wkstack>.btn,.wkacts.wkstack>.btn2,.wkacts.wkstack>a{width:100%;justify-content:center;text-align:center;box-sizing:border-box}
+@media (max-width:640px){.wkacts.wkstack{width:100%;flex:1 1 100%}}

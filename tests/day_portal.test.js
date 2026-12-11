@@ -54,6 +54,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
       ok("each piece of work shows once: no case on two work items", keys.length === new Set(keys).size, keys);
       const pair = JSON.parse(t.E('JSON.stringify(doNextRows().find((r) => r.kind === "do" && r.ck) || null)'));
       ok("a DevOps item and its case, both mine: one work item with both lines (CRM and DevOps)", !pair || (!JSON.parse(t.E(`JSON.stringify(doNextRows().filter((r) => r.kind === "case" && r.key === "${pair.ck}").length)`)) && /DevOps/.test(t.E(`dayStatusLines(doNextRows().find((r) => r.id === ${pair.id}))`)) && /CRM/.test(t.E(`dayStatusLines(doNextRows().find((r) => r.id === ${pair.id}))`))), pair); }
+    ok("work item buttons stacked above each other (Open, Open CRM, Open DevOps)", [...t.d.querySelectorAll("#dayList .wkcard .wkacts")].every((a) => a.classList.contains("wkstack")) && t.w.getComputedStyle(t.d.querySelector("#dayList .wkcard .wkstack")).flexDirection === "column");
     ok("Layout buttons: Table first (the grouped view), then List", [...t.d.querySelectorAll("[data-dmode]")].map((b) => b.textContent).join() === "Table,List");
     // My day colours can be changed
     const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);

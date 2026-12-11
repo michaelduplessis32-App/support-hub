@@ -80,7 +80,7 @@ function dayCard(r) {
       ${dayStatusLines(r)}
       <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> ${esc(r.why)}</div>
     </div>
-    <div class="wkacts">
+    <div class="wkacts wkstack">
       <button type="button" class="btn small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">${r.kind === "case" ? (r.flags.closeCase ? "Close the case" : "Open") : r.flags.closeDo ? "Close DevOps" : "Update DevOps"}</button>
       ${dayOpenLinks(r, ck, ci, "small")}
       ${timing ? `<button type="button" class="btn2 small timing" data-wk-timer="${esc(key)}" data-case="${esc(ck)}" data-do="${r.kind === "do" ? r.id : ""}" data-title="${esc(r.title)}">Stop timer</button>` : ""}
