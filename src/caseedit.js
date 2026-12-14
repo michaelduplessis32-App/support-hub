@@ -54,6 +54,17 @@ function wCategoryRow() {
     ${closing ? `<div class="help ${missing ? "warnline" : ""}" style="margin-top:2px">${missing ? "<b>Before closing:</b> choose the category" + (x.needsSub ? " and sub category" : "") + "." : "Check the category and sub category: they're saved with the status when you close the case."}</div>` : ""}
     ${oldCat ? CE_OLDCAT_NOTE : canCat ? "" : ceOld()}${wMsg("ceCat")}`;
 }
+/** "Escalate to": what was typed → the department or person (the whole name, or the only one whose name contains it). */
+function ceEscPick(typed) {
+  const t = lc(String(typed || "")).trim(), E = W.ns && W.ns.escalation;
+  if (!t || !E) return { id: "", hint: E && (E.options || []).length ? `${E.options.length} to choose from: start typing.` : "" };
+  const have = new Set((E.to || []).map((x) => x.id)), opts = (E.options || []).filter((o) => !have.has(o.id));
+  const exact = opts.find((o) => lc(o.name) === t); if (exact) return { id: exact.id, name: exact.name, hint: "" };
+  const words = t.split(/\s+/), hits = opts.filter((o) => words.every((w) => lc(o.name).includes(w)));
+  if (hits.length === 1) return { id: hits[0].id, name: hits[0].name, hint: `Escalates to ${hits[0].name}.` };
+  if (!hits.length) return { id: "", hint: (E.options || []).some((o) => lc(o.name) === t || lc(o.name).includes(t)) && (E.to || []).some((x) => lc(x.name).includes(t)) ? "It's already escalated there." : "Nobody by that name in NetSuite's Escalate To list." };
+  return { id: "", hint: `${hits.length} match: ${hits.slice(0, 6).map((o) => o.name).join(", ")}${hits.length > 6 ? "…" : ""}. Pick one.` };
+}
 /** Escalation: who the case is escalated to (NetSuite's Escalate To), escalate to another department, or take it off one. */
 function wEscalationRow() {
   const n = W.ns && W.ns.case; if (!n) return "";
@@ -65,9 +76,11 @@ function wEscalationRow() {
       ${e.to.length ? e.to.map((x) => `<span class="pill" title="${esc(x.email || "")}">${esc(x.name)} <button type="button" class="linkbtn" data-ce="deesc" data-id="${esc(x.id)}" ${can && !busy ? "" : "disabled"} aria-label="Take the case off ${esc(x.name)}">✕ take off</button></span>`).join(" ") : '<span class="muted">Not escalated</span>'}
       ${e.to.length > 1 ? `<button class="btn2 small" type="button" data-ce="deescAll" ${can && !busy ? "" : "disabled"}>De-escalate all</button>` : ""}</div>
     <div class="wrow" style="flex-wrap:wrap;align-items:flex-end">
-      <label class="field" style="flex:1 1 200px;margin:0">Escalate to<select class="inp small" data-wf="ceEscTo" ${can ? "" : "disabled"}><option value="">Choose a department or person…</option>${opts.map((o) => `<option value="${esc(o.id)}" ${wf("ceEscTo", "") === o.id ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></label>
+      <label class="field" style="flex:1 1 240px;margin:0">Escalate to <span class="muted" style="font-weight:400">(type to search)</span><input class="inp small" type="search" list="ceEscList" data-wf="ceEscName" value="${esc(wf("ceEscName", ""))}" placeholder="Type a department or name, e.g. Development" autocomplete="off" ${can ? "" : "disabled"} aria-describedby="ceEscHint">
+        <datalist id="ceEscList">${opts.map((o) => `<option value="${esc(o.name)}">`).join("")}</datalist></label>
       <label class="field" style="flex:2 1 260px;margin:0">Why (escalation message)<input class="inp small" data-wf="ceEscMsg" value="${esc(wf("ceEscMsg", ""))}" maxlength="3900" placeholder="e.g. Needs a developer: export misses the tax line" autocomplete="off"></label>
-      <button class="btn small" type="button" data-ce="esc" ${can && !busy && wf("ceEscTo", "") ? "" : "disabled"}>${busy ? "Saving…" : "Escalate"}</button></div>
+      <button class="btn small" type="button" data-ce="esc" ${can && !busy && ceEscPick(wf("ceEscName", "")).id ? "" : "disabled"}>${busy ? "Saving…" : "Escalate"}</button></div>
+    <div class="help" id="ceEscHint" style="margin-top:2px">${esc(ceEscPick(wf("ceEscName", "")).hint)}</div>
     ${can ? "" : ceOldCat() || (typeof NSCAP !== "undefined" && NSCAP.version) ? '<div class="help" style="margin-top:0">Escalating from the Hub needs NetSuite connector version 10 (item 1 for the CRM administrator).</div>' : ""}${wMsg("ceEsc")}`;
 }
 function wCaseEdit() {
@@ -124,13 +137,13 @@ $("work").addEventListener("click", async (e) => {
     return wDo("ceCat", async () => { await nsAct("setCategory", p); ceClear(); await ceReload(); }, "Saved on the case.");
   }
   if (a === "esc") {
-    const to = wf("ceEscTo", ""), msg = String(wf("ceEscMsg", "")).trim();
+    const pk = ceEscPick(wf("ceEscName", "")), to = pk.id, msg = String(wf("ceEscMsg", "")).trim();
     const opt = ((W.ns.escalation && W.ns.escalation.options) || []).find((o) => o.id === to);
     if (!to) { W.msg.ceEsc = { ok: false, text: "Choose who to escalate the case to." }; wRender(); return; }
     return wDo("ceEsc", async () => {
       await nsAct("escalate", { caseId: wNsId(), to: [to], message: msg });
       hubLog("case", `Case ${W.caseKey} escalated to ${opt ? opt.name : to} by ${(S.me && S.me.name) || ""}${msg ? ": " + msg : ""}`);
-      delete W.f.ceEscTo; delete W.f.ceEscMsg; await ceReload();
+      delete W.f.ceEscName; delete W.f.ceEscMsg; await ceReload();
     }, `Escalated to ${opt ? opt.name : "them"}. The case status is Escalated.`);
   }
   if (a === "deesc" || a === "deescAll") {
@@ -176,7 +189,13 @@ $("work").addEventListener("click", async (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ceCoQ") { e.preventDefault(); const b = $("wBody").querySelector('[data-ce="coFind"]'); if (b) b.click(); } });
 // Type, Priority and Escalate to: redraw so Save changes / Escalate switch on
-document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest('#work [data-wf="ceType"], #work [data-wf="cePri"], #work [data-wf="ceEscTo"]')) setTimeout(wRender, 0); });
+document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest('#work [data-wf="ceType"], #work [data-wf="cePri"], #work [data-wf="ceEscName"]')) setTimeout(wRender, 0); });
+// while typing in Escalate to: switch Escalate on and say what it matches, without redrawing (the cursor stays put)
+document.addEventListener("input", (e) => {
+  if (!(e.target.closest && e.target.closest('#work [data-wf="ceEscName"]'))) return;
+  const pk = ceEscPick(e.target.value), b = document.querySelector('#work [data-ce="esc"]'), h = $("ceEscHint");
+  if (b && !wBusy("ceEsc")) b.disabled = !pk.id || !ceCan("escalate"); if (h) h.textContent = pk.hint;
+});
 document.addEventListener("change", async (e) => {
   const el = e.target.closest && e.target.closest('#work [data-wf="ceCat"]'); if (!el) return;
   const n = W.ns && W.ns.case; if (!n) return;

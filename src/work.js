@@ -451,21 +451,21 @@ function wClientTab() {
     <div class="help" style="margin-top:0">Every CRM case and DevOps item the Hub knows for this client, with what's linked to what and where each one sits. <b>Open here</b> opens it in the Hub; the other button opens it in NetSuite or DevOps. This ticket is marked <b>You're here</b>.</div>
   </section>
   <section class="wcard"><h3>CRM cases <span class="wcount">${cases.length}</span></h3>
-    ${cases.length ? `<div class="tablebox"><table class="cltable"><thead><tr><th>Case</th><th>Where it sits</th><th>Linked DevOps</th><th>Dates</th></tr></thead><tbody>
+    ${cases.length ? `<div class="tablebox" style="overflow-x:visible"><table class="cltable"><thead><tr><th>Case</th><th>Where it sits</th><th>Linked DevOps</th><th>Dates</th></tr></thead><tbody>
       ${cases.map((c) => { const ds = devopsOfCase(c.key).map(Number), sit = caseSits(c), unas = sit.cls === "bad";
         return `<tr class="${here(c.key) ? "here" : ""}"><td><b>CRM ${esc(c.key)}</b>${here(c.key) ? ' <span class="pill">You\'re here</span>' : ""}<span class="clsub">${esc(c.subject || "")}</span><span class="muted clsub">${[c.status, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>${openBtns(`data-wcl-case="${esc(c.key)}"`, caseUrl(c), "Open CRM")}</td>
           <td>${pill(sit)}${!unas && c.assigned ? `<span class="clsub">with <b>${esc(c.assigned)}</b></span>` : ""}</td>
           <td>${ds.length ? ds.map((id) => { const it = doById(id); return `<button type="button" class="linkbtn" data-wcl-do="${id}">DevOps ${id}</button>${it ? ` <span class="muted">${esc(it.state || "")}${it.assignedName ? ", " + esc(it.assignedName) : ""}</span>` : ""}`; }).join("<br>") : '<span class="muted">None</span>'}</td>
-          <td class="muted" style="min-width:120px">${dates(c.created, "logged", c.modified, "updated")}</td></tr>`; }).join("")}
+          <td class="muted">${dates(c.created, "logged", c.modified, "updated")}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="muted">${showClosed ? "No CRM cases for this client in the Hub." : "No open CRM cases. Tick <b>Show closed ones too</b> to see the rest."}</div>`}
   </section>
   <section class="wcard"><h3>DevOps items <span class="wcount">${dos.length}</span></h3>
-    ${dos.length ? `<div class="tablebox"><table class="cltable"><thead><tr><th>DevOps</th><th>Where it sits</th><th>Linked CRM case</th><th>Dates</th></tr></thead><tbody>
+    ${dos.length ? `<div class="tablebox" style="overflow-x:visible"><table class="cltable"><thead><tr><th>DevOps</th><th>Where it sits</th><th>Linked CRM case</th><th>Dates</th></tr></thead><tbody>
       ${dos.map((i) => { const ks = refsOf({ devopsId: i.id }).cases;
         return `<tr class="${here(null, i.id) ? "here" : ""}"><td><b>DevOps ${i.id}</b>${here(null, i.id) ? ' <span class="pill">You\'re here</span>' : ""}<span class="clsub">${esc(i.title || "")}</span><span class="muted clsub">${[i.state, i.type, isOver(i) ? "past due" : ""].filter(Boolean).map(esc).join(" · ")}</span>${openBtns(`data-wcl-do="${i.id}"`, i.url || `https://dev.azure.com/${encodeURIComponent(S.org || "")}/_workitems/edit/${i.id}`, "Open DevOps")}</td>
           <td>${pill(doSits(i))}${i.assignedName ? `<span class="clsub">with <b>${esc(i.assignedName)}</b></span>` : ""}</td>
           <td>${ks.length ? ks.map((k) => { const c = caseInfo(k); return `<button type="button" class="linkbtn" data-wcl-case="${esc(k)}">CRM ${esc(k)}</button>${c ? ` <span class="muted">${esc(c.status || "")}${c.assigned ? ", " + esc(c.assigned) : ""}</span>` : ""}`; }).join("<br>") : '<span class="muted">None</span>'}</td>
-          <td class="muted" style="min-width:120px">${dates(i.created, "created", i.changed, "changed")}</td></tr>`; }).join("")}
+          <td class="muted">${dates(i.created, "created", i.changed, "changed")}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="muted">${showClosed ? "No DevOps items for this client in the Hub." : "No open DevOps items. Tick <b>Show closed ones too</b> to see the rest."}</div>`}
   </section>`;
 }

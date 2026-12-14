@@ -147,14 +147,21 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   ok("case: Type and Priority saved on the case (category unchanged)", t.E("W.ns.case.type") === "Training" && t.E("W.ns.case.priorityText") === "Low" && t.E("W.ns.case.categoryId") === "3", [t.E("W.ns.case.type"), t.E("W.ns.case.priorityText")]);
   // escalation
   { const row = () => q(".ceesc") ? q(".ceesc").textContent.replace(/\s+/g, " ") : "";
-    ok("escalation: shown with the status, choices to escalate to", !!q(".ceesc") && q('[data-wf="ceEscTo"]').options.length > 3 && q('[data-ce="esc"]').disabled, row());
+    ok("escalation: shown with the status; Escalate to is a search box with every choice", !!q(".ceesc") && q('[data-wf="ceEscName"]').getAttribute("list") === "ceEscList" && t.d.querySelectorAll("#ceEscList option").length > 3 && q('[data-ce="esc"]').disabled, row());
+    { const box = q('[data-wf="ceEscName"]'); box.value = "fin"; box.dispatchEvent(new t.w.Event("input", { bubbles: true })); await wait(30);
+      ok("escalate to: typing part of a name finds it and switches Escalate on", /Escalates to Finance/.test(t.d.getElementById("ceEscHint").textContent) && !q('[data-ce="esc"]').disabled, t.d.getElementById("ceEscHint").textContent);
+      box.value = "zzz"; box.dispatchEvent(new t.w.Event("input", { bubbles: true })); await wait(30);
+      ok("escalate to: no match says so; Escalate stays off", /Nobody by that name/.test(t.d.getElementById("ceEscHint").textContent) && q('[data-ce="esc"]').disabled);
+      box.value = "o"; box.dispatchEvent(new t.w.Event("input", { bubbles: true })); await wait(30);
+      ok("escalate to: several matches are listed to pick from", /\d+ match: /.test(t.d.getElementById("ceEscHint").textContent) && q('[data-ce="esc"]').disabled, t.d.getElementById("ceEscHint").textContent);
+      box.value = ""; box.dispatchEvent(new t.w.Event("input", { bubbles: true })); }
     t.E('W.ns.escalation.to = []; DEMO_W.ns[W.ns.case.id] && (DEMO_W.ns[W.ns.case.id].escalation.to = []); wRender()'); await wait(30);
-    setv(t, q('[data-wf="ceEscTo"]'), "603", "change"); await wait(30); setv(t, q('[data-wf="ceEscMsg"]'), "Needs a developer");
+    setv(t, q('[data-wf="ceEscName"]'), "Development"); q('[data-wf="ceEscName"]').dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(30); setv(t, q('[data-wf="ceEscMsg"]'), "Needs a developer");
     t.E("wRender()"); await wait(30);
     q('[data-ce="esc"]').click(); await wait(1200);
     ok("escalate: escalated to Development, status Escalated, message kept", /Development/.test(row()) && /Escalated/.test(t.E("W.ns.case.statusText")) && t.E("W.ns.escalation.message") === "Needs a developer", [row(), t.E("W.ns.case.statusText")]);
-    ok("escalate: Development isn't offered again", ![...q('[data-wf="ceEscTo"]').options].some((o) => o.value === "603"));
-    setv(t, q('[data-wf="ceEscTo"]'), "604", "change"); await wait(30); t.E("wRender()"); await wait(30);
+    ok("escalate: Development isn't offered again", ![...t.d.querySelectorAll("#ceEscList option")].some((o) => o.value === "Development"));
+    setv(t, q('[data-wf="ceEscName"]'), "Finance"); q('[data-wf="ceEscName"]').dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(30); t.E("wRender()"); await wait(30);
     q('[data-ce="esc"]').click(); await wait(1200);
     ok("escalate: a second department; De-escalate all appears", /Development/.test(row()) && /Finance/.test(row()) && !!q('[data-ce="deescAll"]'), row());
     q('[data-ce="deesc"][data-id="603"]').click(); await wait(1200);

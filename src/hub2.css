@@ -615,3 +615,15 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .srow .smain{min-width:0}.srow .clbtns{margin-top:0;flex-shrink:0}
 .srdirect{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
 .srmine{font-size:15px;margin:4px 0 8px}
+
+/* Client's tickets: fits the panel, no sideways scrolling */
+.cltable{table-layout:fixed;width:100%;min-width:0}
+.cltable th,.cltable td{overflow-wrap:anywhere;word-break:normal;padding:8px 8px}
+.cltable th:nth-child(1),.cltable td:nth-child(1){width:42%}
+.cltable th:nth-child(2),.cltable td:nth-child(2){width:20%}
+.cltable th:nth-child(3),.cltable td:nth-child(3){width:22%}
+.cltable th:nth-child(4),.cltable td:nth-child(4){width:16%;font-size:12.5px}
+.cltable .clsub{max-width:none}
+.cltable .clsit{white-space:normal}
+.cltable td .linkbtn{white-space:nowrap}
+@media (max-width:640px){.cltable thead{display:none}.cltable tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.cltable td{display:block;width:auto!important;border:0;padding:3px 0}}

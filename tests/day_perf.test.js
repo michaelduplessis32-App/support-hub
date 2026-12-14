@@ -197,6 +197,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     row.querySelector(`[data-wcl-case="${k}"]`).click(); await wait(600);
     ok("Client's tickets: Open here opens that case in the Hub", T.E("W.caseKey") === k && T.E("W.open"));
     T.E("W.f.clClosed = false; W.tab = 'client'; wRender()"); await wait(100);
+    ok("Client's tickets: the tables fit the panel (fixed columns, text wraps, no sideways scrolling)", [...body().querySelectorAll(".cltable")].every((tb) => tb.closest(".tablebox").style.overflowX === "visible") && /\.cltable\{table-layout:fixed;width:100%/.test([...T.d.querySelectorAll("style")].map((x) => x.textContent).join("")));
     ok("Client's tickets: closed ones hidden unless ticked", [...body().querySelectorAll("tbody tr .clsit")].every((x) => !/^Closed$/.test(x.textContent)));
     T.E('$("work").close ? $("work").close() : 0; W.open = false'); await wait(50);
   }

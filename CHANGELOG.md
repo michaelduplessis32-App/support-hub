@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 128 · 2026-12-14 21:54
+- **Escalate to** on a case is a search box: type part of a department or name (e.g. "dev") and it finds it, or pick from the list that drops down. It says what it matched ("Escalates to Development"), lists the choices when several match, and says when nobody by that name is in NetSuite's Escalate To list. Escalate switches on once one is found
+- **Client's tickets:** the CRM cases and DevOps items tables fit the panel: fixed columns (ticket, where it sits, linked, dates), text wraps, no sideways scrolling. On a narrow screen each ticket is shown as a block
+
 ## Build 127 · 2026-12-14 17:23
 - **Faster.** With 3000 cases, in Chrome: My day 1.5 s → 0.1 s (redraws 0.5 s → 0.04 s), search 0.4 s per key → 0.04 s, Not assigned 0.7 s → 0.1 s, Assign cases 0.7 s → 0.2 s, the automation check every minute 0.4 s → 0.02 s
   - the number next to Not assigned in the menu was worked out by planning every waiting case's assignment on every redraw; it's now just a count
