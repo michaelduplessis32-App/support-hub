@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 114 · 2026-12-14 11:28
+- **Fixed: dark mode.** The Active support / With development / All my work boxes and the Staff performance cards were white with light text in the dark themes. They now use the theme's own background, and the lane colours are brighter in Dark and Dusk
+
 ## Build 113 · 2026-12-14 11:21
 - **Automation conditions:** two new ones at the top of the list: **The CRM case is [30] days old or older** and **The DevOps item is [14] days old or older** (counted from the day it was logged or created; just type the number of days)
 - **Category conditions** at the top too: **The CRM category**, **The CRM sub category** and **The CRM type**, with the values on the cases as buttons to pick (category and sub category are the AHT fields once NetSuite connector version 10 is uploaded)
