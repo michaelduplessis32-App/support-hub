@@ -271,6 +271,16 @@ function awayPlan(s = asCfg()) {
   });
   return out.sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || String(a.c.modified || "").localeCompare(String(b.c.modified || "")));
 }
+/** "Give it to" on Away today: every support person, not only the ones the Hub would pick.
+    First those with room (best first, with their score), then everyone else with the reason the Hub wouldn't pick them. */
+function awayChoices(x) {
+  const ok = x.ranked.filter((r) => !r.excluded), no = x.ranked.filter((r) => r.excluded);
+  const seen = new Set(x.ranked.map((r) => lc(r.email)));
+  const rest = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.email && p.active !== false && lc(p.email) !== lc(x.p.email) && !seen.has(lc(p.email)));
+  const pick = x.pick ? lc(x.pick.email) : "";
+  return `${ok.length ? `<optgroup label="Have room (best first)">${ok.map((r) => `<option value="${esc(r.email)}" ${lc(r.email) === pick ? "selected" : ""}>${esc(r.name)} – ${r.score}</option>`).join("")}</optgroup>` : ""}
+    <optgroup label="Everyone else">${[...no.filter((r) => lc(r.email) !== lc(x.p.email)).map((r) => `<option value="${esc(r.email)}" data-why="${esc(r.why || "")}">${esc(r.name)} – ${esc(String(r.why || "not suggested").slice(0, 60))}</option>`), ...rest.map((p) => `<option value="${esc(p.email)}" data-why="doesn't get cases automatically">${esc(p.name)} – doesn't get cases automatically</option>`)].join("")}</optgroup>`;
+}
 function awayCountBadge(n) { const b = $("awayCount"); if (b) { b.textContent = n; b.hidden = !n; } }
 function renderAway() {
   const box = $("asAway"); if (!box) return;
@@ -287,13 +297,18 @@ function renderAway() {
       <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: x.c.key })}<span class="t">${esc(x.c.subject || "")}</span></div>
         <span class="m">With <b>${esc(x.p.name)}</b>, away (${esc((x.why || "Leave").toLowerCase())})${x.until ? ` until ${esc(/^\d{4}/.test(x.until) ? dK(x.until) : x.until)}` : ""} · ${esc(x.c.client || "")}${x.c.modified ? ` · updated ${esc(ago(new Date(x.c.modified)))}` : ""}</span></div>
       <span class="why" style="flex-basis:300px">${x.pick ? `<span>Could go to <b>${esc(x.pick.name)}</b> ${esc(String(x.pick.score))}/100</span><span class="muted" style="display:block">${esc((x.pick.reasons || []).slice(0, 2).join(" · "))}</span>` : `<span style="color:var(--amber)">Nobody has room right now</span>`}</span>
-      <span class="act" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="sr" for="aw-${esc(x.c.key)}">Give it to</label><select class="inp small" id="aw-${esc(x.c.key)}">${x.ranked.filter((r) => !r.excluded).map((r) => `<option value="${esc(r.email)}">${esc(r.name)} – ${r.score}</option>`).join("") || '<option value="">Nobody available</option>'}</select>
-        <button type="button" class="btn2 small" data-as-reassign="${esc(x.c.key)}" ${x.ranked.some((r) => !r.excluded) && !AS.busy.has(x.c.key) ? "" : "disabled"}>${AS.busy.has(x.c.key) ? "Reassigning…" : "Reassign"}</button></span></div>`).join("")}`;
+      <span class="act" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="sr" for="aw-${esc(x.c.key)}">Give it to</label><select class="inp small" id="aw-${esc(x.c.key)}" style="max-width:300px">${awayChoices(x)}</select>
+        <button type="button" class="btn2 small" data-as-reassign="${esc(x.c.key)}" ${!AS.busy.has(x.c.key) ? "" : "disabled"}>${AS.busy.has(x.c.key) ? "Reassigning…" : "Reassign"}</button></span></div>`).join("")}`;
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-as-reassign]"); if (!b) return;
   const k = b.dataset.asReassign, x = awayPlan().find((y) => y.c.key === k); if (!x) return;
-  const sel = document.getElementById("aw-" + k), who = x.ranked.find((r) => r.email === (sel && sel.value)) || x.pick; if (!who) return;
+  const sel = document.getElementById("aw-" + k), em = sel && sel.value; if (!em) return;
+  const r = x.ranked.find((y) => lc(y.email) === lc(em)), p = people().find((y) => lc(y.email) === lc(em));
+  const who = r ? { ...r } : p ? { email: p.email, name: p.name, reasons: [] } : null; if (!who) return;
+  // someone the Hub wouldn't pick (at their limit, away, not in the rotation): the administrator decides, after a check
+  const why = r && r.excluded ? r.why : !r ? "doesn't get cases automatically" : "";
+  if (why && !confirm(`${who.name}: ${why}.\n\nGive case ${k} to ${who.name} anyway?`)) return;
   b.disabled = true; b.textContent = "Reassigning…";
   try { const ok = await assignCaseTo(x.c, { ...who, reasons: [`${x.p.name} is away`, ...(who.reasons || [])] }, "manual"); banner("info", ok ? `Case ${esc(k)} is now with ${esc(who.name)} while ${esc(x.p.name)} is away.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to ${esc(who.name)}.`); }
   catch (err) { banner("err", `Couldn't reassign case ${esc(k)}: ${esc(err.message)}`); }

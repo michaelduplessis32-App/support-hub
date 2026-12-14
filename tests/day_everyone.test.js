@@ -76,6 +76,18 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const want = t.E(`(() => { const p = people().find((x) => x.email === "${who}"); return casesOf(p).filter((c) => !c.closed && !(() => { const o = devopsOfCase(c.key).map(doById).filter((d) => d && !isDoClosed(d)); return o.length && o.every((d) => !doWithUs(d)); })()).length; })()`);
   ok("Away today: only Active support (a case waiting for development isn't listed)", away.querySelectorAll("[data-as-reassign]").length === want && (!devCase || !away.querySelector(`[data-as-reassign="${devCase}"]`)), { want, n: away.querySelectorAll("[data-as-reassign]").length, devCase });
   ok("Away today: the number shows on the tab", t.d.getElementById("awayCount").textContent === String(want) && !t.d.getElementById("awayCount").hidden);
+  // one person who doesn't get cases automatically: still a choice here
+  const nonRot = t.E(`(() => { const p = supportPeople().find((p) => p.email && p.email !== "${who}" && p.active !== false); p.assignable = false; return p.email; })()`);
+  t.E("renderAway()"); await wait(100);
+  { const sel = away.querySelector("select[id^='aw-']"), opts = [...sel.querySelectorAll("option")].map((o) => o.value.toLowerCase());
+    const staff = t.E(`supportPeople().filter((p) => p.email && p.active !== false && p.email !== "${who}").map((p) => p.email.toLowerCase())`);
+    ok("Away today: Give it to lists every support person (not the one who's away), those with room first", staff.every((e) => opts.includes(e)) && !opts.includes("${who}".toLowerCase()) && sel.querySelector("optgroup").label === "Have room (best first)" && [...sel.querySelectorAll("optgroup")].pop().label === "Everyone else", { staff, opts });
+    // give it to someone the Hub wouldn't pick: asks first, then does it
+    const other = [...sel.querySelectorAll("optgroup")].pop().querySelector("option");
+    if (other) { let asked = ""; t.w.confirm = (m) => { asked = m; return true; };
+      const k = sel.id.slice(3); sel.value = other.value; away.querySelector(`[data-as-reassign="${k}"]`).click(); await wait(500);
+      ok("Away today: someone the Hub wouldn't pick: the administrator is asked, then it's theirs", /anyway\?/.test(asked) && t.E(`tabCrm().rows["${k}"].assigned`) === t.E(`people().find((p) => p.email.toLowerCase() === "${other.value}".toLowerCase()).name`), { asked, a: t.E(`tabCrm().rows["${k}"].assigned`) });
+      t.w.confirm = () => true; } }
   ok("away: each with someone else suggested", [...away.querySelectorAll("select")].every((s) => ![...s.options].some((o) => o.value === who)));
   const k = away.querySelector("[data-as-reassign]").dataset.asReassign;
   away.querySelector("[data-as-reassign]").click(); await wait(500);

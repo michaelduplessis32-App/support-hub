@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 129 · 2026-12-14 22:00
+- **Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns
+
 ## Build 128 · 2026-12-14 21:54
 - **Escalate to** on a case is a search box: type part of a department or name (e.g. "dev") and it finds it, or pick from the list that drops down. It says what it matched ("Escalates to Development"), lists the choices when several match, and says when nobody by that name is in NetSuite's Escalate To list. Escalate switches on once one is found
 - **Client's tickets:** the CRM cases and DevOps items tables fit the panel: fixed columns (ticket, where it sits, linked, dates), text wraps, no sideways scrolling. On a narrow screen each ticket is shown as a block
