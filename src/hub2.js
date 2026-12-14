@@ -842,7 +842,8 @@ function renderDay() {
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   document.querySelectorAll("[data-dmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dmode === S.dayMode)));
   { const lg = document.querySelector("#vDay .legend"); if (lg) lg.hidden = S.dayMode !== "table"; }
-  if (S.dayMode !== "table" && typeof dayCards === "function") $("dayList").innerHTML = dayCards(list, rows, loading);
+  if (S.dayLane === "team" && typeof dayTeamCards === "function") $("dayList").innerHTML = dayTeamCards();
+  else if (S.dayMode !== "table" && typeof dayCards === "function") $("dayList").innerHTML = dayCards(list, rows, loading);
   else {
   $("dayList").innerHTML = list.length ? `<div class="tablebox"><table class="daytable"><thead><tr>${COLS.map(([k, l]) => { const on = sk === k;
       return `<th aria-sort="${on ? (dir === 1 ? "ascending" : "descending") : "none"}"><button type="button" class="sortbtn" data-dsort="${k}" title="Sort by ${l}">${l}<span class="arrow" aria-hidden="true">${on ? (dir === 1 ? "▲" : "▼") : ""}</span></button></th>`; }).join("")}<th><span class="sr">Actions</span></th></tr></thead><tbody>

@@ -21,6 +21,7 @@ S.dayLane = store.get("sh.dayLane", "all");
 S.dayTones = store.get("sh.dayTones", []);
 S.dayOwner = "";
 const LANES = {
+  team: { l: "Not assigned (team)", s: "New cases nobody has yet: anyone in the team can take one. Most important first, then oldest", cls: "lane-team" },
   support: { l: "Active support", s: "With us: new cases, follow-ups, DevOps assigned to support, cases to close", cls: "lane-sup" },
   dev: { l: "With development", s: "Escalated to DevOps and with the developers: keep the client posted", cls: "lane-dev" },
 };
@@ -33,12 +34,14 @@ function renderDayLanes(rows, base, view) {
   const cnt = (l) => { const xs = base.filter((r) => inLane(r, l)); return { n: xs.length, red: xs.filter((r) => r.tone === "red").length, orange: xs.filter((r) => r.tone === "orange").length }; };
   const tab = (l, label, sub) => { const c = cnt(l);
     return `<button type="button" class="lanetab ${l === "all" ? "" : LANES[l].cls}" data-dlane="${l}" aria-pressed="${S.dayLane === l}" title="${esc(sub || "")}"><span class="lanel">${label}</span><span class="lanen">${c.n}</span><span class="lanes">${c.red ? `<span class="pri red"><span class="dot"></span>${c.red} urgent</span>` : ""}${c.orange ? `<span class="pri orange"><span class="dot"></span>${c.orange} soon</span>` : ""}${!c.red && !c.orange ? '<span class="muted">nothing pressing</span>' : ""}</span></button>`; };
-  const laneRows = base.filter((r) => inLane(r, S.dayLane));
+  const laneRows = S.dayLane === "team" ? dayTeamQueue() : base.filter((r) => inLane(r, S.dayLane));
   const owners = view.all ? [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b)) : [];
-  box.innerHTML = `<div class="lanetabs" role="group" aria-label="Which work">${tab("support", LANES.support.l, LANES.support.s)}${tab("dev", LANES.dev.l, LANES.dev.s)}${tab("all", "All my work".replace("my ", view.self ? "my " : ""), "Both, in two sections")}</div>
+  const tq = dayTeamQueue(), tcnt = { n: tq.length, red: tq.filter((x) => x.tone === "red").length, orange: tq.filter((x) => x.tone === "orange").length };
+  const teamTab = `<button type="button" class="lanetab lane-team" data-dlane="team" aria-pressed="${S.dayLane === "team"}" title="${esc(LANES.team.s)}"><span class="lanel">${LANES.team.l}</span><span class="lanen">${tcnt.n}</span><span class="lanes">${tcnt.red ? `<span class="pri red"><span class="dot"></span>${tcnt.red} urgent</span>` : ""}${tcnt.orange ? `<span class="pri orange"><span class="dot"></span>${tcnt.orange} soon</span>` : ""}${!tcnt.red && !tcnt.orange ? `<span class="muted">${tcnt.n ? "all new" : "nothing waiting"}</span>` : ""}</span></button>`;
+  box.innerHTML = `<div class="lanetabs" role="group" aria-label="Which work">${teamTab}${tab("support", LANES.support.l, LANES.support.s)}${tab("dev", LANES.dev.l, LANES.dev.s)}${tab("all", "All my work".replace("my ", view.self ? "my " : ""), "Both, in two sections")}</div>
     <div class="tonefilter" role="group" aria-label="Status"><span class="muted" style="font-size:13px">Status:</span>${TONES.map(([t, l]) => `<button type="button" class="chip tonechip" data-dtone="${t}" aria-pressed="${S.dayTones.includes(t)}"><span class="pri ${t}"><span class="dot"></span>${l}</span> <b>${laneRows.filter((r) => r.tone === t).length}</b></button>`).join("")}${S.dayTones.length ? '<button type="button" class="linkbtn" data-dtone="">Show all statuses</button>' : ""}
-      <span class="muted" style="font-size:12.5px">${esc(S.dayLane === "all" ? "Active support and work with development, in two sections" : LANES[S.dayLane].s)}</span></div>
-    ${owners.length ? `<div class="ownerstrip" role="group" aria-label="Consultant"><button type="button" class="chip" data-downer="" aria-pressed="${!S.dayOwner}">Everyone</button>${owners.map((o) => { const xs = rows.filter((r) => r.owner === o), sup = xs.filter((r) => r.lane !== "dev"), dev = xs.filter((r) => r.lane === "dev"), red = xs.filter((r) => r.tone === "red").length;
+      <span class="muted" style="font-size:12.5px">${esc(S.dayLane === "all" ? "Active support and work with development, in two sections" : (LANES[S.dayLane] || LANES.support).s)}</span></div>
+    ${owners.length && S.dayLane !== "team" ? `<div class="ownerstrip" role="group" aria-label="Consultant"><button type="button" class="chip" data-downer="" aria-pressed="${!S.dayOwner}">Everyone</button>${owners.map((o) => { const xs = rows.filter((r) => r.owner === o), sup = xs.filter((r) => r.lane !== "dev"), dev = xs.filter((r) => r.lane === "dev"), red = xs.filter((r) => r.tone === "red").length;
       return `<button type="button" class="chip ownchip" data-downer="${esc(o)}" aria-pressed="${S.dayOwner === o}"><b>${esc(o)}</b> <span>${sup.length} support</span> · <span>${dev.length} dev</span>${red ? ` <span class="pri red"><span class="dot"></span>${red}</span>` : ""}</button>`; }).join("")}</div>` : ""}`;
 }
 document.addEventListener("click", (e) => {
@@ -46,6 +49,56 @@ document.addEventListener("click", (e) => {
   const ln = e.target.closest("[data-dlane]"); if (ln) { S.dayLane = ln.dataset.dlane; store.set("sh.dayLane", S.dayLane); S.dayTile = ""; renderDay(); return; }
   const tn = e.target.closest("[data-dtone]"); if (tn) { const t = tn.dataset.dtone; S.dayTones = !t ? [] : S.dayTones.includes(t) ? S.dayTones.filter((x) => x !== t) : [...S.dayTones, t]; store.set("sh.dayTones", S.dayTones); renderDay(); return; }
   const ow = e.target.closest("[data-downer]"); if (ow) { S.dayOwner = ow.dataset.downer; renderDay(); }
+});
+/* ---------- Not assigned (team): the cases nobody has yet, for everyone to take ----------
+   Same order as Not assigned: ★ jump-the-queue clients, then Project, Strategic, Dealer, Corporate, the rest; oldest first. */
+function dayTeamQueue() {
+  if (typeof unassignedCases !== "function" || !tabCrm()) return [];
+  const now = Date.now();
+  return unassignedCases().map(asCase)
+    .sort((a, b) => (!!b.prioClient - !!a.prioClient) || (ENGINE.queueRank(a) - ENGINE.queueRank(b)) || (new Date(a.created || now) - new Date(b.created || now)) || String(a.key).localeCompare(String(b.key), undefined, { numeric: true }))
+    .map((c, i) => { const age = c.created ? now - new Date(c.created) : 0; return { c, pos: i + 1, tone: age > 2 * 864e5 ? "red" : age > 4 * 36e5 ? "orange" : "green" }; });
+}
+/** Who "Take it" gives the case to: me, with my email (from People & access when the sign-in has none). */
+function dayTaker() {
+  const me = meP(); if (!me) return null;
+  if (me.email) return me;
+  const p = people().find((x) => x.email && me.name && (lc(x.name) === lc(me.name) || ENGINE.samePerson(me.name, x)));
+  return p ? { ...me, email: p.email, name: p.name || me.name } : me;
+}
+function dayTeamCards() {
+  const all = dayTeamQueue(), list = all.filter((x) => !S.dayTones.length || S.dayTones.includes(x.tone));
+  const q = lc(($("dayQ") && $("dayQ").value) || "").trim();
+  const shown = list.filter((x) => !q || lc([x.c.key, x.c.subject, x.c.client, x.c.product].join(" ")).includes(q));
+  if (!shown.length) return `<div class="empty" style="padding:24px 0">${all.length ? "Nothing matches." : "No new cases waiting. Nice."}</div>`;
+  const me = dayTaker(), canTake = !!(me && me.email);
+  return `<div class="help" style="margin:0 0 8px">${plural(all.length, "case")} nobody has yet, most important first (★ priority clients, then Project, Strategic, Dealer, Corporate, the rest), then the oldest. <b>Take it</b> makes it yours in NetSuite.</div>
+  <div class="wklist">${shown.slice(0, S.dayLimit).map((x) => { const c = x.c, k = c.key;
+    const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, k) : { colour: "" };
+    const busy = typeof AS !== "undefined" && AS.busy.has(k), u = caseUrl(c);
+    return `<article class="wkcard pri-${x.tone}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}">
+      <div class="wkmain"><div class="wkrefs"><span class="lane lane-team">#${x.pos} in the queue</span>${refsHtml({ caseKey: k })}</div>
+        <button type="button" class="wktitle linkbtn" data-wcl-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
+        <div class="wkmeta">${gl.colour || c.prioClient ? `<span class="stratbadge glow-${gl.colour || "red"}">★ ${esc(c.prioClient ? "Priority" : gl.type)} customer</span> ` : ""}${[c.client, c.product, c.category, c.assigned ? "in " + c.assigned : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="wkmeta" style="display:flex;flex-wrap:wrap;gap:4px 0">${typeof caseAgeHtml === "function" ? caseAgeHtml(c) : ""}${typeof caseEscHtml === "function" ? caseEscHtml(c) : ""}</div>
+        <div class="wkwhy why-${x.tone}"><span class="pri ${x.tone}"><span class="dot" aria-hidden="true"></span>${{ red: "Urgent", orange: "Soon", green: "On track" }[x.tone]}</span> <span class="nextk">Next step:</span> someone needs to take it</div></div>
+      <div class="wkacts wkstack"><button type="button" class="btn small" data-take="${esc(k)}" ${canTake && !busy ? "" : "disabled"} ${canTake ? "" : 'title="The Hub needs your email under Settings first"'}>${busy ? "Taking…" : "Take it"}</button>
+        <button type="button" class="btn2 small" data-wcl-case="${esc(k)}">Open</button>
+        <button type="button" class="btn2 small" data-open="${esc(u)}" ${u ? "" : "disabled"}>Open CRM</button></div>
+    </article>`; }).join("")}</div>
+  ${shown.length > S.dayLimit ? `<button type="button" class="btn2 small" data-dmore-team>Show all ${shown.length}</button>` : ""}`;
+}
+document.addEventListener("click", async (e) => {
+  const mt = e.target.closest && e.target.closest("[data-dmore-team]"); if (mt) { S.dayLimit = 1000; renderDay(); return; }
+  const b = e.target.closest && e.target.closest("[data-take]"); if (!b) return;
+  const k = b.dataset.take, x = dayTeamQueue().find((y) => y.c.key === k), me = dayTaker();
+  if (!x || !me || !me.email) return;
+  b.disabled = true; b.textContent = "Taking…";
+  try {
+    const ok = await assignCaseTo(x.c, { email: me.email, name: me.name || me.email, reasons: ["took it from the team queue"] }, "manual");
+    banner("info", ok ? `Case ${esc(k)} is yours now. It's on your My day under Active support.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to yourself.`);
+  } catch (err) { banner("err", `Couldn't take case ${esc(k)}: ${esc(err.message)}`); }
+  renderDay();
 });
 const DAY_GROUPS = [
   { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },

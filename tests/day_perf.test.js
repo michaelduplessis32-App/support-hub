@@ -114,7 +114,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     T.E('S.dayLane = "all"; S.dayTones = []; S.dayMode = "cards"; renderDay()'); await wait(100);
     const lanes = T.d.getElementById("dayLanes"), cards = () => [...T.d.querySelectorAll("#dayList .wkcard")];
     const rowsN = T.E("doNextRows()"), sup = rowsN.filter((r) => r.lane === "support"), dev = rowsN.filter((r) => r.lane === "dev");
-    ok("My work: lanes Active support, With development and All, with counts", [...lanes.querySelectorAll("[data-dlane]")].map((b) => b.dataset.dlane).join() === "support,dev,all" && lanes.querySelector('[data-dlane="support"] .lanen').textContent === String(sup.length) && lanes.querySelector('[data-dlane="dev"] .lanen').textContent === String(dev.length) && dev.length > 0 && sup.length > 0, { sup: sup.length, dev: dev.length });
+    ok("My work: lanes Active support, With development and All, with counts", [...lanes.querySelectorAll("[data-dlane]")].map((b) => b.dataset.dlane).join() === "team,support,dev,all" && lanes.querySelector('[data-dlane="support"] .lanen').textContent === String(sup.length) && lanes.querySelector('[data-dlane="dev"] .lanen').textContent === String(dev.length) && dev.length > 0 && sup.length > 0, { sup: sup.length, dev: dev.length });
     ok("All: two sections, Active support first, then With development", [...T.d.querySelectorAll("#dayList .lanesec")].map((x) => x.getAttribute("aria-label")).join() === "Active support,With development");
     ok("each card says which work it is, and its next step", cards().every((c) => c.querySelector(".lane")) && cards().every((c) => /Next step:/.test(c.querySelector(".wkwhy").textContent)));
     lanes.querySelector('[data-dlane="dev"]').click(); await wait(80);
@@ -189,6 +189,25 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Client's tickets: closed ones hidden unless ticked", [...body().querySelectorAll("tbody tr .clsit")].every((x) => !/^Closed$/.test(x.textContent)));
     T.E('$("work").close ? $("work").close() : 0; W.open = false'); await wait(50);
   }
+  // ---------- My work: Not assigned (team), the first box: cases nobody has yet, to take ----------
+  { T.E('show("day"); S.dayLane = "all"; S.dayTones = []; S.dayLimit = 25; renderDay()'); await wait(150);
+    const tabs = [...T.d.querySelectorAll("#dayLanes [data-dlane]")].map((b) => b.dataset.dlane);
+    ok("team queue: a 4th box, first: Not assigned (team)", tabs.join() === "team,support,dev,all" && /Not assigned \(team\)/.test(T.d.querySelector('#dayLanes [data-dlane="team"]').textContent), tabs);
+    const q = T.E("dayTeamQueue().map((x) => ({ k: x.c.key, r: ENGINE.queueRank(x.c), p: !!x.c.prioClient, t: +new Date(x.c.created || 0) }))");
+    ok("team queue: the count on the box is every case nobody has", T.d.querySelector('#dayLanes [data-dlane="team"] .lanen').textContent === String(q.length) && q.length === T.E("unassignedCases().length"));
+    ok("team queue: sorted as Not assigned: ★ first, then Project, Strategic, Dealer, Corporate, the rest; oldest first", q.every((x, i) => i === 0 || (q[i - 1].p > x.p) || (q[i - 1].p === x.p && (q[i - 1].r < x.r || (q[i - 1].r === x.r && q[i - 1].t <= x.t)))), q);
+    T.d.querySelector('#dayLanes [data-dlane="team"]').click(); await wait(150);
+    const cards = [...T.d.querySelectorAll("#dayList .wkcard")];
+    ok("team queue: the cases as cards, in that order, numbered, each with Take it, Open and Open CRM", cards.length === Math.min(q.length, 25) && cards.every((c, i) => c.textContent.includes("#" + (i + 1) + " in the queue") && c.textContent.includes("CRM " + q[i].k)) && cards.every((c) => !!c.querySelector("[data-take]") && /Open CRM/.test(c.textContent)), cards.map((c) => c.textContent.replace(/\s+/g, " ").slice(0, 60)));
+    ok("team queue: everyone sees it (not only the administrator)", T.E('STAFF_VIEWS.has("day")') && !T.E('LOCKED_GROUPS.has("day")'));
+    T.d.querySelector('#dayLanes [data-dtone="red"]').click(); await wait(100);
+    ok("team queue: the status filter works here too", [...T.d.querySelectorAll("#dayList .wkcard")].every((c) => c.classList.contains("pri-red")) && T.d.querySelectorAll("#dayList .wkcard").length === T.E("dayTeamQueue().filter((x) => x.tone === 'red').length"));
+    T.d.querySelector('#dayLanes [data-dtone=""]').click(); await wait(100);
+    const first = q[0].k, mine = T.E("dayTaker()");
+    T.d.querySelector(`[data-take="${first}"]`).click(); await wait(600);
+    ok("Take it: the case is mine in NetSuite, out of the team queue, on my My day", T.E(`tabCrm().rows["${first}"].assigned`) === mine.name && !T.E(`dayTeamQueue().some((x) => x.c.key === "${first}")`) && T.E(`doNextRows().some((r) => r.kind === "case" && r.key === "${first}")`), { a: T.E(`tabCrm().rows["${first}"].assigned`), mine });
+    ok("Take it: the box count goes down by one", T.d.querySelector('#dayLanes [data-dlane="team"] .lanen').textContent === String(q.length - 1));
+    T.E('S.dayLane = "all"; renderDay()'); await wait(80); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

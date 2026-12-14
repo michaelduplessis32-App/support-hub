@@ -227,7 +227,8 @@ async function assignCaseTo(c, who, how) {
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
     if (canWrite && asCfg().notifyTeams !== false) asTellInTeams(k, c, who, reason, how);
-    if (!S.demo) { try { await saveCfg(HUB.cfg, `case ${k} assigned to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); } }
+    // on Azure only an administrator can save the shared settings: a consultant taking a case from the team queue just takes it
+    if (!S.demo && (typeof HOST === "undefined" || !HOST.on || isUnlocked())) { try { await saveCfg(HUB.cfg, `case ${k} assigned to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); } }
     return canWrite;
   } finally { AS.busy.delete(k); }
 }
