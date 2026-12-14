@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 118 · 2026-12-14 12:22
+- **Open CRM case** button at the top of every ticket, also when you open a DevOps item: it opens its CRM case in NetSuite (even when the case isn't in the Hub's list, e.g. closed). Replaces "Open in NetSuite"
+- **Client's tickets** (new tab in a case or DevOps item, with the number of open tickets): every CRM case and DevOps item of the client
+  - each case: where it sits (Active support, With development, DevOps done: case to close, Not assigned yet, Closed), who has it, its linked DevOps items (state and who), logged and last update
+  - each DevOps item: where it sits (With support, With development, Not assigned yet, Closed), who has it, its linked CRM case, created and last change
+  - **Open here** opens it in the Hub, **Open CRM** / **Open DevOps** opens it in NetSuite or DevOps; the ticket you're on is marked **You're here**; **Show closed ones too** for the history
+
 ## Build 117 · 2026-12-14 12:12
 - **Case › Tasks & time › Work done on this case** (new): every task and activity on the case with the whole message written in it, who did it, when, and the time logged on it. Still to do first, then what was done, newest first (Show all after 10). Completed tasks are no longer hidden behind a link
 - NetSuite connector version 10 now sends a task's message up to 8000 characters (was 2000)

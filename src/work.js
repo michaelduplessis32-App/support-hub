@@ -156,7 +156,7 @@ function cleanHtml(html) {
 
 /* ---------- the workspace ---------- */
 const W = { open: false, seq: 0, caseKey: null, ids: [], doSel: null, tab: "overview", ns: null, nsErr: "", nsLoading: false, dos: {}, doErr: {}, doLoading: {}, hist: null, histNotes: [], f: {}, busy: {}, msg: {}, showAll: {} };
-const W_TABS = [["overview", "Overview"], ["emails", "Emails"], ["work", "Tasks & time"], ["devops", "DevOps"], ["files", "Files"], ["history", "History"]];
+const W_TABS = [["overview", "Overview"], ["emails", "Emails"], ["work", "Tasks & time"], ["devops", "DevOps"], ["client", "Client's tickets"], ["files", "Files"], ["history", "History"]];
 function openWork({ caseKey: k, devopsId, tab } = {}) {
   hubPrepare();
   let ck = k ? String(k) : null, ids = [];
@@ -357,10 +357,10 @@ const dfmt = (d) => (d ? new Date(d).toLocaleDateString([], { day: "numeric", mo
 const facts = (rows) => `<dl class="wfacts">${rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== "").map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>`;
 const nsBanner = () => {
   if (!W.caseKey || S.demo) return "";
-  if (!S.nsUrl) return `<div class="banner warn">The NetSuite connector isn't set up, so you can't change the case from here yet. An administrator can set it up under Settings. Until then, use <b>Open in NetSuite</b>.</div>`;
-  if (!wCase() || !wCase().nsId) return `<div class="banner warn">The Hub doesn't know this case's NetSuite ID yet (it comes with the next NetSuite update). Use <b>Open in NetSuite</b> for now.</div>`;
+  if (!S.nsUrl) return `<div class="banner warn">The NetSuite connector isn't set up, so you can't change the case from here yet. An administrator can set it up under Settings. Until then, use <b>Open CRM case</b>.</div>`;
+  if (!wCase() || !wCase().nsId) return `<div class="banner warn">The Hub doesn't know this case's NetSuite ID yet (it comes with the next NetSuite update). Use <b>Open CRM case</b> for now.</div>`;
   if (!nsLiveNow()) return `<div class="banner warn">NetSuite isn't connected right now, so changes can't be saved. <button class="btn small" type="button" id="wConnectNs">Connect NetSuite</button> <span class="muted">(a small NetSuite window opens. You can minimise it.)</span></div>`;
-  if (NSCAP.version && NSCAP.version < 3) return `<div class="banner warn">Your NetSuite connector is an older version, so emails, tasks, time and status changes can't be done here yet. Ask the NetSuite administrator to update it (see the Hub's README › Updating the NetSuite connector). Until then, use <b>Open in NetSuite</b>.</div>`;
+  if (NSCAP.version && NSCAP.version < 3) return `<div class="banner warn">Your NetSuite connector is an older version, so emails, tasks, time and status changes can't be done here yet. Ask the NetSuite administrator to update it (see the Hub's README › Updating the NetSuite connector). Until then, use <b>Open CRM case</b>.</div>`;
   if (!NSCAP.version) return `<div class="banner info">Connecting to NetSuite…</div>`;
   if (W.nsErr) return `<div class="banner err">NetSuite: ${esc(W.nsErr)} <button class="btn2 small" type="button" data-w="reloadNs">Try again</button></div>`;
   return "";
@@ -379,17 +379,19 @@ function wRender() {
   const doOwners = W.ids.map((id) => { const dd = W.dos[id]; const w = (dd && dd.f[DOF.assigned] && (dd.f[DOF.assigned].displayName || dd.f[DOF.assigned])) || doOwner(id); return w ? `DevOps ${id}: ${w}` : ""; }).filter(Boolean);
   $("wMeta").innerHTML = [st ? `<span class="pill ${/closed|done|resolved|removed/i.test(st) ? "ok" : "warn"}">${esc(st)}</span>` : "", ci ? `Case with <b>${esc((n ? n.assignedText : ci.assigned) || "nobody")}</b>` : "", ...doOwners.map((x) => esc(x)), ci && ci.product ? esc(ci.product) : ""].filter(Boolean).join(" · ");
   const links = [
-    ...(ci ? [`<button class="btn2 small" type="button" data-open="${esc(caseUrl(ci))}" ${caseUrl(ci) ? "" : "disabled"}>Open in NetSuite</button>`] : []),
+    // Open CRM case: also when a DevOps item is opened and its case isn't in the Hub's list (closed, or not in the saved search)
+    ...(() => { const k = ci ? ci.key : W.caseKey || (() => { const d = W.ids.map(doById).find((x) => x && x.crm); return d ? caseKey(d.crm) : ""; })(); const u = k ? caseUrl(ci || { key: k }) : "";
+      return k ? [`<button class="btn2 small" type="button" data-open="${esc(u)}" ${u ? "" : 'disabled title="Connect NetSuite under Settings first"'}>Open CRM case ${esc(k)}</button>`] : []; })(),
     ...W.ids.map((id) => { const d = doById(id), dd = W.dos[id]; return `<button class="btn2 small" type="button" data-open="${esc((dd && dd.url) || (d && d.url) || `https://dev.azure.com/${encodeURIComponent(S.org)}/_workitems/edit/${id}`)}">Open DevOps ${id}</button>`; }),
     `<button class="btn2 small" type="button" data-sched-new data-case="${ci ? esc(ci.key) : ""}" data-do="${!ci && W.doSel ? W.doSel : ""}" data-client="${esc((ci && ci.client) || "")}">Schedule a follow-up</button>`,
     `<button class="btn2 small" type="button" data-w="refresh" title="Load everything again">Refresh</button>`,
     `<button class="btn2 small" type="button" data-w-max title="Use the whole screen">Maximise</button>`,
   ];
   $("wLinks").innerHTML = links.join("");
-  const tabs = W_TABS.filter(([k]) => ci || !["emails", "work"].includes(k));
-  const count = { emails: W.ns ? W.ns.messages.length : null, work: W.ns ? W.ns.tasks.filter((t) => !/COMPLETE/i.test(t.status)).length : null, devops: W.ids.length, files: wFiles().length || null };
+  const tabs = W_TABS.filter(([k]) => (ci || !["emails", "work"].includes(k)) && (k !== "client" || !!wClientName()));
+  const count = { emails: W.ns ? W.ns.messages.length : null, work: W.ns ? W.ns.tasks.filter((t) => !/COMPLETE/i.test(t.status)).length : null, devops: W.ids.length, client: wClientCount() || null, files: wFiles().length || null };
   $("wTabs").innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" class="wtab" data-wtab="${k}" aria-selected="${W.tab === k}">${l}${count[k] ? ` <span class="wcount">${count[k]}</span>` : ""}</button>`).join("");
-  const body = { overview: wOverview, emails: wEmails, work: wWork, devops: wDevops, files: wFilesTab, history: wHistory }[W.tab] || wOverview;
+  const body = { overview: wOverview, emails: wEmails, work: wWork, devops: wDevops, client: wClientTab, files: wFilesTab, history: wHistory }[W.tab] || wOverview;
   const active = document.activeElement && $("wBody").contains(document.activeElement) ? document.activeElement : null;
   const keep = active && active.dataset ? (active.dataset.wf || active.id) : null, pos = active && "selectionStart" in active ? active.selectionStart : null;
   $("wBody").innerHTML = nsBanner() + (typeof wExclBar === "function" && (W.tab === "overview" || (!W.caseKey && W.tab === "devops")) ? wExclBar() : "") + body();
@@ -398,6 +400,80 @@ function wRender() {
   if (typeof wMaxApply === "function") wMaxApply();
 }
 
+/* ---------- Client's tickets: every CRM case and DevOps item of this client, what's linked, and where each sits ---------- */
+function wClientName() {
+  const ci = wCase(); if (ci && ci.client) return ci.client;
+  const d = W.ids.map(doById).find((x) => x && x.client); return d ? d.client : "";
+}
+const sameClient = (a, b) => { const x = lc(a), y = lc(b); if (!x || !y) return false; if (x === y) return true;
+  const num = (z) => (z.match(/^[a-z]?\d{4,}/) || [""])[0];                                   // customer number at the start (e.g. N189288)
+  if (num(x) && num(x) === num(y)) return true;
+  const strip = (z) => z.replace(/^[a-z]?\d{4,}\s*/, "").replace(/\b(pty|ltd|inc|cc|\(pty\))\b|[().,]/g, " ").replace(/\s+/g, " ").trim();
+  const sx = strip(x), sy = strip(y); return sx.length > 4 && sy.length > 4 && (sx === sy || sx.includes(sy) || sy.includes(sx)); };
+/** Open CRM cases + open DevOps items of the client: worked out once per ticket opened (for the number on the tab). */
+function wClientCount() {
+  if (W.clientCnt && W.clientCnt.seq === W.seq) return W.clientCnt.n;
+  let n = 0; try { const X = wClientData(); n = X ? X.cases.filter((c) => !c.closed).length + X.dos.filter((i) => !isDoClosed(i)).length : 0; } catch (e) { n = 0; }
+  W.clientCnt = { seq: W.seq, n }; return n;
+}
+function wClientData() {
+  const name = wClientName(); if (!name) return null;
+  const d = tabCrm(), keys = new Set();
+  if (d) Object.keys(d.rows).forEach((k) => { if (sameClient(d.rows[k].client, name)) keys.add(k); });
+  const dos = new Map();
+  devopsAll().forEach((i) => { if (sameClient(i.client, name)) dos.set(i.id, i); });
+  [...keys].forEach((k) => devopsOfCase(k).forEach((id) => { const it = doById(id); if (it) dos.set(it.id, it); }));
+  dos.forEach((i) => { const ks = refsOf({ devopsId: i.id }).cases; ks.forEach((k) => { if (d && d.rows[k]) keys.add(k); }); });
+  const cases = [...keys].map(caseInfo).filter(Boolean);
+  return { name, cases, dos: [...dos.values()] };
+}
+function wClientTab() {
+  const X = wClientData();
+  if (!X) return `<div class="muted">The client isn't known for this ticket.</div>`;
+  const showClosed = !!W.f.clClosed;
+  const cases = X.cases.filter((c) => showClosed || !c.closed).sort((a, b) => (a.closed - b.closed) || String(b.created || "").localeCompare(String(a.created || "")));
+  const dos = X.dos.filter((i) => showClosed || !isDoClosed(i)).sort((a, b) => (isDoClosed(a) - isDoClosed(b)) || String(b.created || "").localeCompare(String(a.created || "")));
+  const here = (k, id) => (k && String(k) === String(W.caseKey)) || (id && W.ids.includes(Number(id)));
+  const sup = typeof supportPeople === "function" ? supportPeople() : people();
+  const caseSits = (c) => { const ds = devopsOfCase(c.key).map(doById).filter(Boolean), open = ds.filter((x) => !isDoClosed(x));
+    if (c.closed) return { t: "Closed", cls: "ok" };
+    if (typeof isUnassignedOwner === "function" && isUnassignedOwner(c.assigned)) return { t: `Not assigned yet${c.assigned ? " (" + c.assigned + ")" : ""}`, cls: "bad" };
+    if (open.length && open.every((x) => !doWithUs(x))) return { t: "With development", cls: "dev" };
+    if (ds.length && !open.length) return { t: "DevOps done: case to close", cls: "warn" };
+    return { t: "Active support", cls: "sup" }; };
+  const doSits = (i) => isDoClosed(i) ? { t: "Closed", cls: "ok" } : doWithUs(i) ? { t: "With support", cls: "sup" } : { t: i.assignedName ? "With development" : "Not assigned yet", cls: i.assignedName ? "dev" : "bad" };
+  const pill = (x) => `<span class="clsit clsit-${x.cls}">${esc(x.t)}</span>`;
+  const openBtns = (inHub, ext, extLabel) => `<span class="clbtns"><button type="button" class="btn2 small" ${inHub}>Open here</button>${ext ? `<button type="button" class="btn2 small" data-open="${esc(ext)}">${extLabel}</button>` : ""}</span>`;
+  const dates = (a, aL, b, bL) => [a ? `${aL} ${esc(dfmt(a))}` : "", b ? `${bL} ${esc(ago(new Date(b)))}` : ""].filter(Boolean).join("<br>") || "–";
+  return `<section class="wcard"><h3>All tickets for ${esc(X.name)}</h3>
+    <div class="wrow" style="flex-wrap:wrap;gap:12px;align-items:center"><span class="muted">${plural(X.cases.filter((c) => !c.closed).length, "open CRM case")} · ${plural(X.dos.filter((i) => !isDoClosed(i)).length, "open DevOps item")}</span>
+      <label class="wcheck" style="font-size:13px"><input type="checkbox" data-wf="clClosed" ${showClosed ? "checked" : ""}> Show closed ones too</label></div>
+    <div class="help" style="margin-top:0">Every CRM case and DevOps item the Hub knows for this client, with what's linked to what and where each one sits. <b>Open here</b> opens it in the Hub; the other button opens it in NetSuite or DevOps. This ticket is marked <b>You're here</b>.</div>
+  </section>
+  <section class="wcard"><h3>CRM cases <span class="wcount">${cases.length}</span></h3>
+    ${cases.length ? `<div class="tablebox"><table class="cltable"><thead><tr><th>Case</th><th>Where it sits</th><th>Linked DevOps</th><th>Dates</th></tr></thead><tbody>
+      ${cases.map((c) => { const ds = devopsOfCase(c.key).map(Number), sit = caseSits(c), unas = sit.cls === "bad";
+        return `<tr class="${here(c.key) ? "here" : ""}"><td><b>CRM ${esc(c.key)}</b>${here(c.key) ? ' <span class="pill">You\'re here</span>' : ""}<span class="clsub">${esc(c.subject || "")}</span><span class="muted clsub">${[c.status, c.product, c.category].filter(Boolean).map(esc).join(" · ")}</span>${openBtns(`data-wcl-case="${esc(c.key)}"`, caseUrl(c), "Open CRM")}</td>
+          <td>${pill(sit)}${!unas && c.assigned ? `<span class="clsub">with <b>${esc(c.assigned)}</b></span>` : ""}</td>
+          <td>${ds.length ? ds.map((id) => { const it = doById(id); return `<button type="button" class="linkbtn" data-wcl-do="${id}">DevOps ${id}</button>${it ? ` <span class="muted">${esc(it.state || "")}${it.assignedName ? ", " + esc(it.assignedName) : ""}</span>` : ""}`; }).join("<br>") : '<span class="muted">None</span>'}</td>
+          <td class="muted" style="min-width:120px">${dates(c.created, "logged", c.modified, "updated")}</td></tr>`; }).join("")}
+    </tbody></table></div>` : `<div class="muted">${showClosed ? "No CRM cases for this client in the Hub." : "No open CRM cases. Tick <b>Show closed ones too</b> to see the rest."}</div>`}
+  </section>
+  <section class="wcard"><h3>DevOps items <span class="wcount">${dos.length}</span></h3>
+    ${dos.length ? `<div class="tablebox"><table class="cltable"><thead><tr><th>DevOps</th><th>Where it sits</th><th>Linked CRM case</th><th>Dates</th></tr></thead><tbody>
+      ${dos.map((i) => { const ks = refsOf({ devopsId: i.id }).cases;
+        return `<tr class="${here(null, i.id) ? "here" : ""}"><td><b>DevOps ${i.id}</b>${here(null, i.id) ? ' <span class="pill">You\'re here</span>' : ""}<span class="clsub">${esc(i.title || "")}</span><span class="muted clsub">${[i.state, i.type, isOver(i) ? "past due" : ""].filter(Boolean).map(esc).join(" · ")}</span>${openBtns(`data-wcl-do="${i.id}"`, i.url || `https://dev.azure.com/${encodeURIComponent(S.org || "")}/_workitems/edit/${i.id}`, "Open DevOps")}</td>
+          <td>${pill(doSits(i))}${i.assignedName ? `<span class="clsub">with <b>${esc(i.assignedName)}</b></span>` : ""}</td>
+          <td>${ks.length ? ks.map((k) => { const c = caseInfo(k); return `<button type="button" class="linkbtn" data-wcl-case="${esc(k)}">CRM ${esc(k)}</button>${c ? ` <span class="muted">${esc(c.status || "")}${c.assigned ? ", " + esc(c.assigned) : ""}</span>` : ""}`; }).join("<br>") : '<span class="muted">None</span>'}</td>
+          <td class="muted" style="min-width:120px">${dates(i.created, "created", i.changed, "changed")}</td></tr>`; }).join("")}
+    </tbody></table></div>` : `<div class="muted">${showClosed ? "No DevOps items for this client in the Hub." : "No open DevOps items. Tick <b>Show closed ones too</b> to see the rest."}</div>`}
+  </section>`;
+}
+document.addEventListener("click", (e) => {
+  const c = e.target.closest && e.target.closest("[data-wcl-case]"); if (c) { openWork({ caseKey: c.dataset.wclCase }); return; }
+  const d = e.target.closest && e.target.closest("[data-wcl-do]"); if (d) { openWork({ devopsId: Number(d.dataset.wclDo) }); }
+});
+document.addEventListener("change", (e) => { if (e.target && e.target.dataset && e.target.dataset.wf === "clClosed" && W.open) { W.f.clClosed = e.target.checked; wRender(); } });
 /* ---------- Overview ---------- */
 function wOverview() {
   const ci = wCase();

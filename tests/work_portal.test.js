@@ -104,7 +104,7 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   click(t, [...row.querySelectorAll("button")].find((b) => b.textContent === "Work on it")); await wait(600);
   ok("workspace opens", t.d.getElementById("work").open && /Invoice export missing tax line/.test(t.d.getElementById("wH").textContent));
   ok("tabs", ["Overview", "Emails", "Tasks & time", "DevOps", "Files", "History"].every((x) => t.d.getElementById("wTabs").textContent.includes(x)));
-  ok("Open in NetSuite and Open DevOps kept", /Open in NetSuite/.test(t.d.getElementById("wLinks").textContent) && /Open DevOps 2201/.test(t.d.getElementById("wLinks").textContent));
+  ok("Open CRM case and Open DevOps kept", /Open CRM case \d+/.test(t.d.getElementById("wLinks").textContent) && /Open DevOps 2201/.test(t.d.getElementById("wLinks").textContent));
   const caseReq = nsCalls(t, "case")[0];
   ok("case loaded from NetSuite by its internal ID", caseReq && caseReq.m.params.caseId === "9100");
   ok("requests go only to the NetSuite address", t.calls.ns.every((c) => c.target === NSO), t.calls.ns.map((c) => c.target));
@@ -226,7 +226,7 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   t = world();
   await wait(1200); t.goLive(2); await wait(300);
   t.E('openWork({ caseKey: "10440" })'); await wait(400);
-  ok("older connector: asks for the update, Open in NetSuite still there", /older version/.test(body(t).textContent) && /Open in NetSuite/.test(t.d.getElementById("wLinks").textContent));
+  ok("older connector: asks for the update, Open CRM case still there", /older version/.test(body(t).textContent) && /Open CRM case \d+/.test(t.d.getElementById("wLinks").textContent));
   ok("older connector: nothing sent to NetSuite", nsCalls(t, "case").length === 0);
   ok("older connector: DevOps still works", t.calls.ado.some((c) => /workitems\/2201\?\$expand=all/.test(c.url)));
 

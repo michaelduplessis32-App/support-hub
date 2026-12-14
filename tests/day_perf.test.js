@@ -166,6 +166,29 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Assign cases: a new Assigned to saved (Clinical Support = Project)", T.E('JSON.stringify(HUB.cfg.queueTypes)').includes('"assigned":"Clinical Support","type":"Project"') && T.E('queueTypeOf("Clinical Support")') === "Project", T.E('JSON.stringify(HUB.cfg.queueTypes)'));
     T.E('AS.open = false; show("day")'); await wait(100);
   }
+  // ---------- Open CRM case on a DevOps item, and the Client's tickets tab ----------
+  { const k = T.E(`Object.keys(tabCrm().rows).find((k) => devopsOfCase(k).length && tabCrm().rows[k].client)`), id = T.E(`devopsOfCase("${k}")[0]`), client = T.E(`tabCrm().rows["${k}"].client`);
+    T.E(`S.nsUrl = S.nsUrl || "https://1234567.app.netsuite.com/app/site/hosting/scriptlet.nl?script=1"; openWork({ devopsId: ${id} })`); await wait(800);
+    const links = [...T.d.querySelectorAll("#wLinks button")].map((b) => b.textContent);
+    ok("DevOps opened: an Open CRM case button for its case, next to Open DevOps", links.includes(`Open CRM case ${k}`) && links.some((l) => l === `Open DevOps ${id}`), links);
+    const tabs = [...T.d.querySelectorAll("#wTabs [data-wtab]")];
+    const ct = tabs.find((b) => b.dataset.wtab === "client");
+    ok("Client's tickets: a tab, with the number of open tickets", !!ct && /Client's tickets/.test(ct.textContent) && tabs.indexOf(ct) === tabs.findIndex((b) => b.dataset.wtab === "devops") + 1, tabs.map((b) => b.textContent));
+    ct.click(); await wait(200);
+    const body = () => T.d.getElementById("wBody");
+    T.E("W.f.clClosed = true; wRender()"); await wait(100);
+    const want = T.E(`Object.keys(tabCrm().rows).filter((x) => sameClient(tabCrm().rows[x].client, ${JSON.stringify(client)})).length`);
+    ok("Client's tickets: every CRM case of the client, with closed ones when ticked", body().querySelectorAll('section:nth-of-type(2) tbody tr').length >= want && new RegExp("All tickets for " + client.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(body().textContent), { want, got: body().querySelectorAll("section:nth-of-type(2) tbody tr").length });
+    const row = [...body().querySelectorAll("tbody tr")].find((r) => r.textContent.includes("CRM " + k));
+    ok("Client's tickets: each case shows where it sits, the linked DevOps, Open here and Open CRM", !!row && !!row.querySelector(".clsit") && !!row.querySelector(`[data-wcl-do="${id}"]`) && !!row.querySelector(`[data-wcl-case="${k}"]`) && [...row.querySelectorAll("button")].some((b) => b.textContent === "Open CRM"), row && row.textContent);
+    const drow = [...body().querySelectorAll("tbody tr")].find((r) => r.querySelector("td b") && r.querySelector("td b").textContent === "DevOps " + id);
+    ok("Client's tickets: this DevOps item is marked You're here, with its linked CRM case and Open DevOps", !!drow && /You're here/.test(drow.textContent) && !!drow.querySelector(`[data-wcl-case="${k}"]`) && [...drow.querySelectorAll("button")].some((b) => b.textContent === "Open DevOps"), drow && drow.textContent);
+    row.querySelector(`[data-wcl-case="${k}"]`).click(); await wait(600);
+    ok("Client's tickets: Open here opens that case in the Hub", T.E("W.caseKey") === k && T.E("W.open"));
+    T.E("W.f.clClosed = false; W.tab = 'client'; wRender()"); await wait(100);
+    ok("Client's tickets: closed ones hidden unless ticked", [...body().querySelectorAll("tbody tr .clsit")].every((x) => !/^Closed$/.test(x.textContent)));
+    T.E('$("work").close ? $("work").close() : 0; W.open = false'); await wait(50);
+  }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);
