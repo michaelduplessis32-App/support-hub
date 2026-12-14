@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 133 · 2026-12-14 23:16
+- **Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it
+
 ## Build 132 · 2026-12-14 23:04
 - **Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):
   - **First response to new cases**: under 2 working hours, from a new case being given to them (from a queue, or new with them) to their first response

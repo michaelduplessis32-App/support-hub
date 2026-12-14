@@ -223,8 +223,8 @@ const ENGINE = (() => {
     { k: "activeSupport", l: "Active support", s: "My work › Active support right now", better: "low", strict: true, def: 10 },
     { k: "doCaseClosed", l: "CRM case closed, DevOps still open", s: "My DevOps items still open while their CRM case is closed", better: "low", def: 0 },
     { k: "newToday", l: "New cases assigned today", s: "Cases given to me today; less when I'm away part of the day", better: "high", def: 10, perDay: true },
-    { k: "respTime", l: "First response to new cases", s: "Average working time from a new case being assigned to me to my first response (last 7 days)", better: "low", def: 2, unit: "h" },
-    { k: "respBack", l: "Response to work back with me", s: "Average working time from a ticket coming back to me (DevOps sent it back, or it was handed to me) to my next response (last 7 days)", better: "low", def: 4, unit: "h" },
+    { k: "respTime", l: "First response to new cases", s: "Average working time from a new case being assigned to me to my first response (my last 5 working days)", better: "low", def: 2, unit: "h" },
+    { k: "respBack", l: "Response to work back with me", s: "Average working time from a ticket coming back to me (DevOps sent it back, or it was handed to me) to my next response (my last 5 working days)", better: "low", def: 4, unit: "h" },
     { k: "open", l: "My open tickets", s: "CRM cases and DevOps items assigned to me", better: "low", unit: "", def: 10, note: "Target = most open tickets one person should have" },
     { k: "overdue", l: "DevOps past due date", s: "Open DevOps items past their due date", better: "low", def: 0 },
     { k: "stale", l: "Tickets waiting for an update", s: "Open tickets with no update in the number of days", better: "low", def: 2, days: 3 },
@@ -438,6 +438,18 @@ const ENGINE = (() => {
    * Working minutes between two moments for a person: Monday to Friday 08:00–17:00 only, never on a South African public
    * holiday, a leave or project day, or the half of a day they're off. Used for response times and for "how much of today".
    */
+  /** The start (08:00) of someone's last n working days, today included when it's one of them. Weekends, SA public
+      holidays, their leave and project days don't count; a half day does. */
+  function workDaysStart(p, n, now) {
+    const d = new Date(now === undefined ? Date.now() : now); d.setHours(8, 0, 0, 0);
+    let got = 0;
+    for (let i = 0; i < 120; i++) {
+      const a = new Date(d), b = new Date(d); b.setHours(17, 0, 0, 0);
+      if (workMinutesBetween(p, a, b) > 0) { got++; if (got >= (n || 5)) return a.getTime(); }
+      d.setDate(d.getDate() - 1);
+    }
+    return d.getTime();
+  }
   function workMinutesBetween(p, a, b) {
     let t0 = new Date(a).getTime(), t1 = new Date(b).getTime();
     if (!(t1 > t0)) return 0;
@@ -1350,7 +1362,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, AHT_TARGETS, workMinutesBetween, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, categoryRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, AHT_TARGETS, workMinutesBetween, workDaysStart, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, categoryRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

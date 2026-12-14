@@ -737,7 +737,7 @@ function respTrack() {
     if (isDoClosed(i)) { if (prev) { delete B.seen[sk]; bChanged = true; } return; }
     if (!prev || prev.to !== st) { B.seen[sk] = { to: st, seen: nowIso }; bChanged = true; }
   });
-  // keep 30 days
+  // keep 30 days (5 working days around long leave still fit)
   Object.keys(R).forEach((k) => { if (now - new Date(R[k].at) > 30 * 864e5) { delete R[k]; changed = true; } });
   Object.keys(B.items).forEach((k) => { if (now - new Date(B.items[k].at) > 30 * 864e5) { delete B.items[k]; bChanged = true; } });
   if (changed) store.set("sh.resp", R);
@@ -754,11 +754,12 @@ function respMark(caseKey, devopsId) {
   keys.forEach((k) => { const r = B.items[k]; if (r && !r.first && !r.left && (!me || r.to === me)) { r.first = t; ch = true; } });
   if (ch) store.set("sh.respBack", B);
 }
-/** Average working minutes, last 7 days; one still waiting counts once it's past the target (minutes). */
+/** Average working minutes over their last 5 working days (weekends, public holidays, leave and project days skipped);
+    one still waiting counts once it's past the target (minutes). */
 function respAvg(list, p, waitFrom) {
-  const now = Date.now(), xs = [];
+  const now = Date.now(), xs = [], from = ENGINE.workDaysStart(p, 5, now);
   list.forEach((r) => {
-    if (r.to !== lc(p.email) || now - new Date(r.at) > 7 * 864e5) return;
+    if (r.to !== lc(p.email) || new Date(r.at).getTime() < from) return;
     const end = r.first || r.left;
     if (end) { if (r.first) xs.push(ENGINE.workMinutesBetween(p, r.at, r.first)); else { const w = ENGINE.workMinutesBetween(p, r.at, r.left); if (w > waitFrom) xs.push(w); } }
     else { const w = ENGINE.workMinutesBetween(p, r.at, now); if (w > waitFrom) xs.push(w); }

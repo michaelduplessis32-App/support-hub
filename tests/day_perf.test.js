@@ -73,6 +73,12 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
   ok("targets: on leave, a project, a weekend or a public holiday: new cases today not counted", off.status === "none" && /Not counted today/.test(off.note), off);
   ok("targets: response time under 2 working hours: 90 min on target, 3 h not", row({ respMins: 90 }, "respTime").value === 1.5 && row({ respMins: 90 }, "respTime").status === "ok" && row({ respMins: 180 }, "respTime").status !== "ok");
   ok("working time: Friday 16:00 → Monday 09:00 is 2 hours; a public holiday and leave don't count", E.workMinutesBetween({}, "2026-12-11T16:00:00", "2026-12-14T09:00:00") === 120 && E.workMinutesBetween({}, "2026-12-15T16:30:00", "2026-12-17T08:30:00") === 60 && E.workMinutesBetween({ away: [{ from: "2026-12-14", to: "2026-12-14", kind: "project" }] }, "2026-12-14T08:00:00", "2026-12-14T17:00:00") === 0);
+  { const st = (p, now) => new Date(E.workDaysStart(p, 5, now));
+    const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:00`;
+    ok("last 5 working days: on Monday 14 Dec: from Tuesday 8 Dec 08:00 (weekend skipped)", f(st({}, new Date("2026-12-14T10:00:00"))) === "2026-12-08 08:00", f(st({}, new Date("2026-12-14T10:00:00"))));
+    ok("last 5 working days: public holiday (Wed 16 Dec) skipped: on Fri 18 Dec from Fri 11 Dec", f(st({}, new Date("2026-12-18T10:00:00"))) === "2026-12-11 08:00", f(st({}, new Date("2026-12-18T10:00:00"))));
+    ok("last 5 working days: back from a week's leave on Monday: the week before the leave counts", f(st({ away: [{ from: "2026-12-07", to: "2026-12-11", kind: "leave" }] }, new Date("2026-12-14T10:00:00"))) === "2026-12-01 08:00", f(st({ away: [{ from: "2026-12-07", to: "2026-12-11", kind: "leave" }] }, new Date("2026-12-14T10:00:00"))));
+    ok("last 5 working days: a half day counts as a working day", f(st({ halfDays: [{ date: "2026-12-11", part: "am" }] }, new Date("2026-12-14T10:00:00"))) === "2026-12-08 08:00"); }
   ok("working time: a morning off counts only the afternoon", E.workMinutesBetween({ halfDays: [{ date: "2026-12-14", part: "am" }] }, "2026-12-14T08:00:00", "2026-12-14T17:00:00") === 240); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
