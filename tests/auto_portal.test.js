@@ -257,6 +257,22 @@ const setItem = (t, id, fields) => t.E(`(function(){ const it = window.__items.f
   pick(t, "#auAddCond", "case.daysIdle"); await wait(100);
   ok("numbers read as a sentence with days", /days/.test(t.d.querySelectorAll(".aucond2")[2].textContent) && t.E("AUTO.edit.conditions[2].op") === "gte");
   ok("summary in plain English", /CRM case is open/.test(t.d.getElementById("auPrev").textContent), t.d.getElementById("auPrev").textContent.slice(0, 300));
+  // age of the CRM case and of the DevOps item, and the category fields
+  t.E("AUTO.edit.conditions = []; renderAutoEditor()"); await wait(50);
+  const opts = [...t.d.querySelectorAll("#auAddCond option")].map((o) => o.textContent);
+  ok("picker: 'The CRM case is … days old or older' and 'The DevOps item is … days old or older'", opts.includes("The CRM case is … days old or older") && opts.includes("The DevOps item is … days old or older"), opts.slice(0, 8));
+  ok("picker: CRM category, sub category and type near the top", ["The CRM category …", "The CRM sub category …", "The CRM type …"].every((x) => opts.indexOf(x) > -1 && opts.indexOf(x) < 6), opts.slice(0, 8));
+  pick(t, "#auAddCond", "case.ageDays"); await wait(80);
+  const row0 = t.d.querySelectorAll(".aucond2")[0];
+  ok("age: just a number of days, 'days old or older' (no compare box)", !row0.querySelector('[data-auc="0|op"]') && /days old or older/.test(row0.textContent) && t.E("AUTO.edit.conditions[0].op") === "gte");
+  t.E("AUTO.edit.conditions[0].value = '30'; AUTO.edit.conditions.push({ field: 'do.ageDays', op: 'gte', value: '14' }); renderAutoEditor()"); await wait(250);
+  ok("summary: 'the CRM case is 30 days old or older and the DevOps item is 14 days old or older'", /the CRM case is 30 days old or older and the DevOps item is 14 days old or older/.test(t.d.getElementById("auPrev").textContent), t.d.getElementById("auPrev").textContent.slice(0, 300));
+  const want = t.E(`allSubjects("case").filter((k) => { const f = subjectFacts("case", k).facts; return f["case.ageDays"] >= 30 && (f["do.ageDays"] || []).some((x) => x >= 14); }).length`);
+  ok("matches: cases at least 30 days old with a DevOps item at least 14 days old", t.E(`allSubjects("case").filter((k) => ENGINE.matchConditions(AUTO.edit.conditions, "all", subjectFacts("case", k).facts).ok).length`) === want);
+  pick(t, "#auAddCond", "case.category"); await wait(100);
+  ok("category: the categories on the cases are buttons to pick", t.E("AUTO.edit.conditions[2].field") === "case.category" && t.E("AUTO.edit.conditions[2].op") === "oneOf" && t.d.querySelectorAll('[data-au-pill^="2|"]').length === t.E('Math.min(valuesFor("case.category").length, 24)') && t.d.querySelectorAll('[data-au-pill^="2|"]').length > 0);
+  const cat = t.d.querySelector('[data-au-pill^="2|"]').textContent; click(t, t.d.querySelector('[data-au-pill^="2|"]')); await wait(60);
+  ok("category: a picked category is part of the automation", t.E("AUTO.edit.conditions[2].value") === cat && t.E(`allSubjects("case").filter((k) => ENGINE.matchConditions([AUTO.edit.conditions[2]], "all", subjectFacts("case", k).facts).ok).every((k) => caseInfo(k).category === ${JSON.stringify(cat)})`));
   t.d.getElementById("auDlg").close && t.d.getElementById("auDlg").close();
 
   console.log(`${pass}/${pass + fail} passed`);

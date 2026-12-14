@@ -114,6 +114,8 @@ function subjectFacts(kind, key) {
     "do.title": ds.map((d) => d.title), "do.daysIdle": ds.map((d) => (d.changed ? ageDays(d.changed) : null)), "do.daysOpen": ds.map((d) => (d.created ? ageDays(d.created) : null)),
     "do.overdue": ds.map((d) => !!isOver(d)), "do.dueInDays": ds.map((d) => (d.due ? dayDiff(d.due) : null)), "do.hasCase": cases.length > 0,
     // more criteria
+    "case.ageDays": ci && ci.created ? ageDays(ci.created) : null, "do.ageDays": ds.map((d) => (d.created ? ageDays(d.created) : null)),
+    "case.subcategory": ci ? ci.subcategory || null : null, "case.type": ci ? ci.type || null : null,
     "case.priority": ci ? ci.priority || null : null, "case.category": ci ? ci.category || null : null, "case.escalatedTo": ci ? ci.escalatedTo || null : null,
     "case.unassigned": ci ? (typeof isUnassignedOwner === "function" ? !!isUnassignedOwner(ci.assigned) : !ci.assigned) : null,
     "case.keyClient": ci || ds[0] ? (typeof keyRuleFor === "function" ? !!keyRuleFor(ci || { client: ds[0].client }) : false) : null,
@@ -621,6 +623,8 @@ const COND_SAY = {
   "do.state": "The DevOps state", "do.type": "The DevOps type", "do.project": "The DevOps project", "do.owner": "The DevOps item is assigned to", "do.priority": ["The DevOps priority is", ""],
   "do.sprint": "The DevOps sprint", "do.tags": "The DevOps tags", "do.title": "The DevOps title", "do.daysIdle": ["The DevOps item hasn't changed for", "days"], "do.daysOpen": ["The DevOps item was created", "days ago"],
   "do.dueInDays": ["The DevOps due date is", "days away"],
+  "case.ageDays": ["The CRM case is", "days old or older"], "do.ageDays": ["The DevOps item is", "days old or older"],
+  "case.subcategory": "The CRM sub category", "case.type": "The CRM type",
   "case.priority": "The CRM priority", "case.category": "The CRM category", "case.escalatedTo": "The case is escalated to",
   "case.hoursIdle": ["The case hasn't been updated for", "hours"], "case.hoursOpen": ["The case has been open for", "hours"], "case.devopsCount": ["The number of linked DevOps items is", ""],
   "do.hoursIdle": ["The DevOps item hasn't changed for", "hours"], "do.comments": ["The number of DevOps comments is", ""], "do.createdBy": "The DevOps item was created by", "do.remaining": ["The DevOps remaining work is", "hours"],
@@ -641,7 +645,7 @@ function condPicker(sel, kind) {
 function condFromPick(v) {
   const [field, op] = String(v).split("|"); const f = ENGINE.AUTO_FIELDS.find((x) => x.id === field) || ENGINE.AUTO_FIELDS[0];
   if (f.type === "bool") return { field: f.id, op: op === "no" ? "no" : "yes", value: "" };
-  return { field: f.id, op: f.type === "number" ? "gte" : f.type === "text" ? "contains" : "oneOf", value: "" };
+  return { field: f.id, op: f.fixedOp || (f.type === "number" ? "gte" : f.type === "text" ? "contains" : "oneOf"), value: "" };
 }
 function valuesFor(field) {
   hubPrepare();
@@ -715,6 +719,10 @@ function renderAutoEditor() {
     const pick = (selVal) => `<select class="inp small aupick" data-auc-pick="${i}" aria-label="What to check">${condPicker(selVal, kind)}</select>`;
     if (f.type === "bool") return `${join}<div class="aucond2">${pick(f.id + "|" + (c.op === "no" ? "no" : "yes"))}<span class="spacer"></span>${del}</div>`;
     const say = COND_SAY[f.id];
+    if (f.fixedOp) {   // "The CRM case is [30] days old or older": just the number
+      c.op = f.fixedOp;
+      return `${join}<div class="aucond2">${pick(f.id)}<input class="inp small" type="number" min="0" style="width:80px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Days" placeholder="e.g. 30"><span>${esc(say[1])}</span><span class="spacer"></span>${del}</div>`;
+    }
     if (f.type === "number") {
       return `${join}<div class="aucond2">${pick(f.id)}<select class="inp small" data-auc="${i}|op" aria-label="Compare">${COND_NUM_OPS.map(([k, l]) => `<option value="${k}" ${c.op === k ? "selected" : ""}>${l}</option>`).join("")}</select>
         <input class="inp small" type="number" min="0" style="width:80px" data-auc="${i}|value" value="${esc(c.value || "")}" aria-label="Number">${Array.isArray(say) && say[1] ? `<span>${esc(say[1])}</span>` : ""}<span class="spacer"></span>${del}</div>`;

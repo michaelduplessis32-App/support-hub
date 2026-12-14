@@ -712,6 +712,10 @@ const ENGINE = (() => {
 
   /* =================== Automations the administrator builds: When → Only if → Then =================== */
   const AUTO_FIELDS = [
+    { id: "case.ageDays", label: "CRM case is … days old or older", group: "CRM case", type: "number", fixedOp: "gte" },
+    { id: "case.category", label: "CRM category", group: "CRM case", type: "enum" },
+    { id: "case.subcategory", label: "CRM sub category", group: "CRM case", type: "enum" },
+    { id: "case.type", label: "CRM type", group: "CRM case", type: "enum" },
     { id: "case.status", label: "CRM status", group: "CRM case", type: "enum" },
     { id: "case.closed", label: "CRM case is closed", yes: "the CRM case is closed", no: "the CRM case is open", group: "CRM case", type: "bool" },
     { id: "case.client", label: "Client", group: "CRM case", type: "enum" },
@@ -723,7 +727,6 @@ const ENGINE = (() => {
     { id: "case.daysOpen", label: "Days since the case was opened", group: "CRM case", type: "number" },
     { id: "case.daysIdle", label: "Days since the case was last updated", group: "CRM case", type: "number" },
     { id: "case.priority", label: "CRM priority", group: "CRM case", type: "enum" },
-    { id: "case.category", label: "CRM category", group: "CRM case", type: "enum" },
     { id: "case.escalatedTo", label: "Escalated to", group: "CRM case", type: "enum" },
     { id: "case.unassigned", label: "Case is not assigned yet", yes: "the case isn't assigned to a consultant yet (nobody, or a support queue)", no: "the case is assigned to a consultant", group: "CRM case", type: "bool" },
     { id: "case.keyClient", label: "Key client", yes: "the client is a key client", no: "the client isn't a key client", group: "CRM case", type: "bool" },
@@ -734,6 +737,7 @@ const ENGINE = (() => {
     { id: "case.devopsOverdue", label: "A linked DevOps item is overdue", yes: "a linked DevOps item is past its due date", no: "no linked DevOps item is past its due date", group: "CRM case", type: "bool" },
     { id: "case.hasDevops", label: "Case has a linked DevOps item", yes: "the case has a linked DevOps item", no: "the case has no linked DevOps item", group: "CRM case", type: "bool" },
     { id: "case.allDevopsClosed", label: "All linked DevOps items are closed", yes: "all linked DevOps items are closed", no: "not all linked DevOps items are closed", group: "CRM case", type: "bool" },
+    { id: "do.ageDays", label: "DevOps item is … days old or older", group: "DevOps", type: "number", fixedOp: "gte" },
     { id: "do.state", label: "DevOps state", group: "DevOps", type: "enum" },
     { id: "do.closed", label: "DevOps item is closed", yes: "the DevOps item is closed", no: "the DevOps item is open", group: "DevOps", type: "bool" },
     { id: "do.type", label: "DevOps type", group: "DevOps", type: "enum" },
@@ -916,6 +920,7 @@ const ENGINE = (() => {
     else when = `${daysWords(t.days).replace(/^./, (c) => c.toUpperCase())} at ${t.time || "08:00"}`;
     const conds = (a.conditions || []).filter((c) => c.field && c.op).map((c) => { const f = fieldOf(c.field);
       if (f && f.type === "bool") return c.op === "no" ? f.no : f.yes;
+      if (f && f.fixedOp) return "the " + f.label.replace("…", String(c.value || "?"));
       const op = ((AUTO_OPS[f ? f.type : "text"] || []).find((o) => o[0] === c.op) || [c.op, c.op])[1]; return `${f ? f.label : c.field} ${op}${NO_VALUE_OPS.has(c.op) ? "" : ` ${c.value}`}${f && f.type === "number" && /^days/i.test(f.label) && !NO_VALUE_OPS.has(c.op) ? "" : ""}`; });
     const acts = (a.actions || []).map((x) => { const at = ACTION_TYPES.find((y) => y.id === x.type); let s = at ? at.label.toLowerCase() : x.type; if (x.type === "caseStatus") s = `set the CRM status to ${x.status || "?"}`; if (x.type === "devopsState") s = `set the DevOps state to ${x.state || "?"}`; if (x.type === "teamsMessage") s = `send a Teams message to ${x.to === "devopsOwner" ? "the DevOps owner" : x.to === "both" ? "both owners" : x.to === "people" ? (x.people || []).join(", ") || "chosen people" : x.to === "chat" ? `the Teams group chat "${x.chatName || "?"}"` : "the case owner"}`;
       if (x.type === "assignCase") s = `assign the CRM case to ${x.who === "suggested" || !x.who ? "the consultant auto-assign suggests" : x.who}`;
