@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 123 · 2026-12-14 15:58
+- NetSuite connector: the title line at the top of the file now says Version 10 (it still said Version 9; the file itself was already version 10)
+
 ## Build 122 · 2026-12-14 15:17
 - **Fixed: Dealer (blue) cases listed among Strategic (red) ones.** The order and the glow worked out a case's type differently (the order also used the older prioritisation list and NetSuite's client type). Both now use the same type, so in Not assigned, Not assigned (team) and auto-assign: Strategic (red) first, then Dealer (blue), then Corporate and the rest; oldest first within each. (★ jump-the-queue clients and Project clients still go before them, as set up)
 

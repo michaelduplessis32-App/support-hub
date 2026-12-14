@@ -1,5 +1,5 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet). Version 9.
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 10.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
