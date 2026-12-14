@@ -230,6 +230,26 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Not assigned: red (Strategic) cases first, then blue (Dealer), then the rest", g2.length > 0 && inOrder(g2), g2);
     ok("glow and order agree: a case sorted as Strategic glows red, a Dealer case blue", T.E(`unassignedCases().every((c) => { const a = asCase(c), g = clientGlow(c.client, c.mails || c.email, c.key); return (/strategic/i.test(a.clientType) ? g.colour === "red" : true) && (/dealer/i.test(a.clientType) ? g.colour === "blue" : true); })`));
     T.E('show("day"); S.dayLane = "all"; S.dayLimit = 25; renderDay()'); await wait(80); }
+  // ---------- My work › search: all open CRM cases and DevOps items, everyone's ----------
+  { T.E('show("day"); S.dayLane = "all"; S.dayTones = []; S.dayLimit = 25; renderDay()'); await wait(100);
+    const search = async (v) => { const q = T.d.getElementById("dayQ"); q.value = v; q.dispatchEvent(new T.w.Event("input", { bubbles: true })); await wait(150); return T.d.querySelector("#dayList .srchall"); };
+    // a case someone else has (not mine)
+    const other = T.E(`(() => { const me = meP(); return Object.keys(tabCrm().rows).map(caseInfo).find((c) => c && !c.closed && c.assigned && !ENGINE.samePerson(c.assigned, me) && !isUnassignedOwner(c.assigned)); })()`);
+    let box = await search(other.key);
+    ok("search: a case someone else has shows under All open tickets, with who has it and Open here / Open CRM", !!box && box.textContent.includes("CRM " + other.key) && box.textContent.includes("with " + other.assigned) && [...box.querySelectorAll(`[data-wcl-case="${other.key}"]`)].length > 0 && /Open CRM/.test(box.textContent), box && box.textContent.slice(0, 300));
+    ok("search: My work itself is still only my work, under 'In my work'", !!T.d.querySelector("#dayList .srmine") && ![...T.d.querySelectorAll("#dayList .wkcard")].some((c) => c.textContent.includes("CRM " + other.key)));
+    const anyDo = T.E("devopsAll().find((i) => !isDoClosed(i))");
+    box = await search(String(anyDo.id));
+    ok("search: an open DevOps item by number, with Open here and Open DevOps", !!box && box.textContent.includes("DevOps " + anyDo.id) && !!box.querySelector(`[data-wcl-do="${anyDo.id}"]`) && /Open DevOps/.test(box.textContent));
+    box = await search("Acme");
+    ok("search: by client name, open tickets only", !!box && T.E(`Object.keys(tabCrm().rows).map(caseInfo).filter((c) => c && !c.closed && /acme/i.test(c.client)).length`) === [...box.querySelectorAll(".srow")].filter((r) => /^CRM /.test(r.textContent.trim())).length);
+    box = await search("987654");
+    ok("search: a number the Hub doesn't have: open that DevOps item or find the CRM case in NetSuite", !!box && !!box.querySelector('[data-wcl-do="987654"]') && /Find CRM case 987654 in NetSuite/.test(box.textContent));
+    const un = T.E("dayTeamQueue()[0] && dayTeamQueue()[0].c.key");
+    if (un) { box = await search(un); ok("search: a case nobody has can be taken from the search", !!box.querySelector(`[data-take="${un}"]`)); }
+    box = await search("");
+    ok("search: empty search, no All open tickets", !box);
+  }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

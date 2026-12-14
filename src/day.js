@@ -457,3 +457,33 @@ document.addEventListener("change", (e) => {
   if (from > to) { if (e.target.id === "dpFrom") to = from; else from = to; }
   S.dpRange = { preset: "custom", from, to }; store.set("sh.dpRange", S.dpRange); renderDperf();
 });
+
+/* ---------- My work › search: every open CRM case and DevOps item, whoever has it ---------- */
+function daySearchAll(q) {
+  q = lc(String(q || "")).trim(); if (q.length < 2) return "";
+  const d = tabCrm(), num = (q.match(/\d{3,}/) || [""])[0];
+  const words = q.split(/\s+/).filter(Boolean);
+  const hit = (txt) => { const t = lc(txt); return words.every((w) => t.includes(w)); };
+  const cases = d ? Object.keys(d.rows).map(caseInfo).filter((c) => c && !c.closed && hit([c.key, c.subject, c.client, c.product, c.category, c.assigned, (c.devops || []).join(" ")].join(" "))) : [];
+  const dos = devopsAll().filter((i) => i && !isDoClosed(i) && hit([i.id, i.title, i.client, i.product, i.assignedName, i.state, i.crm].join(" ")));
+  const knownCase = num && d && d.rows[num], knownDo = num && devopsAll().some((i) => String(i.id) === num);
+  if (!cases.length && !dos.length && !num) return `<section class="srchall"><h3>All open tickets</h3><div class="muted">No open CRM case or DevOps item matches "${esc(q)}".</div></section>`;
+  const sits = (c) => { const open = devopsOfCase(c.key).map(doById).filter((x) => x && !isDoClosed(x));
+    if (typeof isUnassignedOwner === "function" && isUnassignedOwner(c.assigned)) return ["Not assigned yet", "bad"];
+    if (open.length && open.every((x) => !doWithUs(x))) return ["With development", "dev"];
+    return ["Active support", "sup"]; };
+  const row = (h) => `<li class="srow">${h}</li>`;
+  const caseRows = cases.slice(0, 30).map((c) => { const [t, cls] = sits(c), u = caseUrl(c), gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, c.key) : { colour: "" };
+    return row(`<span class="smain"><b>CRM ${esc(c.key)}</b> <span class="clsit clsit-${cls}">${esc(t)}</span>${gl.colour ? ` <span class="glowdot glow-${gl.colour}" title="${esc(gl.type)} client"></span>` : ""}<span class="clsub">${esc(c.subject || "")}</span><span class="muted clsub">${[c.client, c.product, c.status, cls === "bad" ? "" : "with " + (c.assigned || "–"), (c.devops || []).length ? "DevOps " + devopsOfCase(c.key).join(", ") : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
+      <span class="clbtns">${cls === "bad" ? `<button type="button" class="btn small" data-take="${esc(c.key)}">Take it</button>` : ""}<button type="button" class="btn2 small" data-wcl-case="${esc(c.key)}">Open here</button><button type="button" class="btn2 small" data-open="${esc(u)}" ${u ? "" : "disabled"}>Open CRM</button></span>`); }).join("");
+  const doRows = dos.slice(0, 30).map((i) => { const ks = refsOf({ devopsId: i.id }).cases, cls = doWithUs(i) ? "sup" : i.assignedName ? "dev" : "bad";
+    return row(`<span class="smain"><b>DevOps ${i.id}</b> <span class="clsit clsit-${cls}">${esc(cls === "sup" ? "With support" : cls === "dev" ? "With development" : "Not assigned yet")}</span><span class="clsub">${esc(i.title || "")}</span><span class="muted clsub">${[i.client, i.state, i.assignedName ? "with " + i.assignedName : "", ks.length ? "CRM " + ks.join(", ") : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
+      <span class="clbtns"><button type="button" class="btn2 small" data-wcl-do="${i.id}">Open here</button><button type="button" class="btn2 small" data-open="${esc(i.url || `https://dev.azure.com/${encodeURIComponent(S.org || "")}/_workitems/edit/${i.id}`)}">Open DevOps</button></span>`); }).join("");
+  // a number the Hub hasn't loaded: open it straight away
+  const direct = num && (!knownCase || !knownDo) ? `<div class="srdirect">${!knownCase ? `<button type="button" class="btn2 small" data-open="${esc(caseUrl({ key: num }))}" ${caseUrl({ key: num }) ? "" : "disabled"}>Find CRM case ${esc(num)} in NetSuite</button>` : ""}${!knownDo ? `<button type="button" class="btn2 small" data-wcl-do="${esc(num)}">Open DevOps ${esc(num)}</button>` : ""}<span class="muted" style="font-size:12.5px">Not in the Hub's open list: it may be closed, or not loaded yet.</span></div>` : "";
+  return `<section class="srchall" aria-label="All open tickets"><h3>All open tickets <span class="wcount">${cases.length + dos.length}</span> <span class="muted" style="font-size:13px;font-weight:400">everyone's, matching "${esc(q)}"</span></h3>
+    ${direct}
+    ${cases.length ? `<h4>CRM cases <span class="wcount">${cases.length}</span></h4><ul class="srlist">${caseRows}</ul>${cases.length > 30 ? `<div class="muted">The first 30 of ${cases.length}: type more to narrow it down.</div>` : ""}` : ""}
+    ${dos.length ? `<h4>DevOps items <span class="wcount">${dos.length}</span></h4><ul class="srlist">${doRows}</ul>${dos.length > 30 ? `<div class="muted">The first 30 of ${dos.length}: type more to narrow it down.</div>` : ""}` : ""}
+  </section><h3 class="srmine">In my work</h3>`;
+}

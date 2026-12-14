@@ -606,3 +606,12 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .lanetab.lane-team{border-left-color:#c2410c}.lane.lane-team{background:#ffedd5;color:#9a3412}
 [data-theme="dark"] .lanetab.lane-team,[data-theme="dusk"] .lanetab.lane-team{border-left-color:#fb923c}[data-theme="dark"] .lane.lane-team,[data-theme="dusk"] .lane.lane-team{background:#7c2d12;color:#fed7aa}
 .lanetabs{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:980px){.lanetabs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:560px){.lanetabs{grid-template-columns:1fr}}
+
+/* My work › search everyone's open tickets */
+.srchall{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface)}
+.srchall h3{margin:0 0 6px;font-size:16px}.srchall h4{margin:10px 0 4px;font-size:14px}
+.srlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.srow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.srow .smain{min-width:0}.srow .clbtns{margin-top:0;flex-shrink:0}
+.srdirect{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
+.srmine{font-size:15px;margin:4px 0 8px}
