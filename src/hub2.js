@@ -122,6 +122,17 @@ function normaliseCfg(c) {
       });
       out.ctEmailSeed1 = true;
     }
+    // 14 Dec 2026 (Michael), by email domain: @eezieitsolutions.co.za is a Dealer client (blue), @healthrad.co.za a Strategic client (red).
+    // Added once; anything removed in Client types stays removed.
+    if (!out.ctEmailSeed2) {
+      out.clientTypes = { ...(out.clientTypes || {}) }; out.clientTypeEmails = { ...(out.clientTypeEmails || {}) };
+      [["@eezieitsolutions.co.za", "Dealer"], ["@healthrad.co.za", "Strategic"]].forEach(([em, type]) => {
+        const part = em.slice(1).split(".")[0];
+        if (Object.values(out.clientTypeEmails).some((l) => (l || []).some((x) => lc(x).includes(part)))) return;
+        const k = EMAIL_ONLY + em; out.clientTypes[k] = type; out.clientTypeEmails[k] = [em];
+      });
+      out.ctEmailSeed2 = true;
+    }
   }
   const saved = new Map(((c && c.rules) || []).map((r) => [r.id, r]));
   out.rules = hubRules().map((r) => (saved.has(r.id) ? { ...r, mode: r.modes.includes(saved.get(r.id).mode) ? saved.get(r.id).mode : r.mode, params: { ...r.params, ...(saved.get(r.id).params || {}) } } : r));

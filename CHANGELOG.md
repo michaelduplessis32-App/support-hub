@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 121 · 2026-12-14 14:58
+- Client types by email, added once to every Hub (Team › Assign cases › Client types): **@eezieitsolutions.co.za → Dealer** (blue glow) and **@healthrad.co.za → Strategic** (red glow). A case from those addresses gets the type, its place in the queue and the glow, also when NetSuite didn't link the customer
+
 ## Build 120 · 2026-12-14 14:45
 - **My work › Not assigned (team)**: a 4th box, first, for everyone in the team: every open case nobody has yet (empty, Unassigned, or a support queue such as Corporate Support / Dealer Support), with how many are urgent or soon
   - in the same order as Not assigned: ★ priority clients first, then Project, Strategic, Dealer, Corporate, the rest; oldest first (then by case number). Each card shows its place in the queue, the client type glow, how old it is and where it's escalated to

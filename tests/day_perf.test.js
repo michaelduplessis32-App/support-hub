@@ -208,6 +208,16 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Take it: the case is mine in NetSuite, out of the team queue, on my My day", T.E(`tabCrm().rows["${first}"].assigned`) === mine.name && !T.E(`dayTeamQueue().some((x) => x.c.key === "${first}")`) && T.E(`doNextRows().some((r) => r.kind === "case" && r.key === "${first}")`), { a: T.E(`tabCrm().rows["${first}"].assigned`), mine });
     ok("Take it: the box count goes down by one", T.d.querySelector('#dayLanes [data-dlane="team"] .lanen').textContent === String(q.length - 1));
     T.E('S.dayLane = "all"; renderDay()'); await wait(80); }
+  // ---------- Eezie IT Solutions (@eezieitsolutions.co.za) is a Dealer client, blue ----------
+  { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try {
+      const c = normaliseCfg({ people: [] }); HUB.cfg = c;
+      const out = { type: clientTypeOf("", "support@eezieitsolutions.co.za"), glow: clientGlow("", "support@eezieitsolutions.co.za").colour, seeded: !!c.ctEmailSeed2,
+        hrType: clientTypeOf("", "Jane.Doe@healthrad.co.za"), hrGlow: clientGlow("", "Jane.Doe@healthrad.co.za").colour,
+        again: Object.keys(normaliseCfg({ ...c, clientTypes: {}, clientTypeEmails: {} }).clientTypes).length };   // removed by the administrator: stays removed
+      return out; } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("Eezie IT Solutions: a case from @eezieitsolutions.co.za is a Dealer client and glows blue", r.type === "Dealer" && r.glow === "blue" && r.seeded, r);
+    ok("Healthrad: a case from @healthrad.co.za is a Strategic client and glows red", r.hrType === "Strategic" && r.hrGlow === "red", r);
+    ok("Eezie IT Solutions: added once; removed stays removed", r.again === 0 || !T.E(`Object.keys(normaliseCfg({ ctSeed1: true, ctSeed: 9, ctEmailSeed1: true, ctEmailSeed2: true, clientTypes: {}, clientTypeEmails: {} }).clientTypes).some((k) => /eezie/.test(k))`), r); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));
