@@ -35,6 +35,7 @@ const nameOf = (email) => { const p = people().find((x) => lc(x.email) === lc(em
 // the type decides the place in the queue; the same type decides the glow (caseTypeOf), so blue never sorts among red
 const asCase = (c) => { const type = typeof caseTypeOf === "function" ? caseTypeOf(c.client, c.mails || c.email, c.key) : c.clientType || clientTypeOf(c.client, c.mails || c.email); return { ...c, strategic: /strategic/i.test(type), clientType: type, keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
   subjectRule: (() => { const r = ENGINE.subjectRuleFor(c, asCfg().subjectRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
+  categoryRule: (() => { const r = ENGINE.categoryRuleFor(c, asCfg().categoryRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
     return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) }; };
@@ -419,6 +420,7 @@ AS.tab = store.get("sh.asTab", "team"); AS.openP = new Set();
 function asDraftNew() {
   const s = JSON.parse(JSON.stringify({ ...ENGINE.ASSIGN_DEFAULTS, ...asCfg() }));
   s.subjectRules = (s.subjectRules || []).map((r) => ({ words: [...(r.words || [])], people: [...(r.people || [])], mode: r.mode === "prefer" ? "prefer" : "only" }));
+  s.categoryRules = (s.categoryRules || []).map((r) => ({ categories: [...(r.categories || [])], people: [...(r.people || [])], mode: r.mode === "prefer" ? "prefer" : "only" }));
   s.devopsBackStates = [...(s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)];
   s.queueList = ENGINE.listOf(s.queueNames);
   const clientRules = ((HUB.cfg && HUB.cfg.clientRules) || []).map((r) => ({ match: Array.isArray(r.match) && r.match.length ? [...r.match] : r.client ? [r.client] : [], people: (r.people || []).filter(Boolean), mode: r.mode === "prefer" ? "prefer" : "always", priority: !!r.priority }));
@@ -431,7 +433,7 @@ function asDraftNew() {
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
   const s = d.s, on = d.people.filter((p) => p.active && p.assignable).length;
-  return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases`,
+  return { team: `${on} of ${d.people.filter((p) => p.active).length} people get cases${(s.categoryRules || []).length ? ` · ${s.categoryRules.length} category rule${s.categoryRules.length === 1 ? "" : "s"}` : ""}`,
     limits: `${Number(s.maxActive) ? `Max ${s.maxActive} active support cases` : "No case limit"}${Number(s.maxPerDay) ? ` · ${s.maxPerDay} a day` : ""}${Number(s.maxBacklogDays) ? ` · ${s.maxBacklogDays} days of work` : ""}`,
     clients: `${d.clientRules.length} client${d.clientRules.length === 1 ? "" : "s"} · ${d.clientRules.filter((r) => r.priority).length} jump the queue`,
     subject: `${s.subjectRules.length} rule${s.subjectRules.length === 1 ? "" : "s"}`,
@@ -485,6 +487,18 @@ function renderAssignSetup() {
           ${halfDayField(`as${i}-half`, p.halfDays, (v) => { p.halfDays = v; }, "Half days off")}
         </div>` : ""}
       </article>`; }).join("")}</div>`;
+  if (tab === "team") {
+    const cats = [...new Set(Object.values((tabCrm() || { rows: {} }).rows).flatMap((r) => [r.category, r.subcategory]).concat(Object.keys((tabCrm() || { rows: {} }).rows).map((k) => { const c = caseInfo(k); return c ? c.category : ""; })).filter(Boolean))].sort();
+    body += `<h4 style="margin:24px 0 4px">Only these people for a category</h4>
+    <p class="help" style="margin-top:0">Cases of a category (or sub category) go only to the people named, in that order, or to them first. <b>Only these people</b>: nobody else is suggested or given the case; it waits until one of them has room. The first rule that matches counts. A category also matches its sub categories ("Payroll" matches "Payroll - Payslips").</p>
+    <div class="asrules">${(s.categoryRules || []).map((r, i) => `<div class="asrulecard">
+      <div class="asrulehead"><b>Category rule ${i + 1}</b><span class="spacer"></span><button type="button" class="btn2 small" data-as-crdel2="${i}">Remove</button></div>
+      <label class="field"><span>If the category or sub category is</span>${chipField(`cat${i}-cats`, r.categories, { label: "Categories", placeholder: "e.g. Clinical - HCR, then Enter", wide: true, list: cats, onChange: (v) => { r.categories = v; } })}</label>
+      <label class="field"><span>Give it to <span class="muted">(first choice first)</span></span>${chipField(`cat${i}-people`, r.people, { kind: "person", ranked: true, label: "Consultants, in order", placeholder: "Type a name and press Enter", onChange: (v) => { r.people = v; } })}</label>
+      ${sel(r.mode, [["only", "Only these people (the case waits until one has room)"], ["prefer", "These people first, otherwise anyone"]], `data-as-cat="${i}" data-k="mode" aria-label="How strict"`)}
+    </div>`).join("") || '<p class="muted">No category rules yet: any category can go to anyone.</p>'}</div>
+    <button type="button" class="btn2 small" data-as-catadd>+ Add a category rule</button>`;
+  }
   if (tab === "limits") body = `<p class="help">The Hub never gives someone more than they can get to. Someone at a limit gets no new cases until they have room; if everyone is full, the case waits at the top of the list and is assigned as soon as someone has room.</p>
     <div class="asgrid">
       ${num("maxActive", "Max active support cases per person", "0 = no limit. Each person can have their own under Who gets cases.", 0, 200)}
@@ -609,6 +623,7 @@ function asReadInput(t) {
   else if (t.dataset.asP !== undefined) d.people[Number(t.dataset.asP)][t.dataset.k] = val;
   else if (t.dataset.asCr !== undefined) { d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val; if (t.type === "checkbox" || t.tagName === "SELECT") setTimeout(renderAssignSetup, 0); }
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
+  else if (t.dataset.asCat !== undefined) d.s.categoryRules[Number(t.dataset.asCat)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
   else if (t.dataset.asQt !== undefined) d.queueTypes[Number(t.dataset.asQt)][t.dataset.k] = String(val).trim();
 }
@@ -619,11 +634,13 @@ async function asSaveSetup() {
   const bad = d.clientRules.findIndex((r) => r.match.length && !r.people.length), badS = d.s.subjectRules.findIndex((r) => r.words.length && !r.people.length);
   if (bad >= 0) { AS.tab = "clients"; renderAssignSetup(); return banner("err", `Clients & their consultants, client ${bad + 1}: add at least one consultant.`); }
   if (badS >= 0) { AS.tab = "subject"; renderAssignSetup(); return banner("err", `Subject rule ${badS + 1}: add at least one person to give those cases to.`); }
+  const badC = (d.s.categoryRules || []).findIndex((r) => r.categories.length && !r.people.length);
+  if (badC >= 0) { AS.tab = "team"; renderAssignSetup(); return banner("err", `Category rule ${badC + 1}: add at least one person to give those cases to.`); }
   const cfg = JSON.parse(JSON.stringify(HUB.cfg));
   const keepMode = { mode: cfg.assign.mode, runnerHub: cfg.assign.runnerHub, runnerName: cfg.assign.runnerName };
   const { queueList, ...rest } = d.s;
   cfg.assign = { ...rest, ...keepMode, queueNames: queueList.join(", "), difficultyRules: (d.s.difficultyRules || []).filter((r) => String(r.value || "").trim()),
-    subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
+    subjectRules: d.s.subjectRules.filter((r) => r.words.length && r.people.length), categoryRules: (d.s.categoryRules || []).filter((r) => r.categories.length && r.people.length), devopsBackStates: d.s.devopsBackStates };
   cfg.clientTypes = {}; cfg.clientTypeEmails = {};
   // a line needs a type and a client name or an email address (a line with only an address is matched on the address)
   d.clientTypes.forEach((x) => {
@@ -677,6 +694,8 @@ function asWire() {
     if (t.dataset.asQtdel !== undefined) { AS.draft.queueTypes.splice(Number(t.dataset.asQtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asCatadd !== undefined) { AS.draft.s.categoryRules.push({ categories: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-cats"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asCrdel2 !== undefined) { AS.draft.s.categoryRules.splice(Number(t.dataset.asCrdel2), 1); return renderAssignSetup(); }
     if (t.dataset.asPreset) { AS.draft.s.weights = { ...ENGINE.ASSIGN_PRESETS[t.dataset.asPreset].w }; return renderAssignSetup(); }
     if (t.dataset.asRadd !== undefined) { AS.draft.s.difficultyRules.push({ field: "category", op: "is", value: "", level: "Hard" }); renderAssignSetup(); const last = [...document.querySelectorAll('#asRules [data-k="value"]')].pop(); if (last) last.focus(); return; }
     if (t.dataset.asRdel !== undefined) { AS.draft.s.difficultyRules.splice(Number(t.dataset.asRdel), 1); return renderAssignSetup(); }

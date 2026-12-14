@@ -977,7 +977,7 @@ const ENGINE = (() => {
     maxActive: 12, maxBacklogDays: 5, priorityOverLimit: true,
     // a case whose linked DevOps items are all still with the developers isn't active support work, unless an item is in one of these states (or closed, or assigned to the consultant)
     devopsBackStates: ["Resolved", "Done", "Closed", "Ready for Testing", "Waiting for Support", "Info Required", "More Info Required", "Feedback"],
-    subjectRules: [],
+    subjectRules: [], categoryRules: [],
   };
   const ASSIGN_PRESETS = {
     balanced: { label: "Balanced", w: { continuity: 30, product: 25, category: 15, seniority: 15, strategic: 10, workload: 20, finish: 25, pace: 10, fairness: 20 } },
@@ -1033,6 +1033,17 @@ const ENGINE = (() => {
   /** The first subject rule whose words are in the case subject: { words, people, mode, hit }. */
   function subjectRuleFor(c, rules) {
     for (const r of rules || []) { const hit = wordHit(c && c.subject, r.words); if (hit && (r.people || []).length) return { ...r, hit }; }
+    return null;
+  }
+  /** The first category rule that matches the case's category or sub category (whole value, any case; "Payroll" also matches "Payroll - Payslips"). */
+  function categoryRuleFor(c, rules) {
+    const vals = [c && c.category, c && c.subcategory].map(low).filter(Boolean);
+    if (!vals.length) return null;
+    for (const r of rules || []) {
+      if (!(r.people || []).length) continue;
+      const hit = (r.categories || []).find((x) => { const w = low(x); return w && vals.some((v) => v === w || v.startsWith(w + " -") || v.startsWith(w + " –") || v.startsWith(w + ":")); });
+      if (hit) return { ...r, hit };
+    }
     return null;
   }
   /** The first client rule that matches the case: by client name (or part of it), an email address, or @domain on the case. */
@@ -1138,6 +1149,8 @@ const ENGINE = (() => {
       // preferred people: client rules and subject rules (their place in the list = their rank)
       const kpos0 = c.keyRule ? (c.keyRule.people || []).map(low).indexOf(k) : -1, spos0 = c.subjectRule ? (c.subjectRule.people || []).map(low).indexOf(k) : -1;
       if (c.subjectRule && c.subjectRule.mode !== "prefer" && spos0 < 0) return ex(`The subject has "${c.subjectRule.hit}": only for ${(c.subjectRule.names || c.subjectRule.people).join(", ")}`);
+      const cpos0 = c.categoryRule ? (c.categoryRule.people || []).map(low).indexOf(k) : -1;
+      if (c.categoryRule && c.categoryRule.mode !== "prefer" && cpos0 < 0) return ex(`Category ${c.categoryRule.hit}: only for ${(c.categoryRule.names || c.categoryRule.people).join(", ")}`);
       const overOk = !!(c.prioClient && s.priorityOverLimit && (kpos0 >= 0 || !(c.keyRule && (c.keyRule.people || []).length)));
       // limits: never more than they can handle (priority clients may go over for their own consultants)
       const active = (ctx.active && ctx.active[k]) || 0, maxA = Number(p.maxActive) || Number(s.maxActive) || 0;
@@ -1196,6 +1209,7 @@ const ENGINE = (() => {
       const nth = (n) => (n === 0 ? "first choice" : n === 1 ? "backup" : `choice ${n + 1}`);
       if (kr && kpos >= 0) { r.keyPos = kpos; r.reasons.unshift(`${c.prioClient ? "Priority client" : "Client rule"}: ${nth(kpos)} for ${c.client || kr.hit}`); }
       if (c.subjectRule && spos0 >= 0) { r.subjPos = spos0; r.reasons.unshift(`Subject has "${c.subjectRule.hit}": ${nth(spos0)}`); }
+      if (c.categoryRule && cpos0 >= 0) { r.catPos = cpos0; r.reasons.unshift(`Category ${c.categoryRule.hit}: ${nth(cpos0)}`); }
       const made = (c.devopsCreated || []).filter((d) => d.email && low(d.email) === k);
       if (made.length) { r.creator = true; r.reasons.unshift(`Created DevOps ${made.map((d) => d.id).join(", ")} for this case`); }
       if (plan.leaveSoon && plan.leaveSoon <= plan.finish) r.warnings.push(`On leave from ${dShortK(plan.leaveSoon)}`);
@@ -1222,9 +1236,11 @@ const ENGINE = (() => {
     const cre = (x) => (s.preferDevopsCreator && x.creator && !x.excluded ? 1 : 0);
     const key = (x) => (x.keyPos === undefined || x.excluded ? 99 : x.keyPos);
     const subj = (x) => (x.subjPos === undefined || x.excluded ? 99 : x.subjPos);
-    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (subj(a) - subj(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
+    const cat = (x) => (x.catPos === undefined || x.excluded ? 99 : x.catPos);
+    const ranked = out.sort((a, b) => (a.excluded - b.excluded) || (key(a) - key(b)) || (cat(a) - cat(b)) || (subj(a) - subj(b)) || (cre(b) - cre(a)) || (b.score - a.score) || ((a.daysToFinish || 99) - (b.daysToFinish || 99)) || String(a.name).localeCompare(String(b.name)));
     const waitWhy = ranked.some((x) => !x.excluded) ? "" : !ranked.length ? "Nobody can be given cases (Team › Assign cases › Set up › Who gets cases)."
       : ranked.every((x) => /limit|work waiting|new cases? today/i.test(x.why || "") || /On leave/.test(x.why || "")) ? "Everyone who could take it is at their limit or on leave. It's assigned as soon as someone has room."
+      : c.categoryRule && c.categoryRule.mode !== "prefer" ? `Waits for ${(c.categoryRule.names || c.categoryRule.people).join(", ")} (category ${c.categoryRule.hit}).`
       : c.subjectRule && c.subjectRule.mode !== "prefer" ? `Waits for ${(c.subjectRule.names || c.subjectRule.people).join(", ")} (subject has "${c.subjectRule.hit}").` : "Nobody suitable is available right now.";
     return { difficulty: diff, targetDays: targetD, ageDays: Math.floor(ageD), ranked, waitWhy };
   }
@@ -1285,7 +1301,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, categoryRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

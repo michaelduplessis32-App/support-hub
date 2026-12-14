@@ -47,6 +47,17 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
   ok("names: someone else with the same first name isn't", !E.samePerson("Benjamin Smith", p) && !E.samePerson("Basim Khan", p));
   ok("names: Also known as", E.samePerson("Ben Padayachee", { ...p, aka: "Ben Padayachee, B. Padayachee" }) && !E.samePerson("Ben Padayachee", p));
   ok("names: an email without a surname in it adds nothing", !E.samePerson("Bpadayachee Smith", { name: "Basim Padayachee", email: "bpadayachee@altron.com" })); }
+{ // category rules: only these people for a category (or first)
+  const ppl = [{ email: "a@x.co", name: "Anna", active: true, assignable: true }, { email: "b@x.co", name: "Ben", active: true, assignable: true }, { email: "c@x.co", name: "Cara", active: true, assignable: true }];
+  const cse = { key: "1", category: "Clinical - HCR", subcategory: "Reports", product: "Oncology", created: new Date().toISOString() };
+  const only = { categories: ["Clinical - HCR"], people: ["c@x.co"], mode: "only" };
+  const r1 = E.assignBatch([{ ...cse, categoryRule: { ...E.categoryRuleFor(cse, [only]), names: ["Cara"] } }], ppl, {}, { ...E.ASSIGN_DEFAULTS })[0];
+  ok("category rule (only): the case goes to Cara; Anna and Ben are left out with the reason", r1.pick && r1.pick.email === "c@x.co" && r1.ranked.filter((x) => x.excluded).length === 2 && r1.ranked.filter((x) => x.excluded).every((x) => /Category Clinical - HCR: only for Cara/.test(x.why)), r1.ranked.map((x) => [x.email, x.excluded, x.why]));
+  const r2 = E.assignBatch([{ ...cse, categoryRule: { ...E.categoryRuleFor(cse, [{ ...only, mode: "prefer" }]), names: ["Cara"] } }], ppl, {}, { ...E.ASSIGN_DEFAULTS })[0];
+  ok("category rule (first): Cara first, the others still possible", r2.pick.email === "c@x.co" && r2.ranked.filter((x) => !x.excluded).length === 3 && /Category Clinical - HCR: first choice/.test(r2.pick.reasons.join(" ")));
+  const r3 = E.assignBatch([{ ...cse, categoryRule: { ...E.categoryRuleFor(cse, [only]), names: ["Cara"] } }], ppl.map((p) => (p.email === "c@x.co" ? { ...p, away: [{ from: "2000-01-01", to: "2100-01-01", kind: "leave" }] } : p)), {}, { ...E.ASSIGN_DEFAULTS })[0];
+  ok("category rule (only): Cara away, the case waits for her", !r3.pick && /Waits for Cara \(category Clinical - HCR\)/.test(r3.waitWhy), r3.waitWhy);
+  ok("category rule: matches the sub category too, and a category's own sub categories", !!E.categoryRuleFor(cse, [{ categories: ["Reports"], people: ["a"] }]) && !!E.categoryRuleFor({ category: "Payroll - Payslips" }, [{ categories: ["Payroll"], people: ["a"] }]) && !E.categoryRuleFor({ category: "Payrolls" }, [{ categories: ["Payroll"], people: ["a"] }])); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
 const log = [
@@ -250,6 +261,22 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     box = await search("");
     ok("search: empty search, no All open tickets", !box);
   }
+  // ---------- Who gets cases › Only these people for a category ----------
+  { T.E('show("assign"); AS.open = true; AS.tab = "team"; AS.draft = null; renderAssignSetup()'); await wait(150);
+    ok("Who gets cases: a section 'Only these people for a category'", /Only these people for a category/.test(T.d.getElementById("asSetup").textContent) && !!T.d.querySelector("[data-as-catadd]"));
+    T.d.querySelector("[data-as-catadd]").click(); await wait(80);
+    const other = T.E("people().find((p) => p.email && !isDev(p) && p.name !== 'You')");
+    const cat = T.E(`(() => { const k = Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned) && caseInfo(k).category); return k ? caseInfo(k).category : ""; })()`);
+    T.E(`AS.draft.s.categoryRules[0].categories = [${JSON.stringify(cat)}]; AS.draft.s.categoryRules[0].people = [${JSON.stringify(other.email)}]`);
+    T.d.querySelector("[data-as-save]").click(); await wait(300);
+    ok("category rule saved", T.E("JSON.stringify(HUB.cfg.assign.categoryRules)") === JSON.stringify([{ categories: [cat], people: [other.email], mode: "only" }]), T.E("JSON.stringify(HUB.cfg.assign.categoryRules)"));
+    const k = T.E(`Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned) && caseInfo(k).category === ${JSON.stringify(cat)})`);
+    const plan = T.E(`(() => { const b = assignPlan().batch.find((x) => x.c.key === "${k}"); return b ? { pick: b.pick && b.pick.email, others: b.ranked.filter((r) => r.email !== ${JSON.stringify(other.email)}).every((r) => r.excluded) } : null; })()`);
+    ok("Not assigned: only that person is suggested for that category; everyone else is left out", plan && (plan.pick === other.email || plan.pick === null) && plan.others, plan);
+    T.E('show("day"); S.dayLane = "team"; S.dayTones = []; S.dayLimit = 100; const q = document.getElementById("dayQ"); q.value = ""; renderDay()'); await wait(150);
+    const card = [...T.d.querySelectorAll("#dayList .wkcard")].find((c) => c.textContent.includes("CRM " + k));
+    ok("team queue: someone else can't Take it: the button is off and says who it's for", !!card && !card.querySelector("[data-take]") && new RegExp("only for " + other.name).test(card.textContent), card && card.textContent.replace(/\s+/g, " ").slice(0, 300));
+    T.E("HUB.cfg.assign.categoryRules = []; AS.open = false; S.dayLane = 'all'; S.dayLimit = 25; renderDay()"); await wait(80); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

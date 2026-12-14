@@ -59,6 +59,11 @@ function dayTeamQueue() {
     .sort((a, b) => (!!b.prioClient - !!a.prioClient) || (ENGINE.queueRank(a) - ENGINE.queueRank(b)) || (new Date(a.created || now) - new Date(b.created || now)) || String(a.key).localeCompare(String(b.key), undefined, { numeric: true }))
     .map((c, i) => { const age = c.created ? now - new Date(c.created) : 0; return { c, pos: i + 1, tone: age > 2 * 864e5 ? "red" : age > 4 * 36e5 ? "orange" : "green" }; });
 }
+/** A category rule that keeps this case for other people ("Only these people"): why I can't take it, or "". */
+function dayTakeBlock(c, me) {
+  const r = c && c.categoryRule; if (!r || r.mode === "prefer" || !me || !me.email) return "";
+  return (r.people || []).map(lc).includes(lc(me.email)) ? "" : `Category ${r.hit}: only for ${(r.names || r.people).join(", ")}`;
+}
 /** Who "Take it" gives the case to: me, with my email (from People & access when the sign-in has none). */
 function dayTaker() {
   const me = meP(); if (!me) return null;
@@ -82,7 +87,7 @@ function dayTeamCards() {
         <div class="wkmeta">${gl.colour || c.prioClient ? `<span class="stratbadge glow-${gl.colour || "red"}">★ ${esc(c.prioClient ? "Priority" : gl.type)} customer</span> ` : ""}${[c.client, c.product, c.category, c.assigned ? "in " + c.assigned : ""].filter(Boolean).map(esc).join(" · ")}</div>
         <div class="wkmeta" style="display:flex;flex-wrap:wrap;gap:4px 0">${typeof caseAgeHtml === "function" ? caseAgeHtml(c) : ""}${typeof caseEscHtml === "function" ? caseEscHtml(c) : ""}</div>
         <div class="wkwhy why-${x.tone}"><span class="pri ${x.tone}"><span class="dot" aria-hidden="true"></span>${{ red: "Urgent", orange: "Soon", green: "On track" }[x.tone]}</span> <span class="nextk">Next step:</span> someone needs to take it</div></div>
-      <div class="wkacts wkstack"><button type="button" class="btn small" data-take="${esc(k)}" ${canTake && !busy ? "" : "disabled"} ${canTake ? "" : 'title="The Hub needs your email under Settings first"'}>${busy ? "Taking…" : "Take it"}</button>
+      ${(() => { const only = dayTakeBlock(c, me); return only ? `<div class="wkacts wkstack"><button type="button" class="btn small" disabled title="${esc(only)}">Take it</button><span class="muted" style="font-size:12px;max-width:180px">${esc(only)}</span>` : `<div class="wkacts wkstack"><button type="button" class="btn small" data-take="${esc(k)}" ${canTake && !busy ? "" : "disabled"} ${canTake ? "" : 'title="The Hub needs your email under Settings first"'}>${busy ? "Taking…" : "Take it"}</button>`; })()}
         <button type="button" class="btn2 small" data-wcl-case="${esc(k)}">Open</button>
         <button type="button" class="btn2 small" data-open="${esc(u)}" ${u ? "" : "disabled"}>Open CRM</button></div>
     </article>`; }).join("")}</div>
@@ -93,6 +98,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-take]"); if (!b) return;
   const k = b.dataset.take, x = dayTeamQueue().find((y) => y.c.key === k), me = dayTaker();
   if (!x || !me || !me.email) return;
+  { const no = dayTakeBlock(x.c, me); if (no) { banner("warn", esc(no) + "."); return; } }
   b.disabled = true; b.textContent = "Taking…";
   try {
     const ok = await assignCaseTo(x.c, { email: me.email, name: me.name || me.email, reasons: ["took it from the team queue"] }, "manual");
@@ -475,7 +481,7 @@ function daySearchAll(q) {
   const row = (h) => `<li class="srow">${h}</li>`;
   const caseRows = cases.slice(0, 30).map((c) => { const [t, cls] = sits(c), u = caseUrl(c), gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, c.key) : { colour: "" };
     return row(`<span class="smain"><b>CRM ${esc(c.key)}</b> <span class="clsit clsit-${cls}">${esc(t)}</span>${gl.colour ? ` <span class="glowdot glow-${gl.colour}" title="${esc(gl.type)} client"></span>` : ""}<span class="clsub">${esc(c.subject || "")}</span><span class="muted clsub">${[c.client, c.product, c.status, cls === "bad" ? "" : "with " + (c.assigned || "–"), (c.devops || []).length ? "DevOps " + devopsOfCase(c.key).join(", ") : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
-      <span class="clbtns">${cls === "bad" ? `<button type="button" class="btn small" data-take="${esc(c.key)}">Take it</button>` : ""}<button type="button" class="btn2 small" data-wcl-case="${esc(c.key)}">Open here</button><button type="button" class="btn2 small" data-open="${esc(u)}" ${u ? "" : "disabled"}>Open CRM</button></span>`); }).join("");
+      <span class="clbtns">${cls === "bad" && !dayTakeBlock(asCase(c), dayTaker()) ? `<button type="button" class="btn small" data-take="${esc(c.key)}">Take it</button>` : ""}<button type="button" class="btn2 small" data-wcl-case="${esc(c.key)}">Open here</button><button type="button" class="btn2 small" data-open="${esc(u)}" ${u ? "" : "disabled"}>Open CRM</button></span>`); }).join("");
   const doRows = dos.slice(0, 30).map((i) => { const ks = refsOf({ devopsId: i.id }).cases, cls = doWithUs(i) ? "sup" : i.assignedName ? "dev" : "bad";
     return row(`<span class="smain"><b>DevOps ${i.id}</b> <span class="clsit clsit-${cls}">${esc(cls === "sup" ? "With support" : cls === "dev" ? "With development" : "Not assigned yet")}</span><span class="clsub">${esc(i.title || "")}</span><span class="muted clsub">${[i.client, i.state, i.assignedName ? "with " + i.assignedName : "", ks.length ? "CRM " + ks.join(", ") : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
       <span class="clbtns"><button type="button" class="btn2 small" data-wcl-do="${i.id}">Open here</button><button type="button" class="btn2 small" data-open="${esc(i.url || `https://dev.azure.com/${encodeURIComponent(S.org || "")}/_workitems/edit/${i.id}`)}">Open DevOps</button></span>`); }).join("");

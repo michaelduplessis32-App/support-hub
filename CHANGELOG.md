@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 125 · 2026-12-14 16:17
+- **Team › Assign cases › Set up › Who gets cases › Only these people for a category** (new): pick one or more categories or sub categories and the people, in order
+  - **Only these people**: nobody else is suggested or given those cases; if they're all full or away, the case waits for them (Not assigned says so). Consultants who aren't named can't **Take it** from Not assigned (team) or the search either
+  - **These people first**: they come first, anyone else can still get it
+  - a category also matches its sub categories ("Payroll" matches "Payroll - Payslips"); the first rule that matches counts
+
 ## Build 124 · 2026-12-14 16:07
 - **My work › search finds everyone's open tickets:** type a case or DevOps number, client, subject, product or person and **All open tickets** lists every open CRM case and DevOps item that matches, whoever has it: where it sits, who has it, what's linked, and **Open here** / **Open CRM** / **Open DevOps** (and **Take it** for a case nobody has). Your own matching work stays below under **In my work**
 - A number the Hub hasn't loaded (closed, or not in the lists): **Open DevOps N** and **Find CRM case N in NetSuite** right away
