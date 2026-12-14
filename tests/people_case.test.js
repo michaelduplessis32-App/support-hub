@@ -26,15 +26,13 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   const who = cards()[1]; const name = who.querySelector(".pname b").textContent;
   who.querySelector("[data-pa-open]").click(); await wait(50);
   const open = cards()[1];
-  ok("people: card has only who they are, working days and their own targets", ["Who they are", "Working days", "Their own targets"].every((h) => open.textContent.includes(h)) && !["How they work", "What they know", "Away"].some((h) => open.textContent.includes(h)));
+  ok("people: card has only who they are, working days and targets", ["Who they are", "Working days", "Targets"].every((h) => open.textContent.includes(h)) && !["How they work", "What they know", "Away"].some((h) => open.textContent.includes(h)));
   ok("people: no case-assignment fields on the card", !open.querySelector('[data-k="seniority"], [data-k="hoursPerDay"], [data-k="products"], [data-k="assignable"], [data-k="leaveFrom"], [data-hdbox]') && /Team › Assign cases › Set up/.test(open.textContent));
   ok("Settings: no client rules or client types any more", !t.d.getElementById("acKey") && !t.d.getElementById("acClients"));
   await wait(20);
   const open2 = cards()[1];
   const sat = open2.querySelector('[data-wd][value="6"]'); sat.checked = true; fire(t, sat, "change");
-  const kpiOwn = open2.querySelector('[data-pk$="|overdue"]');
-  ok("people: own targets show the team target", !!kpiOwn && /Team:/.test(kpiOwn.placeholder));
-  setv(t, kpiOwn, "1");
+  ok("people: no personal targets: everyone has the same targets", !open2.querySelector("[data-pk]") && /same targets/.test(open2.textContent));
   // search and filter
   setv(t, t.d.getElementById("acSearch"), name.slice(0, 4));
   ok("people: search narrows the list", cards().length >= 1 && cards().every((c) => c.textContent.includes(name.slice(0, 4)) || /@/.test(c.textContent)));
@@ -53,7 +51,7 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   t.d.getElementById("acSave").click(); await wait(600);
   const cfg = JSON.parse(t.E("JSON.stringify(HUB.cfg)"));
   const p = cfg.people.find((x) => x.name === name);
-  ok("save: person settings kept", p && p.workDays.includes("6") && p.kpiTargets.overdue === 1, p);
+  ok("save: person settings kept", p && p.workDays.includes("6") && !p.kpiTargets, p);
   ok("save: KPIs kept", cfg.kpis.find((x) => x.k === "escalated").on !== false && cfg.kpis.find((x) => x.k === "escalated").target === 2 && cfg.kpis.find((x) => x.k === "oldCases").days === 45);
   ok("save: client rules kept as they were", cfg.clientRules.length === 1 && cfg.clientRules[0].client === "Clover" && cfg.clientRules[0].people[0] === email && cfg.clientRules[0].priority === true, cfg.clientRules);
   ok("client rule reaches auto-assign", t.E('JSON.stringify(keyRuleFor("Clover Industries (Pty) Ltd"))').includes(email));

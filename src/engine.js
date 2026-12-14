@@ -217,11 +217,17 @@ const ENGINE = (() => {
     { k: "reminderPct", l: "Reminders actioned", s: "Last 30 days", better: "high", t: "reminderPct", unit: "%" },
   ];
   /* Everything the administrator can measure. `days` = the period/limit the measurement uses (editable). */
+  // the AHT standard targets (14 Dec 2026): the same for every consultant; working time is Mon–Fri 08:00–17:00
+  const AHT_TARGETS = [["activeSupport", 10], ["doCaseClosed", 0], ["readyToClose", 0], ["reminderPct", 90], ["newToday", 10], ["respTime", 2]];
   const KPI_CATALOG = [
+    { k: "activeSupport", l: "Active support", s: "My work › Active support right now", better: "low", strict: true, def: 10 },
+    { k: "doCaseClosed", l: "CRM case closed, DevOps still open", s: "My DevOps items still open while their CRM case is closed", better: "low", def: 0 },
+    { k: "newToday", l: "New cases assigned today", s: "Cases given to me today; less when I'm away part of the day", better: "high", def: 10, perDay: true },
+    { k: "respTime", l: "Active support response time", s: "Average working time from a case being assigned to my first response (last 7 days)", better: "low", def: 2, unit: "h" },
     { k: "open", l: "My open tickets", s: "CRM cases and DevOps items assigned to me", better: "low", unit: "", def: 10, note: "Target = most open tickets one person should have" },
     { k: "overdue", l: "DevOps past due date", s: "Open DevOps items past their due date", better: "low", def: 0 },
     { k: "stale", l: "Tickets waiting for an update", s: "Open tickets with no update in the number of days", better: "low", def: 2, days: 3 },
-    { k: "readyToClose", l: "Cases to close", s: "DevOps is done, but the CRM case is still open", better: "low", def: 0 },
+    { k: "readyToClose", l: "DevOps closed, CRM case still open", s: "The DevOps work is done, but my CRM case is still open", better: "low", def: 0 },
     { k: "closedWeek", l: "CRM cases closed", s: "Closed in the number of days", better: "high", def: 5, days: 7 },
     { k: "avgAge", l: "Age of my open cases", s: "Average days since they were logged", better: "low", def: 21, unit: "d" },
     { k: "oldCases", l: "Long-running cases", s: "Open cases logged more than the number of days ago", better: "low", def: 0, days: 30 },
@@ -427,6 +433,24 @@ const ENGINE = (() => {
     });
   }
   /** KPIs as the administrator set them up; a person's own target wins over the team's. */
+  /**
+   * Working minutes between two moments for a person: Monday to Friday 08:00–17:00 only, never on a South African public
+   * holiday, a leave or project day, or the half of a day they're off. Used for response times and for "how much of today".
+   */
+  function workMinutesBetween(p, a, b) {
+    let t0 = new Date(a).getTime(), t1 = new Date(b).getTime();
+    if (!(t1 > t0)) return 0;
+    let mins = 0; const d = new Date(t0); d.setHours(0, 0, 0, 0);
+    for (let i = 0; d.getTime() <= t1 && i < 400; i++, d.setDate(d.getDate() + 1)) {
+      const wd = d.getDay(); if (wd === 0 || wd === 6) continue;
+      if (saHoliday(d) || (p && (awayOn(p, d, "leave") || awayOn(p, d, "project")))) continue;
+      const half = p ? halfDayOn(p, d) : null; if (half === "day") continue;
+      const at = (h) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime();
+      const blocks = half === "am" ? [[at(13), at(17)]] : half === "pm" ? [[at(8), at(13)]] : [[at(8), at(17)]];
+      blocks.forEach(([x, y]) => { const lo = Math.max(x, t0), hi = Math.min(y, t1); if (hi > lo) mins += (hi - lo) / 60000; });
+    }
+    return Math.round(mins);
+  }
   function computeKpisCfg(d, person, kpis, now = Date.now()) {
     const list = (kpis && kpis.length ? kpis : DEFAULT_KPIS).filter((x) => x.on !== false && !!kpiDef(x));
     const openDo = (d.devops || []).filter((x) => !x.closed), cases = d.cases || [], openCases = cases.filter((x) => !x.closed);
@@ -434,6 +458,10 @@ const ENGINE = (() => {
       if (isCustomKpi(x)) return customKpiValue(x, d, now);
       const days = Number(x.days) || 0;
       switch (x.k) {
+        case "activeSupport": return d.activeSupport === undefined ? null : d.activeSupport;
+        case "doCaseClosed": return d.doCaseClosed === undefined ? null : d.doCaseClosed;
+        case "newToday": return d.newToday === undefined ? null : d.newToday;
+        case "respTime": return d.respMins === undefined || d.respMins === null ? null : Math.round((d.respMins / 60) * 10) / 10;
         case "open": return openDo.length + openCases.length;
         case "overdue": return openDo.filter((y) => y.due && new Date(y.due).setHours(23, 59, 59) < now).length;
         case "stale": { const cut = now - (days || 3) * DAY; return openDo.filter((y) => y.changed && new Date(y.changed) < cut).length + openCases.filter((c) => c.modified && new Date(c.modified) < cut).length; }
@@ -450,14 +478,21 @@ const ENGINE = (() => {
     };
     const rows = list.map((x) => {
       const c = kpiDef(x), value = val(x);
-      const own = person && person.kpiTargets && person.kpiTargets[x.k] !== undefined && person.kpiTargets[x.k] !== "" ? Number(person.kpiTargets[x.k]) : null;
-      const target = own !== null ? own : x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
+      // every consultant has the same targets (no personal ones); "new today" is less when they're away part of the day
+      const own = null;
+      let target = x.k === "open" && (x.target === undefined || x.target === null || x.target === "") ? Number(person && person.max) || 10 : Number(x.target);
+      let note = "";
+      if (c.perDay && d.availToday !== undefined) {
+        if (d.availToday <= 0) { note = "Not counted today (weekend, public holiday, leave or project)"; }
+        else if (d.availToday < 1) { target = Math.max(1, Math.round(target * d.availToday)); note = `Less today: ${Math.round(d.availToday * 9 * 10) / 10} of 9 working hours`; }
+      }
       let status = "none";
-      if (value === null || value === undefined || c.better === "info") status = "none";
+      if (value === null || value === undefined || c.better === "info" || (c.perDay && d.availToday !== undefined && d.availToday <= 0)) status = "none";
+      else if (c.better === "low" && c.strict) status = value < target ? "ok" : value < target + Math.max(1, Math.ceil(target * 0.5)) ? "warn" : "bad";
       else if (c.better === "low") status = value <= target ? "ok" : value <= target + Math.max(1, Math.ceil(target * 0.5)) ? "warn" : "bad";
       else status = value >= target ? "ok" : value >= target * 0.7 ? "warn" : "bad";
       const s = c.days ? c.s.replace("the number of days", `${x.days || c.days} days`) : c.s;
-      return { k: x.k, l: x.label || c.l, s, better: c.better, unit: c.unit || "", value, target: c.better === "info" ? null : target, own: own !== null, status };
+      return { k: x.k, l: x.label || c.l, s, better: c.better, strict: !!c.strict, unit: c.unit || "", value, target: c.better === "info" ? null : target, own: own !== null, status, note };
     });
     const bad = rows.filter((r) => r.status === "bad").length, warn = rows.filter((r) => r.status === "warn").length;
     return { values: Object.fromEntries(rows.map((r) => [r.k, r.value])), rows, overall: bad >= 2 ? "Off track" : bad === 1 || warn >= 2 ? "Needs attention" : "On track" };
@@ -1313,7 +1348,7 @@ const ENGINE = (() => {
     const left = full * Math.max(0.3, 1 - (Number(item.ageDays) || 0) / (t * 2));
     return Math.round((item.waitingDevops ? left * 0.25 : left) * 10) / 10;
   }
-  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, categoryRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
+  return { typeRank, queueRank, awayRanges, awayOn, nextAway, KPI_CATALOG, DEFAULT_KPIS, AHT_TARGETS, workMinutesBetween, kpisFromTargets, computeKpisCfg, KPI_FIELDS, KPI_WHICH, KPI_CALC, isCustomKpi, kpiNeedsDays, describeKpi, kpiDef, customKpiValue, weekRange, leaveDaysInWeek, weekStatus, dayStats, awayCounts, saHolidays, saHoliday, remBoard, hoursLeft, availableHours, fairShare, ASSIGN_DEFAULTS, ASSIGN_PRESETS, ASSIGN_FACTORS, caseDifficulty, measurePace, finishPlan, rankConsultants, assignBatch, halfDayOn, robot, crmWaitingOn, devopsWaitingOn, wordHit, subjectRuleFor, categoryRuleFor, clientRuleFor, isSupportWork, AUTO_FIELDS, AUTO_OPS, NO_VALUE_OPS, AUTO_EVENTS, AUTO_VARS, ACTION_TYPES, matchConditions, testCondition, diffEvents, eventMatches, repeatAllows, fillTemplate, describeAutomation, validateAutomation, daysWords, everySlotDue, everySlots, inWorkHours,
     plannedText, parseDuration, fmtMinutes, TEAMS_DEFAULTS, workDaysBetween, addWorkDays, teamsSlotDue, teamsNextSlot, pickReminders, teamsMessage, SCHED_TYPES, remindAt, dueReminders, schedGroups, onLeave, samePerson, listOf, scoreCandidates, linkCheck, devopsInText, computeKpis, summarise, DEFAULT_WEIGHTS, DEFAULT_TARGETS, KPI_DEFS };
 })();
 if (typeof module !== "undefined") module.exports = ENGINE;

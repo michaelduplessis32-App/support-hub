@@ -2,6 +2,17 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 131 · 2026-12-14 22:39
+- **My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):
+  - **Active support**: fewer than 10 (the number on My work › Active support)
+  - **CRM case closed, DevOps still open**: none
+  - **DevOps closed, CRM case still open**: none
+  - **Reminders attended to**: 90% or more
+  - **New cases assigned today**: 10 or more; fewer expected when someone is away part of the day (e.g. a morning off: 4 of 9 hours → 4), and not counted on a weekend, public holiday, leave or project day
+  - **Active support response time**: under 2 working hours on average (last 7 days), from a case becoming theirs to their first response (the status moving on from Not Started, or an email, activity, status or time from the Hub); a case still waiting counts once it's past 2 working hours
+- **Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted
+- **Not assigned (team): "Take it" is now "Grab"**
+
 ## Build 130 · 2026-12-14 22:28
 - **Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team "Call Centre"): tick **Can sign in** to bring someone back
 - The support team everywhere leaves out people who are switched off

@@ -162,6 +162,12 @@ function normaliseCfg(c) {
   out.automations = Array.isArray(c && c.automations) ? c.automations : [];
   out.automation = { on: false, runnerHub: "", runnerName: "", ...((c && c.automation) || {}) };
   out.kpis = Array.isArray(c && c.kpis) && c.kpis.length ? c.kpis : ENGINE.kpisFromTargets(out.targets || {});
+  // 14 Dec 2026 (Michael): the same targets for every consultant (My targets), set once; personal targets are dropped
+  if (!(c && c.ahtTargets1)) {
+    out.kpis = ENGINE.AHT_TARGETS.map(([k, target]) => ({ k, on: true, target }));
+    out.people = (out.people || []).map((p) => { const x = { ...p }; delete x.kpiTargets; return x; });
+    out.ahtTargets1 = true;
+  }
   out.clientRules = Array.isArray(c && c.clientRules) ? c.clientRules : [];
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
@@ -643,6 +649,64 @@ function personData(p) {
     closedKnown: crmCols().closedAt >= 0 || crmCols().modified >= 0,
   };
 }
+/* ---------- the AHT targets (My targets): the extra numbers they need ---------- */
+/** Response times: when an active support case became someone's, and when they first responded (status moved on from
+    Not Started / New, or they emailed, logged an activity or changed it from the Hub). Kept in this browser. */
+const RESP_NEW = /^(not\s*started|new|open|unassigned)?$/i;
+function respStore() { return store.get("sh.resp", null) || {}; }
+let respSig = "";
+function respTrack() {
+  const d = tabCrm(); if (!d || !d.rows) return;
+  const sig = (d.importedAt || "") + ":" + Object.keys(d.rows).length + ":" + ((HUB.cfg && HUB.cfg.allocations) || []).length;
+  if (sig === respSig) return; respSig = sig;
+  const R = respStore(), now = Date.now(), sup = supportPeople(); let changed = false;
+  Object.keys(d.rows).forEach((k) => {
+    const c = caseInfo(k); if (!c || c.closed) return;
+    const who = sup.find((p) => ENGINE.samePerson(c.assigned, p)); if (!who) return;
+    let r = R[k];
+    if (!r || lc(r.to) !== lc(who.email)) {
+      // when it became theirs: the Hub's own assignment, else a new case logged with them, else now (first seen with them, still new)
+      const a = ((HUB.cfg && HUB.cfg.allocations) || []).filter((x) => String(x.caseKey) === String(k) && lc(x.to) === lc(who.email)).pop();
+      const fresh = RESP_NEW.test(String(c.status || "").trim());
+      const at = a ? a.at : fresh && c.created && now - new Date(c.created) < 2 * 864e5 ? new Date(c.created).toISOString() : fresh ? new Date(now).toISOString() : null;
+      if (!at) return;                                                            // already being worked on before the Hub saw it
+      r = R[k] = { to: lc(who.email), at, first: null }; changed = true;
+    }
+    if (!r.first && !RESP_NEW.test(String(c.status || "").trim())) { const m = c.modified ? new Date(c.modified).getTime() : 0; r.first = new Date(m && m >= new Date(r.at).getTime() ? m : now).toISOString(); changed = true; }
+  });
+  // keep 30 days
+  Object.keys(R).forEach((k) => { if (now - new Date(R[k].at) > 30 * 864e5) { delete R[k]; changed = true; } });
+  if (changed) store.set("sh.resp", R);
+}
+/** The consultant responded from the Hub (email, activity, status, time): their first response, if it's the first. */
+function respMark(caseKey) {
+  const R = respStore(), r = R[String(caseKey)], me = lc((S.me && S.me.email) || "");
+  if (r && !r.first && (!me || r.to === me)) { r.first = new Date().toISOString(); store.set("sh.resp", R); }
+}
+/** Average working minutes to first response over the last 7 days (cases still waiting count once past 2 working hours). */
+function respMinsOf(p) {
+  respTrack();
+  const R = respStore(), now = Date.now(), xs = [];
+  Object.values(R).forEach((r) => {
+    if (r.to !== lc(p.email) || now - new Date(r.at) > 7 * 864e5) return;
+    if (r.first) xs.push(ENGINE.workMinutesBetween(p, r.at, r.first));
+    else { const w = ENGINE.workMinutesBetween(p, r.at, now); if (w > 120) xs.push(w); }
+  });
+  return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
+}
+/** Everything My targets needs for a person. */
+function targetData(p) {
+  const d = personData(p), now = new Date();
+  const t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+  const at = (h) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), h);
+  const mine = devopsAll().filter((i) => !isDoClosed(i) && (lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p))));
+  d.activeSupport = typeof activeSupportCount === "function" ? activeSupportCount(p) : undefined;
+  d.doCaseClosed = mine.filter((i) => { const ks = refsOf({ devopsId: i.id }).cases; return ks.length && ks.every((k) => { const c = caseInfo(k); return c && c.closed; }); }).length;
+  d.newToday = ENGINE.dayStats(d, Date.now(), { start: t0.getTime(), end: Date.now() }).newIn;
+  d.availToday = ENGINE.workMinutesBetween(p, at(8), at(17)) / 540;
+  d.respMins = respMinsOf(p);
+  return d;
+}
 const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function openLink(url) { const u = safeUrl(url); if (u) window.open(u, "_blank", "noopener"); }
@@ -905,11 +969,16 @@ function renderDay() {
   // scorecard
   { const kp = $("dayKpis") && $("dayKpis").closest("section"); if (kp) kp.hidden = !!view.all; const tp = $("dayTodos") && $("dayTodos").closest("section"); if (tp) tp.hidden = !!view.all; }
   if (view.all) { $("daySchedPanel").hidden = false; renderDaySched(view); return; }
-  const k = ENGINE.computeKpisCfg(personData(me), me, HUB.cfg && HUB.cfg.kpis);
+  const k = ENGINE.computeKpisCfg(targetData(me), me, HUB.cfg && HUB.cfg.kpis);
   renderWeekStatus($("dayWeek"), ENGINE.weekStatus(personData(me), me));
   const OVERALL_WORDS = { "On track": "On target", "Needs attention": "Some targets need attention", "Off track": "Behind on targets" };
   $("dayOverall").innerHTML = `<span class="pill ${k.overall === "On track" ? "ok" : k.overall === "Off track" ? "bad" : "warn"}">${OVERALL_WORDS[k.overall] || k.overall}</span>`;
-  $("dayKpis").innerHTML = k.rows.map((r) => `<span title="${esc(r.s)}">${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${r.target !== null && r.target !== undefined ? `Aim: ${r.better === "high" ? "at least" : r.target === 0 ? "none" : "no more than"}${r.target === 0 && r.better !== "high" ? "" : " " + r.target + (r.unit === "d" ? " days" : r.unit || "")}` : esc(r.s)}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.value + (r.unit === "d" ? " days" : r.unit || "")}</span>`).join("");
+  const unitOf = (u, v) => (u === "d" ? " days" : u === "h" ? "" : u || "");
+  const hm = (h) => { const m = Math.round(h * 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") + " min" : ""}`; };
+  const aim = (r) => r.target === null || r.target === undefined ? esc(r.s)
+    : r.unit === "h" ? `Aim: under ${r.target} working hours`
+    : (() => { const u = r.unit === "%" ? "%" : r.unit === "d" ? " days" : ""; return `Aim: ${r.better === "high" ? `${r.target}${u} or more` : r.target === 0 ? "none" : r.strict ? `fewer than ${r.target}${u}` : `no more than ${r.target}${u}`}`; })();
+  $("dayKpis").innerHTML = k.rows.map((r) => `<span title="${esc(r.s)}">${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${aim(r)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.unit === "h" ? hm(r.value) : r.value + unitOf(r.unit, r.value)}</span>`).join("");
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
@@ -970,7 +1039,7 @@ function renderRefreshTimes() {
 /* ---------- Performance (admin) ---------- */
 function renderPerf() {
   const list = people().filter((p) => p.active !== false && p.role !== "admin" || (p.active !== false && casesOf(p).length + personData(p).devops.length > 0));
-  const res = list.map((p) => ({ p, k: ENGINE.computeKpisCfg(personData(p), p, HUB.cfg.kpis) }));
+  const res = list.map((p) => ({ p, k: ENGINE.computeKpisCfg(targetData(p), p, HUB.cfg.kpis) }));
   const n = (s) => res.filter((r) => r.k.overall === s).length;
   $("pfTiles").innerHTML = [
     { l: "On track", v: n("On track"), s: "Meeting their targets", cls: "good" },

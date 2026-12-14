@@ -36,10 +36,16 @@ async function nsAct(action, params) {
   if (!nsCan(action)) throw new Error(NSCAP.version ? "Your NetSuite connector is an older version. Ask the NetSuite administrator to update it so you can do this from the Hub." : "NetSuite is still connecting. Try again in a moment.");
   const reqId = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const timeout = action === "sendEmail" || action === "file" ? 60000 : 30000;
-  try { return await nsRequest(action, params, timeout, reqId); }
+  try { const r = await nsRequest(action, params, timeout, reqId);
+    // the consultant did something on the case from the Hub: that's their first response (for the response-time target)
+    if (/^(sendEmail|addTask|logTime|setStatus|completeTask)$/.test(action) && typeof respMark === "function" && W.caseKey) respMark(W.caseKey);
+    return r; }
   catch (e) {
     if (e.message !== "timeout") throw e;
-    try { return await nsRequest(action, params, timeout, reqId); }
+    try { const r = await nsRequest(action, params, timeout, reqId);
+    // the consultant did something on the case from the Hub: that's their first response (for the response-time target)
+    if (/^(sendEmail|addTask|logTime|setStatus|completeTask)$/.test(action) && typeof respMark === "function" && W.caseKey) respMark(W.caseKey);
+    return r; }
     catch (e2) { throw new Error(e2.message === "timeout" ? (WRITE_ACTIONS.includes(action) ? "NetSuite didn't answer in time. Refresh this panel to check whether the change was made before trying again." : "NetSuite didn't answer in time. Try again.") : e2.message); }
   }
 }

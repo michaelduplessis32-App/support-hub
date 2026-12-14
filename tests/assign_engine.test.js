@@ -132,7 +132,7 @@ ok("working days: skips Tuesday", f.finish === ymd(2), f);
 const kd = { devops: [{ closed: false, due: ago(2), changed: ago(10) }], cases: [{ closed: false, created: ago(40), modified: ago(1), status: "Escalated" }, { closed: true, created: ago(20), closedAt: ago(10) }, { closed: true, created: ago(9), closedAt: ago(6) }], reminders: [] };
 const kr = E.computeKpisCfg(kd, { max: 10, kpiTargets: { oldCases: 1 } }, [{ k: "oldCases", on: true, target: 0, days: 30 }, { k: "escalated", on: true, target: 0 }, { k: "closeDays", on: true, target: 5 }, { k: "closedWeek", on: true, target: 1, days: 14 }, { k: "stale", on: false }], NOW);
 ok("KPIs: only the ones switched on", kr.rows.map((y) => y.k).join() === "oldCases,escalated,closeDays,closedWeek");
-ok("KPIs: own target wins", kr.rows[0].value === 1 && kr.rows[0].target === 1 && kr.rows[0].own && kr.rows[0].status === "ok");
+ok("KPIs: the same target for everyone (a personal one is ignored)", kr.rows[0].value === 1 && kr.rows[0].target === 0 && !kr.rows[0].own && kr.rows[0].status !== "ok");
 ok("KPIs: escalated, time to close, closed in 14 days", kr.rows[1].value === 1 && kr.rows[1].status !== "ok" && kr.rows[2].value === 6.5 && kr.rows[3].value === 2 && /14 days/.test(kr.rows[3].s), kr.rows);
 ok("KPIs: old targets carry over", E.kpisFromTargets({ closePerWeek: 8, updateDays: 5 }).find((y) => y.k === "closedWeek").target === 8 && E.kpisFromTargets({ updateDays: 5 }).find((y) => y.k === "stale").days === 5);
 ok("presets exist", Object.keys(E.ASSIGN_PRESETS).length === 5 && E.ASSIGN_FACTORS.length === 9);

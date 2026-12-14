@@ -39,7 +39,7 @@ ok("plain description", E.describeKpi({ what: "cases", which: "closed", days: 30
   const r = E.computeKpisCfg(d, { name: "X", kpiTargets: { c_a: 1 } }, kpis, now);
   const row = r.rows.find((y) => y.k === "c_a");
   ok("scorecard: own measurement is on it with its name", row && row.l === "Payroll closed" && row.value === 2);
-  ok("scorecard: a person's own target works for it", row && row.target === 1 && row.status === "ok" && row.own);
+  ok("scorecard: everyone has the same target (a personal one is ignored)", row && row.target === Number(kpis.find((y) => y.k === "c_a").target) && !row.own, row);
   ok("scorecard: switched off = not shown", !E.computeKpisCfg(d, {}, [{ ...kpis[1], on: false }], now).rows.length);
 }
 // week: Mon 7 Dec – Sun 13 Dec

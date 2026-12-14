@@ -58,6 +58,21 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
   const r3 = E.assignBatch([{ ...cse, categoryRule: { ...E.categoryRuleFor(cse, [only]), names: ["Cara"] } }], ppl.map((p) => (p.email === "c@x.co" ? { ...p, away: [{ from: "2000-01-01", to: "2100-01-01", kind: "leave" }] } : p)), {}, { ...E.ASSIGN_DEFAULTS })[0];
   ok("category rule (only): Cara away, the case waits for her", !r3.pick && /Waits for Cara \(category Clinical - HCR\)/.test(r3.waitWhy), r3.waitWhy);
   ok("category rule: matches the sub category too, and a category's own sub categories", !!E.categoryRuleFor(cse, [{ categories: ["Reports"], people: ["a"] }]) && !!E.categoryRuleFor({ category: "Payroll - Payslips" }, [{ categories: ["Payroll"], people: ["a"] }]) && !E.categoryRuleFor({ category: "Payrolls" }, [{ categories: ["Payroll"], people: ["a"] }])); }
+{ // the AHT targets: the same for everyone, working time Mon–Fri 08:00–17:00
+  const K = E.AHT_TARGETS.map(([k, target]) => ({ k, on: true, target }));
+  const row = (d, k) => E.computeKpisCfg(d, { name: "X", kpiTargets: { activeSupport: 50 } }, K).rows.find((r) => r.k === k);
+  ok("targets: the six, in order", E.computeKpisCfg({}, {}, K).rows.map((r) => r.k).join() === "activeSupport,doCaseClosed,readyToClose,reminderPct,newToday,respTime");
+  ok("targets: Active support fewer than 10: 9 on target, 10 not (a personal target is ignored)", row({ activeSupport: 9 }, "activeSupport").status === "ok" && row({ activeSupport: 10 }, "activeSupport").status !== "ok" && row({ activeSupport: 9 }, "activeSupport").target === 10);
+  ok("targets: CRM closed / DevOps open and DevOps closed / CRM open: none", row({ doCaseClosed: 0 }, "doCaseClosed").status === "ok" && row({ doCaseClosed: 1 }, "doCaseClosed").status !== "ok" && row({ cases: [{ closed: false, readyToClose: true }] }, "readyToClose").status !== "ok");
+  ok("targets: reminders 90% or more", row({ reminders: Array.from({ length: 10 }, (_, i) => ({ at: new Date().toISOString(), status: i < 9 ? "acted" : "ignored" })) }, "reminderPct").status === "ok" && row({ reminders: Array.from({ length: 10 }, (_, i) => ({ at: new Date().toISOString(), status: i < 8 ? "acted" : "ignored" })) }, "reminderPct").status !== "ok");
+  ok("targets: 10 new cases today on a full day", row({ newToday: 10, availToday: 1 }, "newToday").status === "ok" && row({ newToday: 6, availToday: 1 }, "newToday").status !== "ok");
+  const half = row({ newToday: 5, availToday: 4 / 9 }, "newToday");
+  ok("targets: away half the day: fewer new cases expected (4 of 9 hours → 4)", half.target === 4 && half.status === "ok" && /Less today/.test(half.note), half);
+  const off = row({ newToday: 0, availToday: 0 }, "newToday");
+  ok("targets: on leave, a project, a weekend or a public holiday: new cases today not counted", off.status === "none" && /Not counted today/.test(off.note), off);
+  ok("targets: response time under 2 working hours: 90 min on target, 3 h not", row({ respMins: 90 }, "respTime").value === 1.5 && row({ respMins: 90 }, "respTime").status === "ok" && row({ respMins: 180 }, "respTime").status !== "ok");
+  ok("working time: Friday 16:00 → Monday 09:00 is 2 hours; a public holiday and leave don't count", E.workMinutesBetween({}, "2026-12-11T16:00:00", "2026-12-14T09:00:00") === 120 && E.workMinutesBetween({}, "2026-12-15T16:30:00", "2026-12-17T08:30:00") === 60 && E.workMinutesBetween({ away: [{ from: "2026-12-14", to: "2026-12-14", kind: "project" }] }, "2026-12-14T08:00:00", "2026-12-14T17:00:00") === 0);
+  ok("working time: a morning off counts only the afternoon", E.workMinutesBetween({ halfDays: [{ date: "2026-12-14", part: "am" }] }, "2026-12-14T08:00:00", "2026-12-14T17:00:00") === 240); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
 const log = [
@@ -307,6 +322,23 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Call Centre: switched off once (Freddy, Petunia, Phidolia); Basim stays on", JSON.stringify(r.off) === JSON.stringify(["Freddy Mahlaka", "Petunia Thipe", "Phidolia Moloto"]) && r.basim !== false && r.team === "Call Centre" && r.assignable === false && r.kept === 7, r);   // 4 + the Development team (3)
     ok("Call Centre: not in the support team (Staff performance, Away today, the team queue)", JSON.stringify(r.support) === JSON.stringify(["Basim Padayachee"]), r.support);
     ok("Call Centre: switched back on by the administrator stays on", r.again === true, r); }
+  // ---------- My targets on My day: the AHT targets ----------
+  { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { const c = normaliseCfg({ people: [{ name: "A", email: "a@x.co", kpiTargets: { open: 3 } }], kpis: [{ k: "open", on: true, target: 4 }] }); return { kpis: c.kpis, pt: c.people[0].kpiTargets }; } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("targets: set once for every Hub: the six AHT targets; personal targets dropped", r.kpis.map((x) => x.k + ":" + x.target).join() === "activeSupport:10,doCaseClosed:0,readyToClose:0,reminderPct:90,newToday:10,respTime:2" && r.pt === undefined, r);
+    T.E(`HUB.cfg.kpis = ENGINE.AHT_TARGETS.map(([k, target]) => ({ k, on: true, target })); show("day"); renderDay()`); await wait(150);
+    const box = T.d.getElementById("dayKpis").textContent.replace(/\s+/g, " ");
+    ok("My targets: Active support (fewer than 10), CRM closed/DevOps open (none), DevOps closed/CRM open (none), reminders (90% or more), new today (10 or more), response (under 2 working hours)", /Active support\s*Aim: fewer than 10/.test(box) && /CRM case closed, DevOps still open\s*Aim: none/.test(box) && /DevOps closed, CRM case still open\s*Aim: none/.test(box) && /Reminders attended to\s*Aim: 90% or more/.test(box) && /New cases assigned today\s*Aim: (\d+) or more/.test(box) && /Active support response time\s*Aim: under 2 working hours/.test(box), box);
+    const me = T.E("meP()"), td = T.E("(() => { const d = targetData(dayPerson().person || meP()); return { a: d.activeSupport, n: d.newToday, av: d.availToday }; })()");
+    ok("My targets: Active support is the number on My work", td.a === Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent), td);
+    // response time: a case given to me 3 working hours ago, still not touched, then answered
+    const k = T.E(`Object.keys(tabCrm().rows).find((k) => caseInfo(k) && !caseInfo(k).closed && ENGINE.samePerson(caseInfo(k).assigned, dayTaker()))`);
+    if (k) { T.E(`(() => { const R = {}; const t = new Date(); t.setHours(9, 0, 0, 0); do { t.setDate(t.getDate() - 1); } while (t.getDay() === 0 || t.getDay() === 6 || ENGINE.saHoliday(t)); R["${k}"] = { to: lc(dayTaker().email), at: t.toISOString(), first: null }; store.set("sh.resp", R); respSig = "x"; })()`);
+      const w = T.E(`ENGINE.workMinutesBetween(dayTaker(), (store.get("sh.resp")["${k}"]).at, Date.now())`);
+      ok("response: a case still waiting past 2 working hours (since 09:00 on the last working day) counts, in working time only", T.E("respMinsOf(dayTaker())") === (w > 120 ? w : null), { w, got: T.E("respMinsOf(dayTaker())") });
+      T.E(`W.caseKey = "${k}"; S.me = S.me || {}; respMark("${k}")`);
+      ok("response: answering from the Hub stamps the first response", !!T.E(`store.get("sh.resp")["${k}"].first`)); }
+    ok("Grab: the button on Not assigned (team) says Grab", (T.E('S.dayLane = "team"; renderDay(); 1'), [...T.d.querySelectorAll("#dayList [data-take]")].every((b) => b.textContent === "Grab")) && !/Take it/.test(T.d.getElementById("dayList").textContent));
+    T.E('S.dayLane = "all"; renderDay()'); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));
@@ -332,7 +364,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Teams on assigning: switched off, no message", T.E("window.__tm.length") === 0);
     T.E("HUB.cfg.assign.notifyTeams = true; teamsSendTo = window.__tsend"); }
   // scorecard (targets) in plain words
-  ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
+  ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /Active support/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);
   // reminder board
   T.E('show("follow")'); await wait(300);

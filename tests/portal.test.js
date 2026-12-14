@@ -79,7 +79,7 @@ const nsPayload = (meName) => ({ source: "aht-support-hub", version: 2, user: me
   const clients = [...t.d.querySelectorAll(".daytable tbody tr td:nth-child(5)")].map((x) => x.textContent).filter((x) => x !== "—");
   ok("staff: Do next sorts by column", clients.join() === [...clients].sort((a, b) => a.localeCompare(b)).join(), clients.join());
   t.d.querySelector('[data-dsort="rank"]').click(); await wait(50);
-  ok("staff: scorecard shows", t.d.getElementById("dayKpis").children.length === 14 && /On target|Some targets need attention|Behind on targets/.test(t.d.getElementById("dayOverall").textContent));
+  ok("staff: scorecard shows", t.d.getElementById("dayKpis").children.length >= 6 && /On target|Some targets need attention|Behind on targets/.test(t.d.getElementById("dayOverall").textContent));
   // insights
   await t.E("openInsight({ caseKey: '10500' })");
   await wait(300);
