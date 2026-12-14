@@ -65,7 +65,15 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
       const row = () => JSON.parse(t.E(`JSON.stringify(doNextRows().find((r) => r.kind === "case" && r.key === "${pick.ck}"))`));
       t.E(`tabCrm().rows["${pick.ck}"].modified = new Date(Date.now() - 20 * 86400000).toISOString(); tabCrm().rows["${pick.ck}"].created = new Date(Date.now() - 40 * 86400000).toISOString()`);
       t.E(`${src}.forEach((d) => { d.assignedEmail = "dev.person@aht.co.za"; d.assignedName = "Dev Person"; })`);
-      ok("DevOps with the developers: the case is Waiting for development, not Urgent", row().tone === "green" && /^Waiting for development: DevOps \d+ \([^)]*Dev Person\)/.test(row().why), row());
+      // the sample cases have no "last modified" column: add one for this case
+      const setMod = (days) => t.E(`(() => { const d = tabCrm(), r = d.rows["${pick.ck}"]; if (!d.cols.includes("Date Last Modified")) d.cols.push("Date Last Modified"); const i = d.cols.indexOf("Date Last Modified"); r.all[i] = new Date(Date.now() - ${days} * 86400000).toISOString(); return crmCols().modified; })()`);
+      setMod(20);
+      ok("DevOps with the developers, client not updated in 20 days: Soon (keep the client posted), With development, never Urgent", row().tone === "orange" && row().lane === "dev" && /^Keep the client posted: no update on the case in 20 days · Waiting for development: DevOps \d+ \([^)]*Dev Person\)/.test(row().why), row());
+      setMod(1);
+      ok("DevOps with the developers, client updated yesterday: On track, Waiting for development", row().tone === "green" && row().lane === "dev" && /^Waiting for development: DevOps \d+ \([^)]*Dev Person\)/.test(row().why), row());
+      t.E('HUB.cfg.dayRules = { waitingStale: { tone: "red" } }'); setMod(20);
+      ok("…even set to red, waiting for development stays Soon at most", row().tone === "orange", row());
+      t.E('HUB.cfg.dayRules = {}'); setMod(1);
       t.E(`${src}.forEach((d) => { d.assignedEmail = people()[0].email; d.assignedName = people()[0].name; })`);
       t.E('HUB.cfg.dayRules = { noUpdate: { days: -1 } }');
       ok("DevOps with the support team: the normal rules apply again (not 'waiting for development')", !/development/.test(row().why), row());
@@ -83,7 +91,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     t.E('HUB.cfg.dayRules = {}');
     ok("My day: robots in traffic-light colours", [...t.d.querySelectorAll(".wkcard .robot")].every((r) => /\b(green|orange|red|grey)\b/.test(r.className)));
   }
-  ok("My day: list grouped by what it needs", t.d.querySelectorAll(".wkcard").length >= 3 && /Do first/.test(t.d.getElementById("dayList").textContent));
+  ok("My day: list in two sections (Active support, With development), each by status", t.d.querySelectorAll(".wkcard").length >= 3 && !!t.d.querySelector("#dayList .lanesec.lane-sup") && /Urgent|Soon|On track/.test(t.d.querySelector("#dayList .lanesec .wkgroup h3").textContent), t.d.getElementById("dayList").textContent.slice(0, 200));
   ok("My day: Up next with buttons", /Up next/i.test(t.d.getElementById("dayNext").textContent) && !!t.d.querySelector(".upnext [data-wtab-open]"));
   ok("consultants don't see unassigned cases", !t.d.getElementById("dayUnassigned").textContent.trim());
   ok("no timer runs until the consultant starts one", !t.d.getElementById("timerPill") && t.E("S.workTimer") === null);
@@ -224,7 +232,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(1000);
   { const toneOf = (re) => t.E(`(() => { const r = doNextRows().find((x) => ${re}.test(x.why)); return r ? r.tone : null; })()`);
     t.E('show("access")'); await wait(200);
-    ok("Settings: My day colours card lists every rule", t.d.querySelectorAll("#acDayRules [data-drd]").length === 4 && t.d.querySelectorAll("#acDayRules tr").length === 12);
+    ok("Settings: My day colours card lists every rule", t.d.querySelectorAll("#acDayRules [data-drd]").length === 5 && t.d.querySelectorAll("#acDayRules tr").length === 13);
     t.d.querySelector('#acDayRules [data-drt="reminder"][data-tone="red"]').click(); await wait(30);
     { const d = t.d.querySelector('#acDayRules [data-drd="dueSoon"]'); d.value = "4"; d.dispatchEvent(new t.w.Event("input", { bubbles: true })); }
     t.d.getElementById("acSave").click(); await wait(300);

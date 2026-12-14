@@ -567,3 +567,20 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .dpbar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);margin-right:8px;vertical-align:middle;overflow:hidden}
 .dpbar span{display:block;height:100%;border-radius:4px}.dpbar .c{background:var(--green,#1f9d55)}.dpbar .a{background:var(--accent)}
 .dprem{font-size:13px}.dprem .ign{color:var(--red);font-weight:600}
+
+/* My day: Active support / With development */
+.daylanes{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.lanetabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.lanetabs{grid-template-columns:1fr}}
+.lanetab{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);cursor:pointer;font:inherit;color:inherit;border-left-width:5px}
+.lanetab.lane-sup{border-left-color:#0f766e}.lanetab.lane-dev{border-left-color:#7c3aed}.lanetab:not(.lane-sup):not(.lane-dev){border-left-color:var(--muted)}
+.lanetab[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card,#fff))}
+.lanetab .lanel{font-weight:700;font-size:15px}.lanetab .lanen{grid-row:span 2;font-size:26px;font-weight:700}.lanetab .lanes{display:flex;gap:10px;font-size:12.5px;flex-wrap:wrap}
+.tonefilter,.ownerstrip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tonechip[aria-pressed="true"],.ownchip[aria-pressed="true"],.ownerstrip .chip[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
+.lane{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.01em;white-space:nowrap}
+.lane.lane-sup{background:#ccfbf1;color:#115e59}.lane.lane-dev{background:#ede9fe;color:#5b21b6}
+[data-theme="dark"] .lane.lane-sup{background:#134e4a;color:#99f6e4}[data-theme="dark"] .lane.lane-dev{background:#3b2370;color:#ddd6fe}
+.lanesec{border-left:4px solid var(--line);padding-left:12px;margin-top:8px}.lanesec.lane-sup{border-left-color:#0f766e}.lanesec.lane-dev{border-left-color:#7c3aed}
+.laneh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:17px;margin:4px 0 6px}.laneh .muted{font-size:13px;font-weight:400}
+.wkwhy .nextk{font-weight:700}

@@ -2,6 +2,15 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 111 · 2026-12-14 09:22
+- **My day › My work split in two:** **Active support** (the case is with us: new cases, follow-ups, DevOps items assigned to support, cases or DevOps to close) and **With development** (every open DevOps item on the case is with the developers)
+  - three boxes at the top: Active support, With development and All my work, each with how many and how many are urgent or soon. Click one to show only that work (remembered)
+  - All my work: two sections, Active support first, then With development, each grouped Urgent / Soon / On track
+  - **Status filter:** Urgent, Soon, On track (one or more, with counts); Show all statuses clears it
+  - every work item says which work it is (Active support / With development) and its **Next step**; the List layout has the same filters, the badge and a Next step column
+  - Everyone (Michael): one chip per consultant with their support and development work and urgent count; click one to see only their work
+- **New colour rule:** work with development whose CRM case had no update for more than 5 days shows **Soon**: "Keep the client posted". It never turns Urgent. Change it under Settings › My day colours
+
 ## Build 110 · 2026-12-11 22:34
 - Staff performance: **Days available** count South African working days only: Monday to Friday, public holidays left out (New Year, Human Rights Day, Good Friday, Family Day, Freedom Day, Workers' Day, Youth Day, Women's Day, Heritage Day, Reconciliation, Christmas, Day of Goodwill; a holiday on a Sunday moves to the Monday)
 - **Reminders** column (shorter heading): ✓ attended to and ✗ ignored in the period

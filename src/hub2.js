@@ -634,6 +634,7 @@ const DAY_RULE_DEFS = [
   { k: "newCase", l: "New CRM case (first response), opened within", days: 1, unit: "days", tone: "red" },
   { k: "noUpdateLong", l: "No update for more than", days: "", unit: "days (leave empty to not use this)", tone: "red", optional: true },
   { k: "noUpdate", l: "No update for more than", days: 5, unit: "days", tone: "red" },
+  { k: "waitingStale", l: "Waiting for development, but the client hasn't had an update on the CRM case for more than", days: 5, unit: "days (keep the client posted; never Urgent)", tone: "orange" },
   { k: "waiting", l: "CRM case is waiting for development (its open DevOps items are with the developers, not with the support team)", tone: "green" },
   { k: "other", l: "Everything else (work in progress)", tone: "green" },
 ];
@@ -674,7 +675,7 @@ function doNextRows(view = dayPerson()) {
     else if (i.changed && ageDays(i.changed) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(i.changed), "day")}`; }
     const flags = { overdue: isOver(i), reminder: remOn.has(i.id), closeDo: !!(ci && ci.closed) };
     if (flags.closeDo && rank < 2) why += ` · case ${ck} is closed`;
-    rows.push({ kind: "do", ck, refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
+    rows.push({ lane: "support", kind: "do", ck, refs: refsOf({ devopsId: i.id }), id: i.id, nr: String(i.id), title: i.title, client: i.client || (ci && ci.client) || "", product: i.product || "", status: i.state, rank, tone, why, flags, url: i.url, action: "Update DevOps", age: i.changed });
   });
   casesOf(me).filter((c) => !c.closed).forEach((c) => {
     const ds = devopsOfCase(c.key).map(doById).filter(Boolean);
@@ -682,7 +683,9 @@ function doNextRows(view = dayPerson()) {
     let rank = 6, tone = dayRule("other").tone, why = "In progress", action = "Open case";
     const nc = dayRule("newCase"), nul = dayRule("noUpdateLong"), nu = dayRule("noUpdate");
     const withDev = open.length > 0 && open.every((d) => !doWithUs(d));   // every open DevOps item is with the developers
-    if (withDev) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting for development: DevOps ${open.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ", not assigned yet"})`).join(", ")}`; action = "Keep the client posted"; }
+    const ws = dayRule("waitingStale");
+    if (withDev) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting for development: DevOps ${open.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ", not assigned yet"})`).join(", ")}`; action = "Keep the client posted";
+      if (ws.days !== "" && c.modified && ageDays(c.modified) > Number(ws.days)) { tone = ws.tone === "red" ? "orange" : ws.tone; why = `Keep the client posted: no update on the case in ${plural(ageDays(c.modified), "day")} · ${why}`; } }
     else if (ds.length && !open.length) { rank = 2; tone = dayRule("doClosed").tone; why = `DevOps ${ds.map((d) => d.id).join(", ")} ${ds.length === 1 ? "is" : "are"} closed – close the case`; action = "Close case"; }
     else if (open.some(doWithUs)) { const us = open.filter(doWithUs); rank = 2; tone = dayRule("withUs").tone; why = `DevOps ${us.map((d) => `${d.id} (${d.state}${d.assignedName ? ", " + d.assignedName : ""})`).join(", ")} ${us.length === 1 ? "is" : "are"} with support – action needed`; }
     else if (c.created && ageDays(c.created) <= (Number(nc.days) || 0)) { rank = 3; tone = nc.tone; why = "New case – first response"; }
@@ -690,7 +693,7 @@ function doNextRows(view = dayPerson()) {
     else if (c.modified && ageDays(c.modified) > Number(nu.days)) { rank = 4; tone = nu.tone; why = `No update in ${plural(ageDays(c.modified), "day")}`; }
     else if (open.length) { rank = 5; tone = dayRule("waiting").tone; why = `Waiting on DevOps ${open.map((d) => `${d.id} (${d.state})`).join(", ")}`; }
     const flags = { closeCase: ds.length > 0 && !open.length };
-    rows.push({ kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
+    rows.push({ lane: withDev ? "dev" : "support", kind: "case", key: c.key, nr: c.key, refs: refsOf({ caseKey: c.key }), title: c.subject || "(no subject)", client: c.client, product: c.product || (open[0] && open[0].product) || "", status: c.status, rank, tone, why, flags, url: caseUrl(c), action, age: c.modified || c.created });
   });
   // one work item per piece of work: a DevOps item and its CRM case, both this person's, show once (the card has both lines).
   // The one with the more urgent reason stays; on a tie, the case.
@@ -765,7 +768,7 @@ function renderDay() {
   const iss = view.all ? dayIssues(rows) : null;
   $("dayTiles").innerHTML = [
     ...(iss ? [{ k: "issues", l: "Total issues", v: iss.total, s: `${iss.both} in CRM and DevOps · ${iss.crmOnly} CRM only · ${iss.doOnly} DevOps only`, cls: "issues" }] : []),
-    { k: "", l: view.self ? "My open work" : "Open work", v: rows.length, s: `${plural(myCases, "case")} · ${plural(myDo, "DevOps item")}` },
+    { k: "", l: view.self ? "My open work" : "Open work", v: rows.length, s: `${rows.filter((r) => r.lane !== "dev").length} active support · ${rows.filter((r) => r.lane === "dev").length} with development` },
     { k: "first", l: "Do first", v: first.length, s: over ? `${over} overdue` : "Overdue, reminders, due soon", cls: over ? "bad" : first.length ? "warn" : "good" },
     { k: "closeCase", l: "Close the case", v: closeCase, s: "DevOps is closed, case still open", cls: closeCase ? "warn" : "good" },
     { k: "closeDo", l: "Close DevOps", v: closeDo, s: "Case is closed, DevOps still open", cls: closeDo ? "warn" : "good" },
@@ -780,7 +783,11 @@ function renderDay() {
     $("dayAiOut").hidden = !AI.dayOut || !view.self; $("dayAiOut").innerHTML = AI.dayOut ? `<section class="panel aicard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2>Suggested plan for today</h2><button type="button" class="btn2 small" id="dayAiClose">Close</button></div><div style="white-space:pre-line;line-height:1.6">${esc(AI.dayOut)}</div><span class="muted" style="font-size:12px">A suggestion from AI assist, based on your open work.</span></section>` : ""; }
   document.querySelectorAll("[data-dkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dkind === S.dayKind)));
   const q = lc($("dayQ").value);
-  let list = rows.filter((r) => (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product].join(" ")).includes(q)));
+  // lane (Active support / With development), status (Urgent / Soon / On track) and, on Everyone, the consultant
+  if (S.dayOwner && !(view.all && rows.some((r) => r.owner === S.dayOwner))) S.dayOwner = "";
+  const base = rows.filter((r) => (!S.dayOwner || r.owner === S.dayOwner) && (!S.dayKind || r.kind === S.dayKind) && (!q || lc([r.nr, ...r.refs.cases, ...r.refs.dos, r.title, r.client, r.product, r.owner || ""].join(" ")).includes(q)));
+  if (typeof renderDayLanes === "function") renderDayLanes(rows, base, view);
+  let list = base.filter((r) => (S.dayLane === "all" || r.lane === S.dayLane) && (!S.dayTones.length || S.dayTones.includes(r.tone)));
   if (S.dayTile === "first") list = list.filter((r) => r.rank <= 3);
   if (S.dayTile === "issues" && iss) list = list.filter((r) => iss.lead.has(r));      // one ticket per issue (the case, if there is one)
   if (S.dayTile === "closeCase") list = list.filter((r) => r.flags.closeCase);
@@ -798,7 +805,7 @@ function renderDay() {
     return c * dir || a.rank - b.rank || (new Date(a.age || 0) - new Date(b.age || 0));
   });
   { const ss = $("daySortSel"); if (ss) { const v = `${sk}:${dir}`; if (![...ss.options].some((o) => o.value === v)) { let c = ss.querySelector("option[data-custom]"); if (!c) { c = document.createElement("option"); c.dataset.custom = "1"; ss.appendChild(c); } c.value = v; c.textContent = "Sort: table column"; } ss.value = v; } }
-  const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "What to do"], ["created", "Created"], ["age", "Last update"]];
+  const COLS = [["rank", "Priority"], ["crm", "CRM nr"], ["do", "DevOps nr"], ["title", "Title"], ["client", "Client"], ["product", "Product"], ["status", "Status"], ["why", "Next step"], ["created", "Created"], ["age", "Last update"]];
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   document.querySelectorAll("[data-dmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dmode === S.dayMode)));
   { const lg = document.querySelector("#vDay .legend"); if (lg) lg.hidden = S.dayMode !== "table"; }
@@ -810,7 +817,7 @@ function renderDay() {
       <td class="nowrap"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span></td>
       <td class="nowrap">${refCrmCell(r.refs)}${r.kind === "case" ? ' <span class="kind case">Case</span>' : ""}</td>
       <td class="nowrap">${refDoCell(r.refs)}${r.kind === "do" ? ' <span class="kind do">DevOps</span>' : ""}</td>
-      <td class="title" style="min-width:200px;font-weight:600">${r.owner ? `<span class="chip schedwho" style="margin-right:6px">${esc(r.owner)}</span>` : ""}${esc(r.title)}</td>
+      <td class="title" style="min-width:200px;font-weight:600">${typeof laneBadge === "function" ? laneBadge(r) + " " : ""}${r.owner ? `<span class="chip schedwho" style="margin-right:6px">${esc(r.owner)}</span>` : ""}${esc(r.title)}</td>
       <td>${esc(r.client || "—")}</td>
       <td class="proj">${esc(r.product || "—")}</td>
       <td class="proj">${esc(r.status || "")}</td>

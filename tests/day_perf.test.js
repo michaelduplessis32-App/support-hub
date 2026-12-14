@@ -80,17 +80,17 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
   ok("…the support team in a table, me marked", rows().length === team && rows().filter((r) => r.classList.contains("me")).length === 1);
   ok("…columns for time away, days available and closed per day", ["Away", "Days available", "Closed per day"].every((h) => [...box.querySelectorAll(".dptable th")].some((th) => th.textContent === h)));
   // a person with leave, project and a half day this week
-  T.E(`(() => { const p = supportPeople().find((x) => x.name === "Johan V."); const d = (n) => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + n); return dpKey(x); };
+  T.E(`(() => { const p = supportPeople().find((x) => x.name === "Johan V."); const d = (n) => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) - 7 + n); return dpKey(x); };      // last week (Mon + n)
     p.away = [{ from: d(0), to: d(0), kind: "leave" }, { from: d(1), to: d(1), kind: "project" }]; p.halfDays = [{ date: d(2), part: "pm" }]; })()`);
-  box.querySelector('[data-dprange="week"]').click(); await wait(200);
+  box.querySelector('[data-dprange="lastweek"]').click(); await wait(200);
   const jr = rows().find((r) => r.textContent.includes("Johan V."));
-  ok("This week: Johan's leave, project and half day shown, days available reduced", jr && /1 leave · 1 project · 1 half day/.test(jr.textContent) && jr.children[8].textContent.startsWith(String(T.E("ENGINE.awayCounts(supportPeople().find((x) => x.name === 'Johan V.'), dpRangeNow().from, dpRangeNow().to).available")).replace(".", ",")), jr && jr.textContent);
+  ok("Last week: Johan's leave, project and half day shown, days available reduced", jr && /1 leave · 1 project · 1 half day/.test(jr.textContent) && jr.children[8].textContent.startsWith(String(T.E("ENGINE.awayCounts(supportPeople().find((x) => x.name === 'Johan V.'), dpRangeNow().from, dpRangeNow().to).available")).replace(".", ",")), jr && jr.textContent);
   await wait(400);
   { const rr = rows().find((r) => r.textContent.includes("Johan V.")), want = T.E(`(() => { const r = S.dpTime.list.find((x) => x.email === supportPeople().find((y) => y.name === "Johan V.").email); return dpMins(r.minutes); })()`);
     ok("Hours logged next to Activity: NetSuite time for the period, in hours and minutes", [...box.querySelectorAll(".dptable th")].map((h) => h.textContent).indexOf("Hours logged") === 3 && rr.children[3].textContent.trim() === want && / h \d\d min$/.test(want), { got: rr.children[3].textContent, want }); }
   { const rr = rows().find((r) => r.textContent.includes("Johan V.")), st = T.E(`ENGINE.dayStats(personData(supportPeople().find((x) => x.name === "Johan V.")), Date.now(), { start: new Date(dpRangeNow().from + "T00:00:00").getTime(), end: Date.now() })`);
     ok("Reminders: short heading, attended and ignored", [...box.querySelectorAll(".dptable th")].some((h) => h.textContent === "Reminders") && rr.querySelector(".dprem").textContent.replace(/\s+/g, " ").trim() === `✓ ${st.reminders} ✗ ${st.remIgnored}`, rr.querySelector(".dprem").textContent); }
-  ok("This week: period shown, button pressed, remembered", /This week/.test(box.querySelector('[aria-pressed="true"]').textContent) && T.E('store.get("sh.dpRange").preset') === "week");
+  ok("Last week: period shown, button pressed, remembered", /Last week/.test(box.querySelector('[aria-pressed="true"]').textContent) && T.E('store.get("sh.dpRange").preset') === "lastweek");
   const from = T.d.getElementById("dpFrom"), to = T.d.getElementById("dpTo");
   const y = T.E('dpPreset("yesterday").from');
   from.value = y; from.dispatchEvent(new T.w.Event("change", { bubbles: true })); await wait(50);
@@ -101,6 +101,38 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
   T.d.querySelector('#dayPerf [data-dprange="today"]').click(); await wait(100);
   ok("Staff performance: locked like the other administrator sections", T.E('isLockedGroup("dperf")') === true && T.E('LOCKED_GROUPS.has("unas")') === true);
   T.E('show("day")'); await wait(200);
+  // ---------- My work: Active support / With development, status filter ----------
+  { // put one case's DevOps item with the developers, so both lanes have work
+    T.E(`(() => { const c = casesOf(meP()).find((c) => c && !c.closed && devopsOfCase(c.key).some((id) => { const d = doById(id); return d && !isDoClosed(d); }));
+      [...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].filter((d) => d && devopsOfCase(c.key).includes(d.id)).forEach((d) => { d.assignedEmail = "dev.person@aht.co.za"; d.assignedName = "Dev Person"; }); })()`);
+    T.E('S.dayLane = "all"; S.dayTones = []; S.dayMode = "cards"; renderDay()'); await wait(100);
+    const lanes = T.d.getElementById("dayLanes"), cards = () => [...T.d.querySelectorAll("#dayList .wkcard")];
+    const rowsN = T.E("doNextRows()"), sup = rowsN.filter((r) => r.lane === "support"), dev = rowsN.filter((r) => r.lane === "dev");
+    ok("My work: lanes Active support, With development and All, with counts", [...lanes.querySelectorAll("[data-dlane]")].map((b) => b.dataset.dlane).join() === "support,dev,all" && lanes.querySelector('[data-dlane="support"] .lanen').textContent === String(sup.length) && lanes.querySelector('[data-dlane="dev"] .lanen').textContent === String(dev.length) && dev.length > 0 && sup.length > 0, { sup: sup.length, dev: dev.length });
+    ok("All: two sections, Active support first, then With development", [...T.d.querySelectorAll("#dayList .lanesec")].map((x) => x.getAttribute("aria-label")).join() === "Active support,With development");
+    ok("each card says which work it is, and its next step", cards().every((c) => c.querySelector(".lane")) && cards().every((c) => /Next step:/.test(c.querySelector(".wkwhy").textContent)));
+    lanes.querySelector('[data-dlane="dev"]').click(); await wait(80);
+    ok("With development: only that work, grouped by status", cards().length === Math.min(dev.length, 25) && cards().every((c) => /With development/.test(c.querySelector(".lane").textContent)) && !T.d.querySelector("#dayList .lanesec") && !!T.d.querySelector("#dayList .wkgroup h3 .pri"), cards().length);
+    T.d.querySelector('#dayLanes [data-dlane="support"]').click(); await wait(80);
+    ok("Active support: only that work; remembered", cards().every((c) => /Active support/.test(c.querySelector(".lane").textContent)) && T.E('store.get("sh.dayLane")') === "support");
+    const red = sup.filter((r) => r.tone === "red").length;
+    T.d.querySelector('#dayLanes [data-dtone="red"]').click(); await wait(80);
+    ok("Status filter Urgent: only urgent active support work; the chip shows how many", cards().length === Math.min(red, 25) && cards().every((c) => c.classList.contains("pri-red")) && T.d.querySelector('#dayLanes [data-dtone="red"] b').textContent === String(red), { red, shown: cards().length });
+    T.d.querySelector('#dayLanes [data-dtone="orange"]').click(); await wait(80);
+    ok("Urgent and Soon together", cards().every((c) => c.classList.contains("pri-red") || c.classList.contains("pri-orange")) && cards().length === Math.min(sup.filter((r) => r.tone !== "green").length, 25));
+    T.d.querySelector('#dayLanes [data-dtone=""]').click(); await wait(80);
+    ok("Show all statuses clears the filter", T.E("S.dayTones.length") === 0 && cards().length === Math.min(sup.length, 25));
+    T.E('S.dayMode = "table"; renderDay()'); await wait(60);
+    ok("List layout: same filter, lane on each row, 'Next step' column", [...T.d.querySelectorAll("#dayList tbody tr")].every((r) => /Active support/.test(r.textContent)) && [...T.d.querySelectorAll("#dayList th")].some((h) => /Next step/.test(h.textContent)));
+    T.E('S.dayMode = "cards"; S.dayLane = "all"; renderDay()'); await wait(60);
+    // Everyone (Michael): what each consultant has
+    T.E('canViewOthersDay = () => true; S.dayAs = "*"; renderDay()'); await wait(150);
+    const chips = [...T.d.querySelectorAll("#dayLanes .ownchip")];
+    ok("Everyone: one chip per consultant with their support and development work", chips.length >= 2 && chips.every((c) => /\d+ support · \d+ dev/.test(c.textContent)), chips.map((c) => c.textContent));
+    const who = chips[0].dataset.downer; chips[0].click(); await wait(100);
+    ok("Everyone: click a consultant to see only their work", [...T.d.querySelectorAll("#dayList .wkcard .schedwho")].every((c) => c.textContent === who) && T.d.querySelectorAll("#dayList .wkcard").length > 0);
+    T.E('S.dayAs = ""; S.dayOwner = ""; renderDay()'); await wait(80);
+  }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

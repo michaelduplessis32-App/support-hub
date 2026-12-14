@@ -16,6 +16,37 @@ const workTimerOk = (t) => !!(t && typeof t === "object" && Number(t.start) > 0 
 S.timerLeft = (() => { const t = store.get("sh.timer", null); store.del("sh.timer"); return workTimerOk(t) && !t.demo ? t : null; })();
 
 const dayCaseOf = (r) => (r.kind === "case" ? r.key : (r.refs.cases || [])[0] || "");
+/* ---------- Two kinds of work: active support (the case is with us) and work that went to development ---------- */
+S.dayLane = store.get("sh.dayLane", "all");
+S.dayTones = store.get("sh.dayTones", []);
+S.dayOwner = "";
+const LANES = {
+  support: { l: "Active support", s: "With us: new cases, follow-ups, DevOps assigned to support, cases to close", cls: "lane-sup" },
+  dev: { l: "With development", s: "Escalated to DevOps and with the developers: keep the client posted", cls: "lane-dev" },
+};
+const TONES = [["red", "Urgent"], ["orange", "Soon"], ["green", "On track"]];
+const laneBadge = (r) => `<span class="lane ${LANES[r.lane === "dev" ? "dev" : "support"].cls}">${LANES[r.lane === "dev" ? "dev" : "support"].l}</span>`;
+/** The lane switch, the status filter and (Everyone) the work per consultant, above the list. */
+function renderDayLanes(rows, base, view) {
+  const box = $("dayLanes"); if (!box) return;
+  const inLane = (r, l) => l === "all" || r.lane === l;
+  const cnt = (l) => { const xs = base.filter((r) => inLane(r, l)); return { n: xs.length, red: xs.filter((r) => r.tone === "red").length, orange: xs.filter((r) => r.tone === "orange").length }; };
+  const tab = (l, label, sub) => { const c = cnt(l);
+    return `<button type="button" class="lanetab ${l === "all" ? "" : LANES[l].cls}" data-dlane="${l}" aria-pressed="${S.dayLane === l}" title="${esc(sub || "")}"><span class="lanel">${label}</span><span class="lanen">${c.n}</span><span class="lanes">${c.red ? `<span class="pri red"><span class="dot"></span>${c.red} urgent</span>` : ""}${c.orange ? `<span class="pri orange"><span class="dot"></span>${c.orange} soon</span>` : ""}${!c.red && !c.orange ? '<span class="muted">nothing pressing</span>' : ""}</span></button>`; };
+  const laneRows = base.filter((r) => inLane(r, S.dayLane));
+  const owners = view.all ? [...new Set(rows.map((r) => r.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b)) : [];
+  box.innerHTML = `<div class="lanetabs" role="group" aria-label="Which work">${tab("support", LANES.support.l, LANES.support.s)}${tab("dev", LANES.dev.l, LANES.dev.s)}${tab("all", "All my work".replace("my ", view.self ? "my " : ""), "Both, in two sections")}</div>
+    <div class="tonefilter" role="group" aria-label="Status"><span class="muted" style="font-size:13px">Status:</span>${TONES.map(([t, l]) => `<button type="button" class="chip tonechip" data-dtone="${t}" aria-pressed="${S.dayTones.includes(t)}"><span class="pri ${t}"><span class="dot"></span>${l}</span> <b>${laneRows.filter((r) => r.tone === t).length}</b></button>`).join("")}${S.dayTones.length ? '<button type="button" class="linkbtn" data-dtone="">Show all statuses</button>' : ""}
+      <span class="muted" style="font-size:12.5px">${esc(S.dayLane === "all" ? "Active support and work with development, in two sections" : LANES[S.dayLane].s)}</span></div>
+    ${owners.length ? `<div class="ownerstrip" role="group" aria-label="Consultant"><button type="button" class="chip" data-downer="" aria-pressed="${!S.dayOwner}">Everyone</button>${owners.map((o) => { const xs = rows.filter((r) => r.owner === o), sup = xs.filter((r) => r.lane !== "dev"), dev = xs.filter((r) => r.lane === "dev"), red = xs.filter((r) => r.tone === "red").length;
+      return `<button type="button" class="chip ownchip" data-downer="${esc(o)}" aria-pressed="${S.dayOwner === o}"><b>${esc(o)}</b> <span>${sup.length} support</span> · <span>${dev.length} dev</span>${red ? ` <span class="pri red"><span class="dot"></span>${red}</span>` : ""}</button>`; }).join("")}</div>` : ""}`;
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("#vDay")) return;
+  const ln = e.target.closest("[data-dlane]"); if (ln) { S.dayLane = ln.dataset.dlane; store.set("sh.dayLane", S.dayLane); S.dayTile = ""; renderDay(); return; }
+  const tn = e.target.closest("[data-dtone]"); if (tn) { const t = tn.dataset.dtone; S.dayTones = !t ? [] : S.dayTones.includes(t) ? S.dayTones.filter((x) => x !== t) : [...S.dayTones, t]; store.set("sh.dayTones", S.dayTones); renderDay(); return; }
+  const ow = e.target.closest("[data-downer]"); if (ow) { S.dayOwner = ow.dataset.downer; renderDay(); }
+});
 const DAY_GROUPS = [
   { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },
   { id: "moving", label: "Keep it moving", help: "No update for a while", test: (r) => r.rank === 4 },
@@ -74,11 +105,11 @@ function dayCard(r) {
   const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client, ci && (ci.mails || ci.email)) : { colour: "" };
   return `<article class="wkcard pri-${r.tone}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}" aria-label="${esc(r.title)}${gl.colour ? ` (${esc(gl.type)} customer)` : ""}">
     <div class="wkmain">
-      <div class="wkrefs">${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
+      <div class="wkrefs">${laneBadge(r)}${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
       <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
       <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
       ${dayStatusLines(r)}
-      <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> ${esc(r.why)}</div>
+      <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> <span class="nextk">Next step:</span> ${esc(r.why)}</div>
     </div>
     <div class="wkacts wkstack">
       <button type="button" class="btn small" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">${r.kind === "case" ? (r.flags.closeCase ? "Close the case" : "Open") : r.flags.closeDo ? "Close DevOps" : "Update DevOps"}</button>
@@ -104,7 +135,10 @@ function dayCards(list, rows, loading) {
   if (!list.length) return `<div class="empty" style="padding:24px 0">${rows.length ? "Nothing matches." : loading ? "Loading…" : "No open work right now. Nice."}</div>`;
   const shown = list.slice(0, S.dayLimit);
   if (S.dayTile || S.daySort.key !== "rank") return `<div class="wklist">${shown.map(dayCard).join("")}</div>`;
-  return DAY_GROUPS.map((g) => { const xs = shown.filter(g.test); return xs.length ? `<div class="wkgroup"><h3>${esc(g.label)} <span class="wcount">${xs.length}</span>${g.help ? `<span class="muted">${esc(g.help)}</span>` : ""}</h3><div class="wklist">${xs.map(dayCard).join("")}</div></div>` : ""; }).join("");
+  // by status (Urgent, Soon, On track); on All, first Active support, then With development
+  const byTone = (xs) => TONES.map(([t, l]) => { const ys = xs.filter((r) => r.tone === t); return ys.length ? `<div class="wkgroup"><h3><span class="pri ${t}"><span class="dot" aria-hidden="true"></span>${l}</span> <span class="wcount">${ys.length}</span></h3><div class="wklist">${ys.map(dayCard).join("")}</div></div>` : ""; }).join("");
+  if (S.dayLane !== "all") return byTone(shown);
+  return ["support", "dev"].map((l) => { const xs = shown.filter((r) => (l === "dev") === (r.lane === "dev")); return xs.length ? `<section class="lanesec ${LANES[l].cls}" aria-label="${esc(LANES[l].l)}"><h3 class="laneh">${esc(LANES[l].l)} <span class="wcount">${xs.length}</span><span class="muted">${esc(LANES[l].s)}</span></h3>${byTone(xs)}</section>` : ""; }).join("");
 }
 /** The one thing to do now. */
 function dayUpNext(rows, view) {
