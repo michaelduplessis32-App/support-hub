@@ -410,8 +410,13 @@ function renderDperf() {
   const isMe = (p) => !!me && (me.email ? lc(p.email) === lc(me.email) : !!me.name && lc(p.name) === lc(me.name));
   const team = (typeof supportPeople === "function" ? supportPeople() : people()).filter((p) => p.active !== false && p.email);
   const TM = dpTimeFor(R);
-  const minsOf = (p) => { if (!TM.list) return null; const hit = TM.list.filter((x) => (x.email && lc(x.email) === lc(p.email)) || (!x.email && ENGINE.samePerson(x.name, p))); return hit.reduce((t, x) => t + (Number(x.minutes) || 0), 0); };
-  const rows = team.map((p) => { const d = ENGINE.dayStats(personData(p), Date.now(), range), a = ENGINE.awayCounts(p, R.from, R.to); return { p, d, a, mins: minsOf(p), perDay: a.available ? d.closed / a.available : null, away: a.workDays > 0 && a.available === 0 }; });
+  // NetSuite's time entries: matched on the DevOps email, the NetSuite email, or the name (Basim's NetSuite email says Benjamin)
+  const minsOf = (p) => { if (!TM.list) return null; const hit = TM.list.filter((x) => (x.email && (lc(x.email) === lc(p.email) || (p.nsEmail && lc(x.email) === lc(p.nsEmail)))) || ENGINE.samePerson(x.name, p)); return hit.reduce((t, x) => t + (Number(x.minutes) || 0), 0); };
+  const rows = team.map((p) => { const d = ENGINE.dayStats(personData(p), Date.now(), range), a = ENGINE.awayCounts(p, R.from, R.to);
+    // open now = what they see on My work right now (a case and its DevOps item once), split in active support and with development
+    const wr = typeof workRowsOf === "function" ? workRowsOf(p) : null;
+    if (wr) { d.open = wr.length; d.openSupport = wr.filter((r) => r.lane !== "dev").length; d.openDev = d.open - d.openSupport; }
+    return { p, d, a, mins: minsOf(p), perDay: a.available ? d.closed / a.available : null, away: a.workDays > 0 && a.available === 0 }; });
   const mine = rows.find((r) => isMe(r.p));
   const working = rows.filter((r) => !r.away);
   const avg = (k) => (working.length ? working.reduce((t, r) => t + r.d[k], 0) / working.length : 0);
@@ -448,10 +453,10 @@ function renderDperf() {
       ${sorted.map((r) => { const self = r === mine;
         return `<tr class="${self ? "me" : ""} ${r.away ? "away" : ""}"><td><b>${esc(r.p.name || r.p.email)}</b>${self && !/^you$/i.test(r.p.name || "") ? ' <span class="pill">You</span>' : ""}${r.away ? ' <span class="pill">Away all period</span>' : ""}</td>
           <td class="nowrap">${bar(r.d.closed, maxC, "c")}</td><td class="nowrap">${bar(r.d.activity, maxA, "a")}</td><td class="nowrap">${TM.busy && !TM.list ? '<span class="muted">…</span>' : esc(dpMins(r.mins))}</td><td>${r.d.newIn}</td>
-          <td class="nowrap dprem"><span title="Attended to">✓ ${r.d.reminders}</span> <span class="${r.d.remIgnored ? "ign" : "muted"}" title="Ignored">✗ ${r.d.remIgnored}</span></td><td>${r.d.open}</td>
+          <td class="nowrap dprem"><span title="Attended to">✓ ${r.d.reminders}</span> <span class="${r.d.remIgnored ? "ign" : "muted"}" title="Ignored">✗ ${r.d.remIgnored}</span></td><td class="nowrap" title="${r.d.openSupport !== undefined ? `${r.d.openSupport} active support · ${r.d.openDev} with development (as on their My work)` : ""}">${r.d.open}${r.d.openSupport !== undefined ? ` <span class="muted" style="font-size:12px">(${r.d.openSupport} support)</span>` : ""}</td>
           <td class="nowrap ${awayTxt(r.a) ? "" : "muted"}">${esc(awayTxt(r.a) || "–")}</td><td title="${r.a.workDays} working days${r.a.holidays ? `, ${plural(r.a.holidays, "public holiday")} left out` : ""}">${n1(r.a.available)} <span class="muted">of ${r.a.workDays}</span></td><td>${r.perDay === null ? "–" : n1(r.perDay)}</td></tr>`; }).join("")}
     </tbody></table></div>
-    <div class="help" style="margin-top:0"><b>Closed</b>: CRM cases and DevOps items closed in the period. <b>Activity</b>: their tickets whose latest update falls in the period (an email, a note, a status). <b>New in</b>: cases they received. <b>Away</b>: leave days, project days and half days on their working days (from People &amp; access). <b>Hours logged</b>: time logged on activities in NetSuite (cases and their tasks). <b>Reminders</b>: ✓ attended to, ✗ ignored. <b>Days available</b>: South African working days (Monday to Friday, public holidays left out) minus time away; <b>Closed per day</b> = closed ÷ days available, so time away is taken into account. Averages leave out people away for the whole period. The Development team isn't included.</div>`;
+    <div class="help" style="margin-top:0"><b>Closed</b>: CRM cases and DevOps items closed in the period. <b>Activity</b>: their tickets whose latest update falls in the period (an email, a note, a status). <b>New in</b>: cases they received. <b>Away</b>: leave days, project days and half days on their working days (from People &amp; access). <b>Hours logged</b>: time logged on activities in NetSuite (cases and their tasks). <b>Reminders</b>: ✓ attended to, ✗ ignored. <b>Open now</b>: what is on their My work right now (a case and its DevOps item once), with how many are active support. <b>Days available</b>: South African working days (Monday to Friday, public holidays left out) minus time away; <b>Closed per day</b> = closed ÷ days available, so time away is taken into account. Averages leave out people away for the whole period. The Development team isn't included.</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-dprange]"); if (!b) return;

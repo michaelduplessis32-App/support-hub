@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 126 · 2026-12-14 16:24
+- **Fixed: Active cases in Assign cases didn't match My work.** Who gets cases (and the Max active limit) now counts exactly what the consultant sees under My work › **Active support**: their cases that are with us, their DevOps items with support, a case and its DevOps item once; not work that's with the developers. It used an older rule and counted CRM cases only
+- **Staff performance:**
+  - **Open now** is what's on their My work right now (a case and its DevOps item once), with how many are active support; it counted every case and DevOps item separately
+  - **Hours logged** also finds the person by their NetSuite email or their name (someone whose NetSuite email differs, e.g. benjamin.padayachee@ for Basim, showed no hours)
+
 ## Build 125 · 2026-12-14 16:17
 - **Team › Assign cases › Set up › Who gets cases › Only these people for a category** (new): pick one or more categories or sub categories and the people, in order
   - **Only these people**: nobody else is suggested or given those cases; if they're all full or away, the case waits for them (Not assigned says so). Consultants who aren't named can't **Take it** from Not assigned (team) or the search either

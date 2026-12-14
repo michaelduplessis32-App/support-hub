@@ -277,6 +277,24 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     const card = [...T.d.querySelectorAll("#dayList .wkcard")].find((c) => c.textContent.includes("CRM " + k));
     ok("team queue: someone else can't Take it: the button is off and says who it's for", !!card && !card.querySelector("[data-take]") && new RegExp("only for " + other.name).test(card.textContent), card && card.textContent.replace(/\s+/g, " ").slice(0, 300));
     T.E("HUB.cfg.assign.categoryRules = []; AS.open = false; S.dayLane = 'all'; S.dayLimit = 25; renderDay()"); await wait(80); }
+  // ---------- one Active support count: My work, Assign cases and Staff performance agree ----------
+  { T.E('show("day"); S.dayLane = "all"; S.dayTones = []; const q = document.getElementById("dayQ"); q.value = ""; renderDay()'); await wait(150);
+    const mine = Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent);
+    const me = T.E("people().find((p) => p.email && lc(p.email) === lc((S.me && S.me.email) || '')) || people().find((p) => p.name === 'You')");
+    const ctx = T.E(`(() => { const c = assignCtx(asCfg()); return c.active; })()`);
+    ok("Assign cases: my active cases = My work › Active support", ctx[me.email.toLowerCase()] === mine, { assign: ctx[me.email.toLowerCase()], mywork: mine });
+    const all = T.E(`supportPeople().filter((p) => p.email).map((p) => [p.email, workRowsOf(p).filter((r) => r.lane !== "dev").length])`);
+    ok("Assign cases: everyone's active cases = their own My work › Active support", all.every(([e, n]) => ctx[e.toLowerCase()] === n), { all, ctx });
+    T.E('show("dperf")'); T.d.querySelector('[data-dprange="today"]') && T.d.querySelector('[data-dprange="today"]').click(); await wait(300);
+    const rowsP = [...T.d.querySelectorAll("#dayPerf .dptable tbody tr")];
+    const okOpen = T.E(`supportPeople().filter((p) => p.active !== false && p.email).map((p) => [p.name, workRowsOf(p).length, workRowsOf(p).filter((r) => r.lane !== "dev").length])`).every(([n, open, sup]) => { const r = rowsP.find((x) => x.querySelector("td b").textContent === n); return r && r.children[6].textContent.trim().startsWith(String(open)) && r.children[6].textContent.includes(`(${sup} support)`); });
+    ok("Staff performance: Open now = what's on their My work (with how many are active support)", okOpen, rowsP.map((r) => r.children[6] && r.children[6].textContent.trim()));
+    // hours matched on the NetSuite email or the name too
+    const p0 = T.E("supportPeople().find((p) => p.active !== false && p.email)");
+    T.E(`S.dpTime = { key: dpRangeNow().from + "|" + dpRangeNow().to, at: Date.now(), list: [{ email: "someone.else@netsuite-only.co.za", name: ${JSON.stringify(p0.name)}, minutes: 95 }] }; renderDperf()`); await wait(100);
+    const r0 = [...T.d.querySelectorAll("#dayPerf .dptable tbody tr")].find((x) => x.querySelector("td b").textContent === p0.name);
+    ok("Staff performance: hours found by the person's name when NetSuite has another email", r0 && r0.children[3].textContent.trim() === "1 h 35 min", r0 && r0.children[3].textContent);
+    T.E("S.dpTime = null"); T.E('show("day")'); await wait(80); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

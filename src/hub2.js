@@ -668,6 +668,13 @@ function dayPerson() {
   if (canViewOthersDay() && S.dayAs) { const p = people().find((x) => lc(x.email) === lc(S.dayAs)); if (p) return { person: p, self: false }; }
   return { person: meP(), self: true };
 }
+/** My work for a person, as they see it on My day (their own DevOps list when it's me). */
+function workRowsOf(p) {
+  const myEmail = lc((S.me && S.me.email) || "");
+  try { return doNextRows({ person: p, self: !!myEmail && lc(p.email) === myEmail }); } catch (e) { return []; }
+}
+/** The number under My work › Active support for this person. Used by Assign cases (Max active), Staff performance and Workload. */
+const activeSupportCount = (p) => workRowsOf(p).filter((r) => r.lane !== "dev").length;
 function itemsOf(p, self) {
   if (self) return S.items;
   return devopsAll().filter((i) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));

@@ -101,8 +101,9 @@ function assignCtx(settings) {
     devopsAll().filter((i) => !isDoClosed(i) && (lc(i.assignedEmail) === k || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)))).forEach((i) => { h += ENGINE.hoursLeft({ kind: "devops", remaining: i.remaining }, s, pf); });
     backlog[k] = Math.round(h * 10) / 10;
     open[k] = openCases.length;
-    // active support work: open cases, but not those whose DevOps items are all still with the developers
-    active[k] = openCases.filter((c) => ENGINE.isSupportWork(devopsOfCase(c.key).map(doById).filter(Boolean).map((d) => ({ state: d.state, closed: isDoClosed(d), assignedEmail: d.assignedEmail })), p.email, s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)).length;
+    // active support work: exactly what the consultant sees under My work › Active support (cases with us, DevOps items with them,
+    // a case and its DevOps item once); not work whose DevOps items are all with the developers
+    active[k] = typeof activeSupportCount === "function" ? activeSupportCount(p) : openCases.filter((c) => ENGINE.isSupportWork(devopsOfCase(c.key).map(doById).filter(Boolean).map((d) => ({ state: d.state, closed: isDoClosed(d), assignedEmail: d.assignedEmail })), p.email, s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates)).length;
     history[k] = mine.filter((c) => c.client).map((c) => ({ client: c.client, at: c.modified || c.closedAt || c.created || new Date(0).toISOString() }));
     appts[k] = apptsOf(p);
     // new work received lately, in hours (whoever assigned it: the Hub, NetSuite or by hand)
