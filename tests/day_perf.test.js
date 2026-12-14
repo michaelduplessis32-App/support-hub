@@ -296,6 +296,17 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     const r0 = [...T.d.querySelectorAll("#dayPerf .dptable tbody tr")].find((x) => x.querySelector("td b").textContent === p0.name);
     ok("Staff performance: hours found by the person's name when NetSuite has another email", r0 && r0.children[3].textContent.trim() === "1 h 35 min", r0 && r0.children[3].textContent);
     T.E("S.dpTime = null"); T.E('show("day")'); await wait(80); }
+  // ---------- the Call Centre is switched off (14 Dec 2026) ----------
+  { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try {
+      const base = { people: [{ name: "Freddy Mahlaka", email: "freddy.mahlaka@altron.com", active: true }, { name: "Petunia Thipe", email: "Petunia.Thipe@altron.com", active: true }, { name: "Basim Padayachee", email: "benjamin.padayachee@altron.com", active: true }, { name: "Phidolia Moloto", email: "phidolia.moloto@altron.com", active: true }] };
+      const c = normaliseCfg(base); HUB.cfg = c;
+      const f = c.people.find((p) => /freddy/i.test(p.email)), b = c.people.find((p) => /benjamin/i.test(p.email));
+      const again = normaliseCfg({ ...c, people: c.people.map((p) => /freddy/i.test(p.email) ? { ...p, active: true } : p) }).people.find((p) => /freddy/i.test(p.email)).active;
+      return { off: c.people.filter((p) => p.active === false).map((p) => p.name).sort(), team: f.team, assignable: f.assignable, basim: b.active, support: supportPeople().map((p) => p.name), again, kept: c.people.length };
+    } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("Call Centre: switched off once (Freddy, Petunia, Phidolia); Basim stays on", JSON.stringify(r.off) === JSON.stringify(["Freddy Mahlaka", "Petunia Thipe", "Phidolia Moloto"]) && r.basim !== false && r.team === "Call Centre" && r.assignable === false && r.kept === 7, r);   // 4 + the Development team (3)
+    ok("Call Centre: not in the support team (Staff performance, Away today, the team queue)", JSON.stringify(r.support) === JSON.stringify(["Basim Padayachee"]), r.support);
+    ok("Call Centre: switched back on by the administrator stays on", r.again === true, r); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

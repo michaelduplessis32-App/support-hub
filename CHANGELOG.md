@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 130 · 2026-12-14 22:28
+- **Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team "Call Centre"): tick **Can sign in** to bring someone back
+- The support team everywhere leaves out people who are switched off
+
 ## Build 129 · 2026-12-14 22:00
 - **Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns
 

@@ -150,6 +150,12 @@ function normaliseCfg(c) {
     });
     out.devSeed1 = true;
   }
+  // 14 Dec 2026 (Michael): the Call Centre doesn't use the Hub for now. Switched off once (can't sign in, no cases, not in the
+  // lists or counts); they stay in People & access, so ticking "Can sign in" brings them back.
+  if (!S.demo && !(c && c.callCentreOff1)) {
+    CALL_CENTRE_OFF.forEach((email) => { const had = out.people.find((p) => lc(p.email) === email); if (had) { had.active = false; had.assignable = false; had.team = "Call Centre"; } });
+    out.callCentreOff1 = true;
+  }
   out.people.forEach((p) => { p.role = p.email === out.owner || p.role === "admin" ? "admin" : "staff"; });
   out.netsuite = { connectorUrl: "", ...((c && c.netsuite) || {}) };
   out.allocations = ((c && c.allocations) || []).slice(-300);
@@ -228,7 +234,10 @@ const people = () => (HUB.cfg ? HUB.cfg.people : []);
 /** Is this person in the Development team (not Support)? They use My day for their own work, never get support cases,
     and their DevOps items count as "with the developers". */
 const isDev = (p) => !!p && /develop/i.test(p.team || "");
-const supportPeople = () => people().filter((p) => p.email && !isDev(p));
+// the support team as the Hub shows it: not the Development team, and not people who are switched off (e.g. the Call Centre)
+const supportPeople = () => people().filter((p) => p.email && !isDev(p) && p.active !== false);
+const CALL_CENTRE_OFF = ["petunia.thipe@altron.com", "freddy.mahlaka@altron.com", "gasie.vanrooyen@altron.com", "inga.bacela@altron.com", "ntombi.khoza@altron.com",
+  "ntswaki.mogola@altron.com", "nyiko.shiburi@altron.com", "pheladi.tjale@altron.com", "phidolia.moloto@altron.com"];
 function findPerson(me) {
   if (!me) return null;
   return people().find((p) => me.email && lc(p.email) === lc(me.email)) || people().find((p) => me.name && ENGINE.samePerson(me.name, p)) || null;
