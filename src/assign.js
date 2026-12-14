@@ -32,11 +32,12 @@ function unassignedCases() {
 const keyRuleFor = (c) => ENGINE.clientRuleFor(typeof c === "string" ? { client: c } : c, (HUB.cfg && HUB.cfg.clientRules) || []);
 const nameOf = (email) => { const p = people().find((x) => lc(x.email) === lc(email)); return p ? p.name || p.email : email; };
 /** What auto-assign knows about a case: client and subject rules, priority, who made its DevOps items. */
-const asCase = (c) => ({ ...c, strategic: isStrategicClient(c.client, c.mails || c.email) || /strategic/i.test(c.clientType || ""), clientType: c.clientType || clientTypeOf(c.client, c.mails || c.email), keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
+// the type decides the place in the queue; the same type decides the glow (caseTypeOf), so blue never sorts among red
+const asCase = (c) => { const type = typeof caseTypeOf === "function" ? caseTypeOf(c.client, c.mails || c.email, c.key) : c.clientType || clientTypeOf(c.client, c.mails || c.email); return { ...c, strategic: /strategic/i.test(type), clientType: type, keyRule: keyRuleFor(c), prioClient: !!(keyRuleFor(c) || {}).priority,
   subjectRule: (() => { const r = ENGINE.subjectRuleFor(c, asCfg().subjectRules); return r ? { ...r, names: (r.people || []).map(nameOf) } : null; })(),
   devopsCreated: devopsOfCase(c.key).map(doById).filter((d) => d && (d.createdByEmail || d.createdByName)).map((d) => {
     const p = d.createdByEmail ? null : people().find((x) => lc(x.name) === lc(d.createdByName));
-    return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) });
+    return { id: d.id, email: d.createdByEmail || (p ? lc(p.email) : ""), name: d.createdByName || (p ? p.name : "") }; }) }; };
 /** Why the Hub can't assign in NetSuite right now (empty when it can). */
 function assignWhyNot() {
   if (S.demo) return "";

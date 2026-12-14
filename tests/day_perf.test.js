@@ -195,6 +195,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("team queue: a 4th box, first: Not assigned (team)", tabs.join() === "team,support,dev,all" && /Not assigned \(team\)/.test(T.d.querySelector('#dayLanes [data-dlane="team"]').textContent), tabs);
     const q = T.E("dayTeamQueue().map((x) => ({ k: x.c.key, r: ENGINE.queueRank(x.c), p: !!x.c.prioClient, t: +new Date(x.c.created || 0) }))");
     ok("team queue: the count on the box is every case nobody has", T.d.querySelector('#dayLanes [data-dlane="team"] .lanen').textContent === String(q.length) && q.length === T.E("unassignedCases().length"));
+    ok("Dealer (blue) ranks after Strategic (red): the Hopelands case is Dealer, rank 2, glows blue (it was ranked with Strategic before)", T.E(`(() => { const k = Object.keys(tabCrm().rows).find((x) => /hopelands/i.test(tabCrm().rows[x].client) && /payroll/i.test(tabCrm().rows[x].product || "")) || "10611"; const a = asCase(caseInfo(k)); return a.clientType === "Dealer" && !a.strategic && ENGINE.queueRank(a) === 2 && clientGlow(a.client, a.mails || a.email, k).colour === "blue"; })()`));
     ok("team queue: sorted as Not assigned: ★ first, then Project, Strategic, Dealer, Corporate, the rest; oldest first", q.every((x, i) => i === 0 || (q[i - 1].p > x.p) || (q[i - 1].p === x.p && (q[i - 1].r < x.r || (q[i - 1].r === x.r && q[i - 1].t <= x.t)))), q);
     T.d.querySelector('#dayLanes [data-dlane="team"]').click(); await wait(150);
     const cards = [...T.d.querySelectorAll("#dayList .wkcard")];
@@ -218,6 +219,17 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Eezie IT Solutions: a case from @eezieitsolutions.co.za is a Dealer client and glows blue", r.type === "Dealer" && r.glow === "blue" && r.seeded, r);
     ok("Healthrad: a case from @healthrad.co.za is a Strategic client and glows red", r.hrType === "Strategic" && r.hrGlow === "red", r);
     ok("Eezie IT Solutions: added once; removed stays removed", r.again === 0 || !T.E(`Object.keys(normaliseCfg({ ctSeed1: true, ctSeed: 9, ctEmailSeed1: true, ctEmailSeed2: true, clientTypes: {}, clientTypeEmails: {} }).clientTypes).some((k) => /eezie/.test(k))`), r); }
+  // ---------- order: red (Strategic) first, then blue (Dealer); the glow and the order agree ----------
+  { const glows = (sel) => [...T.d.querySelectorAll(sel)].filter((c) => !/★ Priority/.test(c.textContent)).map((c) => c.classList.contains("glow-purple") ? "purple" : c.classList.contains("glow-red") ? "red" : c.classList.contains("glow-blue") ? "blue" : "none");
+    const inOrder = (g) => { const rank = { purple: 0, red: 1, blue: 2, none: 3 }; return g.every((x, i) => i === 0 || rank[g[i - 1]] <= rank[x]); };
+    T.E('show("day"); S.dayLane = "team"; S.dayTones = []; S.dayLimit = 100; renderDay()'); await wait(150);
+    const g1 = glows("#dayList .wkcard");
+    ok("team queue: red (Strategic) cases first, then blue (Dealer), then the rest", g1.includes("red") && inOrder(g1), g1);
+    T.E('show("unas"); S.duAll = true; renderUnas && renderUnas()'); await wait(300);
+    const g2 = glows("#unasBody .wkcard");
+    ok("Not assigned: red (Strategic) cases first, then blue (Dealer), then the rest", g2.length > 0 && inOrder(g2), g2);
+    ok("glow and order agree: a case sorted as Strategic glows red, a Dealer case blue", T.E(`unassignedCases().every((c) => { const a = asCase(c), g = clientGlow(c.client, c.mails || c.email, c.key); return (/strategic/i.test(a.clientType) ? g.colour === "red" : true) && (/dealer/i.test(a.clientType) ? g.colour === "blue" : true); })`));
+    T.E('show("day"); S.dayLane = "all"; S.dayLimit = 25; renderDay()'); await wait(80); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
     ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));

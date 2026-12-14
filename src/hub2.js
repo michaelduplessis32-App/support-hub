@@ -466,12 +466,22 @@ function caseQueueType(k) {
   const viaHub = a ? queueTypeOf(a.queue) : "";
   return viaHub || caseQueueMem[k] || "";
 }
+/** The type of a case's client, for its place in the queue AND its glow (one answer for both, so a blue Dealer case never sorts
+    among the red Strategic ones): NetSuite's client type, the Hub's Client types (name or email) and "Cases assigned to",
+    whichever goes first; the older prioritisation list only when nothing else gives a type. */
+function caseTypeOf(client, email, caseKey) {
+  const ci = caseKey ? caseInfo(String(caseKey)) : null;
+  let type = ci ? ci.clientType || "" : clientTypeOf(client, email);
+  if (ci) { const t2 = clientTypeOf(client || ci.client, email || ci.mails || ci.email); if (t2 && (!type || ENGINE.typeRank(t2) < ENGINE.typeRank(type))) type = t2; }
+  const qt = caseKey ? caseQueueType(caseKey) : "";
+  if (qt && (!type || ENGINE.typeRank(qt) < ENGINE.typeRank(type))) type = qt;
+  if (!type && isStrategicClient(client || (ci && ci.client), email || (ci && (ci.mails || ci.email)))) type = "Strategic";
+  return type;
+}
 function clientGlow(client, email, caseKey) {
   if (!client && !email && !caseKey) return { colour: "", type: "" };
   const map = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  let type = clientTypeOf(client, email);
-  const qt = caseKey ? caseQueueType(caseKey) : "";
-  if (qt && (!type || ENGINE.typeRank(qt) < ENGINE.typeRank(type))) type = qt;
+  let type = caseTypeOf(client, email, caseKey);
   if (!type && isStrategicClient(client, email)) type = "Strategic";
   const k = Object.keys(map).find((x) => lc(x) === lc(type));
   return { colour: k ? map[k] || "" : "", type };

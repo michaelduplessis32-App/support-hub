@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 122 · 2026-12-14 15:17
+- **Fixed: Dealer (blue) cases listed among Strategic (red) ones.** The order and the glow worked out a case's type differently (the order also used the older prioritisation list and NetSuite's client type). Both now use the same type, so in Not assigned, Not assigned (team) and auto-assign: Strategic (red) first, then Dealer (blue), then Corporate and the rest; oldest first within each. (★ jump-the-queue clients and Project clients still go before them, as set up)
+
 ## Build 121 · 2026-12-14 14:58
 - Client types by email, added once to every Hub (Team › Assign cases › Client types): **@eezieitsolutions.co.za → Dealer** (blue glow) and **@healthrad.co.za → Strategic** (red glow). A case from those addresses gets the type, its place in the queue and the glow, also when NetSuite didn't link the customer
 
