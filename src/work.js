@@ -503,6 +503,24 @@ function wEmails() {
   return compose + (list || '<div class="muted">No emails on this case yet.</div>');
 }
 
+/* ---------- Work done on this case: every task (activity), newest first, with its whole message ---------- */
+function wWorkDone(tasks, time) {
+  if (!tasks.length) return "";
+  const when = (t) => t.completed || t.due || "";
+  const mins = {}; time.forEach((x) => { if (x.taskId) mins[x.taskId] = (mins[x.taskId] || 0) + (x.minutes || 0); });
+  // still to do first (soonest due first), then what was done, newest first
+  const isDone = (t) => /COMPLETE/i.test(t.status);
+  const list = [...tasks.filter((t) => !isDone(t)).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))), ...tasks.filter(isDone).sort((a, b) => String(when(b)).localeCompare(String(when(a))))];
+  const n = W.showAll.workDone ? list.length : 10;
+  return `<section class="wcard" id="wWorkDone"><h3>Work done on this case <span class="wcount">${tasks.length}</span></h3>
+    <div class="help" style="margin-top:0">Every task and activity on the case with what was written in it: still to do first, then what was done, newest first.</div>
+    <ol class="wdone">${list.slice(0, n).map((t) => { const done = /COMPLETE/i.test(t.status);
+      return `<li class="${done ? "" : "open"}"><div class="wdhead"><b>${esc(t.title || "(no title)")}</b><span class="pill ${done ? "ok" : ""}">${esc(t.statusText || (done ? "Completed" : "Not started"))}</span></div>
+        <div class="muted wdmeta">${[t.assigned, done && t.completed ? "done " + dfmt(t.completed) : t.due ? "due " + dfmt(t.due) : "", mins[t.id] ? fmtHM(mins[t.id]) + " h:mm logged" : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        ${t.notes ? `<div class="wdnote">${esc(t.notes)}</div>` : '<div class="muted wdnote" style="font-style:italic">No message on this task.</div>'}</li>`; }).join("")}</ol>
+    ${list.length > 10 ? `<button type="button" class="btn2 small" data-w="showAll" data-k="workDone">${W.showAll.workDone ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}
+  </section>`;
+}
 /* ---------- Tasks & time ---------- */
 function wWork() {
   if (!nsReady()) return W.nsLoading ? '<div class="muted">Loading tasks and time from NetSuite…</div>' : '<div class="muted">Tasks and time come from NetSuite. Connect NetSuite to see and add them here.</div>';
@@ -515,9 +533,9 @@ function wWork() {
   <section class="wcard"><h3>Tasks</h3>
     ${open.length ? `<ul class="wlist">${open.map((t) => `<li class="wtask"><span><b>${esc(t.title)}</b><span class="muted" style="display:block;font-size:12.5px">${[t.statusText || "Not started", t.due ? "due " + dfmt(t.due) : "", t.assigned, t.priority && t.priority + " priority"].filter(Boolean).map(esc).join(" · ")}${t.due && new Date(t.due) < new Date(new Date().toDateString()) ? ' · <b style="color:var(--red)">overdue</b>' : ""}</span>${t.notes ? `<span style="display:block;font-size:13px;white-space:pre-wrap">${esc(t.notes)}</span>` : ""}</span>
       <button class="btn2 small" type="button" data-w="taskDone" data-id="${esc(t.id)}" ${wBusy("task" + t.id) ? "disabled" : ""}>${wBusy("task" + t.id) ? "Saving…" : "Mark done"}</button></li>`).join("")}</ul>` : '<span class="muted">No open tasks on this case.</span>'}
-    ${done.length ? `<details><summary class="muted" style="cursor:pointer">${plural(done.length, "completed task")}</summary><ul class="wlist">${done.map((t) => `<li><span style="text-decoration:line-through">${esc(t.title)}</span> <span class="muted">${t.completed ? dfmt(t.completed) : ""}</span></li>`).join("")}</ul></details>` : ""}
     ${wMsg("task")}
   </section>
+  ${wWorkDone(tasks, time)}
   <section class="wcard"><h3>Time</h3>
     <div class="muted">${time.length ? `${fmtHM(totalMin)} (h:mm) logged on this case${mine && mine !== totalMin ? `, ${fmtHM(mine)} by you` : ""}. Time is always part of an activity.` : "No time logged on this case yet."}</div>
     ${time.length ? `<div class="tablebox"><table><thead><tr><th>Date</th><th>Who</th><th>Time (h:mm)</th><th>Activity</th><th>Note</th></tr></thead><tbody>${time.slice(0, W.showAll.time ? 300 : 8).map((t) => `<tr><td class="nowrap">${esc(dfmt(t.date))}</td><td>${esc(t.who)}</td><td class="nowrap">${esc(fmtHM(t.minutes))}</td><td>${t.task ? esc(t.task) : '<span class="muted">On the case</span>'}</td><td>${esc(t.memo)}</td></tr>`).join("")}</tbody></table></div>${time.length > 8 && !W.showAll.time ? '<button type="button" class="linkbtn" data-w="moreTime" style="color:var(--accent);font-weight:600">Show all</button>' : ""}` : ""}
@@ -774,6 +792,7 @@ document.addEventListener("click", async (e) => {
     }
     case "more": W.showAll[b.dataset.id] = true; wRender(); break;
     case "moreTime": W.showAll.time = true; wRender(); break;
+    case "showAll": W.showAll[b.dataset.k] = !W.showAll[b.dataset.k]; wRender(); break;
     case "nsFile": {
       await wDo("file", async () => { const r = await nsAct("file", { fileId: b.dataset.id }); saveBlob(b64ToBlob(r.base64, mimeOf(r.name)), r.name || b.dataset.name); }, `${b.dataset.name} downloaded.`);
       break;
@@ -931,7 +950,9 @@ function demoCase(id) {
     types: DEMO_TYPES.map(([id, name]) => ({ id, name })),
     escalation: { to: ci.escalatedTo ? [{ id: (DEMO_ESC.find((x) => lc(x.name) === lc(ci.escalatedTo)) || { id: "699" }).id, name: ci.escalatedTo, email: "" }] : [], options: DEMO_ESC.some((x) => lc(x.name) === lc(ci.escalatedTo || "")) || !ci.escalatedTo ? DEMO_ESC.slice() : [...DEMO_ESC, { id: "699", name: ci.escalatedTo }], message: "" },
     sender: { shared: true, name: "AHT Support" },
-    tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" }],
+    tasks: [{ id: "t1", title: "Call Thandi to confirm the export settings", status: "NOTSTART", statusText: "Not Started", due: h(-24), assigned: "You", priority: "High", notes: "" },
+      { id: "t0b", title: "Remote session: reproduced the export problem", status: "COMPLETE", statusText: "Completed", completed: h(30), due: "", assigned: "Lerato M.", priority: "Medium", notes: "Connected to the client's PC with Thandi.\nThe export stops at 512 lines when the date range crosses month-end.\nSaved the log and screenshots on the case; logged DevOps for the fix." },
+      { id: "t0a", title: "First call with the client", status: "COMPLETE", statusText: "Completed", completed: h(52), due: "", assigned: "You", priority: "Medium", notes: "Thandi reported the export misses lines. Asked for the date range and a sample file." }],
     time: [{ date: h(24 * 8), who: (S.me && S.me.name) || "You", minutes: 45, memo: "Reproduced the issue" }, { date: h(24 * 9), who: "Lerato M.", minutes: 30, memo: "First response" }],
     errors: [],
   });

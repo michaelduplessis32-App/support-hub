@@ -133,6 +133,14 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   t.E(`W.f.tmTime = "15min"; W.f.acTo = "${existing}"; W.f.acNotes = "Retested after the fix."; wRender()`);
   t.d.querySelector('[data-w="saveAct"]').click(); await wait(900);
   ok("activity: more time on an open one", /0:15 added to/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.time[0].taskId") === existing && /<th>Activity<\/th>/.test(t.d.getElementById("wBody").innerHTML));
+  // Work done on this case: every task with its message, newest first
+  { const wd = t.d.getElementById("wWorkDone"), all = wd ? [...wd.querySelectorAll(".wdone li")] : [], items = all.filter((li) => !li.classList.contains("open"));
+    ok("work done: every task on the case listed, still to do first", !!wd && all.length === Math.min(t.E("W.ns.tasks.length"), 10) && all.findIndex((li) => !li.classList.contains("open")) === all.filter((li) => li.classList.contains("open")).length, all.length);
+    ok("work done: then what was done, newest first, with its whole message", /Checked the export settings/.test(items[0] && items[0].textContent) && /Export settings were wrong; fixed them\./.test(items[0].querySelector(".wdnote").textContent), items[0] && items[0].textContent);
+    const prev = items.find((li) => /Remote session/.test(li.textContent));
+    ok("work done: earlier work by someone else, with who, when and the message on several lines", !!prev && /Lerato M\./.test(prev.textContent) && /done /.test(prev.textContent) && prev.querySelector(".wdnote").textContent.split("\n").length === 3 && t.w.getComputedStyle(prev.querySelector(".wdnote")).whiteSpace === "pre-wrap", prev && prev.textContent);
+    ok("work done: time logged on a task shown with it", /0:25 h:mm logged/.test(items[0].textContent), items[0].textContent);
+    ok("work done: completed tasks are no longer hidden behind a link", !/completed tasks?<\/summary>/.test(t.d.getElementById("wBody").innerHTML)); }
   // AI in the case
   { const tt = t.d.getElementById("tmTime"); tt.value = "1h15min"; tt.dispatchEvent(new t.w.Event("input", { bubbles: true })); t.d.getElementById("tmTime").dispatchEvent(new t.w.Event("change", { bubbles: true }));
     ok("case panel: typed time is tidied to h:mm", t.E("W.f.tmTime") === "1:15" && t.d.getElementById("tmTime").value === "1:15" && /Time spent \(h:mm\)/.test(t.d.getElementById("wBody").textContent), t.E("W.f.tmTime")); }

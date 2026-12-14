@@ -28,6 +28,7 @@
  *       Escalation: the case's "Escalate To" list is shown, with who it can be escalated to. escalate adds people or
  *       departments and sets the status to Escalated (with the escalation message); deescalate takes them off again
  *       and, once nobody is left, sets the status back (In Progress unless the Hub says otherwise).
+ *       A case's tasks come with their whole message (up to 8000 characters), for the Hub's "Work done on this case".
  *       timeTotals: hours logged per person in a period (time entries on cases, tasks and events), for the Hub's
  *       Staff performance. Shows what the signed-in role may see of other people's time entries.
  *
@@ -459,7 +460,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         () => search.create({ type: search.Type.TASK, filters: [['case.internalid', 'anyof', id]], columns: tcols }).run().getRange({ start: 0, end: 200 }),
         () => search.create({ type: search.Type.TASK, filters: [['supportcase', 'anyof', id]], columns: tcols }).run().getRange({ start: 0, end: 200 }),
       ]).forEach((r) => out.tasks.push({ id: String(r.getValue('internalid')), title: r.getValue('title') || '', status: r.getValue('status') || '', statusText: r.getText('status') || '',
-        due: toIso(r.getValue('duedate')), assigned: r.getText('assigned') || '', priority: r.getText('priority') || '', notes: textOf(r.getValue('message')).slice(0, 2000), completed: toIso(r.getValue('completeddate')) }));
+        due: toIso(r.getValue('duedate')), assigned: r.getText('assigned') || '', priority: r.getText('priority') || '', notes: textOf(r.getValue('message')).slice(0, 8000), completed: toIso(r.getValue('completeddate')) }));
     } catch (e) { out.errors.push('tasks: ' + e.name); }
     // time logged in the case's tasks (and any older entries made on the case itself)
     out.time = [];

@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 117 · 2026-12-14 12:12
+- **Case › Tasks & time › Work done on this case** (new): every task and activity on the case with the whole message written in it, who did it, when, and the time logged on it. Still to do first, then what was done, newest first (Show all after 10). Completed tasks are no longer hidden behind a link
+- NetSuite connector version 10 now sends a task's message up to 8000 characters (was 2000)
+- **Fixed: dark mode in My targets** (the This week box was light grey), and the same for the Assign cases explanation box, the KPI preview and the schedule picker
+
 ## Build 116 · 2026-12-14 11:56
 - **Team › Away today** (new tab between Assign cases and Performance, with the number of cases next to it): the list that was at the bottom of Assign cases
   - only **Active support** cases, as on My day: cases whose open DevOps items are all with the developers aren't listed (they wait for development either way)
