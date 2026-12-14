@@ -128,7 +128,11 @@ function subjectFacts(kind, key) {
   return { facts: f, ci, ds, cases };
 }
 function snapshotOf(kind, key) {
-  const { ci, ds } = subjectFacts(kind, key);
+  // only what the change triggers compare (status, owner, created, DevOps state / owner / sprint / target / comments): taken every
+  // minute for every ticket, so it reads just those, not all the facts the conditions use
+  let ci = null, ds = [];
+  if (kind === "case") { ci = caseInfo(String(key)); ds = devopsOfCase(String(key)).map(doById).filter(Boolean); }
+  else { const it = doById(Number(key)); ds = it ? [it] : []; const cs = refsOf({ devopsId: Number(key) }).cases; ci = cs.length ? caseInfo(cs[0]) : null; }
   const dos = {}; ds.forEach((d) => { dos[d.id] = { state: d.state, owner: d.assignedName || "", sprint: sprintOf(d), target: d.due || "", comments: d.comments || 0 }; });
   return { caseStatus: ci ? ci.status : undefined, caseOwner: ci ? ci.assigned || "" : undefined, created: (ci && ci.created) || (ds[0] && ds[0].created) || "", dos };
 }

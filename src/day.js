@@ -348,7 +348,8 @@ function renderUnas() {
 /** The number next to "Not assigned" in the menu (only once unlocked). */
 function unasCount() {
   const el = $("unasCount"); if (!el) return;
-  let n = 0; try { n = isAdmin() && typeof assignPlan === "function" && tabCrm() ? assignPlan().batch.length : 0; } catch (e) { n = 0; }
+  // just the number of cases waiting (the same list Not assigned shows), without working out who gets each
+  let n = 0; try { n = isAdmin() && typeof unassignedCases === "function" && tabCrm() ? unassignedCases().length : 0; } catch (e) { n = 0; }
   el.hidden = !n; el.textContent = n > 99 ? "99+" : String(n);
 }
 const reDu = () => (S.view === "unas" ? renderUnas() : renderDay());

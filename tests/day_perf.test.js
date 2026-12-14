@@ -243,7 +243,7 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     T.E('show("day"); S.dayLane = "all"; S.dayLimit = 25; renderDay()'); await wait(80); }
   // ---------- My work › search: all open CRM cases and DevOps items, everyone's ----------
   { T.E('show("day"); S.dayLane = "all"; S.dayTones = []; S.dayLimit = 25; renderDay()'); await wait(100);
-    const search = async (v) => { const q = T.d.getElementById("dayQ"); q.value = v; q.dispatchEvent(new T.w.Event("input", { bubbles: true })); await wait(150); return T.d.querySelector("#dayList .srchall"); };
+    const search = async (v) => { const q = T.d.getElementById("dayQ"); q.value = v; q.dispatchEvent(new T.w.Event("input", { bubbles: true })); await wait(400); return T.d.querySelector("#dayList .srchall"); };
     // a case someone else has (not mine)
     const other = T.E(`(() => { const me = meP(); return Object.keys(tabCrm().rows).map(caseInfo).find((c) => c && !c.closed && c.assigned && !ENGINE.samePerson(c.assigned, me) && !isUnassignedOwner(c.assigned)); })()`);
     let box = await search(other.key);

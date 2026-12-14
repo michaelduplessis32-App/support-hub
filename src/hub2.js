@@ -921,7 +921,8 @@ $("vDay").addEventListener("click", (e) => {
   const k = e.target.closest("[data-dkind]"); if (k) { S.dayKind = k.dataset.dkind; renderDay(); return; }
   if (e.target.closest("#dayMore")) { S.dayLimit = 1000; renderDay(); }
 });
-$("dayQ").addEventListener("input", () => renderDay());
+// search: redraw once typing pauses (not on every key)
+{ let t = 0; $("dayQ").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => renderDay(), 180); }); }
 $("daySortSel").addEventListener("change", (e) => { const [key, d] = e.target.value.split(":"); S.daySort = { key, dir: Number(d) || 1 }; store.set("sh.daySort", S.daySort); renderDay(); });
 $("dayAs").addEventListener("change", () => { S.dayAs = $("dayAs").value; store.set("sh.dayAs", S.dayAs); S.dayTile = ""; busyThen(renderDay); });
 $("dayViewing").addEventListener("click", (e) => { if (e.target.closest("#dayBack")) { S.dayAs = ""; S.dayTile = ""; store.set("sh.dayAs", ""); renderDay(); } });

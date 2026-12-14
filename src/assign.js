@@ -205,7 +205,8 @@ document.addEventListener("click", (e) => {
 function assignPlan(settings) {
   const s = settings || asCfg();
   const list = unassignedCases().map(asCase);
-  return { list, ctx: assignCtx(s), batch: ENGINE.assignBatch(list, asPeople(), assignCtx(s), s) };
+  const ctx = assignCtx(s);
+  return { list, ctx, batch: ENGINE.assignBatch(list, asPeople(), ctx, s) };
 }
 
 /* ---------- doing it ---------- */

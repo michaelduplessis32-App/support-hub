@@ -1094,31 +1094,43 @@ const ENGINE = (() => {
    * When could this person start and finish a case of `effortH` hours, after their backlog of `backlogH` hours?
    * Day by day: their case hours per day, minus appointments, nothing at weekends or on leave.
    */
-  function finishPlan(p, backlogH, effortH, s, appts = [], now = Date.now()) {
+  /* A person's next 60 days: the hours they can work each day (weekends, leave, half days and appointments taken off).
+     The same for every case, so it's worked out once per person and reused (it was rebuilt for every case × person). */
+  const CAP_CACHE = new WeakMap();
+  function workCalendar(p, s, appts, now) {
     const perDay = Math.max(1, Number(p.hoursPerDay) || Number(s.hoursPerDay) || 6);
-    const apptsByDay = {}; (appts || []).forEach((a) => { const k = dayKey(a); apptsByDay[k] = (apptsByDay[k] || 0) + 1; });
     const n = new Date(now);
-    let need = Math.max(0, backlogH), start = null, finish = null, leaveSoon = null, workDays = 0;
-    const total = need + Math.max(0.25, effortH);
-    let used = 0;
-    for (let i = 0; i < 60 && finish === null; i++) {
+    const key = [dayKey(n), n.getHours(), Math.floor(n.getMinutes() / 5), perDay, Number(s.meetingMinutes) || 45, (appts || []).map((a) => dayKey(a)).join(","), JSON.stringify(p.away || null), JSON.stringify(p.halfDays || null), p.leaveFrom || "", p.leaveTo || "", listOf(p.workDays).join(",")].join("|");
+    const hit = CAP_CACHE.get(p); if (hit && hit.key === key) return hit.cal;
+    const apptsByDay = {}; (appts || []).forEach((a) => { const k = dayKey(a); apptsByDay[k] = (apptsByDay[k] || 0) + 1; });
+    const wds = listOf(p.workDays).map(String);
+    const days = []; let leaveSoon = null;
+    for (let i = 0; i < 60; i++) {
       const d = new Date(n); d.setDate(n.getDate() + i); d.setHours(0, 0, 0, 0);
-      const wds = listOf(p.workDays).map(String);
       const wd = wds.length ? wds.includes(String(d.getDay())) : d.getDay() !== 0 && d.getDay() !== 6;
-      const half = halfDayOn(p, d);
-      if (wd && (leaveOn(p, d) || half === "day") && !leaveSoon && i > 0) leaveSoon = dayKey(d);
-      if (!wd || leaveOn(p, d) || half === "day") continue;
+      const half = halfDayOn(p, d), off = leaveOn(p, d);
+      if (wd && (off || half === "day") && !leaveSoon && i > 0) leaveSoon = dayKey(d);
+      if (!wd || off || half === "day") continue;
       let h = perDay - (apptsByDay[dayKey(d)] || 0) * (Number(s.meetingMinutes) || 45) / 60;
       // the working day is 08:00–17:00; a half day off takes away the morning (08–13) or the afternoon (13–17)
       const avail = (from, to) => Math.max(0, to - from) - (half === "am" ? Math.max(0, Math.min(to, MIDDAY) - Math.max(from, 8)) : 0) - (half === "pm" ? Math.max(0, Math.min(to, 17) - Math.max(from, MIDDAY)) : 0);
       const dayFrac = (from) => avail(Math.max(8, from), 17) / 9;
       if (i === 0) h = h * Math.max(0, Math.min(1, dayFrac(n.getHours() + n.getMinutes() / 60)));   // what's left of today
       else if (half) h = h * dayFrac(8);
-      h = Math.max(0, h);
-      workDays++;
-      if (start === null && used + h > need) start = dayKey(d);
-      used += h;
-      if (used >= total) finish = dayKey(d);
+      days.push({ k: dayKey(d), h: Math.max(0, h) });
+    }
+    const cal = { perDay, days, leaveSoon };
+    CAP_CACHE.set(p, { key, cal });
+    return cal;
+  }
+  function finishPlan(p, backlogH, effortH, s, appts = [], now = Date.now()) {
+    const { perDay, days, leaveSoon } = workCalendar(p, s, appts, now);
+    const need = Math.max(0, backlogH), total = need + Math.max(0.25, effortH);
+    let start = null, finish = null, used = 0;
+    for (const x of days) {
+      if (start === null && used + x.h > need) start = x.k;
+      used += x.h;
+      if (used >= total) { finish = x.k; break; }
     }
     return { start: start || null, finish, perDay, leaveSoon, backlogDays: Math.round((backlogH / perDay) * 10) / 10 };
   }

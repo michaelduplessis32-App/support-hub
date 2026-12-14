@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 127 · 2026-12-14 17:23
+- **Faster.** With 3000 cases, in Chrome: My day 1.5 s → 0.1 s (redraws 0.5 s → 0.04 s), search 0.4 s per key → 0.04 s, Not assigned 0.7 s → 0.1 s, Assign cases 0.7 s → 0.2 s, the automation check every minute 0.4 s → 0.02 s
+  - the number next to Not assigned in the menu was worked out by planning every waiting case's assignment on every redraw; it's now just a count
+  - one redraw works each thing out once (each case's details, everyone's work, the assignment plan) instead of many times
+  - each consultant's work calendar (weekends, leave, half days, appointments) is worked out once per redraw, not for every case × person
+  - search waits until you pause typing; the automation check reads only what it compares
+
 ## Build 126 · 2026-12-14 16:24
 - **Fixed: Active cases in Assign cases didn't match My work.** Who gets cases (and the Max active limit) now counts exactly what the consultant sees under My work › **Active support**: their cases that are with us, their DevOps items with support, a case and its DevOps item once; not work that's with the developers. It used an older rule and counted CRM cases only
 - **Staff performance:**

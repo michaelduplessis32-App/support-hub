@@ -28,6 +28,7 @@ const payload = (status) => ({ source: "aht-support-hub", version: 2, live: true
   // the person is typing in My day's search box: the screen must not change under them
   E("show('day')"); await wait(100);
   const q = d.getElementById("dayQ"); q.focus(); q.value = "Hope"; q.dispatchEvent(new w.Event("input", { bubbles: true }));
+  await wait(400);                                                  // the search itself redraws once typing pauses
   const before = d.getElementById("dayList").innerHTML;
   w.dispatchEvent(new w.MessageEvent("message", { data: payload("Closed"), origin: "https://8589638.app.netsuite.com", source: frame.contentWindow }));
   await wait(200);
