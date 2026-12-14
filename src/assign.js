@@ -203,6 +203,7 @@ function assignPlan(settings) {
 /** Assign one case in NetSuite (or open NetSuite if the connector can't yet), and record it. */
 async function assignCaseTo(c, who, how) {
   const k = c.key;
+  const fromQueue = (() => { const d = tabCrm(); return (d && d.rows[k] && d.rows[k].assigned) || c.assigned || ""; })();
   if (AS.busy.has(k)) return false;
   AS.busy.add(k);
   try {
@@ -211,11 +212,12 @@ async function assignCaseTo(c, who, how) {
       if (how === "auto") throw new Error(nsLiveNow() ? "the NetSuite connector needs updating (version 4) before the Hub can assign cases" : "NetSuite isn't connected in this Hub");
       openLink(caseUrl(c));
     } else {
+      if (typeof caseQueueType === "function") caseQueueType(k);   // remember the queue it came from (its type and glow stay)
       await nsAct("assignCase", { caseId: c.nsId || "d" + k, email: who.email });
       const d = tabCrm(); if (d && d.rows[k]) d.rows[k].assigned = who.name;
     }
     const reason = (who.reasons || []).slice(0, 2).join(", ");
-    HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
+    HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
     if (canWrite && asCfg().notifyTeams && typeof teamsSendTo === "function" && msSignedIn() && !(S.me && lc(who.email) === lc(S.me.email))) {
@@ -319,7 +321,7 @@ function renderAssignMain() {
       + (batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
-        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email) : { colour: "" };
+        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, c.key) : { colour: "" };
         return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}">
         <span class="bar ${c.prioClient ? "red" : c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
@@ -394,7 +396,8 @@ function asDraftNew() {
   const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  return { s, clientRules, clientTypes, typeGlow, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  const queueTypes = ((HUB.cfg && HUB.cfg.queueTypes) || []).map((q) => ({ assigned: q.assigned || "", type: q.type || "" }));
+  return { s, clientRules, clientTypes, typeGlow, queueTypes, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -501,6 +504,17 @@ function renderAssignSetup() {
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>
+    <h4 style="margin:20px 0 4px">Cases assigned to <span class="muted" style="font-weight:400">(optional)</span></h4>
+    <p class="help" style="margin-top:0">A case NetSuite has assigned to one of these (a support queue, e.g. <b>Corporate Support</b>) counts as this client type: it goes first in that order and glows in the type's colour below. The Hub remembers it after the case moves to a consultant, so the glow stays on their My day.</p>
+    <datalist id="asAssignedList">${[...new Set(Object.values((tabCrm() || { rows: {} }).rows).map((r) => r.assigned).filter((x) => x && (typeof isUnassignedOwner !== "function" || isUnassignedOwner(x))))].sort().map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Assigned to</th><th>Type</th><th>Glow</th><th></th></tr></thead><tbody>
+      ${(d.queueTypes || []).map((q, i) => { const gk = Object.keys(d.typeGlow || {}).find((x) => lc(x) === lc(q.type)), g = gk ? d.typeGlow[gk] : "";
+        return `<tr><td><input class="inp small" list="asAssignedList" data-as-qt="${i}" data-k="assigned" value="${esc(q.assigned)}" placeholder="e.g. Corporate Support" aria-label="Assigned to" style="min-width:220px"></td>
+        <td><input class="inp small" list="asTypeList" data-as-qt="${i}" data-k="type" value="${esc(q.type)}" placeholder="e.g. Strategic" aria-label="Type for ${esc(q.assigned || "this queue")}"></td>
+        <td class="nowrap">${g ? `<span class="glowdot glow-${g}" aria-hidden="true"></span> ${esc((GLOW_COLOURS.find(([v]) => v === g) || ["", g])[1])}` : '<span class="muted">No colour</span>'}</td>
+        <td><button type="button" class="btn2 small" data-as-qtdel="${i}">Remove</button></td></tr>`; }).join("") || '<tr><td colspan="4" class="muted">None yet.</td></tr>'}
+    </tbody></table></div>
+    <button type="button" class="btn2 small" data-as-qtadd style="margin-top:8px">+ Add an Assigned to</button>
     <h4 style="margin:24px 0 4px">3. Glow on My day <span class="muted" style="font-weight:400">per client type</span></h4>
     <p class="help" style="margin-top:0">A work item on My day for a client of this type flashes with this colour, so the consultant sees it first.</p>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client type</th><th>Glow</th></tr></thead><tbody>
@@ -567,6 +581,7 @@ function asReadInput(t) {
   else if (t.dataset.asCr !== undefined) { d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val; if (t.type === "checkbox" || t.tagName === "SELECT") setTimeout(renderAssignSetup, 0); }
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
+  else if (t.dataset.asQt !== undefined) d.queueTypes[Number(t.dataset.asQt)][t.dataset.k] = String(val).trim();
 }
 async function asSaveSetup() {
   const d = AS.draft; if (!d) return;
@@ -590,6 +605,7 @@ async function asSaveSetup() {
     if (em.length) cfg.clientTypeEmails[k] = [...new Set([...(cfg.clientTypeEmails[k] || []), ...em])];   // the same client on two lines: their addresses together
   });
   cfg.typeGlow = { ...(d.typeGlow || {}) };
+  cfg.queueTypes = (d.queueTypes || []).filter((q) => q.assigned && q.type).map((q) => ({ assigned: q.assigned, type: q.type }));
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
@@ -628,6 +644,8 @@ function asWire() {
     if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "", emails: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asGlow !== undefined) { AS.draft.typeGlow = { ...(AS.draft.typeGlow || {}), [t.dataset.asGlow]: t.dataset.v || "" }; return renderAssignSetup(); }
     if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asQtadd !== undefined) { AS.draft.queueTypes.push({ assigned: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-qt][data-k="assigned"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asQtdel !== undefined) { AS.draft.queueTypes.splice(Number(t.dataset.asQtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asPreset) { AS.draft.s.weights = { ...ENGINE.ASSIGN_PRESETS[t.dataset.asPreset].w }; return renderAssignSetup(); }

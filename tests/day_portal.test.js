@@ -249,6 +249,9 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
   const du = () => t.d.getElementById("unasBody");
   const nDu = du().querySelectorAll(".wkcard").length;
   ok("administrator: unassigned cases on My day, with a suggestion", nDu >= 3 && /Not assigned yet/.test(du().textContent) && /Suggested:/.test(du().textContent), du().textContent.slice(0, 300));
+  // Corporate Support / Dealer Support cases are Strategic / Dealer and go first: show them all
+  if (du().querySelector("[data-du-all]") && !t.E("S.duAll")) { du().querySelector("[data-du-all]").click(); await wait(200); }
+  ok("Not assigned: Corporate Support cases (Strategic) and Dealer Support cases (Dealer) go first", (() => { const ks = [...du().querySelectorAll(".wkcard")].map((c) => (c.textContent.match(/CRM (\d+)/) || [])[1]); const i495 = ks.indexOf("10495"); return i495 > -1 && ["10610", "10612", "10614"].every((k) => ks.indexOf(k) > -1 && ks.indexOf(k) < i495); })(), [...du().querySelectorAll(".wkcard")].map((c) => (c.textContent.match(/CRM (\d+)/) || [])[1]));
   const cardDo = [...du().querySelectorAll(".wkcard")].find((c) => /created by/.test(c.textContent));
   const maker = cardDo && (cardDo.textContent.match(/created by ([^·\n]+?)\s*(Suggested|$)/) || [])[1];
   ok("unassigned: who created the linked DevOps item, and they're suggested", !!cardDo && !!maker && new RegExp("Suggested: " + maker.trim().replace(".", "\\.")).test(cardDo.textContent) && /Created DevOps \d+ for this case/.test(cardDo.textContent), cardDo && cardDo.textContent.replace(/\s+/g, " ").slice(0, 300));

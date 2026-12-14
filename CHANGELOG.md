@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 115 · 2026-12-14 11:37
+- **Client type from "Assigned to":** Team › Assign cases › Client types has a new table, **Cases assigned to**. A case NetSuite has assigned to one of these counts as that client type: it goes first in that order and glows on My day and Not assigned in the type's colour
+  - standard: **Corporate Support → Strategic (red)**, **Dealer Support → Dealer (blue)**; add or remove any
+  - the Hub remembers where a case came from: when it assigns a case from the queue (and when it has seen a case in the queue before NetSuite moved it), the type and glow stay on the consultant's My day
+
 ## Build 114 · 2026-12-14 11:28
 - **Fixed: dark mode.** The Active support / With development / All my work boxes and the Staff performance cards were white with light text in the dark themes. They now use the theme's own background, and the lane colours are brighter in Dark and Dusk
 

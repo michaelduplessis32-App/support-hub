@@ -139,6 +139,33 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Everyone: click a consultant to see only their work", [...T.d.querySelectorAll("#dayList .wkcard .schedwho")].every((c) => c.textContent === who) && T.d.querySelectorAll("#dayList .wkcard").length > 0);
     T.E('S.dayAs = ""; S.dayOwner = ""; renderDay()'); await wait(80);
   }
+  // ---------- Client type from "Assigned to" (support queues): Corporate Support = Strategic (red), Dealer Support = Dealer (blue) ----------
+  { const corp = T.E(`Object.keys(tabCrm().rows).find((k) => tabCrm().rows[k].assigned === "Corporate Support" && !isStrategicClient(tabCrm().rows[k].client) && !clientTypeOf(tabCrm().rows[k].client))`);
+    const deal = T.E(`(() => { const k = Object.keys(tabCrm().rows).find((k) => tabCrm().rows[k].assigned === "Dealer Support"); tabCrm().rows[k].client = "Neutral Test Client"; return k; })()`);
+    ok("queues: standard Cases assigned to: Corporate Support = Strategic, Dealer Support = Dealer", T.E('queueTypeOf("Corporate Support")') === "Strategic" && T.E('queueTypeOf("Dealer Support")') === "Dealer" && T.E('queueTypeOf("Lerato M.")') === "");
+    ok("queues: a Corporate Support case is Strategic and glows red; a Dealer Support case is Dealer and glows blue", !!corp && !!deal && T.E(`caseInfo("${corp}").clientType`) === "Strategic" && T.E(`clientGlow(caseInfo("${corp}").client, "", "${corp}").colour`) === "red" && T.E(`caseInfo("${deal}").clientType`) === "Dealer" && T.E(`clientGlow(caseInfo("${deal}").client, "", "${deal}").colour`) === "blue", { corp, deal });
+    T.E('show("unas")'); await wait(300);
+    ok("queues: glows on Not assigned", !!T.d.querySelector(`#vUnas .wkglow.glow-red`) || !!T.d.querySelector(".wkglow.glow-red"));
+    // the Hub assigns the case to me: still Strategic, glows red on My day
+    await T.E(`assignCaseTo(caseInfo("${corp}"), { email: meP().email || "you@example.com", name: meP().name, reasons: ["test"] }, "manual")`); await wait(200);
+    ok("queues: after the Hub assigns it, the case remembers it came from Corporate Support", T.E(`tabCrm().rows["${corp}"].assigned`) !== "Corporate Support" && T.E(`caseInfo("${corp}").clientType`) === "Strategic" && T.E(`(HUB.cfg.allocations || []).filter((a) => a.caseKey === "${corp}").pop().queue`) === "Corporate Support");
+    T.E('show("day"); S.dayLane = "all"; S.dayTones = []; renderDay()'); await wait(200);
+    ok("queues: on My day that case's card glows red", [...T.d.querySelectorAll("#dayList .wkcard")].some((c) => c.textContent.includes(corp) && c.classList.contains("glow-red")), [...T.d.querySelectorAll("#dayList .wkcard")].filter((c) => c.textContent.includes(corp)).map((c) => c.className));
+    // assigned in NetSuite directly (not through the Hub): remembered from when the Hub saw it in the queue
+    T.E(`tabCrm().rows["${deal}"].assigned = "Lerato M."`);
+    ok("queues: assigned in NetSuite directly: still Dealer (the Hub saw it in Dealer Support)", T.E(`caseInfo("${deal}").clientType`) === "Dealer" && T.E(`clientGlow("", "", "${deal}").colour`) === "blue");
+    // Team › Assign cases › Client types: the table
+    T.E('show("assign"); AS.open = true; AS.tab = "clients"; AS.draft = null; renderAssignSetup()'); await wait(150);
+    const rows = [...T.d.querySelectorAll('[data-as-qt][data-k="assigned"]')];
+    ok("Assign cases › Client types: 'Cases assigned to' with Corporate Support (Strategic, Red) and Dealer Support (Dealer, Blue)", rows.map((r) => r.value).join() === "Corporate Support,Dealer Support" && /Red/.test(rows[0].closest("tr").textContent) && /Blue/.test(rows[1].closest("tr").textContent), rows.map((r) => r.closest("tr").textContent));
+    T.d.querySelector("[data-as-qtadd]").click(); await wait(50);
+    const ins = [...T.d.querySelectorAll('[data-as-qt="2"]')];
+    ins[0].value = "Clinical Support"; ins[0].dispatchEvent(new T.w.Event("input", { bubbles: true })); ins[0].dispatchEvent(new T.w.Event("change", { bubbles: true }));
+    ins[1].value = "Project"; ins[1].dispatchEvent(new T.w.Event("input", { bubbles: true })); ins[1].dispatchEvent(new T.w.Event("change", { bubbles: true }));
+    T.d.querySelector("[data-as-save]").click(); await wait(300);
+    ok("Assign cases: a new Assigned to saved (Clinical Support = Project)", T.E('JSON.stringify(HUB.cfg.queueTypes)').includes('"assigned":"Clinical Support","type":"Project"') && T.E('queueTypeOf("Clinical Support")') === "Project", T.E('JSON.stringify(HUB.cfg.queueTypes)'));
+    T.E('AS.open = false; show("day")'); await wait(100);
+  }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

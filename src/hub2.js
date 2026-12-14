@@ -49,7 +49,8 @@ function demoCfg() {
     "johan@example.com": { seniority: "Mid", categories: ["Reports", "Integrations"] }, "ayesha@example.com": { seniority: "Junior", categories: ["Stock", "Orders"] },
     "petunia@example.com": { seniority: "Mid", pace: "slow", categories: ["Payslips"] }, "sipho@example.com": { seniority: "Junior", categories: ["Payslips", "Orders"] } }[p.email] || {}) })),
   assign: { ...ENGINE.ASSIGN_DEFAULTS, graceMinutes: 15, difficultyRules: [{ field: "subject", op: "contains", value: "password", level: "Easy" }, { field: "subject", op: "contains", value: "migration", level: "Hard" }, { field: "priority", op: "is", value: "High", level: "Hard" }] },
-  clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
+  clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" },
+  queueTypes: [{ assigned: "Corporate Support", type: "Strategic" }, { assigned: "Dealer Support", type: "Dealer" }] };
 }
 const AHT_STRATEGIC_CLIENTS = [
   "135192 Hopelands Cancer Centr", "M_113397 TOYOTA SA MANUFAC", "19693 SANDTON ONCOLOGY", "M_113409 IMPALA PLATINUM", "M_115051 IMPALA PLATINUM",
@@ -92,6 +93,8 @@ function normaliseCfg(c) {
   if (!S.demo) {
     const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
+    // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
+    if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
     Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
     if (done < 3 && (Number(out.ctSeed) || 1) < 3) {
@@ -417,17 +420,42 @@ function caseInfo(k) {
   const mails = caseMails(k, r, `${at(ci.email)} ${at(ci.description)} ${r.description || ""}`);
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
   const tRank = ENGINE.typeRank;
-  const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
+  const qType = caseQueueType(k);
+  const clientType = [nsType, hubType, qType].filter(Boolean).reduce((best, t) => (!best || tRank(t) < tRank(best) ? t : best), "");   // NetSuite's type or the Hub's (name or email): the one that goes first
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", subcategory: at(ci.subcategory) || r.subcategory || "", type: r.type || (ci.type >= 0 && ci.type !== ci.category ? at(ci.type) : "") || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Project: "purple", Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
 const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["orange", "Orange"], ["green", "Green"], ["purple", "Purple"]];
 /** The glow colour for a client's work items ("" = none) and the type it comes from. */
-function clientGlow(client, email) {
-  if (!client && !email) return { colour: "", type: "" };
+/* ---------- Client type from who the case is assigned to (a support queue such as Corporate Support) ----------
+   Team › Assign cases › Client types › Cases assigned to. The Hub remembers the queue once it has seen it (or assigned
+   the case from it), so the type and glow stay after the case moves to a consultant. */
+function queueTypeOf(name) {
+  const n = lc(name || ""); if (!n) return "";
+  const q = ((HUB.cfg && HUB.cfg.queueTypes) || []).find((x) => x && x.assigned && x.type && (n === lc(x.assigned) || n.includes(lc(x.assigned))));
+  return q ? q.type : "";
+}
+let caseQueueMem = null, caseQueueT = 0;
+function caseQueueType(k) {
+  k = String(k || ""); if (!k) return "";
+  if (!caseQueueMem) caseQueueMem = store.get("sh.caseQueue", {}) || {};
+  const d = tabCrm(), r = d && d.rows[k];
+  const now = r ? queueTypeOf(r.assigned) : "";
+  if (now) {
+    if (caseQueueMem[k] !== now) { caseQueueMem[k] = now; clearTimeout(caseQueueT); caseQueueT = setTimeout(() => { const ks = Object.keys(caseQueueMem); if (ks.length > 4000) ks.slice(0, ks.length - 4000).forEach((x) => delete caseQueueMem[x]); store.set("sh.caseQueue", caseQueueMem); }, 500); }
+    return now;
+  }
+  const a = ((HUB.cfg && HUB.cfg.allocations) || []).filter((x) => String(x.caseKey) === k && x.queue).pop();
+  const viaHub = a ? queueTypeOf(a.queue) : "";
+  return viaHub || caseQueueMem[k] || "";
+}
+function clientGlow(client, email, caseKey) {
+  if (!client && !email && !caseKey) return { colour: "", type: "" };
   const map = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
   let type = clientTypeOf(client, email);
+  const qt = caseKey ? caseQueueType(caseKey) : "";
+  if (qt && (!type || ENGINE.typeRank(qt) < ENGINE.typeRank(type))) type = qt;
   if (!type && isStrategicClient(client, email)) type = "Strategic";
   const k = Object.keys(map).find((x) => lc(x) === lc(type));
   return { colour: k ? map[k] || "" : "", type };

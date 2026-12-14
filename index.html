@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="114">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 114, "at": "2026-12-14 11:28", "recent": [{"n": 114, "at": "2026-12-14 11:28", "notes": ["**Fixed: dark mode.** The Active support / With development / All my work boxes and the Staff performance cards were white with light text in the dark themes. They now use the theme's own background, and the lane colours are brighter in Dark and Dusk"]}, {"n": 113, "at": "2026-12-14 11:21", "notes": ["**Automation conditions:** two new ones at the top of the list: **The CRM case is [30] days old or older** and **The DevOps item is [14] days old or older** (counted from the day it was logged or created; just type the number of days)", "**Category conditions** at the top too: **The CRM category**, **The CRM sub category** and **The CRM type**, with the values on the cases as buttons to pick (category and sub category are the AHT fields once NetSuite connector version 10 is uploaded)", "The automation's summary reads e.g. \"the CRM case is 30 days old or older and the DevOps item is 14 days old or older\""]}, {"n": 112, "at": "2026-12-14 09:38", "notes": ["**Fixed: work missing from My day when someone's name in NetSuite or DevOps differs from their Hub name.** Basim Padayachee's email is benjamin.padayachee@altron.com, so cases assigned to \"Benjamin Padayachee\" didn't count as his. A case or DevOps item now counts as someone's when the name matches their Hub name, the name in their email address, their NetSuite email, or a name under **Also known as**", "New in Settings › People & access, per person: **Also known as** (other names they have in NetSuite or DevOps, comma between)"]}, {"n": 111, "at": "2026-12-14 09:22", "notes": ["**My day › My work split in two:** **Active support** (the case is with us: new cases, follow-ups, DevOps items assigned to support, cases or DevOps to close) and **With development** (every open DevOps item on the case is with the developers)", "**New colour rule:** work with development whose CRM case had no update for more than 5 days shows **Soon**: \"Keep the client posted\". It never turns Urgent. Change it under Settings › My day colours"]}, {"n": 110, "at": "2026-12-11 22:34", "notes": ["Staff performance: **Days available** count South African working days only: Monday to Friday, public holidays left out (New Year, Human Rights Day, Good Friday, Family Day, Freedom Day, Workers' Day, Youth Day, Women's Day, Heritage Day, Reconciliation, Christmas, Day of Goodwill; a holiday on a Sunday moves to the Monday)", "**Reminders** column (shorter heading): ✓ attended to and ✗ ignored in the period", "**Hours logged** next to Activity: the time each person logged on activities in NetSuite in the period, in hours and minutes. Needs NetSuite connector version 10 (now also with this)"]}, {"n": 109, "at": "2026-12-11 22:16", "notes": ["The section is called **Staff performance** and is locked with the other administrator sections (support users don't see it until it's unlocked)"]}, {"n": 108, "at": "2026-12-11 22:03", "notes": ["**Staff performance is its own section** in the menu, between Schedule and Not assigned (no longer on My day). It's locked with the other administrator sections (Unlock / administrator sign-in)", "**Period:** Today, Yesterday, This week, Last week, This month, Last month, or your own **From** and **To** dates (remembered). Live when the period includes today", "**Time away per person** for the period: leave days, project days and half days (from People & access), **Days available** (working days minus time away) and **Closed per day** (closed ÷ days available), so a manager can see who was away before comparing. People away the whole period are marked and left out of the averages"]}, {"n": 107, "at": "2026-12-11 21:43", "notes": ["**My day › Today's performance** (new, live): your numbers for today next to the team's", "**Scorecard is now \"My targets\"**, in plain words: e.g. My open tickets, DevOps past due date, Tickets waiting for an update, Cases to close, Reminders attended to; \"Aim: no more than 10\" instead of \"Target ≤ 10\"; overall On target / Some targets need attention / Behind on targets. This week: New cases to me, Leave days, CRM cases closed, DevOps items closed", "**Teams reminders screen reworked**: one board at the top, **Reminded tickets attended to**, per person: reminded, attended to, waiting, not attended, a score and last week's result. A ticket counts once (the latest reminder decides). Click a name to see the tickets"]}, {"n": 106, "at": "2026-12-11 21:21", "notes": ["**Type and Priority** can be changed on the case, next to the category and sub category (Do something › **Save changes**). Type is NetSuite's standard Category field, labelled Type on the AHT case form", "**Escalation** on the case (under DevOps number): see who the case is escalated to, **Escalate** it to another department or person with a reason (the status becomes Escalated), and **take it off** one of them or **De-escalate all** (once nobody has it, the status goes back to In Progress). Same names as NetSuite's Escalate To list. Logged in the Hub's activity log", "Both need NetSuite connector version 10 (now also with these changes)"]}, {"n": 105, "at": "2026-12-11 21:03", "notes": ["**Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)"]}, {"n": 104, "at": "2026-12-11 20:53", "notes": ["On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of \"on this computer\"", "New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST"]}, {"n": 103, "at": "2026-12-11 20:31", "notes": ["SETUP-AZURE.md: the first sign-in moves the settings with Download all Hub settings / Load that file (the new address has its own browser storage)"]}]};</script>
+<meta name="hub-build" content="115">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 115, "at": "2026-12-14 11:37", "recent": [{"n": 115, "at": "2026-12-14 11:37", "notes": ["**Client type from \"Assigned to\":** Team › Assign cases › Client types has a new table, **Cases assigned to**. A case NetSuite has assigned to one of these counts as that client type: it goes first in that order and glows on My day and Not assigned in the type's colour"]}, {"n": 114, "at": "2026-12-14 11:28", "notes": ["**Fixed: dark mode.** The Active support / With development / All my work boxes and the Staff performance cards were white with light text in the dark themes. They now use the theme's own background, and the lane colours are brighter in Dark and Dusk"]}, {"n": 113, "at": "2026-12-14 11:21", "notes": ["**Automation conditions:** two new ones at the top of the list: **The CRM case is [30] days old or older** and **The DevOps item is [14] days old or older** (counted from the day it was logged or created; just type the number of days)", "**Category conditions** at the top too: **The CRM category**, **The CRM sub category** and **The CRM type**, with the values on the cases as buttons to pick (category and sub category are the AHT fields once NetSuite connector version 10 is uploaded)", "The automation's summary reads e.g. \"the CRM case is 30 days old or older and the DevOps item is 14 days old or older\""]}, {"n": 112, "at": "2026-12-14 09:38", "notes": ["**Fixed: work missing from My day when someone's name in NetSuite or DevOps differs from their Hub name.** Basim Padayachee's email is benjamin.padayachee@altron.com, so cases assigned to \"Benjamin Padayachee\" didn't count as his. A case or DevOps item now counts as someone's when the name matches their Hub name, the name in their email address, their NetSuite email, or a name under **Also known as**", "New in Settings › People & access, per person: **Also known as** (other names they have in NetSuite or DevOps, comma between)"]}, {"n": 111, "at": "2026-12-14 09:22", "notes": ["**My day › My work split in two:** **Active support** (the case is with us: new cases, follow-ups, DevOps items assigned to support, cases or DevOps to close) and **With development** (every open DevOps item on the case is with the developers)", "**New colour rule:** work with development whose CRM case had no update for more than 5 days shows **Soon**: \"Keep the client posted\". It never turns Urgent. Change it under Settings › My day colours"]}, {"n": 110, "at": "2026-12-11 22:34", "notes": ["Staff performance: **Days available** count South African working days only: Monday to Friday, public holidays left out (New Year, Human Rights Day, Good Friday, Family Day, Freedom Day, Workers' Day, Youth Day, Women's Day, Heritage Day, Reconciliation, Christmas, Day of Goodwill; a holiday on a Sunday moves to the Monday)", "**Reminders** column (shorter heading): ✓ attended to and ✗ ignored in the period", "**Hours logged** next to Activity: the time each person logged on activities in NetSuite in the period, in hours and minutes. Needs NetSuite connector version 10 (now also with this)"]}, {"n": 109, "at": "2026-12-11 22:16", "notes": ["The section is called **Staff performance** and is locked with the other administrator sections (support users don't see it until it's unlocked)"]}, {"n": 108, "at": "2026-12-11 22:03", "notes": ["**Staff performance is its own section** in the menu, between Schedule and Not assigned (no longer on My day). It's locked with the other administrator sections (Unlock / administrator sign-in)", "**Period:** Today, Yesterday, This week, Last week, This month, Last month, or your own **From** and **To** dates (remembered). Live when the period includes today", "**Time away per person** for the period: leave days, project days and half days (from People & access), **Days available** (working days minus time away) and **Closed per day** (closed ÷ days available), so a manager can see who was away before comparing. People away the whole period are marked and left out of the averages"]}, {"n": 107, "at": "2026-12-11 21:43", "notes": ["**My day › Today's performance** (new, live): your numbers for today next to the team's", "**Scorecard is now \"My targets\"**, in plain words: e.g. My open tickets, DevOps past due date, Tickets waiting for an update, Cases to close, Reminders attended to; \"Aim: no more than 10\" instead of \"Target ≤ 10\"; overall On target / Some targets need attention / Behind on targets. This week: New cases to me, Leave days, CRM cases closed, DevOps items closed", "**Teams reminders screen reworked**: one board at the top, **Reminded tickets attended to**, per person: reminded, attended to, waiting, not attended, a score and last week's result. A ticket counts once (the latest reminder decides). Click a name to see the tickets"]}, {"n": 106, "at": "2026-12-11 21:21", "notes": ["**Type and Priority** can be changed on the case, next to the category and sub category (Do something › **Save changes**). Type is NetSuite's standard Category field, labelled Type on the AHT case form", "**Escalation** on the case (under DevOps number): see who the case is escalated to, **Escalate** it to another department or person with a reason (the status becomes Escalated), and **take it off** one of them or **De-escalate all** (once nobody has it, the status goes back to In Progress). Same names as NetSuite's Escalate To list. Logged in the Hub's activity log", "Both need NetSuite connector version 10 (now also with these changes)"]}, {"n": 105, "at": "2026-12-11 21:03", "notes": ["**Case category fixed:** the case shows the case's **AHT|CATEGORY** and **AHT|SUB-CATEGORY** (as in NetSuite), not NetSuite's standard Category. Needs NetSuite connector **version 10** (the CRM administrator uploads it; item 1 on the admin list)"]}, {"n": 104, "at": "2026-12-11 20:53", "notes": ["On Azure, Settings › People & access says **Settings for everyone** (kept on the server) instead of \"on this computer\"", "New **Change log** there (administrators, on Azure): when, who and what changed for every saved setting, newest first, in SAST"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -7737,7 +7737,8 @@ function demoCfg() {
     "johan@example.com": { seniority: "Mid", categories: ["Reports", "Integrations"] }, "ayesha@example.com": { seniority: "Junior", categories: ["Stock", "Orders"] },
     "petunia@example.com": { seniority: "Mid", pace: "slow", categories: ["Payslips"] }, "sipho@example.com": { seniority: "Junior", categories: ["Payslips", "Orders"] } }[p.email] || {}) })),
   assign: { ...ENGINE.ASSIGN_DEFAULTS, graceMinutes: 15, difficultyRules: [{ field: "subject", op: "contains", value: "password", level: "Easy" }, { field: "subject", op: "contains", value: "migration", level: "Hard" }, { field: "priority", op: "is", value: "High", level: "Hard" }] },
-  clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" } };
+  clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" },
+  queueTypes: [{ assigned: "Corporate Support", type: "Strategic" }, { assigned: "Dealer Support", type: "Dealer" }] };
 }
 const AHT_STRATEGIC_CLIENTS = [
   "135192 Hopelands Cancer Centr", "M_113397 TOYOTA SA MANUFAC", "19693 SANDTON ONCOLOGY", "M_113409 IMPALA PLATINUM", "M_115051 IMPALA PLATINUM",
@@ -7780,6 +7781,8 @@ function normaliseCfg(c) {
   if (!S.demo) {
     const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
+    // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
+    if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
     Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
     if (done < 3 && (Number(out.ctSeed) || 1) < 3) {
@@ -8105,17 +8108,42 @@ function caseInfo(k) {
   const mails = caseMails(k, r, `${at(ci.email)} ${at(ci.description)} ${r.description || ""}`);
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
   const tRank = ENGINE.typeRank;
-  const clientType = !nsType ? hubType : !hubType ? nsType : tRank(hubType) < tRank(nsType) ? hubType : nsType;   // NetSuite's type or the Hub's (name or email): the one that goes first
+  const qType = caseQueueType(k);
+  const clientType = [nsType, hubType, qType].filter(Boolean).reduce((best, t) => (!best || tRank(t) < tRank(best) ? t : best), "");   // NetSuite's type or the Hub's (name or email): the one that goes first
   return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", subcategory: at(ci.subcategory) || r.subcategory || "", type: r.type || (ci.type >= 0 && ci.type !== ci.category ? at(ci.type) : "") || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Project: "purple", Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
 const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["orange", "Orange"], ["green", "Green"], ["purple", "Purple"]];
 /** The glow colour for a client's work items ("" = none) and the type it comes from. */
-function clientGlow(client, email) {
-  if (!client && !email) return { colour: "", type: "" };
+/* ---------- Client type from who the case is assigned to (a support queue such as Corporate Support) ----------
+   Team › Assign cases › Client types › Cases assigned to. The Hub remembers the queue once it has seen it (or assigned
+   the case from it), so the type and glow stay after the case moves to a consultant. */
+function queueTypeOf(name) {
+  const n = lc(name || ""); if (!n) return "";
+  const q = ((HUB.cfg && HUB.cfg.queueTypes) || []).find((x) => x && x.assigned && x.type && (n === lc(x.assigned) || n.includes(lc(x.assigned))));
+  return q ? q.type : "";
+}
+let caseQueueMem = null, caseQueueT = 0;
+function caseQueueType(k) {
+  k = String(k || ""); if (!k) return "";
+  if (!caseQueueMem) caseQueueMem = store.get("sh.caseQueue", {}) || {};
+  const d = tabCrm(), r = d && d.rows[k];
+  const now = r ? queueTypeOf(r.assigned) : "";
+  if (now) {
+    if (caseQueueMem[k] !== now) { caseQueueMem[k] = now; clearTimeout(caseQueueT); caseQueueT = setTimeout(() => { const ks = Object.keys(caseQueueMem); if (ks.length > 4000) ks.slice(0, ks.length - 4000).forEach((x) => delete caseQueueMem[x]); store.set("sh.caseQueue", caseQueueMem); }, 500); }
+    return now;
+  }
+  const a = ((HUB.cfg && HUB.cfg.allocations) || []).filter((x) => String(x.caseKey) === k && x.queue).pop();
+  const viaHub = a ? queueTypeOf(a.queue) : "";
+  return viaHub || caseQueueMem[k] || "";
+}
+function clientGlow(client, email, caseKey) {
+  if (!client && !email && !caseKey) return { colour: "", type: "" };
   const map = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
   let type = clientTypeOf(client, email);
+  const qt = caseKey ? caseQueueType(caseKey) : "";
+  if (qt && (!type || ENGINE.typeRank(qt) < ENGINE.typeRank(type))) type = qt;
   if (!type && isStrategicClient(client, email)) type = "Strategic";
   const k = Object.keys(map).find((x) => lc(x) === lc(type));
   return { colour: k ? map[k] || "" : "", type };
@@ -12707,6 +12735,7 @@ function assignPlan(settings) {
 /** Assign one case in NetSuite (or open NetSuite if the connector can't yet), and record it. */
 async function assignCaseTo(c, who, how) {
   const k = c.key;
+  const fromQueue = (() => { const d = tabCrm(); return (d && d.rows[k] && d.rows[k].assigned) || c.assigned || ""; })();
   if (AS.busy.has(k)) return false;
   AS.busy.add(k);
   try {
@@ -12715,11 +12744,12 @@ async function assignCaseTo(c, who, how) {
       if (how === "auto") throw new Error(nsLiveNow() ? "the NetSuite connector needs updating (version 4) before the Hub can assign cases" : "NetSuite isn't connected in this Hub");
       openLink(caseUrl(c));
     } else {
+      if (typeof caseQueueType === "function") caseQueueType(k);   // remember the queue it came from (its type and glow stay)
       await nsAct("assignCase", { caseId: c.nsId || "d" + k, email: who.email });
       const d = tabCrm(); if (d && d.rows[k]) d.rows[k].assigned = who.name;
     }
     const reason = (who.reasons || []).slice(0, 2).join(", ");
-    HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
+    HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
     if (canWrite && asCfg().notifyTeams && typeof teamsSendTo === "function" && msSignedIn() && !(S.me && lc(who.email) === lc(S.me.email))) {
@@ -12823,7 +12853,7 @@ function renderAssignMain() {
       + (batch.map((x) => {
         const c = x.c, best = x.pick, done = recent.get(c.key), excl = typeof exclusionFor === "function" ? exclusionFor({ caseKey: c.key }) : null;
         const tag = { Easy: "green", Medium: "blue", Hard: "red" }[x.difficulty.level];
-        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email) : { colour: "" };
+        const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, c.key) : { colour: "" };
         return `<div class="drow asrow ${c.prioClient ? "asprio" : ""}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}">
         <span class="bar ${c.prioClient ? "red" : c.strategic ? "amber" : "blue"}" aria-hidden="true"></span>
         <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${c.prioClient ? `<span class="pill red" title="Matched ${esc(c.keyRule.hit)}">★ Priority client</span>` : ""}${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span>` : ""}${refsHtml({ caseKey: c.key })}<span class="t">${esc(c.subject || "")}</span></div>
@@ -12898,7 +12928,8 @@ function asDraftNew() {
   const ctEm = (HUB.cfg && HUB.cfg.clientTypeEmails) || {};
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
-  return { s, clientRules, clientTypes, typeGlow, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  const queueTypes = ((HUB.cfg && HUB.cfg.queueTypes) || []).map((q) => ({ assigned: q.assigned || "", type: q.type || "" }));
+  return { s, clientRules, clientTypes, typeGlow, queueTypes, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -13005,6 +13036,17 @@ function renderAssignSetup() {
         <td><button type="button" class="btn2 small" data-as-ctdel="${i}">Remove</button></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No client types yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-ctadd style="margin-top:8px">+ Add a client type</button>
+    <h4 style="margin:20px 0 4px">Cases assigned to <span class="muted" style="font-weight:400">(optional)</span></h4>
+    <p class="help" style="margin-top:0">A case NetSuite has assigned to one of these (a support queue, e.g. <b>Corporate Support</b>) counts as this client type: it goes first in that order and glows in the type's colour below. The Hub remembers it after the case moves to a consultant, so the glow stays on their My day.</p>
+    <datalist id="asAssignedList">${[...new Set(Object.values((tabCrm() || { rows: {} }).rows).map((r) => r.assigned).filter((x) => x && (typeof isUnassignedOwner !== "function" || isUnassignedOwner(x))))].sort().map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Assigned to</th><th>Type</th><th>Glow</th><th></th></tr></thead><tbody>
+      ${(d.queueTypes || []).map((q, i) => { const gk = Object.keys(d.typeGlow || {}).find((x) => lc(x) === lc(q.type)), g = gk ? d.typeGlow[gk] : "";
+        return `<tr><td><input class="inp small" list="asAssignedList" data-as-qt="${i}" data-k="assigned" value="${esc(q.assigned)}" placeholder="e.g. Corporate Support" aria-label="Assigned to" style="min-width:220px"></td>
+        <td><input class="inp small" list="asTypeList" data-as-qt="${i}" data-k="type" value="${esc(q.type)}" placeholder="e.g. Strategic" aria-label="Type for ${esc(q.assigned || "this queue")}"></td>
+        <td class="nowrap">${g ? `<span class="glowdot glow-${g}" aria-hidden="true"></span> ${esc((GLOW_COLOURS.find(([v]) => v === g) || ["", g])[1])}` : '<span class="muted">No colour</span>'}</td>
+        <td><button type="button" class="btn2 small" data-as-qtdel="${i}">Remove</button></td></tr>`; }).join("") || '<tr><td colspan="4" class="muted">None yet.</td></tr>'}
+    </tbody></table></div>
+    <button type="button" class="btn2 small" data-as-qtadd style="margin-top:8px">+ Add an Assigned to</button>
     <h4 style="margin:24px 0 4px">3. Glow on My day <span class="muted" style="font-weight:400">per client type</span></h4>
     <p class="help" style="margin-top:0">A work item on My day for a client of this type flashes with this colour, so the consultant sees it first.</p>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client type</th><th>Glow</th></tr></thead><tbody>
@@ -13071,6 +13113,7 @@ function asReadInput(t) {
   else if (t.dataset.asCr !== undefined) { d.clientRules[Number(t.dataset.asCr)][t.dataset.k] = val; if (t.type === "checkbox" || t.tagName === "SELECT") setTimeout(renderAssignSetup, 0); }
   else if (t.dataset.asSr !== undefined) d.s.subjectRules[Number(t.dataset.asSr)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
+  else if (t.dataset.asQt !== undefined) d.queueTypes[Number(t.dataset.asQt)][t.dataset.k] = String(val).trim();
 }
 async function asSaveSetup() {
   const d = AS.draft; if (!d) return;
@@ -13094,6 +13137,7 @@ async function asSaveSetup() {
     if (em.length) cfg.clientTypeEmails[k] = [...new Set([...(cfg.clientTypeEmails[k] || []), ...em])];   // the same client on two lines: their addresses together
   });
   cfg.typeGlow = { ...(d.typeGlow || {}) };
+  cfg.queueTypes = (d.queueTypes || []).filter((q) => q.assigned && q.type).map((q) => ({ assigned: q.assigned, type: q.type }));
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
@@ -13132,6 +13176,8 @@ function asWire() {
     if (t.dataset.asCtadd !== undefined) { AS.draft.clientTypes.push({ client: "", type: "", emails: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-ct][data-k="client"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asGlow !== undefined) { AS.draft.typeGlow = { ...(AS.draft.typeGlow || {}), [t.dataset.asGlow]: t.dataset.v || "" }; return renderAssignSetup(); }
     if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asQtadd !== undefined) { AS.draft.queueTypes.push({ assigned: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-qt][data-k="assigned"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asQtdel !== undefined) { AS.draft.queueTypes.splice(Number(t.dataset.asQtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asPreset) { AS.draft.s.weights = { ...ENGINE.ASSIGN_PRESETS[t.dataset.asPreset].w }; return renderAssignSetup(); }
@@ -13509,7 +13555,7 @@ function dayCard(r) {
   const timing = S.workTimer && ((ck && S.workTimer.caseKey === ck) || (r.kind === "do" && S.workTimer.devopsId === r.id));
   const PRI = { red: "Urgent", orange: "Soon", green: "On track" };
   // a flashing glow in the colour set for the client's type (Strategic red, Dealer blue, …) draws the consultant's eye
-  const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client, ci && (ci.mails || ci.email)) : { colour: "" };
+  const client = r.client || (ci && ci.client) || "", gl = typeof clientGlow === "function" ? clientGlow(client, ci && (ci.mails || ci.email), ci && ci.key) : { colour: "" };
   return `<article class="wkcard pri-${r.tone}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}" aria-label="${esc(r.title)}${gl.colour ? ` (${esc(gl.type)} customer)` : ""}">
     <div class="wkmain">
       <div class="wkrefs">${laneBadge(r)}${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
@@ -13657,7 +13703,7 @@ function dayUnassigned(view) {
     ${!S.duMin && assignWhyNot() ? `<div class="banner warn" style="margin-top:10px">${assignWhyNot()}</div>` : ""}
     ${S.duMin ? "" : `${view.unas ? `${overrideNote()}<div style="margin-top:10px">${asFilterBar(all)}</div>${rows.length ? "" : '<div class="empty">No cases match these filters.</div>'}` : ""}<div class="wklist" style="margin-top:4px">${shown.map((x) => {
       const c = x.c, k = c.key, best = x.pick, busy = S.duBusy === k;
-      const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email) : { colour: "" };   // the client type's glow, as on My day
+      const gl = typeof clientGlow === "function" ? clientGlow(c.client, c.mails || c.email, c.key) : { colour: "" };   // the client type's glow, as on My day
       return `<article class="wkcard pri-${!c.created || Date.now() - new Date(c.created) > 7 * 864e5 ? "red" : Date.now() - new Date(c.created) > 2 * 864e5 ? "orange" : "green"}${gl.colour ? ` wkglow glow-${gl.colour}` : ""}"${gl.colour ? ` aria-label="${esc(c.subject || "")} (${esc(gl.type)} customer)"` : ""}>
         <div class="wkmain"><div class="wkrefs">${refsHtml({ caseKey: k })}</div>
           <button type="button" class="wktitle linkbtn" data-insight-case="${esc(k)}">${esc(c.subject || "(no subject)")}</button>
