@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 119 · 2026-12-14 12:36
+- **Fixed: how old a ticket is.** The Hub read NetSuite's created date without its time (14/12/2026 12:31 pm became midnight), so a case logged at 12:31 showed as "12 hours old". The time is now kept everywhere dates come from NetSuite: a new case shows e.g. "3 min old" or "5 hours old". When NetSuite only gives a date, it shows "came in today", "came in yesterday" or "4 days old", never hours from midnight
+- **Teams message when a case is assigned:** the consultant gets a Teams message each time a case is assigned to them (by hand, automatically, or reassigned while someone is away), with the case number and subject, the client and its type, product, priority, when it was logged, why them, and a link to the case. Now on for everyone (Team › Assign cases › Set up › Working time › Tell the consultant in Teams). Sent from the Microsoft account connected under Teams reminders; Assign cases warns when Teams isn't connected in that Hub
+
 ## Build 118 · 2026-12-14 12:22
 - **Open CRM case** button at the top of every ticket, also when you open a DevOps item: it opens its CRM case in NetSuite (even when the case isn't in the Hub's list, e.g. closed). Replaces "Open in NetSuite"
 - **Client's tickets** (new tab in a case or DevOps item, with the number of open tickets): every CRM case and DevOps item of the client

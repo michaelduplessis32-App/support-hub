@@ -267,7 +267,7 @@ const vis = (t, v) => { const b = t.d.querySelector(`#sideNav [data-view="${v}"]
     const info = keys.map((k) => { const x = t.E(`JSON.stringify((() => { const b = assignPlan().batch.find((y) => y.c.key === "${k}"); return { star: !!b.c.prioClient, rank: ENGINE.queueRank(b.c), created: b.c.created }; })())`); const o = JSON.parse(x); return { ...o, ts: o.created ? new Date(o.created).getTime() : Infinity }; });
     const okOrder = info.every((v, i) => { if (!i) return true; const a = info[i - 1]; if (a.star !== v.star) return a.star; if (a.rank !== v.rank) return a.rank < v.rank; return v.ts >= a.ts; });
     ok("unassigned: ★ clients, then Strategic, Dealer, the rest; oldest first within each", okOrder, info);
-    ok("unassigned: created date and age on each case", [...du().querySelectorAll(".wkcard")].every((c) => /Created .+ · \d+ (day|hour)s? old|Created date unknown/.test(c.textContent))); }
+    ok("unassigned: created date and age on each case", [...du().querySelectorAll(".wkcard")].every((c) => /Created .+ · (\d+ (day|hour|min)s? old|came in (today|yesterday))|Created date unknown/.test(c.textContent))); }
   ok("unassigned: where the case is escalated to", /Escalated to Finance Cloud development/.test(du().textContent));
   const firstKey = du().querySelector("[data-du-go]").dataset.duGo;
   du().querySelector("[data-du-go]").click(); await wait(700);

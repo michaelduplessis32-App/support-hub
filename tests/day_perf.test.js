@@ -189,6 +189,30 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Client's tickets: closed ones hidden unless ticked", [...body().querySelectorAll("tbody tr .clsit")].every((x) => !/^Closed$/.test(x.textContent)));
     T.E('$("work").close ? $("work").close() : 0; W.open = false'); await wait(50);
   }
+  // ---------- how old a ticket is: NetSuite's date with its time ----------
+  { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);
+    ok("dates: 14/12/2026 12:31 pm keeps the time", JSON.stringify(P("14/12/2026 12:31 pm")) === JSON.stringify([2026, 12, 14, 12, 31, false]), P("14/12/2026 12:31 pm"));
+    ok("dates: 14/12/2026 9:05 am, 14/12/2026 21:40, 14/12/2026 12:15 am", P("14/12/2026 9:05 am")[3] === 9 && P("14/12/2026 21:40")[3] === 21 && P("14/12/2026 21:40")[4] === 40 && P("14/12/2026 12:15 am")[3] === 0);
+    ok("dates: only a date is marked as such", P("14/12/2026")[5] === true && P("2026-12-14")[5] === true && P("2026-12-14T10:31:00Z")[5] === false);
+    const age = (created) => T.E(`caseAgeHtml({ created: ${created} }).replace(/<[^>]+>/g, "")`);
+    const a1 = age("new Date(Date.now() - 3 * 60000)"), a2 = age("new Date(Date.now() - 5 * 3600000 - 60000)"), a3 = age("parseDate(dpKey(new Date()).split('-').reverse().join('/'))");
+    ok("age: a case logged 3 minutes ago says 3 min old (not 12 hours)", /3 min old/.test(a1), a1);
+    ok("age: 5 hours ago says 5 hours old", /5 hours old/.test(a2), a2);
+    ok("age: only a date (no time) today says 'came in today', never hours from midnight", /came in today/.test(a3) && !/hour/.test(a3), a3); }
+  // ---------- Teams message when a case is assigned ----------
+  { ok("Teams on assigning: on by default", T.E("asCfg().notifyTeams") === true);
+    T.E("window.__tm = []; window.__tsend = teamsSendTo; teamsSendTo = async (email, html) => { window.__tm.push([email, html]); return { chatId: 'x' }; }");
+    const k = T.E(`Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned))`);
+    const to = T.E(`people().find((p) => p.email && !isDev(p) && p.email !== (meP().email || "you@example.com"))`);
+    await T.E(`assignCaseTo(caseInfo("${k}"), { email: ${JSON.stringify(to.email)}, name: ${JSON.stringify(to.name)}, reasons: ["Knows Payroll"] }, "manual")`); await wait(200);
+    const m = T.E("window.__tm");
+    ok("Teams on assigning: the consultant gets one message with the case, client, why and a link", m.length === 1 && m[0][0] === to.email && new RegExp("CRM " + k).test(m[0][1]) && /Knows Payroll/.test(m[0][1]) && /assigned to you/.test(m[0][1]) && /My day/.test(m[0][1]), m);
+    ok("Teams on assigning: noted on the assignment", T.E(`(HUB.cfg.allocations || []).filter((a) => a.caseKey === "${k}").pop().teams`) === "sent");
+    T.E("HUB.cfg.assign.notifyTeams = false; window.__tm = []");
+    const k2 = T.E(`Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned))`);
+    if (k2) { await T.E(`assignCaseTo(caseInfo("${k2}"), { email: ${JSON.stringify(to.email)}, name: ${JSON.stringify(to.name)}, reasons: [] }, "manual")`); await wait(100); }
+    ok("Teams on assigning: switched off, no message", T.E("window.__tm.length") === 0);
+    T.E("HUB.cfg.assign.notifyTeams = true; teamsSendTo = window.__tsend"); }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /My open tickets/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

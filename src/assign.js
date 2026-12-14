@@ -47,8 +47,14 @@ function assignWhyNot() {
 /** When the CRM case was created and how old it is, e.g. "Created Mon 4 Aug 2025 · 126 days old". */
 function caseAgeHtml(c) {
   if (!c.created) return '<span class="agepill">Created date unknown</span>';
-  const t = new Date(c.created), days = Math.floor((Date.now() - t) / 864e5), hrs = Math.floor((Date.now() - t) / 36e5);
-  const old = days >= 1 ? `${days} day${days === 1 ? "" : "s"} old` : `${Math.max(0, hrs)} hour${hrs === 1 ? "" : "s"} old`;
+  const t = new Date(c.created), hrs = Math.floor((Date.now() - t) / 36e5);
+  // only a date from NetSuite (no time): count calendar days, never hours from midnight
+  const dateOnly = !!(c.created && c.created.dateOnly) || (t.getHours() === 0 && t.getMinutes() === 0 && t.getSeconds() === 0);
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = new Date(t); t0.setHours(0, 0, 0, 0);
+  const calDays = Math.round((d0 - t0) / 864e5);
+  const days = dateOnly ? calDays : Math.floor((Date.now() - t) / 864e5);
+  const old = dateOnly ? (calDays <= 0 ? "came in today" : calDays === 1 ? "came in yesterday" : `${calDays} days old`)
+    : days >= 1 ? `${days} day${days === 1 ? "" : "s"} old` : hrs >= 1 ? `${hrs} hour${hrs === 1 ? "" : "s"} old` : `${Math.max(0, Math.floor((Date.now() - t) / 6e4))} min old`;
   const tone = days >= 7 ? "red" : days >= 2 ? "amber" : "green";
   return `<span class="agepill ${tone}" title="CRM case created ${esc(t.toLocaleString())}">Created ${esc(t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))}${typeof dayTime === "function" && dayTime(t) ? ` at ${esc(dayTime(t))}` : ""} · <b>${old}</b></span>`;
 }
@@ -220,13 +226,26 @@ async function assignCaseTo(c, who, how) {
     HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
-    if (canWrite && asCfg().notifyTeams && typeof teamsSendTo === "function" && msSignedIn() && !(S.me && lc(who.email) === lc(S.me.email))) {
-      const html = `<p>Hi ${esc(String(who.name).split(" ")[0])}, a new case is yours: <b>CRM ${esc(k)}</b> – ${esc(c.subject || "")} (${esc(c.client || "")}).</p><p>Why you: ${esc(reason)}.${who.finish ? ` Expected done by ${esc(dK(who.finish))}.` : ""}</p>`;
-      teamsSendTo(who.email, html).catch(() => null);
-    }
+    if (canWrite && asCfg().notifyTeams !== false) asTellInTeams(k, c, who, reason, how);
     if (!S.demo) { try { await saveCfg(HUB.cfg, `case ${k} assigned to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); } }
     return canWrite;
   } finally { AS.busy.delete(k); }
+}
+/* ---------- Teams: tell the consultant a case is now theirs ---------- */
+function asTeamsMessage(k, c, who, reason) {
+  const ci = caseInfo(k) || c, url = caseUrl(ci || { key: k }), gl = typeof clientGlow === "function" ? clientGlow(ci.client, ci.mails || ci.email, k) : { type: "" };
+  const facts = [ci.client, gl.type ? gl.type + " client" : "", ci.product, ci.priority ? "priority " + ci.priority : "", ci.created ? "logged " + (typeof dayDate === "function" ? dayDate(ci.created) : dK(ci.created)) : ""].filter(Boolean);
+  return `<p>Hi ${esc(String(who.name || "").split(" ")[0])}, a case has been assigned to you in the AHT Support Hub:</p>
+<p><b>CRM ${esc(k)}</b>: ${esc(ci.subject || c.subject || "")}<br>${esc(facts.join(" · "))}</p>
+${reason ? `<p>Why you: ${esc(reason)}.${who.finish ? ` Expected done by ${esc(dK(who.finish))}.` : ""}</p>` : ""}
+${url ? `<p><a href="${esc(url)}">Open the case in NetSuite</a></p>` : ""}<p>It's on your My day in the Support Hub.</p>`;
+}
+async function asTellInTeams(k, c, who, reason, how) {
+  const rec = (x) => { const a = (HUB.cfg.allocations || []).filter((y) => y.caseKey === k).pop(); if (a) a.teams = x; };
+  if (S.me && lc(who.email) === lc(S.me.email)) { rec("own case"); return; }
+  if (typeof teamsSendTo !== "function" || !(S.demo || msSignedIn())) { rec("Teams not connected"); AS.teamsWarn = true; return; }
+  try { await teamsSendTo(who.email, asTeamsMessage(k, c, who, reason)); rec("sent"); hubLog("teams", `Teams message sent to ${who.name}: case ${k} is theirs`); }
+  catch (e) { rec("failed: " + e.message); if (how !== "auto") banner("warn", `Case ${esc(k)} is assigned, but the Teams message to ${esc(who.name)} didn't go: ${esc(e.message)}`); }
 }
 /* ---------- people who are away: their active cases shouldn't wait for them ---------- */
 /** Open active-support cases of people on leave now (a whole day, or the rest of today), with who could take each over. */
@@ -309,6 +328,7 @@ function renderAssignMain() {
   const s = asCfg();
   { const ob = $("asOverride"), on = overrideOn(); if (ob) { ob.textContent = on ? "⚠ Override: on" : "Override: off"; ob.setAttribute("aria-pressed", String(on)); ob.classList.toggle("on", on); } }
   $("asMode").innerHTML = `<div class="seg" role="group" aria-label="Auto-assign mode">${[["off", "Off"], ["suggest", "Suggest"], ["auto", "Automatic"]].map(([v, l]) => `<button type="button" data-as-mode="${v}" aria-pressed="${s.mode === v}">${l}</button>`).join("")}</div>`;
+  if (s.notifyTeams !== false && !S.demo && typeof msSignedIn === "function" && !msSignedIn()) $("asMode").insertAdjacentHTML("beforeend", `<div class="banner warn" style="margin-top:8px">Consultants should get a Teams message when a case is assigned to them, but Teams isn't connected in this Hub. Connect it under <b>Team › Teams reminders</b> (or switch the message off under Set up › Working time).</div>`);
   const nsOk = S.demo || (nsLiveNow() && nsCan("assignCase"));
   const runner = s.runnerName || s.runnerHub;
   const why = assignWhyNot();
@@ -568,7 +588,7 @@ function renderAssignSetup() {
       ${num("hoursPerDay", "Hours a day spent on cases", "per person, unless set under Who gets cases", 1, 12, 0.5)}
       ${num("meetingMinutes", "Each appointment takes", "minutes (callbacks, follow-ups, meetings in the Schedule)", 0, 240, 5)}
       ${num("graceMinutes", "Automatic: wait before assigning", "minutes, so someone can pick it up by hand (priority clients don't wait)", 0, 240)}
-      ${chk("notifyTeams", "Tell the consultant in Teams", "A short Teams message with the case and why they got it.")}
+      ${chk("notifyTeams", "Tell the consultant in Teams", `A Teams message to the consultant each time a case is assigned to them (by hand, automatically, or when reassigned while someone is away): the case, the client, why them and a link. Sent from the Microsoft account connected under Teams reminders${typeof msSignedIn === "function" && !msSignedIn() && !S.demo ? ". <b style=\"color:var(--amber)\">Teams isn't connected in this Hub yet, so no messages go</b>" : ""}.`)}
     </div>
     <label class="field" style="margin-top:12px"><span><b>NetSuite names that mean "not assigned yet"</b> <span class="muted">A case whose Assigned To is empty or one of these counts as new and unassigned.</span></span>
       ${chipField("queues", s.queueList, { label: 'NetSuite names that mean "not assigned yet"', placeholder: "Type a name, e.g. Corporate Support, and press Enter", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.assigned).filter(Boolean))], wide: true, onChange: (v) => { s.queueList = v; } })}</label>`;

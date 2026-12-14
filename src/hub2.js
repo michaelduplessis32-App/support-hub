@@ -93,6 +93,8 @@ function normaliseCfg(c) {
   if (!S.demo) {
     const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
+    // 14 Dec 2026: consultants get a Teams message when a case is assigned to them (switched on once; can be switched off)
+    if (!out.teamsAssignSeed1) { out.assign = { ...(out.assign || {}), notifyTeams: true }; out.teamsAssignSeed1 = true; }
     // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
     if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
