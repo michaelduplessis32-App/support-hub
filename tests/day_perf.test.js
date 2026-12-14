@@ -41,6 +41,12 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
   const h = E.saHolidays(2026);
   ok("SA holidays 2026: Good Friday 3 Apr, Family Day 6 Apr, Women's Day observed on Mon 10 Aug", h["2026-04-03"] === "Good Friday" && h["2026-04-06"] === "Family Day" && /observed/.test(h["2026-08-10"]), h);
   ok("SA holidays 2025: Good Friday 18 Apr, Family Day 21 Apr", E.saHolidays(2025)["2025-04-18"] === "Good Friday" && E.saHolidays(2025)["2025-04-21"] === "Family Day"); }
+{ // a person whose email has another name than the one they go by (Basim, email benjamin.padayachee@)
+  const p = { name: "Basim Padayachee", email: "Benjamin.Padayachee@altron.com" };
+  ok("names: NetSuite's 'Benjamin Padayachee' is Basim (the name in his email)", E.samePerson("Benjamin Padayachee", p) && E.samePerson("Basim Padayachee", p) && E.samePerson("Basim P.", p) && E.samePerson("Benjamin P", p));
+  ok("names: someone else with the same first name isn't", !E.samePerson("Benjamin Smith", p) && !E.samePerson("Basim Khan", p));
+  ok("names: Also known as", E.samePerson("Ben Padayachee", { ...p, aka: "Ben Padayachee, B. Padayachee" }) && !E.samePerson("Ben Padayachee", p));
+  ok("names: an email without a surname in it adds nothing", !E.samePerson("Bpadayachee Smith", { name: "Basim Padayachee", email: "bpadayachee@altron.com" })); }
 // ---------- engine: reminder board ----------
 const wk = E.weekRange(now).start;
 const log = [

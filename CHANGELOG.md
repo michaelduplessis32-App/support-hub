@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 112 · 2026-12-14 09:38
+- **Fixed: work missing from My day when someone's name in NetSuite or DevOps differs from their Hub name.** Basim Padayachee's email is benjamin.padayachee@altron.com, so cases assigned to "Benjamin Padayachee" didn't count as his. A case or DevOps item now counts as someone's when the name matches their Hub name, the name in their email address, their NetSuite email, or a name under **Also known as**
+- New in Settings › People & access, per person: **Also known as** (other names they have in NetSuite or DevOps, comma between)
+
 ## Build 111 · 2026-12-14 09:22
 - **My day › My work split in two:** **Active support** (the case is with us: new cases, follow-ups, DevOps items assigned to support, cases or DevOps to close) and **With development** (every open DevOps item on the case is with the developers)
   - three boxes at the top: Active support, With development and All my work, each with how many and how many are urgent or soon. Click one to show only that work (remembered)

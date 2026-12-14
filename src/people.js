@@ -37,6 +37,7 @@ function renderPeopleCards(D) {
           ${inp("name", "Full name", 'placeholder="Name and surname"')}
           ${inp("email", "DevOps sign-in email", 'type="email" placeholder="name@altron.com"')}
           ${inp("nsEmail", "NetSuite email <span class=\"muted\" style=\"font-weight:400\">(if different)</span>", 'type="email"')}
+          ${inp("aka", "Also known as <span class=\"muted\" style=\"font-weight:400\">(other names in NetSuite or DevOps, comma between)</span>", 'placeholder="e.g. Benjamin Padayachee"', Array.isArray(p.aka) ? p.aka.join(", ") : p.aka || "")}
           ${inp("title", "Job title", 'placeholder="e.g. Support consultant"')}
           ${sel("team", "Team <span class=\"muted\" style=\"font-weight:400\">(Development: My day for their own work, no support cases)</span>", [["", "Support"], ["Development", "Development"]], isDev(p) ? "Development" : "")}
           ${inp("phone", "Phone", 'type="tel"')}

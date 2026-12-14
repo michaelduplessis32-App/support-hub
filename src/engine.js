@@ -48,18 +48,30 @@ const ENGINE = (() => {
     return !!awayOn(p, now);
   }
   /** Does a name from NetSuite/DevOps ("Lerato Mokoena", "lerato@x.com") belong to this person? */
-  function samePerson(name, p) {
-    const n = low(name);
-    if (!n || !p) return false;
-    if (n === low(p.email) || n === low(p.name)) return true;
-    const pn = low(p.name).replace(/[.,]/g, "").split(/\s+/).filter(Boolean);
-    const nn = n.replace(/[.,]/g, "").split(/\s+/).filter(Boolean);
+  // "Lerato M." matches "Lerato Mokoena": same first name and the initial matches the surname
+  function sameName(full, name) {
+    const pn = low(full).replace(/[.,]/g, "").split(/\s+/).filter(Boolean);
+    const nn = low(name).replace(/[.,]/g, "").split(/\s+/).filter(Boolean);
     if (!pn.length || !nn.length) return false;
-    // "Lerato M." matches "Lerato Mokoena": same first name and the initial matches the surname
     if (pn[0] !== nn[0]) return false;
     if (pn.length === 1 || nn.length === 1) return pn.length === nn.length;
     const a = pn[pn.length - 1], b = nn[nn.length - 1];
     return a === b || (a.length === 1 && b.startsWith(a)) || (b.length === 1 && a.startsWith(b));
+  }
+  /** The name in an email address: benjamin.padayachee@… → "benjamin padayachee" (only when it has a first name and a surname). */
+  const nameFromEmail = (em) => { const x = low(em).split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim(); return /\S\s+\S/.test(x) ? x : ""; };
+  /**
+   * Is this name (from NetSuite or DevOps) this person? Their Hub name, their email address, the name in their email
+   * address (Basim Padayachee's email says benjamin.padayachee) and the names in "Also known as" all count.
+   */
+  function samePerson(name, p) {
+    const n = low(name);
+    if (!n || !p) return false;
+    if (n === low(p.email) || n === low(p.name) || (p.nsEmail && n === low(p.nsEmail))) return true;
+    if (sameName(p.name, n)) return true;
+    const fe = nameFromEmail(p.email), fn = p.nsEmail ? nameFromEmail(p.nsEmail) : "";
+    if ((fe && sameName(fe, n)) || (fn && sameName(fn, n))) return true;
+    return listOf(p.aka).some((a) => low(a) === n || sameName(a, n));
   }
   const listOf = (v) => (Array.isArray(v) ? v : String(v || "").split(/[;,]/)).map((x) => String(x).trim()).filter(Boolean);
   const hasMatch = (list, value) => { const v = low(value); return !!v && listOf(list).some((x) => low(x) && (v === low(x) || v.includes(low(x)) || low(x).includes(v))); };
