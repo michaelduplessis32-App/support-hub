@@ -168,6 +168,11 @@ function normaliseCfg(c) {
     out.people = (out.people || []).map((p) => { const x = { ...p }; delete x.kpiTargets; return x; });
     out.ahtTargets1 = true;
   }
+  // 14 Dec 2026: a second response time: work that comes back to them (from DevOps, or handed to them), 4 working hours
+  if (!(c && c.ahtTargets2)) {
+    if (!out.kpis.some((x) => x.k === "respBack")) { const i = out.kpis.findIndex((x) => x.k === "respTime"); out.kpis = [...out.kpis]; out.kpis.splice(i < 0 ? out.kpis.length : i + 1, 0, { k: "respBack", on: true, target: 4 }); }
+    out.ahtTargets2 = true;
+  }
   out.clientRules = Array.isArray(c && c.clientRules) ? c.clientRules : [];
   out.ai = { on: false, provider: "anthropic", model: "", endpoint: "", deployment: "", key: "", ...((c && c.ai) || {}) };
   out.assign = { ...ENGINE.ASSIGN_DEFAULTS, runnerHub: "", runnerName: "", graceMinutes: 15, ...((c && c.assign) || {}) };
@@ -650,50 +655,119 @@ function personData(p) {
   };
 }
 /* ---------- the AHT targets (My targets): the extra numbers they need ---------- */
-/** Response times: when an active support case became someone's, and when they first responded (status moved on from
-    Not Started / New, or they emailed, logged an activity or changed it from the Hub). Kept in this browser. */
+/** Response times, kept in this browser. Two measurements:
+    1. First response (sh.resp): a NEW case given to someone (from a queue, or new with them) → their first response
+       (status moved on from Not Started / New, or they emailed, logged an activity or changed it from the Hub).
+    2. Work back to them (sh.respBack): a ticket that comes back to someone → their next response. "Back" is
+       - a case of theirs that was waiting on development and a DevOps item came back to support,
+       - a case already being worked on that was handed to them by someone (or by the Hub from another person),
+       - a DevOps item (without a case of theirs) assigned back to them by development.
+       Their response is any later change to the case or the DevOps item, or anything they do from the Hub.
+    The Hub only starts the clock on changes it sees itself: what was already there the first time is the starting point. */
 const RESP_NEW = /^(not\s*started|new|open|unassigned)?$/i;
 function respStore() { return store.get("sh.resp", null) || {}; }
+function respBackStore() { const x = store.get("sh.respBack", null) || {}; return { items: x.items || {}, seen: x.seen || {} }; }
 let respSig = "";
+const respT = (x) => (x ? new Date(x).getTime() || 0 : 0);
 function respTrack() {
   const d = tabCrm(); if (!d || !d.rows) return;
-  const sig = (d.importedAt || "") + ":" + Object.keys(d.rows).length + ":" + ((HUB.cfg && HUB.cfg.allocations) || []).length;
+  const sig = (d.importedAt || "") + ":" + Object.keys(d.rows).length + ":" + ((HUB.cfg && HUB.cfg.allocations) || []).length + ":" + devopsAll().length + ":" + devopsAll().reduce((m, i) => Math.max(m, respT(i.changed)), 0);
   if (sig === respSig) return; respSig = sig;
-  const R = respStore(), now = Date.now(), sup = supportPeople(); let changed = false;
+  const R = respStore(), B = respBackStore(), now = Date.now(), nowIso = new Date(now).toISOString(), sup = supportPeople();
+  let changed = false, bChanged = false;
+  const supOf = (name) => sup.find((p) => ENGINE.samePerson(name, p) || lc(name) === lc(p.email));
+  const back = (key, who, at, why) => { const at2 = Math.min(respT(at) || now, now); B.items[key] = { to: lc(who.email), at: new Date(at2).toISOString(), first: null, why }; bChanged = true; };
+  const done = (key, t) => { const r = B.items[key]; if (r && !r.first && !r.left) { r.first = new Date(Math.max(respT(t) || now, respT(r.at))).toISOString(); bChanged = true; } };
+  const myCases = new Set();
   Object.keys(d.rows).forEach((k) => {
-    const c = caseInfo(k); if (!c || c.closed) return;
-    const who = sup.find((p) => ENGINE.samePerson(c.assigned, p)); if (!who) return;
-    let r = R[k];
-    if (!r || lc(r.to) !== lc(who.email)) {
-      // when it became theirs: the Hub's own assignment, else a new case logged with them, else now (first seen with them, still new)
-      const a = ((HUB.cfg && HUB.cfg.allocations) || []).filter((x) => String(x.caseKey) === String(k) && lc(x.to) === lc(who.email)).pop();
-      const fresh = RESP_NEW.test(String(c.status || "").trim());
-      const at = a ? a.at : fresh && c.created && now - new Date(c.created) < 2 * 864e5 ? new Date(c.created).toISOString() : fresh ? new Date(now).toISOString() : null;
-      if (!at) return;                                                            // already being worked on before the Hub saw it
-      r = R[k] = { to: lc(who.email), at, first: null }; changed = true;
+    const c = caseInfo(k); if (!c) return;
+    const key = "c:" + k, prev = B.seen[k];
+    const who = c.closed ? null : sup.find((p) => ENGINE.samePerson(c.assigned, p));
+    // a closed case, or one that went to someone else: an open "back" clock ends (closed = responded)
+    const rb = B.items[key];
+    if (rb && !rb.first && !rb.left) {
+      if (c.closed) done(key, c.closedAt || c.modified || now);
+      else if (!who || lc(who.email) !== rb.to) { rb.left = nowIso; bChanged = true; }
     }
-    if (!r.first && !RESP_NEW.test(String(c.status || "").trim())) { const m = c.modified ? new Date(c.modified).getTime() : 0; r.first = new Date(m && m >= new Date(r.at).getTime() ? m : now).toISOString(); changed = true; }
+    if (!who) { if (prev && !c.closed) { B.seen[k] = { to: "", lane: "", seen: nowIso }; bChanged = true; } else if (c.closed && prev) { delete B.seen[k]; bChanged = true; } return; }
+    myCases.add(k + "|" + lc(who.email));
+    const ds = devopsOfCase(k).map(doById).filter(Boolean), open = ds.filter((i) => !isDoClosed(i));
+    const lane = open.length && open.every((i) => !doWithUs(i)) ? "dev" : "support";
+    const fresh = RESP_NEW.test(String(c.status || "").trim());
+    const a = ((HUB.cfg && HUB.cfg.allocations) || []).filter((x) => String(x.caseKey) === String(k) && lc(x.to) === lc(who.email)).pop();
+    const fromPerson = a && a.queue && supOf(a.queue) && lc(supOf(a.queue).email) !== lc(who.email);
+    // 1. first response to new work
+    let r = R[k];
+    if ((!r || r.to !== lc(who.email)) && !(prev && prev.to === lc(who.email))) {
+      const at = a && !fromPerson && (fresh || respT(a.at) > now - 2 * 864e5) ? a.at
+        : !a && fresh && c.created && now - new Date(c.created) < 2 * 864e5 ? new Date(c.created).toISOString()
+        : !a && fresh ? nowIso : null;
+      if (at) { r = R[k] = { to: lc(who.email), at, first: null }; changed = true; }
+    }
+    if (r && r.to === lc(who.email) && !r.first && !RESP_NEW.test(String(c.status || "").trim())) { const m = respT(c.modified); r.first = new Date(m && m >= respT(r.at) ? m : now).toISOString(); changed = true; }
+    // 2. work back to them
+    const isFirst = R[k] && R[k].to === lc(who.email) && respT(R[k].at) >= respT(prev && prev.seen) - 6e4 && !R[k].first;
+    if (prev && prev.to && prev.to !== lc(who.email) && !fresh && !isFirst) back(key, who, a && fromPerson ? a.at : nowIso, "handed to them");
+    else if (!prev && a && fromPerson && !fresh && now - respT(a.at) < 7 * 864e5) back(key, who, a.at, "handed to them");
+    else if (prev && prev.to === lc(who.email) && prev.lane === "dev" && lane === "support") {
+      const t = ds.filter(doWithUs).map((i) => respT(i.changed)).filter((x) => x > respT(prev.seen) - 6e4).sort((x, y) => y - x)[0];   // the change that sent it back (after it went to development)
+      back(key, who, t || nowIso, "came back from DevOps");
+    }
+    // their response: a later change to the case or one of its DevOps items
+    const ro = B.items[key];
+    if (ro && ro.to === lc(who.email) && !ro.first && !ro.left) {
+      const after = [respT(c.modified), ...ds.map((i) => respT(i.changed))].filter((x) => x > respT(ro.at) + 6e4).sort((x, y) => x - y)[0];
+      if (after) done(key, after);
+    }
+    if (!prev || prev.to !== lc(who.email) || prev.lane !== lane) { B.seen[k] = { to: lc(who.email), lane, seen: nowIso }; bChanged = true; }
+  });
+  // DevOps items (without a case of theirs) assigned back to them by development
+  devopsAll().forEach((i) => {
+    const key = "d:" + i.id, sk = "d" + i.id, prev = B.seen[sk];
+    const who = isDoClosed(i) ? null : sup.find((p) => lc(i.assignedEmail) === lc(p.email) || (!i.assignedEmail && ENGINE.samePerson(i.assignedName, p)));
+    const rb = B.items[key];
+    if (rb && !rb.first && !rb.left) { if (isDoClosed(i)) done(key, i.changed); else if (!who || lc(who.email) !== rb.to) { rb.left = nowIso; bChanged = true; } }
+    const st = who && doWithUs(i) ? lc(who.email) : "";
+    if (who && st) {
+      const viaCase = refsOf({ devopsId: i.id }).cases.some((k) => myCases.has(k + "|" + st));
+      if (prev && prev.to !== st && !viaCase) back(key, who, respT(i.changed) > respT(prev.seen) - 6e4 ? i.changed : nowIso, "DevOps assigned back");
+      const ro = B.items[key];
+      if (ro && ro.to === st && !ro.first && !ro.left && respT(i.changed) > respT(ro.at) + 6e4) done(key, i.changed);
+    }
+    if (isDoClosed(i)) { if (prev) { delete B.seen[sk]; bChanged = true; } return; }
+    if (!prev || prev.to !== st) { B.seen[sk] = { to: st, seen: nowIso }; bChanged = true; }
   });
   // keep 30 days
   Object.keys(R).forEach((k) => { if (now - new Date(R[k].at) > 30 * 864e5) { delete R[k]; changed = true; } });
+  Object.keys(B.items).forEach((k) => { if (now - new Date(B.items[k].at) > 30 * 864e5) { delete B.items[k]; bChanged = true; } });
   if (changed) store.set("sh.resp", R);
+  if (bChanged) store.set("sh.respBack", B);
 }
-/** The consultant responded from the Hub (email, activity, status, time): their first response, if it's the first. */
-function respMark(caseKey) {
-  const R = respStore(), r = R[String(caseKey)], me = lc((S.me && S.me.email) || "");
-  if (r && !r.first && (!me || r.to === me)) { r.first = new Date().toISOString(); store.set("sh.resp", R); }
+/** The consultant responded from the Hub (email, activity, status, time, DevOps update): ends both clocks. */
+function respMark(caseKey, devopsId) {
+  const me = lc((S.me && S.me.email) || ""), t = new Date().toISOString();
+  if (caseKey) { const R = respStore(), r = R[String(caseKey)]; if (r && !r.first && (!me || r.to === me)) { r.first = t; store.set("sh.resp", R); } }
+  const B = respBackStore(); let ch = false;
+  const keys = [];
+  if (caseKey) keys.push("c:" + caseKey);
+  if (devopsId) { keys.push("d:" + devopsId); refsOf({ devopsId }).cases.forEach((k) => keys.push("c:" + k)); }
+  keys.forEach((k) => { const r = B.items[k]; if (r && !r.first && !r.left && (!me || r.to === me)) { r.first = t; ch = true; } });
+  if (ch) store.set("sh.respBack", B);
 }
-/** Average working minutes to first response over the last 7 days (cases still waiting count once past 2 working hours). */
-function respMinsOf(p) {
-  respTrack();
-  const R = respStore(), now = Date.now(), xs = [];
-  Object.values(R).forEach((r) => {
+/** Average working minutes, last 7 days; one still waiting counts once it's past the target (minutes). */
+function respAvg(list, p, waitFrom) {
+  const now = Date.now(), xs = [];
+  list.forEach((r) => {
     if (r.to !== lc(p.email) || now - new Date(r.at) > 7 * 864e5) return;
-    if (r.first) xs.push(ENGINE.workMinutesBetween(p, r.at, r.first));
-    else { const w = ENGINE.workMinutesBetween(p, r.at, now); if (w > 120) xs.push(w); }
+    const end = r.first || r.left;
+    if (end) { if (r.first) xs.push(ENGINE.workMinutesBetween(p, r.at, r.first)); else { const w = ENGINE.workMinutesBetween(p, r.at, r.left); if (w > waitFrom) xs.push(w); } }
+    else { const w = ENGINE.workMinutesBetween(p, r.at, now); if (w > waitFrom) xs.push(w); }
   });
   return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
 }
+const respTargetMins = (k, def) => { const x = ((HUB.cfg && HUB.cfg.kpis) || []).find((y) => y.k === k); return (x && Number(x.target) > 0 ? Number(x.target) : def) * 60; };
+function respMinsOf(p) { respTrack(); return respAvg(Object.values(respStore()), p, respTargetMins("respTime", 2)); }
+function respBackMinsOf(p) { respTrack(); return respAvg(Object.values(respBackStore().items), p, respTargetMins("respBack", 4)); }
 /** Everything My targets needs for a person. */
 function targetData(p) {
   const d = personData(p), now = new Date();
@@ -705,6 +779,7 @@ function targetData(p) {
   d.newToday = ENGINE.dayStats(d, Date.now(), { start: t0.getTime(), end: Date.now() }).newIn;
   d.availToday = ENGINE.workMinutesBetween(p, at(8), at(17)) / 540;
   d.respMins = respMinsOf(p);
+  d.respBackMins = respBackMinsOf(p);
   return d;
 }
 const ageDays = (d) => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));

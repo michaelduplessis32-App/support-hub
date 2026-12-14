@@ -82,11 +82,13 @@ async function doDetails(id) {
   return out;
 }
 async function doPatch(id, ops) {
+  if (typeof respMark === "function") respMark(null, id);      // they responded on the DevOps item
   if (typeof alSoon === "function") alSoon(true);              // the Hub changed DevOps: check the case descriptions for DevOps numbers again
   if (S.demo) return demoDoPatch(id, ops);
   return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
 }
 async function doComment(id, project, text, htmlIn) {
+  if (typeof respMark === "function") respMark(null, id);
   const html = htmlIn || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
   if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); return {}; }
   return ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });

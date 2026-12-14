@@ -61,7 +61,8 @@ ok("open now and reminders attended today", s.open === 4 && s.reminders === 1, s
 { // the AHT targets: the same for everyone, working time Mon–Fri 08:00–17:00
   const K = E.AHT_TARGETS.map(([k, target]) => ({ k, on: true, target }));
   const row = (d, k) => E.computeKpisCfg(d, { name: "X", kpiTargets: { activeSupport: 50 } }, K).rows.find((r) => r.k === k);
-  ok("targets: the six, in order", E.computeKpisCfg({}, {}, K).rows.map((r) => r.k).join() === "activeSupport,doCaseClosed,readyToClose,reminderPct,newToday,respTime");
+  ok("targets: the seven, in order", E.computeKpisCfg({}, {}, K).rows.map((r) => r.k).join() === "activeSupport,doCaseClosed,readyToClose,reminderPct,newToday,respTime,respBack");
+  ok("targets: work back with me: under 4 working hours (3 h on target, 5 h not)", row({ respBackMins: 180 }, "respBack").status === "ok" && row({ respBackMins: 300 }, "respBack").status !== "ok" && row({ respBackMins: 180 }, "respBack").value === 3);
   ok("targets: Active support fewer than 10: 9 on target, 10 not (a personal target is ignored)", row({ activeSupport: 9 }, "activeSupport").status === "ok" && row({ activeSupport: 10 }, "activeSupport").status !== "ok" && row({ activeSupport: 9 }, "activeSupport").target === 10);
   ok("targets: CRM closed / DevOps open and DevOps closed / CRM open: none", row({ doCaseClosed: 0 }, "doCaseClosed").status === "ok" && row({ doCaseClosed: 1 }, "doCaseClosed").status !== "ok" && row({ cases: [{ closed: false, readyToClose: true }] }, "readyToClose").status !== "ok");
   ok("targets: reminders 90% or more", row({ reminders: Array.from({ length: 10 }, (_, i) => ({ at: new Date().toISOString(), status: i < 9 ? "acted" : "ignored" })) }, "reminderPct").status === "ok" && row({ reminders: Array.from({ length: 10 }, (_, i) => ({ at: new Date().toISOString(), status: i < 8 ? "acted" : "ignored" })) }, "reminderPct").status !== "ok");
@@ -324,10 +325,12 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Call Centre: switched back on by the administrator stays on", r.again === true, r); }
   // ---------- My targets on My day: the AHT targets ----------
   { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { const c = normaliseCfg({ people: [{ name: "A", email: "a@x.co", kpiTargets: { open: 3 } }], kpis: [{ k: "open", on: true, target: 4 }] }); return { kpis: c.kpis, pt: c.people[0].kpiTargets }; } finally { S.demo = d; HUB.cfg = keep; } })()`);
-    ok("targets: set once for every Hub: the six AHT targets; personal targets dropped", r.kpis.map((x) => x.k + ":" + x.target).join() === "activeSupport:10,doCaseClosed:0,readyToClose:0,reminderPct:90,newToday:10,respTime:2" && r.pt === undefined, r);
+    ok("targets: set once for every Hub: the seven AHT targets; personal targets dropped", r.kpis.map((x) => x.k + ":" + x.target).join() === "activeSupport:10,doCaseClosed:0,readyToClose:0,reminderPct:90,newToday:10,respTime:2,respBack:4" && r.pt === undefined, r);
+    const r2 = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { return normaliseCfg({ ahtTargets1: true, kpis: [{ k: "activeSupport", on: true, target: 8 }, { k: "respTime", on: true, target: 3 }, { k: "newToday", on: true, target: 12 }] }).kpis.map((x) => x.k + ":" + x.target).join(); } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("targets: a Hub that already had the targets gets the new one after first response, its own numbers kept", r2 === "activeSupport:8,respTime:3,respBack:4,newToday:12", r2);
     T.E(`HUB.cfg.kpis = ENGINE.AHT_TARGETS.map(([k, target]) => ({ k, on: true, target })); show("day"); renderDay()`); await wait(150);
     const box = T.d.getElementById("dayKpis").textContent.replace(/\s+/g, " ");
-    ok("My targets: Active support (fewer than 10), CRM closed/DevOps open (none), DevOps closed/CRM open (none), reminders (90% or more), new today (10 or more), response (under 2 working hours)", /Active support\s*Aim: fewer than 10/.test(box) && /CRM case closed, DevOps still open\s*Aim: none/.test(box) && /DevOps closed, CRM case still open\s*Aim: none/.test(box) && /Reminders attended to\s*Aim: 90% or more/.test(box) && /New cases assigned today\s*Aim: (\d+) or more/.test(box) && /Active support response time\s*Aim: under 2 working hours/.test(box), box);
+    ok("My targets: Active support (fewer than 10), CRM closed/DevOps open (none), DevOps closed/CRM open (none), reminders (90% or more), new today (10 or more), response (under 2 working hours)", /Active support\s*Aim: fewer than 10/.test(box) && /CRM case closed, DevOps still open\s*Aim: none/.test(box) && /DevOps closed, CRM case still open\s*Aim: none/.test(box) && /Reminders attended to\s*Aim: 90% or more/.test(box) && /New cases assigned today\s*Aim: (\d+) or more/.test(box) && /First response to new cases\s*Aim: under 2 working hours/.test(box) && /Response to work back with me\s*Aim: under 4 working hours/.test(box), box);
     const me = T.E("meP()"), td = T.E("(() => { const d = targetData(dayPerson().person || meP()); return { a: d.activeSupport, n: d.newToday, av: d.availToday }; })()");
     ok("My targets: Active support is the number on My work", td.a === Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent), td);
     // response time: a case given to me 3 working hours ago, still not touched, then answered
@@ -337,6 +340,32 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
       ok("response: a case still waiting past 2 working hours (since 09:00 on the last working day) counts, in working time only", T.E("respMinsOf(dayTaker())") === (w > 120 ? w : null), { w, got: T.E("respMinsOf(dayTaker())") });
       T.E(`W.caseKey = "${k}"; S.me = S.me || {}; respMark("${k}")`);
       ok("response: answering from the Hub stamps the first response", !!T.E(`store.get("sh.resp")["${k}"].first`)); }
+    // the second measurement: work that comes back to them
+    { const me2 = T.E("dayTaker().email"), lastDay = `(() => { const t = new Date(); t.setHours(9, 0, 0, 0); do { t.setDate(t.getDate() - 1); } while (t.getDay() === 0 || t.getDay() === 6 || ENGINE.saHoliday(t)); return t.toISOString(); })()`;
+      const kd = T.E(`(() => { const ks = Object.keys(tabCrm().rows).filter((k) => { const c = caseInfo(k); return c && !c.closed && ENGINE.samePerson(c.assigned, dayTaker()) && devopsOfCase(k).map(doById).some((i) => i && !isDoClosed(i)); }); return ks[0] ? { k: ks[0], ids: devopsOfCase(ks[0]).map(doById).filter((i) => i && !isDoClosed(i)).map((i) => i.id) } : null; })()`);
+      ok("back: there's a case of theirs with DevOps work to try it on", !!kd, kd);
+      if (kd) {
+        T.E(`(() => { store.set("sh.respBack", null); const setDo = (id, f) => [...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].forEach((i) => { if (i && i.id === id) f(i); }); window.__setDo = setDo; ${JSON.stringify(kd.ids)}.forEach((id) => setDo(id, (i) => { i.assignedEmail = "dev@elsewhere.co"; i.assignedName = "A Developer"; })); respSig = ""; respTrack(); const B = respBackStore(); B.seen["${kd.k}"].seen = "2026-01-01T00:00:00.000Z"; store.set("sh.respBack", B); })()`);
+        ok("back: while it's with development the Hub only notes it (no clock)", T.E(`respBackStore().seen["${kd.k}"].lane`) === "dev" && !T.E(`respBackStore().items["c:${kd.k}"]`));
+        const at = T.E(lastDay);
+        T.E(`(() => { window.__setDo(${kd.ids[0]}, (i) => { i.assignedEmail = "${me2}"; i.assignedName = dayTaker().name; i.changed = "${at}"; }); respSig = ""; respTrack(); })()`);
+        const it = T.E(`respBackStore().items["c:${kd.k}"]`);
+        ok("back: DevOps sends it back: the clock starts when the DevOps item changed", it && it.why === "came back from DevOps" && it.at === at && !it.first, it);
+        const w = T.E(`ENGINE.workMinutesBetween(dayTaker(), "${at}", Date.now())`);
+        ok("back: still waiting past 4 working hours counts (working time)", T.E("respBackMinsOf(dayTaker())") === (w > 240 ? w : null), { w, got: T.E("respBackMinsOf(dayTaker())") });
+        ok("back: it's on My targets", T.E("targetData(dayTaker()).respBackMins") === (w > 240 ? w : null));
+        T.E(`S.me = S.me || {}; respMark(null, ${kd.ids[0]})`);
+        ok("back: updating the DevOps item from the Hub is their response", !!T.E(`respBackStore().items["c:${kd.k}"].first`));
+        ok("back: the first-response clock isn't touched by work coming back", T.E(`(store.get("sh.resp") || {})["${kd.k}"] ? 1 : 0`) <= 1); }
+      // a case being worked on, handed to them by someone else
+      const k2 = T.E(`Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && c.assigned && !ENGINE.samePerson(c.assigned, dayTaker()) && supportPeople().some((p) => ENGINE.samePerson(c.assigned, p)); })`);
+      if (k2) {
+        T.E(`(() => { respSig = ""; respTrack(); const r = tabCrm().rows["${k2}"]; r.assigned = dayTaker().name; r.status = "In Progress"; respSig = ""; respTrack(); })()`);
+        const it2 = T.E(`respBackStore().items["c:${k2}"]`);
+        ok("back: a case in progress handed to them counts as work back with them (not a first response)", it2 && it2.why === "handed to them" && it2.to === me2.toLowerCase() && !((x) => x && x.to === me2.toLowerCase() && !x.first)(T.E(`(store.get("sh.resp") || {})["${k2}"]`)), it2);
+        T.E(`respMark("${k2}")`);
+        ok("back: an email, activity, status or time from the Hub is their response", !!T.E(`respBackStore().items["c:${k2}"].first`)); }
+      T.E("respSig = ''; renderDay()"); }
     ok("Grab: the button on Not assigned (team) says Grab", (T.E('S.dayLane = "team"; renderDay(); 1'), [...T.d.querySelectorAll("#dayList [data-take]")].every((b) => b.textContent === "Grab")) && !/Take it/.test(T.d.getElementById("dayList").textContent));
     T.E('S.dayLane = "all"; renderDay()'); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------

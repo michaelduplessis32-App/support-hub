@@ -218,12 +218,13 @@ const ENGINE = (() => {
   ];
   /* Everything the administrator can measure. `days` = the period/limit the measurement uses (editable). */
   // the AHT standard targets (14 Dec 2026): the same for every consultant; working time is Mon–Fri 08:00–17:00
-  const AHT_TARGETS = [["activeSupport", 10], ["doCaseClosed", 0], ["readyToClose", 0], ["reminderPct", 90], ["newToday", 10], ["respTime", 2]];
+  const AHT_TARGETS = [["activeSupport", 10], ["doCaseClosed", 0], ["readyToClose", 0], ["reminderPct", 90], ["newToday", 10], ["respTime", 2], ["respBack", 4]];
   const KPI_CATALOG = [
     { k: "activeSupport", l: "Active support", s: "My work › Active support right now", better: "low", strict: true, def: 10 },
     { k: "doCaseClosed", l: "CRM case closed, DevOps still open", s: "My DevOps items still open while their CRM case is closed", better: "low", def: 0 },
     { k: "newToday", l: "New cases assigned today", s: "Cases given to me today; less when I'm away part of the day", better: "high", def: 10, perDay: true },
-    { k: "respTime", l: "Active support response time", s: "Average working time from a case being assigned to my first response (last 7 days)", better: "low", def: 2, unit: "h" },
+    { k: "respTime", l: "First response to new cases", s: "Average working time from a new case being assigned to me to my first response (last 7 days)", better: "low", def: 2, unit: "h" },
+    { k: "respBack", l: "Response to work back with me", s: "Average working time from a ticket coming back to me (DevOps sent it back, or it was handed to me) to my next response (last 7 days)", better: "low", def: 4, unit: "h" },
     { k: "open", l: "My open tickets", s: "CRM cases and DevOps items assigned to me", better: "low", unit: "", def: 10, note: "Target = most open tickets one person should have" },
     { k: "overdue", l: "DevOps past due date", s: "Open DevOps items past their due date", better: "low", def: 0 },
     { k: "stale", l: "Tickets waiting for an update", s: "Open tickets with no update in the number of days", better: "low", def: 2, days: 3 },
@@ -462,6 +463,7 @@ const ENGINE = (() => {
         case "doCaseClosed": return d.doCaseClosed === undefined ? null : d.doCaseClosed;
         case "newToday": return d.newToday === undefined ? null : d.newToday;
         case "respTime": return d.respMins === undefined || d.respMins === null ? null : Math.round((d.respMins / 60) * 10) / 10;
+        case "respBack": return d.respBackMins === undefined || d.respBackMins === null ? null : Math.round((d.respBackMins / 60) * 10) / 10;
         case "open": return openDo.length + openCases.length;
         case "overdue": return openDo.filter((y) => y.due && new Date(y.due).setHours(23, 59, 59) < now).length;
         case "stale": { const cut = now - (days || 3) * DAY; return openDo.filter((y) => y.changed && new Date(y.changed) < cut).length + openCases.filter((c) => c.modified && new Date(c.modified) < cut).length; }

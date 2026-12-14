@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 132 · 2026-12-14 23:04
+- **Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):
+  - **First response to new cases**: under 2 working hours, from a new case being given to them (from a queue, or new with them) to their first response
+  - **Response to work back with me** (new): under 4 working hours, from a ticket coming back to them to their next response. Back = a case waiting on development whose DevOps item was sent back to support, a case already in progress handed to them by someone else, or a DevOps item assigned back to them. Their response = any later change to the case or its DevOps item, or an email, activity, status, time or DevOps update from the Hub
+  - The Hub starts these clocks only on changes it sees itself; a Hub that already had the targets gets the new one (4 hours) after First response, its own numbers kept
+
 ## Build 131 · 2026-12-14 22:39
 - **My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):
   - **Active support**: fewer than 10 (the number on My work › Active support)
