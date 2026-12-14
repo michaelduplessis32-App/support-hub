@@ -346,6 +346,10 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
       ok("response: a case still waiting past 2 working hours (since 09:00 on the last working day) counts, in working time only", T.E("respMinsOf(dayTaker())") === (w > 120 ? w : null), { w, got: T.E("respMinsOf(dayTaker())") });
       T.E(`W.caseKey = "${k}"; S.me = S.me || {}; respMark("${k}")`);
       ok("response: answering from the Hub stamps the first response", !!T.E(`store.get("sh.resp")["${k}"].first`)); }
+    { const td2 = T.E(`(() => { const now = Date.now(), xs = (targetData(dayPerson().person || meP()).reminders || []).filter((y) => y.at && now - new Date(y.at) <= 30 * 864e5 && y.status !== "gone" && y.status !== "waiting"); return { a: xs.filter((y) => y.status === "acted" || y.status === "late").length, n: xs.length }; })()`);
+      const rem = [...T.d.querySelectorAll("#dayKpis > span")].find((x) => /^Reminders attended to/.test(x.textContent));
+      const val = rem && rem.nextElementSibling ? rem.nextElementSibling.textContent.replace(/\s+/g, " ") : "";
+      ok("My targets: Reminders attended to shows ✓ attended and ✗ ignored, like Staff performance", new RegExp(`✓ ${td2.a} ✗ ${td2.n - td2.a}`).test(val) && !!(rem.nextElementSibling.querySelector(".dprem")), { val, td2 }); }
     // the second measurement: work that comes back to them
     { const me2 = T.E("dayTaker().email"), lastDay = `(() => { const t = new Date(); t.setHours(9, 0, 0, 0); do { t.setDate(t.getDate() - 1); } while (t.getDay() === 0 || t.getDay() === 6 || ENGINE.saHoliday(t)); return t.toISOString(); })()`;
       const kd = T.E(`(() => { const ks = Object.keys(tabCrm().rows).filter((k) => { const c = caseInfo(k); return c && !c.closed && ENGINE.samePerson(c.assigned, dayTaker()) && devopsOfCase(k).map(doById).some((i) => i && !isDoClosed(i)); }); return ks[0] ? { k: ks[0], ids: devopsOfCase(ks[0]).map(doById).filter((i) => i && !isDoClosed(i)).map((i) => i.id) } : null; })()`);

@@ -1054,7 +1054,11 @@ function renderDay() {
   const aim = (r) => r.target === null || r.target === undefined ? esc(r.s)
     : r.unit === "h" ? `Aim: under ${r.target} working hours`
     : (() => { const u = r.unit === "%" ? "%" : r.unit === "d" ? " days" : ""; return `Aim: ${r.better === "high" ? `${r.target}${u} or more` : r.target === 0 ? "none" : r.strict ? `fewer than ${r.target}${u}` : `no more than ${r.target}${u}`}`; })();
-  $("dayKpis").innerHTML = k.rows.map((r) => `<span title="${esc(r.s)}">${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${aim(r)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.unit === "h" ? hm(r.value) : r.value + unitOf(r.unit, r.value)}</span>`).join("");
+  // reminders: ✓ attended to, ✗ ignored (last 30 days), as on Staff performance
+  const remTally = (() => { const now = Date.now(), xs = (targetData(me).reminders || []).filter((y) => y.at && now - new Date(y.at) <= 30 * 864e5 && y.status !== "gone" && y.status !== "waiting");
+    const acted = xs.filter((y) => y.status === "acted" || y.status === "late").length;
+    return ` <span class="dprem" style="font-weight:400;white-space:nowrap"><span title="Attended to (last 30 days)">✓ ${acted}</span> <span class="${xs.length - acted ? "ign" : "muted"}" title="Ignored (last 30 days)">✗ ${xs.length - acted}</span></span>`; })();
+  $("dayKpis").innerHTML = k.rows.map((r) => `<span title="${esc(r.s)}">${esc(r.l)}<span class="muted" style="display:block;font-size:12px">${aim(r)}${r.note ? ` · ${esc(r.note)}` : ""}</span></span><span class="st ${r.status}">${r.value === null || r.value === undefined ? "–" : r.unit === "h" ? hm(r.value) : r.value + unitOf(r.unit, r.value)}${r.k === "reminderPct" ? remTally : ""}</span>`).join("");
   // to-dos
   const td = dayTodos(view), open = td.filter((t) => !t.done), done = td.filter((t) => t.done).slice(0, 3);
   $("dayTodoForm").hidden = !view.self;
