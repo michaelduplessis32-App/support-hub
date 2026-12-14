@@ -64,8 +64,18 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
   const who = t.E('(() => { const counts = people().filter((p) => p.active !== false).map((p) => [p, casesOf(p).filter((c) => !c.closed).length]).sort((a, b) => b[1] - a[1]); return counts[0][0].email; })()');
   t.E(`HUB.cfg.people.find((p) => p.email === "${who}").halfDays = [{ date: "${today()}", part: "am" }, { date: "${today()}", part: "pm" }]`);
   t.E('show("assign")'); await wait(400);
+  ok("Assign cases: no longer has the away list", !t.d.querySelector("#vAssign #asAway"));
+  const tabs = [...t.d.querySelectorAll('#subnav .sub[data-group="team"]')].map((b) => b.dataset.view);
+  ok("Team: new tab Away today, between Assign cases and Performance", tabs.indexOf("away") === tabs.indexOf("assign") + 1 && tabs.indexOf("perf") === tabs.indexOf("away") + 1, tabs);
+  // one of their cases has its DevOps item with the developers: With development, so not listed
+  const devCase = t.E(`(() => { const p = people().find((x) => x.email === "${who}"); const c = casesOf(p).find((c) => !c.closed && devopsOfCase(c.key).some((id) => { const d = doById(id); return d && !isDoClosed(d); }));
+    if (!c) return ""; [...(S.linked || []), ...(S.closed || []), ...S.team, ...S.items].filter((d) => d && devopsOfCase(c.key).includes(d.id)).forEach((d) => { d.assignedEmail = "dev.person@aht.co.za"; d.assignedName = "Dev Person"; }); return c.key; })()`);
+  t.E('show("away")'); await wait(400);
   const away = t.d.getElementById("asAway");
-  ok("Assign cases: the away person's active cases are listed", /Away today/.test(away.textContent) && away.querySelectorAll("[data-as-reassign]").length > 0, away.textContent.slice(0, 300));
+  ok("Away today: the away person's active support cases are listed, with their name", !t.d.getElementById("vAway").hidden && /Away today/.test(away.textContent) && away.querySelectorAll("[data-as-reassign]").length > 0 && away.textContent.includes(t.E(`people().find((p) => p.email === "${who}").name`)), away.textContent.slice(0, 300));
+  const want = t.E(`(() => { const p = people().find((x) => x.email === "${who}"); return casesOf(p).filter((c) => !c.closed && !(() => { const o = devopsOfCase(c.key).map(doById).filter((d) => d && !isDoClosed(d)); return o.length && o.every((d) => !doWithUs(d)); })()).length; })()`);
+  ok("Away today: only Active support (a case waiting for development isn't listed)", away.querySelectorAll("[data-as-reassign]").length === want && (!devCase || !away.querySelector(`[data-as-reassign="${devCase}"]`)), { want, n: away.querySelectorAll("[data-as-reassign]").length, devCase });
+  ok("Away today: the number shows on the tab", t.d.getElementById("awayCount").textContent === String(want) && !t.d.getElementById("awayCount").hidden);
   ok("away: each with someone else suggested", [...away.querySelectorAll("select")].every((s) => ![...s.options].some((o) => o.value === who)));
   const k = away.querySelector("[data-as-reassign]").dataset.asReassign;
   away.querySelector("[data-as-reassign]").click(); await wait(500);

@@ -2,6 +2,11 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 116 · 2026-12-14 11:56
+- **Team › Away today** (new tab between Assign cases and Performance, with the number of cases next to it): the list that was at the bottom of Assign cases
+  - only **Active support** cases, as on My day: cases whose open DevOps items are all with the developers aren't listed (they wait for development either way)
+  - who is away (leave, half day or project) and until when, with how many of their cases need someone; then each case with a suggested consultant and **Reassign**
+
 ## Build 115 · 2026-12-14 11:37
 - **Client type from "Assigned to":** Team › Assign cases › Client types has a new table, **Cases assigned to**. A case NetSuite has assigned to one of these counts as that client type: it goes first in that order and glows on My day and Not assigned in the type's colour
   - standard: **Corporate Support → Strategic (red)**, **Dealer Support → Dealer (blue)**; add or remove any

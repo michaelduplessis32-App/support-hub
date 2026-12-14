@@ -11,9 +11,9 @@ const HUB = {
 /* users (non-administrators) see only My day and Schedule, with their own work */
 const STAFF_VIEWS = new Set(["day", "mine", "sched"]);
 const staffBlocked = (v) => !STAFF_VIEWS.has(v);
-const ADMIN_VIEWS = new Set(["team", "assign", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
-const VIEW_SECTIONS = { sched: "vSched", dperf: "vDperf", unas: "vUnas", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
-const VIEW_GROUP = { sched: "sched", dperf: "dperf", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
+const ADMIN_VIEWS = new Set(["team", "assign", "away", "perf", "follow", "auto", "access", "admin", "crm", "links", "prio"]);
+const VIEW_SECTIONS = { sched: "vSched", dperf: "vDperf", unas: "vUnas", day: "vDay", mine: "vMine", team: "vTeam", assign: "vAssign", away: "vAway", perf: "vPerf", follow: "vFollow", crmall: "vCrmAll", crm: "vCrm", links: "vLinks", prio: "vPrio", auto: "vAuto", access: "vAccess", admin: "vAdmin" };
+const VIEW_GROUP = { sched: "sched", dperf: "dperf", unas: "unas", day: "day", mine: "day", team: "team", assign: "team", away: "team", perf: "team", follow: "team", crmall: "cases", crm: "cases", links: "cases", prio: "prio", auto: "auto", access: "admin", admin: "admin" };
 const GROUP_TITLE = { sched: "Schedule", dperf: "Staff performance", unas: "Not assigned", day: "My day", team: "Team", cases: "CRM Cases", prio: "Enhancements", auto: "Automation", admin: "Settings" };
 
 /* ---------- settings (kept in this browser) ---------- */
@@ -344,11 +344,14 @@ function render() {
   hubPrepare();
   if (typeof alSoon === "function") alSoon();
   if (S.crmData && S.crmData.importedAt !== HUB.lastCrmAt) { HUB.lastCrmAt = S.crmData.importedAt; runAutomation(); }
+  // the number next to Team › Away today (worked out at most once a minute)
+  if (S.view !== "away" && typeof awayPlan === "function" && isUnlocked() && Date.now() - (S.awayCountAt || 0) > 60000) { S.awayCountAt = Date.now(); setTimeout(() => { try { awayCountBadge(awayPlan().length); } catch (e) { /* not ready */ } }, 0); }
   if (S.view === "day") renderDay();
   else if (S.view === "unas") renderUnas();
   else if (S.view === "dperf") renderDperf();
   else if (S.view === "sched") renderSched();
   else if (S.view === "assign") renderAssign();
+  else if (S.view === "away") renderAway();
   else if (S.view === "perf") renderPerf();
   else if (S.view === "links") renderLinks();
   else if (S.view === "auto") renderAuto();

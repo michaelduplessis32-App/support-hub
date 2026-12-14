@@ -237,7 +237,8 @@ function awayPlan(s = asCfg()) {
   const ctx = assignCtx(s), back = s.devopsBackStates || ENGINE.ASSIGN_DEFAULTS.devopsBackStates, out = [];
   away.forEach((p) => {
     const others = asPeople().filter((x) => lc(x.email) !== lc(p.email));
-    casesOf(p).filter((c) => !c.closed && ENGINE.isSupportWork(devopsOfCase(c.key).map(doById).filter(Boolean).map((d) => ({ state: d.state, closed: isDoClosed(d), assignedEmail: d.assignedEmail })), p.email, back))
+    // Active support only (as on My day): not cases whose open DevOps items are all with the developers
+    casesOf(p).filter((c) => { if (c.closed) return false; const open = devopsOfCase(c.key).map(doById).filter((d) => d && !isDoClosed(d)); return !(open.length && open.every((d) => !doWithUs(d))); })
       .forEach((c) => {
         const ci = caseInfo(c.key) || c;
         const r = ENGINE.assignBatch([asCase(ci)], others, ctx, s)[0];
@@ -246,12 +247,18 @@ function awayPlan(s = asCfg()) {
   });
   return out.sort((a, b) => (!!b.c.prioClient - !!a.c.prioClient) || String(a.c.modified || "").localeCompare(String(b.c.modified || "")));
 }
+function awayCountBadge(n) { const b = $("awayCount"); if (b) { b.textContent = n; b.hidden = !n; } }
 function renderAway() {
   const box = $("asAway"); if (!box) return;
   const list = awayPlan();
-  if (!list.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<h3 style="margin:18px 0 4px">Away today: their cases need someone <span class="wcount">${list.length}</span></h3>
-    <p class="help" style="margin-top:0">These people are on leave, so these active support cases would wait for them. Give them to someone else, or leave them if they can wait.</p>
+  awayCountBadge(list.length);
+  const now = Date.now(), away = people().filter((p) => p.active !== false && p.email && !isDev(p) && ENGINE.onLeave(p, now));
+  const per = new Map(); list.forEach((x) => per.set(x.p.email, (per.get(x.p.email) || 0) + 1));
+  box.innerHTML = `<div class="sechead"><h2 id="awayH">Away today: their active support cases need someone <span class="wcount">${list.length}</span></h2></div>
+    <p class="help" style="margin-top:0">Support staff on leave or on a project today, and their <b>active support</b> cases (the case is with us, as on My day). Cases whose DevOps items are all with the developers aren't listed: they wait for development either way. Give each case to someone else, or leave it if it can wait.</p>
+    ${away.length ? `<div class="ownerstrip" style="margin-bottom:6px">${away.map((p) => { const a = ENGINE.awayOn(p, now) || {}, until = a.to || (ENGINE.halfDayOn(p, now) ? "end of today" : "");
+      return `<span class="chip"><b>${esc(p.name)}</b> ${esc(a.kind === "project" ? "project / other" : ENGINE.halfDayOn(p, now) ? "half day" : "leave")}${until ? ` until ${esc(/^\d{4}/.test(until) ? dK(until) : until)}` : ""} · ${plural(per.get(p.email) || 0, "case")}</span>`; }).join("")}</div>` : ""}
+    ${!list.length ? `<div class="empty" style="padding:18px">${away.length ? "Nobody's active support cases are waiting: nothing to reassign." : "Nobody in support is away today."}</div>` : ""}
     ${list.map((x) => `<div class="drow asrow"><span class="bar amber" aria-hidden="true"></span>
       <div class="main"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${refsHtml({ caseKey: x.c.key })}<span class="t">${esc(x.c.subject || "")}</span></div>
         <span class="m">With <b>${esc(x.p.name)}</b>, away (${esc((x.why || "Leave").toLowerCase())})${x.until ? ` until ${esc(/^\d{4}/.test(x.until) ? dK(x.until) : x.until)}` : ""} · ${esc(x.c.client || "")}${x.c.modified ? ` · updated ${esc(ago(new Date(x.c.modified)))}` : ""}</span></div>
