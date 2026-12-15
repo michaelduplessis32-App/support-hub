@@ -50,7 +50,7 @@ function world(params = {}) {
       if (o.type === 'message') return rows([{ getValue: (c) => (typeof c === 'string' ? 'm1' : { internalid: 'f7', name: 'export.csv', documentsize: '3' }[c.name]) }]);
       if (o.type === 'task') { if (JSON.stringify(o.filters).includes('case.internalid')) throw Object.assign(new Error('bad filter'), { name: 'SSS_INVALID_SRCH_FILTER' });
         return rows([{ getValue: (c) => ({ internalid: 't1', title: 'Call client', status: 'NOTSTART', duedate: '2026-12-08', message: '<p>Ask about month-end</p>' }[c.name || c]), getText: (c) => ({ status: 'Not Started', assigned: 'Lerato M', priority: 'Medium' }[c.name || c] || '') }]); }
-      if (o.type === 'employee') { calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
+      if (o.type === 'employee') { if (calls.empNoAccess) throw Object.assign(new Error('You cannot perform this search because you do not have permission to access employee data.'), { name: 'INSUFFICIENT_PERMISSION' }); calls.empSearch = o.filters; return rows(JSON.stringify(o.filters).includes('johan@aht.co.za') ? [{ id: 42, getValue: (c) => ({ entityid: 'Johan V' }[c]) }] : []); }
       if (o.type === 'contact') return rows([{ getValue: (c) => ({ entityid: 'Thandi Nkosi', firstname: 'Thandi', lastname: 'Nkosi', email: 'thandi@client.co.za', title: 'Finance' }[c]) }, { getValue: (c) => ({ entityid: 'Sam B', firstname: 'Sam', lastname: 'Botha', email: 'sam@client.co.za', title: '' }[c]) }]);
       if (o.type === 'customer') { calls.custSearch = o.filters; return rows([{ id: 56, getValue: (c) => ({ entityid: 'C2087', companyname: 'Clover Industries', phone: '012', email: '', custentity_practice: '0456789' }[c]), getText: () => '' }]); }
       if (o.type === 'supportcase' && o.columns.includes('email')) return rows([{ id: 101, getValue: (c) => ({ email: 'pieter@isuzu.co.za' }[c]) }, { id: 102, getValue: () => '' }]);
@@ -65,7 +65,7 @@ function world(params = {}) {
   const N = {
     'N/search': search,
     'N/log': { audit: (o) => calls.audit.push(o), error: (o) => calls.errors.push(o) },
-    'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => params[name] }), getCurrentUser: () => ({ id: 7, name: 'Lerato M' }) },
+    'N/runtime': { getCurrentScript: () => ({ getParameter: ({ name }) => params[name] }), getCurrentUser: () => ({ id: 7, name: 'Lerato M', email: 'lerato@aht.co.za' }) },
     'N/file': { Type: { CSV: 'CSV', PDF: 'PDF', PNGIMAGE: 'PNGIMAGE', MISCBINARY: 'MISCBINARY', PLAINTEXT: 'PLAINTEXT' }, create: (o) => ({ ...o, save: () => { calls.created.push({ ...o }); return 555; } }),
       load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', url: '/core/media/media.nl?id=' + id + '&c=1234&h=abc', getContents: () => 'iVBORw0KGgo=' }) },
     'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value), format: ({ value }) => `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}` },
@@ -190,6 +190,13 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   { const js = out.slice(out.indexOf('<script>') + 8, out.lastIndexOf('</script>')); let okSyntax = true; try { new Function(js); } catch (e) { okSyntax = e.message; } ok('live page script is valid', okSyntax === true, okSyntax); }
   ok('live page only answers the dashboard address', /if \(ev.origin !== target\) return;/.test(out));
 }
+{ // Grab: a consultant whose role can't search employees takes a case themselves
+  w.calls.empNoAccess = true; w.calls.empSearch = null;
+  const g = w.post('assignCase', { caseId: '124', email: 'Lerato@aht.co.za' }, 'G1');
+  ok('Grab: taking a case yourself needs no employee search (roles without employee access)', g.data && g.data.employeeId === '7' && w.calls.empSearch === null && w.calls.submit.some((x) => x.id === '124' && x.values.assigned === '7'), g);
+  const o2 = w.post('assignCase', { caseId: '125', email: 'johan@aht.co.za' }, 'G2');
+  ok('assigning someone else without employee access: a plain message', /can only take cases for you/.test(o2.error || '') && /Lists › Employees/.test(o2.error), o2);
+  w.calls.empNoAccess = false; }
 { // assignCase
   const w = world();
   const r = w.post('assignCase', { caseId: '123', email: 'Johan@aht.co.za' }, 'A1');

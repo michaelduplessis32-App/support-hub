@@ -518,8 +518,19 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const id = id12(p.caseId), email = String(p.email || '').trim().toLowerCase();
       if (!/^[^\s@]{1,80}@[^\s@]{1,120}$/.test(email)) throw Object.assign(new Error('Give the consultant\'s email address.'), { name: 'AHT_BAD_VALUE' });
       let emp = null;
-      search.create({ type: search.Type.EMPLOYEE, filters: [['email', 'is', email], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid'] })
-        .run().getRange({ start: 0, end: 2 }).forEach((r) => { if (!emp) emp = { id: String(r.id), name: r.getValue('entityid') || '' }; });
+      // a consultant taking a case themselves (Grab): they are the signed-in user, so no employee search is needed
+      // (many roles can't search employees: "You do not have permission to access employee data")
+      const me = runtime.getCurrentUser();
+      if (me && String(me.email || '').trim().toLowerCase() === email) emp = { id: String(me.id), name: me.name || '' };
+      if (!emp) {
+        try {
+          search.create({ type: search.Type.EMPLOYEE, filters: [['email', 'is', email], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid'] })
+            .run().getRange({ start: 0, end: 2 }).forEach((r) => { if (!emp) emp = { id: String(r.id), name: r.getValue('entityid') || '' }; });
+        } catch (e) {
+          if (/permission/i.test(e.message || '')) throw Object.assign(new Error('Your NetSuite role can\'t look up other employees, so it can only take cases for you. Ask the NetSuite administrator to give the role Lists › Employees (View) to assign cases to others.'), { name: 'AHT_NO_EMPLOYEE_ACCESS' });
+          throw e;
+        }
+      }
       if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${email}.`), { name: 'AHT_NO_EMPLOYEE' });
       record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { assigned: emp.id }, options: { ignoreMandatoryFields: true } });
       return { ok: true, employeeId: emp.id, name: emp.name };
