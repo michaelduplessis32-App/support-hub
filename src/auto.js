@@ -340,6 +340,7 @@ async function runPlan(plan, kind, key) {
         if (!S.demo && !nsCan("assignCase")) throw new Error("The NetSuite connector needs updating before the Hub can assign cases.");
         await nsAct("assignCase", { caseId, email: o.email });
         const d = tabCrm(); if (d && d.rows[ci.key]) d.rows[ci.key].assigned = o.name;
+        if (typeof asTellOnce === "function" && asCfg().notifyTeams !== false) asTellOnce(ci.key, ci, { email: o.email, name: o.name }, o.why || "an automation gave it to you", "auto");
         results.push({ type: o.type, ok: true, detail: `CRM case assigned to ${o.name}${o.why ? ` (${o.why})` : ""}` });
       } else if (o.type === "assignDevops") {
         if (!o.ids.length) throw new Error("No open DevOps item is linked.");

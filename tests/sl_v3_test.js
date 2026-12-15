@@ -43,6 +43,8 @@ function world(params = {}) {
     load: () => { throw new Error('not used'); },
     create: (o) => {
       const join = o.columns[0] && o.columns[0].join;
+      if (o.type === 'supportcase' && join === 'systemNotes') { calls.sysNotes = o; const N = (f, by, byId, nv, d) => ({ getText: (c) => ({ field: f, name: by }[c.name]), getValue: (c) => ({ field: f, name: byId, newvalue: nv, date: d }[c.name]) });
+        return rows([N('Status', 'Lerato M', '7', 'In Progress', '15/12/2026 9:10 am'), N('Assigned To', 'Michael du Plessis', '3', 'Johan V', '15/12/2026 9:00 am'), N('Assigned To', 'Lerato M', '7', 'Lerato M', '14/12/2026 8:00 am')]); }
       if (o.type === 'supportcase' && join === 'messages') return rows([msgRow('m1', true), msgRow('m1', true), msgRow('m2', false)]);
       if (o.type === 'supportcase' && join === 'file') return rows([{ getValue: (c) => ({ internalid: 'f9', name: 'screenshot.png', documentsize: '120', created: '2026-12-03T08:00:00Z' }[c.name]) }]);
       if (o.type === 'message') return rows([{ getValue: (c) => (typeof c === 'string' ? 'm1' : { internalid: 'f7', name: 'export.csv', documentsize: '3' }[c.name]) }]);
@@ -104,6 +106,9 @@ ok('status changed', r.data.ok && w.calls.submit[0].type === 'supportcase' && w.
 w.post('setStatus', { caseId: '123', status: '5' }, 'S1');
 ok('same request twice runs once (retry-safe)', w.calls.submit.length === 1);
 ok('change logged without content', w.calls.audit.some((a) => /setStatus/.test(a.title) && /case 123/.test(a.details)));
+{ const a = w.post('assignedBy', { caseId: '123' }, 'AB1');
+  ok('assignedBy: the latest "Assigned To" change in the system notes: who and to whom', a.data && a.data.by === 'Michael du Plessis' && a.data.to === 'Johan V' && a.data.byId === '3' && w.calls.sysNotes.columns[0].sort === 'DESC', a);
+  ok('assignedBy: read only (nothing saved)', !w.calls.submit.some((x) => x.id === '123' && x.values.assigned)); }
 ok('status: checked in NetSuite after the change (kept)', r.data.how === 'field' && w.calls.caseStatus === '5');
 w.calls.caseStatus = '2'; w.calls.keepStatus = true;
 r = w.post('setStatus', { caseId: '123', status: '5' }, 'S2');

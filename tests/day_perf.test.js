@@ -401,7 +401,39 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     const k2 = T.E(`Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned))`);
     if (k2) { await T.E(`assignCaseTo(caseInfo("${k2}"), { email: ${JSON.stringify(to.email)}, name: ${JSON.stringify(to.name)}, reasons: [] }, "manual")`); await wait(100); }
     ok("Teams on assigning: switched off, no message", T.E("window.__tm.length") === 0);
-    T.E("HUB.cfg.assign.notifyTeams = true; teamsSendTo = window.__tsend"); }
+    T.E("HUB.cfg.assign.notifyTeams = true; window.__tm = []");
+    // the same case assigned again from the Hub: no second message
+    await T.E(`assignCaseTo(caseInfo("${k}"), { email: ${JSON.stringify(to.email)}, name: ${JSON.stringify(to.name)}, reasons: [] }, "manual")`); await wait(100);
+    ok("Teams: one message per case and person (not again)", T.E("window.__tm.length") === 0);
+    // Grab: your own case, no message
+    const k3 = T.E(`Object.keys(tabCrm().rows).find((k) => isUnassignedOwner(tabCrm().rows[k].assigned))`);
+    if (k3) { await T.E(`assignCaseTo(caseInfo("${k3}"), { email: dayTaker().email, name: dayTaker().name, reasons: ["grabbed it from the team queue"] }, "manual")`); await wait(100); }
+    ok("Teams: grabbing a case yourself: no message", T.E("window.__tm.length") === 0 && (!k3 || T.E(`asToldStore()["${k3}|" + lc(dayTaker().email)].what`) === "own case"));
+    // ---------- cases put on someone's name outside the Hub (in NetSuite, or by NetSuite's rules) ----------
+    T.E(`store.set("sh.asgSeen", null); store.set("sh.asgTold", {}); HUB.cfg.allocations = []; window.__tm = []`);
+    await T.E("asWatchTick()"); await wait(50);
+    ok("watch: the first look is only the starting point (no messages for cases already with people)", T.E("window.__tm.length") === 0 && Object.keys(T.E(`store.get("sh.asgSeen").seen`)).length > 0);
+    const other = T.E(`supportPeople().find((p) => p.email && lc(p.email) !== asMyEmail() && p.active !== false)`);
+    const kn = T.E(`Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && !ENGINE.samePerson(c.assigned, supportPeople().find((p) => p.email === ${JSON.stringify(other.email)})); })`);
+    T.E(`S.demoAssignedBy = "Michael du Plessis"; tabCrm().rows["${kn}"].assigned = ${JSON.stringify(other.name)}`);
+    await T.E("asWatchTick()"); await wait(100);
+    const mw = T.E("window.__tm");
+    ok("watch: a case put on a consultant's name in NetSuite: they get a Teams message, with who assigned it", mw.length === 1 && mw[0][0] === other.email && new RegExp("CRM " + kn).test(mw[0][1]) && /Michael du Plessis assigned it to you in NetSuite/.test(mw[0][1]), mw);
+    await T.E("asWatchTick()"); await wait(50);
+    ok("watch: only once", T.E("window.__tm.length") === 1);
+    // they put it on their own name in NetSuite: no message
+    const kself = T.E(`Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && k !== "${kn}" && !ENGINE.samePerson(c.assigned, supportPeople().find((p) => p.email === ${JSON.stringify(other.email)})); })`);
+    T.E(`window.__tm = []; S.demoAssignedBy = ${JSON.stringify(other.name)}; tabCrm().rows["${kself}"].assigned = ${JSON.stringify(other.name)}`);
+    await T.E("asWatchTick()"); await wait(100);
+    ok("watch: a consultant who put the case on their own name in NetSuite gets no message", T.E("window.__tm.length") === 0 && T.E(`asToldStore()["${kself}|${other.email.toLowerCase()}"].what`) === "took it themselves");
+    // switched off: nothing
+    const k4 = T.E(`Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && k !== "${kn}" && k !== "${kself}" && !ENGINE.samePerson(c.assigned, supportPeople().find((p) => p.email === ${JSON.stringify(other.email)})); })`);
+    T.E(`HUB.cfg.assign.notifyTeams = false; S.demoAssignedBy = "Michael du Plessis"; tabCrm().rows["${k4}"].assigned = ${JSON.stringify(other.name)}`);
+    await T.E("asWatchTick()"); await wait(100);
+    ok("watch: switched off: no message", T.E("window.__tm.length") === 0);
+    T.E("HUB.cfg.assign.notifyTeams = true; delete S.demoAssignedBy; teamsSendTo = window.__tsend"); }
+  { const c = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { return normaliseCfg({ teamsAssignSeed1: true, assign: { notifyTeams: false } }).assign.notifyTeams; } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("Teams on assigning: switched on by default once for every Hub", c === true); }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /Active support/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

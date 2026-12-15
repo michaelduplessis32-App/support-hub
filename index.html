@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="135">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 135, "at": "2026-12-15 08:22", "recent": [{"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}, {"n": 131, "at": "2026-12-14 22:39", "notes": ["**My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):", "**Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted", "**Not assigned (team): \"Take it\" is now \"Grab\"**"]}, {"n": 130, "at": "2026-12-14 22:28", "notes": ["**Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team \"Call Centre\"): tick **Can sign in** to bring someone back", "The support team everywhere leaves out people who are switched off"]}, {"n": 129, "at": "2026-12-14 22:00", "notes": ["**Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns"]}, {"n": 128, "at": "2026-12-14 21:54", "notes": ["**Escalate to** on a case is a search box: type part of a department or name (e.g. \"dev\") and it finds it, or pick from the list that drops down. It says what it matched (\"Escalates to Development\"), lists the choices when several match, and says when nobody by that name is in NetSuite's Escalate To list. Escalate switches on once one is found", "**Client's tickets:** the CRM cases and DevOps items tables fit the panel: fixed columns (ticket, where it sits, linked, dates), text wraps, no sideways scrolling. On a narrow screen each ticket is shown as a block"]}, {"n": 127, "at": "2026-12-14 17:23", "notes": ["**Faster.** With 3000 cases, in Chrome: My day 1.5 s → 0.1 s (redraws 0.5 s → 0.04 s), search 0.4 s per key → 0.04 s, Not assigned 0.7 s → 0.1 s, Assign cases 0.7 s → 0.2 s, the automation check every minute 0.4 s → 0.02 s"]}, {"n": 126, "at": "2026-12-14 16:24", "notes": ["**Fixed: Active cases in Assign cases didn't match My work.** Who gets cases (and the Max active limit) now counts exactly what the consultant sees under My work › **Active support**: their cases that are with us, their DevOps items with support, a case and its DevOps item once; not work that's with the developers. It used an older rule and counted CRM cases only", "**Staff performance:**"]}, {"n": 125, "at": "2026-12-14 16:17", "notes": ["**Team › Assign cases › Set up › Who gets cases › Only these people for a category** (new): pick one or more categories or sub categories and the people, in order"]}, {"n": 124, "at": "2026-12-14 16:07", "notes": ["**My work › search finds everyone's open tickets:** type a case or DevOps number, client, subject, product or person and **All open tickets** lists every open CRM case and DevOps item that matches, whoever has it: where it sits, who has it, what's linked, and **Open here** / **Open CRM** / **Open DevOps** (and **Take it** for a case nobody has). Your own matching work stays below under **In my work**", "A number the Hub hasn't loaded (closed, or not in the lists): **Open DevOps N** and **Find CRM case N in NetSuite** right away"]}]};</script>
+<meta name="hub-build" content="136">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 136, "at": "2026-12-15 09:32", "recent": [{"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}, {"n": 131, "at": "2026-12-14 22:39", "notes": ["**My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):", "**Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted", "**Not assigned (team): \"Take it\" is now \"Grab\"**"]}, {"n": 130, "at": "2026-12-14 22:28", "notes": ["**Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team \"Call Centre\"): tick **Can sign in** to bring someone back", "The support team everywhere leaves out people who are switched off"]}, {"n": 129, "at": "2026-12-14 22:00", "notes": ["**Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns"]}, {"n": 128, "at": "2026-12-14 21:54", "notes": ["**Escalate to** on a case is a search box: type part of a department or name (e.g. \"dev\") and it finds it, or pick from the list that drops down. It says what it matched (\"Escalates to Development\"), lists the choices when several match, and says when nobody by that name is in NetSuite's Escalate To list. Escalate switches on once one is found", "**Client's tickets:** the CRM cases and DevOps items tables fit the panel: fixed columns (ticket, where it sits, linked, dates), text wraps, no sideways scrolling. On a narrow screen each ticket is shown as a block"]}, {"n": 127, "at": "2026-12-14 17:23", "notes": ["**Faster.** With 3000 cases, in Chrome: My day 1.5 s → 0.1 s (redraws 0.5 s → 0.04 s), search 0.4 s per key → 0.04 s, Not assigned 0.7 s → 0.1 s, Assign cases 0.7 s → 0.2 s, the automation check every minute 0.4 s → 0.02 s"]}, {"n": 126, "at": "2026-12-14 16:24", "notes": ["**Fixed: Active cases in Assign cases didn't match My work.** Who gets cases (and the Max active limit) now counts exactly what the consultant sees under My work › **Active support**: their cases that are with us, their DevOps items with support, a case and its DevOps item once; not work that's with the developers. It used an older rule and counted CRM cases only", "**Staff performance:**"]}, {"n": 125, "at": "2026-12-14 16:17", "notes": ["**Team › Assign cases › Set up › Who gets cases › Only these people for a category** (new): pick one or more categories or sub categories and the people, in order"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -7913,7 +7913,7 @@ function normaliseCfg(c) {
     const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
     // 14 Dec 2026: consultants get a Teams message when a case is assigned to them (switched on once; can be switched off)
-    if (!out.teamsAssignSeed1) { out.assign = { ...(out.assign || {}), notifyTeams: true }; out.teamsAssignSeed1 = true; }
+    // (the Teams-on-assign switch is set further down, once the assign settings are read)
     // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
     if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
@@ -8002,6 +8002,8 @@ function normaliseCfg(c) {
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
   out.assign.targetDays = { ...ENGINE.ASSIGN_DEFAULTS.targetDays, ...((c && c.assign && c.assign.targetDays) || {}) };
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
+  // 14 / 15 Dec 2026: consultants get a Teams message for every case put on their name: switched on once (can be switched off)
+  if (!S.demo && !(c && c.teamsAssignSeed2)) { out.assign.notifyTeams = true; out.teamsAssignSeed1 = true; out.teamsAssignSeed2 = true; }
   return out;
 }
 /* ---------- hosted on Azure (Microsoft 365 sign-in): the server decides who may use the Hub and keeps the settings ----------
@@ -9143,6 +9145,7 @@ function runAutomation() {
   }
   HUB.lastRun = new Date().toISOString();
   if (typeof autoTick === "function") setTimeout(autoTick, 0);
+  if (typeof asWatchTick === "function") setTimeout(asWatchTick, 0);   // a Teams message for each new case on someone's name
 }
 function renderAuto() {
   const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));
@@ -11834,7 +11837,9 @@ document.addEventListener("click", async (e) => {
         const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].assigned = (r && r.name) || who.name;
         if (W.ns && W.ns.case) W.ns.case.assignedText = (r && r.name) || who.name;
         hubLog("allocate", `Case ${W.caseKey} reassigned to ${who.name} by ${(S.me && S.me.name) || ""}`);
-        if (wf("reCaseTeams", "1")) await wTellReassigned(who.email, "a CRM case", `Case ${esc(W.caseKey)} · ${esc((ci && ci.subject) || "")}${ci && ci.client ? ` (${esc(ci.client)})` : ""}`);
+        // Teams: the case is theirs (once; not when they put it on their own name). Unticked: no message, and the watcher won't send one either.
+        if (wf("reCaseTeams", "1") && asCfg().notifyTeams !== false) await asTellOnce(W.caseKey, ci || { key: W.caseKey }, who, `${(S.me && S.me.name) || "a colleague"} passed it to you`, "manual");
+        else asToldMark(W.caseKey, who.email, "no message (unticked)");
         delete W.f.reCase; setTimeout(nsRefreshSoon, 1500);
       }, `Case reassigned to ${String(who.name).replace(/\.$/, "")}.`);
       break;
@@ -11966,6 +11971,7 @@ async function demoNs(action, p) {
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
+    case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
     case "logTime": {
@@ -12366,6 +12372,7 @@ async function runPlan(plan, kind, key) {
         if (!S.demo && !nsCan("assignCase")) throw new Error("The NetSuite connector needs updating before the Hub can assign cases.");
         await nsAct("assignCase", { caseId, email: o.email });
         const d = tabCrm(); if (d && d.rows[ci.key]) d.rows[ci.key].assigned = o.name;
+        if (typeof asTellOnce === "function" && asCfg().notifyTeams !== false) asTellOnce(ci.key, ci, { email: o.email, name: o.name }, o.why || "an automation gave it to you", "auto");
         results.push({ type: o.type, ok: true, detail: `CRM case assigned to ${o.name}${o.why ? ` (${o.why})` : ""}` });
       } else if (o.type === "assignDevops") {
         if (!o.ids.length) throw new Error("No open DevOps item is linked.");
@@ -13212,7 +13219,7 @@ async function assignCaseTo(c, who, how) {
     HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
-    if (canWrite && asCfg().notifyTeams !== false) asTellInTeams(k, c, who, reason, how);
+    if (canWrite && asCfg().notifyTeams !== false) asTellOnce(k, c, who, reason, how);
     // on Azure only an administrator can save the shared settings: a consultant taking a case from the team queue just takes it
     if (!S.demo && (typeof HOST === "undefined" || !HOST.on || isUnlocked())) { try { await saveCfg(HUB.cfg, `case ${k} assigned to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); } }
     return canWrite;
@@ -13229,10 +13236,75 @@ ${url ? `<p><a href="${esc(url)}">Open the case in NetSuite</a></p>` : ""}<p>It'
 }
 async function asTellInTeams(k, c, who, reason, how) {
   const rec = (x) => { const a = (HUB.cfg.allocations || []).filter((y) => y.caseKey === k).pop(); if (a) a.teams = x; };
-  if (S.me && lc(who.email) === lc(S.me.email)) { rec("own case"); return; }
+  if (lc(who.email) === asMyEmail()) { rec("own case"); return; }
   if (typeof teamsSendTo !== "function" || !(S.demo || msSignedIn())) { rec("Teams not connected"); AS.teamsWarn = true; return; }
   try { await teamsSendTo(who.email, asTeamsMessage(k, c, who, reason)); rec("sent"); hubLog("teams", `Teams message sent to ${who.name}: case ${k} is theirs`); }
   catch (e) { rec("failed: " + e.message); if (how !== "auto") banner("warn", `Case ${esc(k)} is assigned, but the Teams message to ${esc(who.name)} didn't go: ${esc(e.message)}`); }
+}
+/* Each case a consultant is told about once (per person): the Hub's own assignments and the watcher below share this. */
+const asToldStore = () => store.get("sh.asgTold", null) || {};
+function asToldMark(k, email, what) {
+  const T = asToldStore(), now = Date.now();
+  T[k + "|" + lc(email)] = { at: new Date(now).toISOString(), what: what || "" };
+  Object.keys(T).forEach((x) => { if (now - new Date(T[x].at) > 30 * 864e5) delete T[x]; });
+  store.set("sh.asgTold", T);
+}
+const asToldRecently = (k, email) => { const x = asToldStore()[k + "|" + lc(email)]; return !!x && Date.now() - new Date(x.at) < 7 * 864e5; };
+/** Tell the consultant in Teams that a case is theirs, once. Not when they took it themselves. */
+const asMyEmail = () => lc((S.me && S.me.email) || (typeof dayTaker === "function" && dayTaker() && dayTaker().email) || "");
+async function asTellOnce(k, c, who, reason, how) {
+  if (!who || !who.email || asToldRecently(k, who.email)) return;
+  // they grabbed it, or put it on their own name: no message
+  if (lc(who.email) === asMyEmail() || /^grabbed/i.test(reason || "")) { asToldMark(k, who.email, "own case"); return; }
+  asToldMark(k, who.email, how);
+  return asTellInTeams(k, c, who, reason, how);
+}
+
+/* ---------- every new case on a consultant's name: a Teams message ----------
+   Cases can also be assigned outside the Hub: in NetSuite by someone, or by NetSuite's own assignment rules.
+   One Hub keeps watch (the one that runs automatic assigning or automations, else the administrator's): when a case
+   appears on a consultant's name, they get a Teams message, unless the Hub already told them, or they grabbed the case
+   or put it on their own name themselves (the NetSuite connector says who assigned it). Changes it sees the first time
+   are the starting point; a change waits a few minutes so an assignment made in another Hub is recorded first. */
+const AW = { busy: false };
+function iAmTeamsWatcher() {
+  if (S.demo) return true;
+  if (!S.me || !S.me.email) return false;
+  const runner = lc(asCfg().runnerHub || (typeof autoCfg === "function" && autoCfg().runnerHub) || "");
+  return runner ? runner === lc(S.me.email) : isAdmin();
+}
+async function asWatchTick() {
+  if (asCfg().notifyTeams === false || AW.busy || !iAmTeamsWatcher()) return;
+  const d = tabCrm(); if (!d || !d.rows || !Object.keys(d.rows).length) return;
+  const W0 = store.get("sh.asgSeen", null), first = !W0, seen = (W0 && W0.seen) || {}, pend = (W0 && W0.pend) || {};
+  const sup = supportPeople(), now = Date.now(), hold = S.demo ? 0 : 5 * 60000;
+  const alloc = (k, email) => ((HUB.cfg && HUB.cfg.allocations) || []).some((a) => String(a.caseKey) === String(k) && lc(a.to) === lc(email) && now - new Date(a.at) < 7 * 864e5);
+  Object.keys(d.rows).forEach((k) => {
+    const c = caseInfo(k);
+    const who = c && !c.closed ? sup.find((p) => ENGINE.samePerson(c.assigned, p)) : null, cur = who ? lc(who.email) : "";
+    if (!first && cur && seen[k] !== cur && !asToldRecently(k, cur) && !alloc(k, cur)) pend[k] = { to: cur, at: new Date(now).toISOString() };
+    if (pend[k] && pend[k].to !== cur) delete pend[k];
+    if (c && !c.closed) seen[k] = cur; else delete seen[k];
+  });
+  Object.keys(seen).forEach((k) => { if (!d.rows[k]) delete seen[k]; });
+  store.set("sh.asgSeen", { seen, pend });
+  const due = Object.keys(pend).filter((k) => now - new Date(pend[k].at) >= hold).slice(0, 10);
+  if (!due.length) return;
+  AW.busy = true;
+  try {
+    if (hold && typeof hubGate === "function") { try { await hubGate(); } catch (e) { /* use what we have */ } }   // assignments other Hubs recorded
+    for (const k of due) {
+      const P = store.get("sh.asgSeen", null) || { seen: {}, pend: {} }, x = P.pend[k]; if (!x) continue;
+      delete P.pend[k]; store.set("sh.asgSeen", P);
+      const c = caseInfo(k), who = sup.find((p) => lc(p.email) === x.to);
+      if (!c || c.closed || !who || !ENGINE.samePerson(c.assigned, who) || asToldRecently(k, who.email) || alloc(k, who.email)) continue;
+      // who put it on their name? (connector version 10: the case's system notes)
+      let by = "";
+      if ((S.demo || nsLiveNow()) && (S.demo || nsCan("assignedBy"))) { try { const r = await nsAct("assignedBy", { caseId: c.nsId || "d" + k }); by = (r && r.by) || ""; } catch (e) { /* tell them anyway */ } }
+      if (by && ENGINE.samePerson(by, who)) { asToldMark(k, who.email, "took it themselves"); hubLog("teams", `No Teams message to ${who.name} for case ${k}: they took it themselves`); continue; }
+      await asTellOnce(k, c, who, by ? `${by} assigned it to you in NetSuite` : "", "netsuite");
+    }
+  } finally { AW.busy = false; }
 }
 /* ---------- people who are away: their active cases shouldn't wait for them ---------- */
 /** Open active-support cases of people on leave now (a whole day, or the rest of today), with who could take each over. */
@@ -13603,7 +13675,7 @@ function renderAssignSetup() {
       ${num("hoursPerDay", "Hours a day spent on cases", "per person, unless set under Who gets cases", 1, 12, 0.5)}
       ${num("meetingMinutes", "Each appointment takes", "minutes (callbacks, follow-ups, meetings in the Schedule)", 0, 240, 5)}
       ${num("graceMinutes", "Automatic: wait before assigning", "minutes, so someone can pick it up by hand (priority clients don't wait)", 0, 240)}
-      ${chk("notifyTeams", "Tell the consultant in Teams", `A Teams message to the consultant each time a case is assigned to them (by hand, automatically, or when reassigned while someone is away): the case, the client, why them and a link. Sent from the Microsoft account connected under Teams reminders${typeof msSignedIn === "function" && !msSignedIn() && !S.demo ? ". <b style=\"color:var(--amber)\">Teams isn't connected in this Hub yet, so no messages go</b>" : ""}.`)}
+      ${chk("notifyTeams", "Tell the consultant in Teams", `On by default. A Teams message to the consultant each time a case is put on their name: by hand or automatically in the Hub, by an automation, when reassigned while someone is away, or in NetSuite (by someone, or NetSuite's own rules). Not when they grab a case or put it on their own name themselves. The message has the case, the client, why them and a link. Sent from the Microsoft account connected under Teams reminders${typeof msSignedIn === "function" && !msSignedIn() && !S.demo ? ". <b style=\"color:var(--amber)\">Teams isn't connected in this Hub yet, so no messages go</b>" : ""}.`)}
     </div>
     <label class="field" style="margin-top:12px"><span><b>NetSuite names that mean "not assigned yet"</b> <span class="muted">A case whose Assigned To is empty or one of these counts as new and unassigned.</span></span>
       ${chipField("queues", s.queueList, { label: 'NetSuite names that mean "not assigned yet"', placeholder: "Type a name, e.g. Corporate Support, and press Enter", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.assigned).filter(Boolean))], wide: true, onChange: (v) => { s.queueList = v; } })}</label>`;

@@ -94,7 +94,7 @@ function normaliseCfg(c) {
     const add = (names) => { out.clientTypes = { ...(out.clientTypes || {}) }; names.forEach((n) => { if (!Object.keys(out.clientTypes).some((k) => lc(k).includes(lc(n)) || lc(n).includes(lc(k)))) out.clientTypes[n] = "Strategic"; }); };   // already there (perhaps with the full name): left as it is
     if (!out.ctSeed1) { add(AHT_STRATEGIC_CLIENTS); out.ctSeed1 = true; }
     // 14 Dec 2026: consultants get a Teams message when a case is assigned to them (switched on once; can be switched off)
-    if (!out.teamsAssignSeed1) { out.assign = { ...(out.assign || {}), notifyTeams: true }; out.teamsAssignSeed1 = true; }
+    // (the Teams-on-assign switch is set further down, once the assign settings are read)
     // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
     if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
@@ -183,6 +183,8 @@ function normaliseCfg(c) {
   out.assign.effort = { ...ENGINE.ASSIGN_DEFAULTS.effort, ...((c && c.assign && c.assign.effort) || {}) };
   out.assign.targetDays = { ...ENGINE.ASSIGN_DEFAULTS.targetDays, ...((c && c.assign && c.assign.targetDays) || {}) };
   out.assign.difficultyRules = Array.isArray(c && c.assign && c.assign.difficultyRules) ? c.assign.difficultyRules : [];
+  // 14 / 15 Dec 2026: consultants get a Teams message for every case put on their name: switched on once (can be switched off)
+  if (!S.demo && !(c && c.teamsAssignSeed2)) { out.assign.notifyTeams = true; out.teamsAssignSeed1 = true; out.teamsAssignSeed2 = true; }
   return out;
 }
 /* ---------- hosted on Azure (Microsoft 365 sign-in): the server decides who may use the Hub and keeps the settings ----------
@@ -1324,6 +1326,7 @@ function runAutomation() {
   }
   HUB.lastRun = new Date().toISOString();
   if (typeof autoTick === "function") setTimeout(autoTick, 0);
+  if (typeof asWatchTick === "function") setTimeout(asWatchTick, 0);   // a Teams message for each new case on someone's name
 }
 function renderAuto() {
   const rules = HUB.draftRules || (HUB.draftRules = JSON.parse(JSON.stringify(HUB.cfg.rules)));

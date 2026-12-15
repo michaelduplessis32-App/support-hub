@@ -2,6 +2,15 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 136 · 2026-12-15 09:32
+- **A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):
+  - assigned in the Hub, by hand or automatically, or reassigned while someone is away (as before)
+  - **new:** by an automation's "Assign the CRM case" action, from the case panel's Reassign, and **in NetSuite** (by someone, or NetSuite's own rules): one Hub keeps watch (the one that runs automatic assigning or automations, else the administrator's) and sends the message a few minutes after the case appears on their name, saying who assigned it
+  - **no message** when they grab a case from Not assigned or put it on their own name themselves (in the Hub, or in NetSuite: the connector reads the case's system notes)
+  - one message per case and person; the first look is only the starting point (no messages for cases already with people)
+- **Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)
+- Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings
+
 ## Build 135 · 2026-12-15 08:22
 - **Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly ("NetSuite didn't keep the new status: the case is still …") instead of "Status changed"
 - **The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh

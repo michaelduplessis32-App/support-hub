@@ -938,7 +938,9 @@ document.addEventListener("click", async (e) => {
         const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].assigned = (r && r.name) || who.name;
         if (W.ns && W.ns.case) W.ns.case.assignedText = (r && r.name) || who.name;
         hubLog("allocate", `Case ${W.caseKey} reassigned to ${who.name} by ${(S.me && S.me.name) || ""}`);
-        if (wf("reCaseTeams", "1")) await wTellReassigned(who.email, "a CRM case", `Case ${esc(W.caseKey)} · ${esc((ci && ci.subject) || "")}${ci && ci.client ? ` (${esc(ci.client)})` : ""}`);
+        // Teams: the case is theirs (once; not when they put it on their own name). Unticked: no message, and the watcher won't send one either.
+        if (wf("reCaseTeams", "1") && asCfg().notifyTeams !== false) await asTellOnce(W.caseKey, ci || { key: W.caseKey }, who, `${(S.me && S.me.name) || "a colleague"} passed it to you`, "manual");
+        else asToldMark(W.caseKey, who.email, "no message (unticked)");
         delete W.f.reCase; setTimeout(nsRefreshSoon, 1500);
       }, `Case reassigned to ${String(who.name).replace(/\.$/, "")}.`);
       break;
@@ -1070,6 +1072,7 @@ async function demoNs(action, p) {
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
+    case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
     case "logTime": {

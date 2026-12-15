@@ -230,7 +230,7 @@ async function assignCaseTo(c, who, how) {
     HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue || "", to: who.email, toName: who.name, at: new Date().toISOString(), by: how === "auto" ? `${asCfg().runnerName || (S.me && S.me.name) || ""} (automatic)` : (S.me && S.me.name) || "",
       reason, finish: who.finish || "", mode: how, done: canWrite }].slice(-300);
     hubLog("allocate", `Case ${k} ${canWrite ? "assigned" : "to be assigned"} to ${who.name} (${reason})`);
-    if (canWrite && asCfg().notifyTeams !== false) asTellInTeams(k, c, who, reason, how);
+    if (canWrite && asCfg().notifyTeams !== false) asTellOnce(k, c, who, reason, how);
     // on Azure only an administrator can save the shared settings: a consultant taking a case from the team queue just takes it
     if (!S.demo && (typeof HOST === "undefined" || !HOST.on || isUnlocked())) { try { await saveCfg(HUB.cfg, `case ${k} assigned to ${who.name}`); } catch (x) { banner("warn", esc(x.message)); } }
     return canWrite;
@@ -247,10 +247,75 @@ ${url ? `<p><a href="${esc(url)}">Open the case in NetSuite</a></p>` : ""}<p>It'
 }
 async function asTellInTeams(k, c, who, reason, how) {
   const rec = (x) => { const a = (HUB.cfg.allocations || []).filter((y) => y.caseKey === k).pop(); if (a) a.teams = x; };
-  if (S.me && lc(who.email) === lc(S.me.email)) { rec("own case"); return; }
+  if (lc(who.email) === asMyEmail()) { rec("own case"); return; }
   if (typeof teamsSendTo !== "function" || !(S.demo || msSignedIn())) { rec("Teams not connected"); AS.teamsWarn = true; return; }
   try { await teamsSendTo(who.email, asTeamsMessage(k, c, who, reason)); rec("sent"); hubLog("teams", `Teams message sent to ${who.name}: case ${k} is theirs`); }
   catch (e) { rec("failed: " + e.message); if (how !== "auto") banner("warn", `Case ${esc(k)} is assigned, but the Teams message to ${esc(who.name)} didn't go: ${esc(e.message)}`); }
+}
+/* Each case a consultant is told about once (per person): the Hub's own assignments and the watcher below share this. */
+const asToldStore = () => store.get("sh.asgTold", null) || {};
+function asToldMark(k, email, what) {
+  const T = asToldStore(), now = Date.now();
+  T[k + "|" + lc(email)] = { at: new Date(now).toISOString(), what: what || "" };
+  Object.keys(T).forEach((x) => { if (now - new Date(T[x].at) > 30 * 864e5) delete T[x]; });
+  store.set("sh.asgTold", T);
+}
+const asToldRecently = (k, email) => { const x = asToldStore()[k + "|" + lc(email)]; return !!x && Date.now() - new Date(x.at) < 7 * 864e5; };
+/** Tell the consultant in Teams that a case is theirs, once. Not when they took it themselves. */
+const asMyEmail = () => lc((S.me && S.me.email) || (typeof dayTaker === "function" && dayTaker() && dayTaker().email) || "");
+async function asTellOnce(k, c, who, reason, how) {
+  if (!who || !who.email || asToldRecently(k, who.email)) return;
+  // they grabbed it, or put it on their own name: no message
+  if (lc(who.email) === asMyEmail() || /^grabbed/i.test(reason || "")) { asToldMark(k, who.email, "own case"); return; }
+  asToldMark(k, who.email, how);
+  return asTellInTeams(k, c, who, reason, how);
+}
+
+/* ---------- every new case on a consultant's name: a Teams message ----------
+   Cases can also be assigned outside the Hub: in NetSuite by someone, or by NetSuite's own assignment rules.
+   One Hub keeps watch (the one that runs automatic assigning or automations, else the administrator's): when a case
+   appears on a consultant's name, they get a Teams message, unless the Hub already told them, or they grabbed the case
+   or put it on their own name themselves (the NetSuite connector says who assigned it). Changes it sees the first time
+   are the starting point; a change waits a few minutes so an assignment made in another Hub is recorded first. */
+const AW = { busy: false };
+function iAmTeamsWatcher() {
+  if (S.demo) return true;
+  if (!S.me || !S.me.email) return false;
+  const runner = lc(asCfg().runnerHub || (typeof autoCfg === "function" && autoCfg().runnerHub) || "");
+  return runner ? runner === lc(S.me.email) : isAdmin();
+}
+async function asWatchTick() {
+  if (asCfg().notifyTeams === false || AW.busy || !iAmTeamsWatcher()) return;
+  const d = tabCrm(); if (!d || !d.rows || !Object.keys(d.rows).length) return;
+  const W0 = store.get("sh.asgSeen", null), first = !W0, seen = (W0 && W0.seen) || {}, pend = (W0 && W0.pend) || {};
+  const sup = supportPeople(), now = Date.now(), hold = S.demo ? 0 : 5 * 60000;
+  const alloc = (k, email) => ((HUB.cfg && HUB.cfg.allocations) || []).some((a) => String(a.caseKey) === String(k) && lc(a.to) === lc(email) && now - new Date(a.at) < 7 * 864e5);
+  Object.keys(d.rows).forEach((k) => {
+    const c = caseInfo(k);
+    const who = c && !c.closed ? sup.find((p) => ENGINE.samePerson(c.assigned, p)) : null, cur = who ? lc(who.email) : "";
+    if (!first && cur && seen[k] !== cur && !asToldRecently(k, cur) && !alloc(k, cur)) pend[k] = { to: cur, at: new Date(now).toISOString() };
+    if (pend[k] && pend[k].to !== cur) delete pend[k];
+    if (c && !c.closed) seen[k] = cur; else delete seen[k];
+  });
+  Object.keys(seen).forEach((k) => { if (!d.rows[k]) delete seen[k]; });
+  store.set("sh.asgSeen", { seen, pend });
+  const due = Object.keys(pend).filter((k) => now - new Date(pend[k].at) >= hold).slice(0, 10);
+  if (!due.length) return;
+  AW.busy = true;
+  try {
+    if (hold && typeof hubGate === "function") { try { await hubGate(); } catch (e) { /* use what we have */ } }   // assignments other Hubs recorded
+    for (const k of due) {
+      const P = store.get("sh.asgSeen", null) || { seen: {}, pend: {} }, x = P.pend[k]; if (!x) continue;
+      delete P.pend[k]; store.set("sh.asgSeen", P);
+      const c = caseInfo(k), who = sup.find((p) => lc(p.email) === x.to);
+      if (!c || c.closed || !who || !ENGINE.samePerson(c.assigned, who) || asToldRecently(k, who.email) || alloc(k, who.email)) continue;
+      // who put it on their name? (connector version 10: the case's system notes)
+      let by = "";
+      if ((S.demo || nsLiveNow()) && (S.demo || nsCan("assignedBy"))) { try { const r = await nsAct("assignedBy", { caseId: c.nsId || "d" + k }); by = (r && r.by) || ""; } catch (e) { /* tell them anyway */ } }
+      if (by && ENGINE.samePerson(by, who)) { asToldMark(k, who.email, "took it themselves"); hubLog("teams", `No Teams message to ${who.name} for case ${k}: they took it themselves`); continue; }
+      await asTellOnce(k, c, who, by ? `${by} assigned it to you in NetSuite` : "", "netsuite");
+    }
+  } finally { AW.busy = false; }
 }
 /* ---------- people who are away: their active cases shouldn't wait for them ---------- */
 /** Open active-support cases of people on leave now (a whole day, or the rest of today), with who could take each over. */
@@ -621,7 +686,7 @@ function renderAssignSetup() {
       ${num("hoursPerDay", "Hours a day spent on cases", "per person, unless set under Who gets cases", 1, 12, 0.5)}
       ${num("meetingMinutes", "Each appointment takes", "minutes (callbacks, follow-ups, meetings in the Schedule)", 0, 240, 5)}
       ${num("graceMinutes", "Automatic: wait before assigning", "minutes, so someone can pick it up by hand (priority clients don't wait)", 0, 240)}
-      ${chk("notifyTeams", "Tell the consultant in Teams", `A Teams message to the consultant each time a case is assigned to them (by hand, automatically, or when reassigned while someone is away): the case, the client, why them and a link. Sent from the Microsoft account connected under Teams reminders${typeof msSignedIn === "function" && !msSignedIn() && !S.demo ? ". <b style=\"color:var(--amber)\">Teams isn't connected in this Hub yet, so no messages go</b>" : ""}.`)}
+      ${chk("notifyTeams", "Tell the consultant in Teams", `On by default. A Teams message to the consultant each time a case is put on their name: by hand or automatically in the Hub, by an automation, when reassigned while someone is away, or in NetSuite (by someone, or NetSuite's own rules). Not when they grab a case or put it on their own name themselves. The message has the case, the client, why them and a link. Sent from the Microsoft account connected under Teams reminders${typeof msSignedIn === "function" && !msSignedIn() && !S.demo ? ". <b style=\"color:var(--amber)\">Teams isn't connected in this Hub yet, so no messages go</b>" : ""}.`)}
     </div>
     <label class="field" style="margin-top:12px"><span><b>NetSuite names that mean "not assigned yet"</b> <span class="muted">A case whose Assigned To is empty or one of these counts as new and unassigned.</span></span>
       ${chipField("queues", s.queueList, { label: 'NetSuite names that mean "not assigned yet"', placeholder: "Type a name, e.g. Corporate Support, and press Enter", list: [...new Set(Object.values((tabCrm() && tabCrm().rows) || {}).map((r) => r.assigned).filter(Boolean))], wide: true, onChange: (v) => { s.queueList = v; } })}</label>`;

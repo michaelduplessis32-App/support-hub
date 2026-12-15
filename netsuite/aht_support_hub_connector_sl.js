@@ -177,7 +177,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 10;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
@@ -523,6 +523,23 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${email}.`), { name: 'AHT_NO_EMPLOYEE' });
       record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { assigned: emp.id }, options: { ignoreMandatoryFields: true } });
       return { ok: true, employeeId: emp.id, name: emp.name };
+    },
+    /* who put the case on its current owner's name, and when: the latest "Assigned To" change in the case's system
+       notes (read only). The Hub uses it so it doesn't send a Teams message to someone who took a case themselves. */
+    assignedBy: (p) => {
+      const id = id12(p.caseId), out = { ok: true, by: '', byId: '', to: '', at: '' };
+      try {
+        const col = (name, x) => search.createColumn(Object.assign({ name, join: 'systemNotes' }, x || {}));
+        const cDate = col('date', { sort: search.Sort.DESC }), cField = col('field'), cBy = col('name'), cNew = col('newvalue');
+        search.create({ type: search.Type.SUPPORT_CASE, filters: [['internalid', 'anyof', id]], columns: [cDate, cField, cBy, cNew] })
+          .run().getRange({ start: 0, end: 200 }).some((r) => {
+            const f = String(r.getText(cField) || r.getValue(cField) || '');
+            if (!/assign/i.test(f) || /date|escalat/i.test(f)) return false;
+            out.by = String(r.getText(cBy) || ''); out.byId = String(r.getValue(cBy) || ''); out.to = String(r.getValue(cNew) || ''); out.at = String(r.getValue(cDate) || '');
+            return true;
+          });
+      } catch (e) { out.note = 'System notes could not be read: ' + (e.message || String(e)); }
+      return out;
     },
     /* sub categories that belong with a category (read only; nothing is saved) */
     subcats: (p) => {
