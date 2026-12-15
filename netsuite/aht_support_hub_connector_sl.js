@@ -449,26 +449,42 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         });
       } catch (e) { out.errors.push('email addresses: ' + e.name); }
     }
-    // attachments on those emails
+    // attachments on those emails (with the file type, so pictures without an extension are known too); if the joined
+    // search isn't allowed, each email is read on its own (its Attachments list)
     if (out.messages.length) {
+      const byId = {}; out.messages.forEach((m) => { byId[m.id] = m; });
+      const col = (n2) => search.createColumn({ name: n2, join: 'attachments' });
+      const add = (m, fid, name, size, type) => { if (!fid || !m || m.attachments.some((a) => a.id === String(fid))) return; m.attachments.push({ id: String(fid), name: name || 'file', size: Number(size || 0) * 1024, type: String(type || '') }); };
+      let got = false;
       try {
-        const byId = {}; out.messages.forEach((m) => { byId[m.id] = m; });
-        search.create({ type: search.Type.MESSAGE, filters: [['internalid', 'anyof', out.messages.map((m) => m.id)]],
-          columns: ['internalid', search.createColumn({ name: 'internalid', join: 'attachments' }), search.createColumn({ name: 'name', join: 'attachments' }), search.createColumn({ name: 'documentsize', join: 'attachments' })] })
-          .run().getRange({ start: 0, end: 500 }).forEach((r) => {
-            const fid = r.getValue({ name: 'internalid', join: 'attachments' });
-            const m = byId[String(r.getValue('internalid'))];
-            if (fid && m) m.attachments.push({ id: String(fid), name: r.getValue({ name: 'name', join: 'attachments' }) || 'file', size: Number(r.getValue({ name: 'documentsize', join: 'attachments' }) || 0) * 1024 });
-          });
+        const rows = tryRun([
+          () => search.create({ type: search.Type.MESSAGE, filters: [['internalid', 'anyof', out.messages.map((m) => m.id)]], columns: ['internalid', col('internalid'), col('name'), col('documentsize'), col('filetype')] }).run().getRange({ start: 0, end: 500 }),
+          () => search.create({ type: search.Type.MESSAGE, filters: [['internalid', 'anyof', out.messages.map((m) => m.id)]], columns: ['internalid', col('internalid'), col('name'), col('documentsize')] }).run().getRange({ start: 0, end: 500 }),
+        ]);
+        rows.forEach((r) => { let t = ''; try { t = r.getValue(col('filetype')) || ''; } catch (e) { /* no type */ }
+          add(byId[String(r.getValue('internalid'))], r.getValue(col('internalid')), r.getValue(col('name')), r.getValue(col('documentsize')), t); });
+        got = true;
       } catch (e) { out.errors.push('email attachments: ' + e.name); }
+      if (!got) {
+        out.messages.slice(0, 30).forEach((m) => { try {
+          const mr = record.load({ type: 'message', id: m.id });
+          const n3 = mr.getLineCount({ sublistId: 'mediaitem' }) || 0;
+          for (let i = 0; i < n3; i++) {
+            const fid = mr.getSublistValue({ sublistId: 'mediaitem', fieldId: 'mediaitem', line: i });
+            let name = ''; try { name = mr.getSublistText({ sublistId: 'mediaitem', fieldId: 'mediaitem', line: i }); } catch (e) { /* no name */ }
+            add(m, fid, name, 0, '');
+          }
+        } catch (e) { /* leave this one */ } });
+      }
     }
     // files attached to the case
     out.files = [];
     try {
-      search.create({ type: search.Type.SUPPORT_CASE, filters, columns: [search.createColumn({ name: 'internalid', join: 'file' }), search.createColumn({ name: 'name', join: 'file' }), search.createColumn({ name: 'documentsize', join: 'file' }), search.createColumn({ name: 'created', join: 'file' })] })
-        .run().getRange({ start: 0, end: 200 }).forEach((r) => {
+      const fcols = (more) => [search.createColumn({ name: 'internalid', join: 'file' }), search.createColumn({ name: 'name', join: 'file' }), search.createColumn({ name: 'documentsize', join: 'file' }), search.createColumn({ name: 'created', join: 'file' })].concat(more ? [search.createColumn({ name: 'filetype', join: 'file' })] : []);
+      tryRun([() => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: fcols(true) }).run().getRange({ start: 0, end: 200 }), () => search.create({ type: search.Type.SUPPORT_CASE, filters, columns: fcols(false) }).run().getRange({ start: 0, end: 200 })])
+        .forEach((r) => {
           const fid = r.getValue({ name: 'internalid', join: 'file' });
-          if (fid) out.files.push({ id: String(fid), name: r.getValue({ name: 'name', join: 'file' }) || 'file', size: Number(r.getValue({ name: 'documentsize', join: 'file' }) || 0) * 1024, date: toIso(r.getValue({ name: 'created', join: 'file' })) });
+          if (fid) out.files.push({ id: String(fid), name: r.getValue({ name: 'name', join: 'file' }) || 'file', size: Number(r.getValue({ name: 'documentsize', join: 'file' }) || 0) * 1024, date: toIso(r.getValue({ name: 'created', join: 'file' })), type: (() => { try { return String(r.getValue({ name: 'filetype', join: 'file' }) || ''); } catch (e) { return ''; } })() });
         });
     } catch (e) { out.errors.push('files: ' + e.name); }
     // tasks on the case

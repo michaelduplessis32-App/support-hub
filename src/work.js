@@ -612,7 +612,7 @@ function wEmails() {
       ${m.incoming ? `<div><button class="btn2 small" type="button" data-w="reply" data-id="${esc(m.id)}">Reply</button></div>` : ""}
     </article>`;
   }).join("");
-  return compose + (list || '<div class="muted">No emails on this case yet.</div>');
+  return compose + (typeof casePicsGallery === "function" ? casePicsGallery() : "") + (list || '<div class="muted">No emails on this case yet.</div>');
 }
 
 /* ---------- Work done on this case: every task (activity), newest first, with its whole message ---------- */
@@ -738,8 +738,8 @@ function wDevops() {
 function wFiles() {
   const out = [];
   if (W.ns) {
-    (W.ns.files || []).forEach((f) => out.push({ src: "Case", name: f.name, size: f.size, date: f.date, ns: f.id }));
-    (W.ns.messages || []).forEach((m) => m.attachments.forEach((a) => out.push({ src: `Email: ${m.subject || ""}`, name: a.name, size: a.size, date: m.date, ns: a.id })));
+    (W.ns.files || []).forEach((f) => out.push({ src: "Case", name: f.name, size: f.size, date: f.date, ns: f.id, type: f.type }));
+    (W.ns.messages || []).forEach((m) => m.attachments.forEach((a) => out.push({ src: `Email: ${m.subject || ""}`, name: a.name, size: a.size, date: m.date, ns: a.id, type: a.type })));
   }
   W.ids.forEach((id) => { const d = W.dos[id]; if (d) d.attachments.forEach((a, i) => out.push({ src: `DevOps ${id}`, name: a.name, size: a.size, date: a.date, doId: id, i })); });
   return out;
@@ -748,7 +748,7 @@ function wFilesTab() {
   const list = wFiles();
   return `<section class="wcard"><h3>All attachments</h3>
     ${list.length ? `<div class="tablebox"><table><thead><tr><th>File</th><th>Where</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>${list.map((f) => `<tr><td style="font-weight:600">${esc(f.name)}</td><td>${esc(f.src)}</td><td class="nowrap">${f.size ? kb(f.size) : "—"}</td><td class="nowrap">${f.date ? esc(dfmt(f.date)) : "—"}</td>
-      <td><button class="btn2 small" type="button" ${f.ns ? `data-w="nsFile" data-id="${esc(f.ns)}" data-name="${esc(f.name)}"` : `data-w="doFile" data-id="${f.doId}" data-i="${f.i}"`}>Download</button></td></tr>`).join("")}</tbody></table></div>`
+      <td class="nowrap">${f.ns && typeof isPic === "function" && isPic(f) ? `<button class="btn2 small" type="button" data-pic-view="${esc(f.ns)}" data-name="${esc(f.name)}">View</button> ` : ""}<button class="btn2 small" type="button" ${f.ns ? `data-w="nsFile" data-id="${esc(f.ns)}" data-name="${esc(f.name)}"` : `data-w="doFile" data-id="${f.doId}" data-i="${f.i}"`}>Download</button></td></tr>`).join("")}</tbody></table></div>`
     : `<span class="muted">${W.caseKey && !nsReady() ? "Connect NetSuite to see the case's files." : "No attachments."}</span>`}
     ${wMsg("file")}
   </section>`;

@@ -6,7 +6,35 @@
 const PIC_EXT = /\.(png|jpe?g|gif|bmp|webp)$/i;
 const SAMPLE_PNG = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAASElEQVR4nO3OsQkAMAwDQQ/m/ckQniRVFrDKoEIPKh90Nd3r7px1v/sCBAhQHMh1rHpAgADlgVzHqgcECFAeyHWsekCAAMWBHjGU1qaTHrHeAAAAAElFTkSuQmCC";
 W.pics = W.pics || {};                     // NetSuite file id -> data: URL (or {err})
-const picMime = (name) => ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp" }[String(name || "").split(".").pop().toLowerCase()] || "image/png");
+const picMime = (name, type) => ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp" }[String(name || "").split(".").pop().toLowerCase()]
+  || (/jpe?g|JPGIMAGE|PJPGIMAGE/i.test(type || "") ? "image/jpeg" : /gif/i.test(type || "") ? "image/gif" : /bmp/i.test(type || "") ? "image/bmp" : "image/png"));
+/** A picture: by its name (.png, .jpg…) or, when the name has no extension, by the file type NetSuite gives it. */
+const isPic = (a) => !!a && (PIC_EXT.test(a.name || "") || /(png|jpe?g|gif|bmp|webp|image)/i.test(a.type || ""));
+/** Pictures saved on the case (not on an email): matched to the client's email that came in within 10 minutes of them,
+    the rest shown together under "Pictures on the case" (and all of them under Files). */
+function casePicMatch() {
+  if (!W.ns) return { byMsg: {}, loose: [] };
+  if (W.picMatchFor === W.ns) return W.picMatch;
+  const onMail = new Set(), sig = new Set();
+  (W.ns.messages || []).forEach((m) => (m.attachments || []).forEach((a) => { onMail.add(String(a.id)); sig.add(lc(a.name) + "|" + Math.round((a.size || 0) / 1024)); }));
+  const byMsg = {}, loose = [];
+  const incoming = (W.ns.messages || []).filter((m) => m.incoming !== false && m.date);
+  (W.ns.files || []).filter(isPic).filter((f) => !onMail.has(String(f.id)) && !sig.has(lc(f.name) + "|" + Math.round((f.size || 0) / 1024))).forEach((f) => {
+    const t = new Date(f.date).getTime();
+    const m = t ? incoming.map((x) => ({ x, d: Math.abs(new Date(x.date).getTime() - t) })).filter((y) => y.d <= 10 * 60000).sort((a, b) => a.d - b.d)[0] : null;
+    if (m) (byMsg[m.x.id] = byMsg[m.x.id] || []).push(f); else loose.push(f);
+  });
+  W.picMatchFor = W.ns; W.picMatch = { byMsg, loose };
+  return W.picMatch;
+}
+/** Emails tab: pictures on the case that couldn't be matched to an email. */
+function casePicsGallery() {
+  const { loose } = casePicMatch();
+  if (!loose.length) return "";
+  return `<section class="wcard" id="wCasePics"><h3>Pictures on the case <span class="muted" style="font-weight:400">(${loose.length})</span></h3>
+    <div class="help" style="margin-top:0">Saved on the case in NetSuite, but not linked to a particular email. Click one to see it full size.</div>
+    <div class="wpics">${loose.map((f) => picPh({ file: f.id, name: f.name })).join("")}</div></section>`;
+}
 const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+/=\s]+$/i;
 
 /* ---------- reading: the email as the client wrote it, with its pictures ---------- */
@@ -23,7 +51,7 @@ function wEmailBody(m, clip) {
       if (media) ph = { file: media[1], name: alt || "Picture" };
       else if (/^cid:/i.test(src)) {
         const cid = lc(decodeURIComponent(src.slice(4)).split("@")[0]);
-        const a = (m.attachments || []).find((x) => lc(x.name) === cid) || (m.attachments || []).find((x) => PIC_EXT.test(x.name) && cid && lc(x.name).startsWith(cid.replace(/\.[a-z]+$/, "")));
+        const a = (m.attachments || []).find((x) => lc(x.name) === cid) || (m.attachments || []).find((x) => isPic(x) && cid && lc(x.name).startsWith(cid.replace(/\.[a-z]+$/, "")));
         if (a) { ph = { file: a.id, name: a.name }; used.add(a.id); }
       } else if (DATA_IMG.test(src) && src.length < 3e6) ph = { data: src.replace(/\s+/g, ""), name: alt || "Picture" };
       else if (/^https:\/\//i.test(src)) ph = { ext: src, name: alt || "Picture from the internet" };
@@ -34,7 +62,7 @@ function wEmailBody(m, clip) {
     body = cleanHtml(doc.body.firstChild.innerHTML).replace(/⟦PIC(\d+)⟧/g, (_x, i) => picPh(pics[Number(i)]));
     body = `<div class="wbody whtml ${clip ? "clip" : ""}">${body}</div>`;
   } else body = `<div class="wbody">${esc(clip ? m.body.slice(0, 700) + "…" : m.body)}</div>`;
-  const rest = (m.attachments || []).filter((a) => PIC_EXT.test(a.name) && !used.has(a.id));
+  const rest = [...(m.attachments || []).filter((a) => isPic(a) && !used.has(a.id)), ...((casePicMatch().byMsg[m.id]) || [])];
   return body + (rest.length ? `<div class="wpics" aria-label="Pictures in this email">${rest.map((a) => picPh({ file: a.id, name: a.name })).join("")}</div>` : "");
 }
 function picPh(p) {
@@ -52,7 +80,7 @@ async function wLoadPics() {
     if (picBusy >= 3) break;
     W.pics[id] = { loading: true }; picBusy++;
     const node = document.querySelector(`#wBody [data-pic-file="${CSS.escape(id)}"]`), name = node ? node.dataset.picName : "";
-    nsAct("file", { fileId: id }).then((r) => { W.pics[id] = { url: `data:${picMime(r.name || name)};base64,${r.base64}`, name: r.name || name }; })
+    nsAct("file", { fileId: id }).then((r) => { W.pics[id] = { url: `data:${picMime(r.name || name, r.type || r.fileType)};base64,${r.base64}`, name: r.name || name }; })
       .catch((e) => { W.pics[id] = { err: /5 MB/.test(e.message) ? "Too big to show here" : "Couldn't load the picture" }; })
       .finally(() => { picBusy--; document.querySelectorAll(`#wBody [data-pic-file="${CSS.escape(id)}"]`).forEach((b) => { const h = W.pics[id]; b.innerHTML = h.url ? `<img src="${esc(h.url)}" alt="${esc(b.dataset.picName)}">` : `<span class="muted">${esc(h.err || "")}</span>`; }); wLoadPics(); });
   }
@@ -69,6 +97,16 @@ document.addEventListener("click", (e) => {
   const img = b.querySelector("img"); if (img) picLightbox(img.getAttribute("src"), b.dataset.picName || img.alt);
 });
 
+/* Files tab: View a picture without downloading it */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("#wBody [data-pic-view]"); if (!b) return;
+  const id = b.dataset.picView, name = b.dataset.name || "Picture";
+  if (W.pics[id] && W.pics[id].url) return picLightbox(W.pics[id].url, name);
+  b.disabled = true; const was = b.textContent; b.textContent = "Loading…";
+  try { const r = await nsAct("file", { fileId: id }); W.pics[id] = { url: `data:${picMime(r.name || name, r.type || r.fileType)};base64,${r.base64}`, name: r.name || name }; picLightbox(W.pics[id].url, name); }
+  catch (x) { banner("err", `Couldn't open ${esc(name)}: ${esc(x.message)}`); }
+  finally { b.disabled = false; b.textContent = was; }
+});
 /* ---------- writing: pictures in a message or description (pasted, dropped or chosen) ---------- */
 /** W.f[field + "Pics"] = [{ marker: "«Picture 1»", name, file, url }]; the marker sits in the text where the picture goes. */
 const picsOf = (field) => (W.f[field + "Pics"] = W.f[field + "Pics"] || []);

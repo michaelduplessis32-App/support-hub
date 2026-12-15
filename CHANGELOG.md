@@ -2,6 +2,14 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 146 · 2026-12-15 13:20
+- **Pictures in clients' emails**:
+  - pictures are recognised by NetSuite's file type too, so a screenshot saved without ".png" in its name still shows as a picture
+  - pictures NetSuite saved on the **case** (not on the email) show in the client's email that came in within 10 minutes of them
+  - the rest show under **Pictures on the case** at the top of Emails (click one for full size)
+  - **Files** tab: pictures have **View** next to Download
+- Connector (version 10 file updated): email attachments come with their file type; if NetSuite doesn't allow the combined search, each email's attachments are read on their own, so pictures still arrive
+
 ## Build 145 · 2026-12-15 12:55
 - **Team › Auto-assign › 2. Client type › Profile in NetSuite** (new, standard in every Hub): a case whose NetSuite **Profile** is *AHT Corporate Support* counts as Strategic and glows **red**; *AHT Dealer Support* counts as Dealer and glows **blue** (and goes in that order). More profiles can be added. The profile comes from the saved search (a Profile column) and from the case when someone opens it
 - Connector (version 10 file updated): the case's Profile is sent with the case

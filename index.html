@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="145">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 145, "at": "2026-12-15 12:55", "recent": [{"n": 145, "at": "2026-12-15 12:55", "notes": ["**Team › Auto-assign › 2. Client type › Profile in NetSuite** (new, standard in every Hub): a case whose NetSuite **Profile** is *AHT Corporate Support* counts as Strategic and glows **red**; *AHT Dealer Support* counts as Dealer and glows **blue** (and goes in that order). More profiles can be added. The profile comes from the saved search (a Profile column) and from the case when someone opens it", "Connector (version 10 file updated): the case's Profile is sent with the case"]}, {"n": 144, "at": "2026-12-15 12:39", "notes": ["**A linked CRM case and DevOps item show once on My day**, however they're linked: also when only the case's DevOps field names the item (the DevOps item has no case number yet). The card keeps both lines (CRM and DevOps) and the more urgent next step"]}, {"n": 143, "at": "2026-12-15 12:14", "notes": ["**NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows \"⚠ Client not linked\" on My day, and **can't be closed** until the real client is linked", "**Contact, the same way**: the person who sent the email is shown first (\"sent the email\"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)", "**Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)", "**Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label \"Security Check\", or set custscript_aht_shc_sec on the deployment"]}, {"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}]};</script>
+<meta name="hub-build" content="146">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 146, "at": "2026-12-15 13:20", "recent": [{"n": 146, "at": "2026-12-15 13:20", "notes": ["**Pictures in clients' emails**:", "Connector (version 10 file updated): email attachments come with their file type; if NetSuite doesn't allow the combined search, each email's attachments are read on their own, so pictures still arrive"]}, {"n": 145, "at": "2026-12-15 12:55", "notes": ["**Team › Auto-assign › 2. Client type › Profile in NetSuite** (new, standard in every Hub): a case whose NetSuite **Profile** is *AHT Corporate Support* counts as Strategic and glows **red**; *AHT Dealer Support* counts as Dealer and glows **blue** (and goes in that order). More profiles can be added. The profile comes from the saved search (a Profile column) and from the case when someone opens it", "Connector (version 10 file updated): the case's Profile is sent with the case"]}, {"n": 144, "at": "2026-12-15 12:39", "notes": ["**A linked CRM case and DevOps item show once on My day**, however they're linked: also when only the case's DevOps field names the item (the DevOps item has no case number yet). The card keeps both lines (CRM and DevOps) and the more urgent next step"]}, {"n": 143, "at": "2026-12-15 12:14", "notes": ["**NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows \"⚠ Client not linked\" on My day, and **can't be closed** until the real client is linked", "**Contact, the same way**: the person who sent the email is shown first (\"sent the email\"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)", "**Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)", "**Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label \"Security Check\", or set custscript_aht_shc_sec on the deployment"]}, {"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -11582,7 +11582,7 @@ function wEmails() {
       ${m.incoming ? `<div><button class="btn2 small" type="button" data-w="reply" data-id="${esc(m.id)}">Reply</button></div>` : ""}
     </article>`;
   }).join("");
-  return compose + (list || '<div class="muted">No emails on this case yet.</div>');
+  return compose + (typeof casePicsGallery === "function" ? casePicsGallery() : "") + (list || '<div class="muted">No emails on this case yet.</div>');
 }
 
 /* ---------- Work done on this case: every task (activity), newest first, with its whole message ---------- */
@@ -11708,8 +11708,8 @@ function wDevops() {
 function wFiles() {
   const out = [];
   if (W.ns) {
-    (W.ns.files || []).forEach((f) => out.push({ src: "Case", name: f.name, size: f.size, date: f.date, ns: f.id }));
-    (W.ns.messages || []).forEach((m) => m.attachments.forEach((a) => out.push({ src: `Email: ${m.subject || ""}`, name: a.name, size: a.size, date: m.date, ns: a.id })));
+    (W.ns.files || []).forEach((f) => out.push({ src: "Case", name: f.name, size: f.size, date: f.date, ns: f.id, type: f.type }));
+    (W.ns.messages || []).forEach((m) => m.attachments.forEach((a) => out.push({ src: `Email: ${m.subject || ""}`, name: a.name, size: a.size, date: m.date, ns: a.id, type: a.type })));
   }
   W.ids.forEach((id) => { const d = W.dos[id]; if (d) d.attachments.forEach((a, i) => out.push({ src: `DevOps ${id}`, name: a.name, size: a.size, date: a.date, doId: id, i })); });
   return out;
@@ -11718,7 +11718,7 @@ function wFilesTab() {
   const list = wFiles();
   return `<section class="wcard"><h3>All attachments</h3>
     ${list.length ? `<div class="tablebox"><table><thead><tr><th>File</th><th>Where</th><th>Size</th><th>Date</th><th></th></tr></thead><tbody>${list.map((f) => `<tr><td style="font-weight:600">${esc(f.name)}</td><td>${esc(f.src)}</td><td class="nowrap">${f.size ? kb(f.size) : "—"}</td><td class="nowrap">${f.date ? esc(dfmt(f.date)) : "—"}</td>
-      <td><button class="btn2 small" type="button" ${f.ns ? `data-w="nsFile" data-id="${esc(f.ns)}" data-name="${esc(f.name)}"` : `data-w="doFile" data-id="${f.doId}" data-i="${f.i}"`}>Download</button></td></tr>`).join("")}</tbody></table></div>`
+      <td class="nowrap">${f.ns && typeof isPic === "function" && isPic(f) ? `<button class="btn2 small" type="button" data-pic-view="${esc(f.ns)}" data-name="${esc(f.name)}">View</button> ` : ""}<button class="btn2 small" type="button" ${f.ns ? `data-w="nsFile" data-id="${esc(f.ns)}" data-name="${esc(f.name)}"` : `data-w="doFile" data-id="${f.doId}" data-i="${f.i}"`}>Download</button></td></tr>`).join("")}</tbody></table></div>`
     : `<span class="muted">${W.caseKey && !nsReady() ? "Connect NetSuite to see the case's files." : "No attachments."}</span>`}
     ${wMsg("file")}
   </section>`;
@@ -16065,7 +16065,35 @@ $("work").addEventListener("click", async (e) => {
 const PIC_EXT = /\.(png|jpe?g|gif|bmp|webp)$/i;
 const SAMPLE_PNG = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAASElEQVR4nO3OsQkAMAwDQQ/m/ckQniRVFrDKoEIPKh90Nd3r7px1v/sCBAhQHMh1rHpAgADlgVzHqgcECFAeyHWsekCAAMWBHjGU1qaTHrHeAAAAAElFTkSuQmCC";
 W.pics = W.pics || {};                     // NetSuite file id -> data: URL (or {err})
-const picMime = (name) => ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp" }[String(name || "").split(".").pop().toLowerCase()] || "image/png");
+const picMime = (name, type) => ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp" }[String(name || "").split(".").pop().toLowerCase()]
+  || (/jpe?g|JPGIMAGE|PJPGIMAGE/i.test(type || "") ? "image/jpeg" : /gif/i.test(type || "") ? "image/gif" : /bmp/i.test(type || "") ? "image/bmp" : "image/png"));
+/** A picture: by its name (.png, .jpg…) or, when the name has no extension, by the file type NetSuite gives it. */
+const isPic = (a) => !!a && (PIC_EXT.test(a.name || "") || /(png|jpe?g|gif|bmp|webp|image)/i.test(a.type || ""));
+/** Pictures saved on the case (not on an email): matched to the client's email that came in within 10 minutes of them,
+    the rest shown together under "Pictures on the case" (and all of them under Files). */
+function casePicMatch() {
+  if (!W.ns) return { byMsg: {}, loose: [] };
+  if (W.picMatchFor === W.ns) return W.picMatch;
+  const onMail = new Set(), sig = new Set();
+  (W.ns.messages || []).forEach((m) => (m.attachments || []).forEach((a) => { onMail.add(String(a.id)); sig.add(lc(a.name) + "|" + Math.round((a.size || 0) / 1024)); }));
+  const byMsg = {}, loose = [];
+  const incoming = (W.ns.messages || []).filter((m) => m.incoming !== false && m.date);
+  (W.ns.files || []).filter(isPic).filter((f) => !onMail.has(String(f.id)) && !sig.has(lc(f.name) + "|" + Math.round((f.size || 0) / 1024))).forEach((f) => {
+    const t = new Date(f.date).getTime();
+    const m = t ? incoming.map((x) => ({ x, d: Math.abs(new Date(x.date).getTime() - t) })).filter((y) => y.d <= 10 * 60000).sort((a, b) => a.d - b.d)[0] : null;
+    if (m) (byMsg[m.x.id] = byMsg[m.x.id] || []).push(f); else loose.push(f);
+  });
+  W.picMatchFor = W.ns; W.picMatch = { byMsg, loose };
+  return W.picMatch;
+}
+/** Emails tab: pictures on the case that couldn't be matched to an email. */
+function casePicsGallery() {
+  const { loose } = casePicMatch();
+  if (!loose.length) return "";
+  return `<section class="wcard" id="wCasePics"><h3>Pictures on the case <span class="muted" style="font-weight:400">(${loose.length})</span></h3>
+    <div class="help" style="margin-top:0">Saved on the case in NetSuite, but not linked to a particular email. Click one to see it full size.</div>
+    <div class="wpics">${loose.map((f) => picPh({ file: f.id, name: f.name })).join("")}</div></section>`;
+}
 const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+/=\s]+$/i;
 
 /* ---------- reading: the email as the client wrote it, with its pictures ---------- */
@@ -16082,7 +16110,7 @@ function wEmailBody(m, clip) {
       if (media) ph = { file: media[1], name: alt || "Picture" };
       else if (/^cid:/i.test(src)) {
         const cid = lc(decodeURIComponent(src.slice(4)).split("@")[0]);
-        const a = (m.attachments || []).find((x) => lc(x.name) === cid) || (m.attachments || []).find((x) => PIC_EXT.test(x.name) && cid && lc(x.name).startsWith(cid.replace(/\.[a-z]+$/, "")));
+        const a = (m.attachments || []).find((x) => lc(x.name) === cid) || (m.attachments || []).find((x) => isPic(x) && cid && lc(x.name).startsWith(cid.replace(/\.[a-z]+$/, "")));
         if (a) { ph = { file: a.id, name: a.name }; used.add(a.id); }
       } else if (DATA_IMG.test(src) && src.length < 3e6) ph = { data: src.replace(/\s+/g, ""), name: alt || "Picture" };
       else if (/^https:\/\//i.test(src)) ph = { ext: src, name: alt || "Picture from the internet" };
@@ -16093,7 +16121,7 @@ function wEmailBody(m, clip) {
     body = cleanHtml(doc.body.firstChild.innerHTML).replace(/⟦PIC(\d+)⟧/g, (_x, i) => picPh(pics[Number(i)]));
     body = `<div class="wbody whtml ${clip ? "clip" : ""}">${body}</div>`;
   } else body = `<div class="wbody">${esc(clip ? m.body.slice(0, 700) + "…" : m.body)}</div>`;
-  const rest = (m.attachments || []).filter((a) => PIC_EXT.test(a.name) && !used.has(a.id));
+  const rest = [...(m.attachments || []).filter((a) => isPic(a) && !used.has(a.id)), ...((casePicMatch().byMsg[m.id]) || [])];
   return body + (rest.length ? `<div class="wpics" aria-label="Pictures in this email">${rest.map((a) => picPh({ file: a.id, name: a.name })).join("")}</div>` : "");
 }
 function picPh(p) {
@@ -16111,7 +16139,7 @@ async function wLoadPics() {
     if (picBusy >= 3) break;
     W.pics[id] = { loading: true }; picBusy++;
     const node = document.querySelector(`#wBody [data-pic-file="${CSS.escape(id)}"]`), name = node ? node.dataset.picName : "";
-    nsAct("file", { fileId: id }).then((r) => { W.pics[id] = { url: `data:${picMime(r.name || name)};base64,${r.base64}`, name: r.name || name }; })
+    nsAct("file", { fileId: id }).then((r) => { W.pics[id] = { url: `data:${picMime(r.name || name, r.type || r.fileType)};base64,${r.base64}`, name: r.name || name }; })
       .catch((e) => { W.pics[id] = { err: /5 MB/.test(e.message) ? "Too big to show here" : "Couldn't load the picture" }; })
       .finally(() => { picBusy--; document.querySelectorAll(`#wBody [data-pic-file="${CSS.escape(id)}"]`).forEach((b) => { const h = W.pics[id]; b.innerHTML = h.url ? `<img src="${esc(h.url)}" alt="${esc(b.dataset.picName)}">` : `<span class="muted">${esc(h.err || "")}</span>`; }); wLoadPics(); });
   }
@@ -16128,6 +16156,16 @@ document.addEventListener("click", (e) => {
   const img = b.querySelector("img"); if (img) picLightbox(img.getAttribute("src"), b.dataset.picName || img.alt);
 });
 
+/* Files tab: View a picture without downloading it */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("#wBody [data-pic-view]"); if (!b) return;
+  const id = b.dataset.picView, name = b.dataset.name || "Picture";
+  if (W.pics[id] && W.pics[id].url) return picLightbox(W.pics[id].url, name);
+  b.disabled = true; const was = b.textContent; b.textContent = "Loading…";
+  try { const r = await nsAct("file", { fileId: id }); W.pics[id] = { url: `data:${picMime(r.name || name, r.type || r.fileType)};base64,${r.base64}`, name: r.name || name }; picLightbox(W.pics[id].url, name); }
+  catch (x) { banner("err", `Couldn't open ${esc(name)}: ${esc(x.message)}`); }
+  finally { b.disabled = false; b.textContent = was; }
+});
 /* ---------- writing: pictures in a message or description (pasted, dropped or chosen) ---------- */
 /** W.f[field + "Pics"] = [{ marker: "«Picture 1»", name, file, url }]; the marker sits in the text where the picture goes. */
 const picsOf = (field) => (W.f[field + "Pics"] = W.f[field + "Pics"] || []);

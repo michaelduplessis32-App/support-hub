@@ -27,6 +27,18 @@ const fire = (t, el, ev) => el.dispatchEvent(new t.w.Event(ev, { bubbles: true }
   q('.whtml .wpic[data-pic-file="f2"]').click(); await wait(50);
   ok("email: click a picture to see it full size", t.d.getElementById("picBox") && t.d.getElementById("picBox").open && !!t.d.querySelector("#picBox img"));
   t.d.querySelector("#picBox [data-pic-close]").click();
+  // pictures saved on the case (not on the email): matched to the client's email by time, the rest in a gallery; also no extension (file type)
+  { const mid = t.E('W.ns.messages.filter((m) => m.incoming !== false && m.date).sort((a, b) => new Date(b.date) - new Date(a.date))[0].id');
+    t.E(`(() => { const m = W.ns.messages.find((x) => x.id === "${mid}"), at = new Date(new Date(m.date).getTime() + 2 * 60000).toISOString();
+      W.ns.files.push({ id: "f20", name: "image001", type: "PNGIMAGE", size: 4000, date: at }, { id: "f21", name: "scan.jpg", size: 9000, date: "2020-01-01T08:00:00Z" });
+      W.ns = { ...W.ns }; wRender(); })()`); await wait(1500);
+    ok("case picture saved with the email (2 minutes later, no .png in the name): shown in that email", !!t.d.querySelector('#wBody .wmail .wpic[data-pic-file="f20"]'));
+    ok("case picture that matches no email: under 'Pictures on the case'", !!t.d.querySelector('#wCasePics .wpic[data-pic-file="f21"]') && !t.d.querySelector('#wCasePics .wpic[data-pic-file="f20"]'));
+    t.E('W.tab = "files"; wRender()'); await wait(200);
+    ok("Files: pictures have View as well as Download", !!t.d.querySelector('#wBody [data-pic-view="f21"]') && !t.d.querySelector('#wBody [data-pic-view="f3"]'));
+    t.d.querySelector('#wBody [data-pic-view="f21"]').click(); await wait(700);
+    ok("Files: View shows the picture full size", t.d.getElementById("picBox").open && !!t.d.querySelector("#picBox img"));
+    t.d.querySelector("#picBox [data-pic-close]").click(); t.E('W.tab = "emails"; wRender()'); await wait(100); }
   // maximise
   t.d.querySelector("#wLinks [data-w-max]").click(); await wait(30);
   ok("maximise: the workspace fills the screen", t.d.getElementById("work").classList.contains("wmax") && /Restore/.test(t.d.querySelector("#wLinks [data-w-max]").textContent));
