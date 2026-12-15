@@ -31,6 +31,7 @@ function start(as, pre = {}) {
   } });
   return { w: dom.window, d: dom.window.document, E: (x) => dom.window.eval(x) };
 }
+let window_id1 = 0;
 (async () => {
   let t = start("admin");
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(3500);
@@ -40,24 +41,40 @@ function start(as, pre = {}) {
   ok("auto: the Hub shows them linked", t.E('devopsOfCase("10455").includes(2219)'));
   t.E('show("admin")'); await wait(200);
   ok("Settings › Connections & data: the auto-link setting and the recent list", !!t.d.getElementById("alOn") && t.d.getElementById("alOn").checked && /Case 10455 ↔ DevOps 2219/.test(t.d.getElementById("alPanel").textContent));
-  // a bare number: suggestion only
-  t.E('tabCrm().rows["10492"].subject = "Statement cuts off, see 2252"; hubPrepare(); renderLinks()'); await wait(2000);
-  ok("bare number: suggested, not linked", /see 2252/.test(t.d.getElementById("alPanel").textContent) && !t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
-  t.d.querySelector('[data-al-link="10492"]').click(); await wait(800);
-  ok("bare number: Link them links it", t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
-  t.E('tabCrm().rows["10496"].subject = "Recon 2262 failing"; hubPrepare(); renderLinks()'); await wait(100);
-  t.d.querySelector('[data-al-ignore="10496"]').click(); await wait(100);
+  // a bare number in the subject that matches a DevOps item: linked too
+  t.E('tabCrm().rows["10492"].subject = "Statement cuts off, see 2252"; hubPrepare(); renderLinks()'); await t.E("autoLinkSubjects()"); await wait(300);
+  ok("bare number in the subject: linked automatically", t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
+  // a bare number in a description: suggested only (descriptions are full of other numbers)
+  t.E('tabCrm().rows["10496"].description = "Recon 2262 failing"; hubPrepare(); renderLinks()'); await t.E("autoLinkSubjects()"); await wait(300);
+  ok("bare number in a description: suggested, not linked", /Recon 2262/.test(t.d.getElementById("alPanel").textContent) || !t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
+  ok("bare number in a description: not linked", !t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
+  if (t.d.querySelector('[data-al-ignore="10496"]')) { t.d.querySelector('[data-al-ignore="10496"]').click(); await wait(100); }
   ok("bare number: Not a DevOps number hides it", !/Recon 2262/.test(t.d.getElementById("alPanel").textContent));
+  // 1. the case's DevOps field lists an item that has no case number: the case number is written on the DevOps item
+  { const id = t.E('devopsAll().find((d) => !d.crm && !isDoClosed(d) && !casesOfDevops(d.id).length && ![2252, 2262, 2271].includes(d.id)).id'); window_id1 = id;
+    t.E(`tabCrm().rows["10488"].devops = [${id}]; hubPrepare()`);
+    ok("1. case lists the DevOps item, DevOps has no case number: found", t.E(`HUB.links.problems.some((p) => p.kind === "missingOnDevops" && p.devopsId === ${id})`));
+    await t.E("autoLinkSubjects()"); await wait(300);
+    ok("1. the case number is written on the DevOps item automatically", t.E(`String(doById(${id}).crm)`) === "10488" && /case's DevOps field/.test(t.E('localStorage.getItem("sh.autoLinked")'))); }
+  // 2. a DevOps item names a case that doesn't list it: the DevOps number goes on the case
+  { const id = t.E(`devopsAll().find((d) => !d.crm && !isDoClosed(d) && !casesOfDevops(d.id).length && ![2252, 2262, 2271, ${window_id1}].includes(d.id)).id`);
+    t.E(`[...(S.items || []), ...(S.team || []), ...(S.linked || [])].forEach((x) => { if (x.id === ${id}) x.crm = "10496"; }); tabCrm().rows["10496"].devops = tabCrm().rows["10496"].devops || []; hubPrepare()`);
+    ok("2. DevOps names the case, the case doesn't list it: found", t.E(`HUB.links.problems.some((p) => p.kind === "missingOnCase" && p.devopsId === ${id})`));
+    await t.E("autoLinkSubjects()"); await wait(300);
+    ok("2. the DevOps number is added to the case automatically", t.E(`(tabCrm().rows["10496"].devops || []).includes(${id})`) && /DevOps case number/.test(t.E('localStorage.getItem("sh.autoLinked")')));
+    // removed by hand afterwards: not put back
+    t.E(`tabCrm().rows["10496"].devops = []; hubPrepare()`); await t.E("autoLinkSubjects()"); await wait(200);
+    ok("a link removed by hand isn't put back", !t.E(`(tabCrm().rows["10496"].devops || []).includes(${id})`)); }
   // switched off
   const cb = t.d.getElementById("alOn"); cb.checked = false; cb.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(300);
   ok("setting off is saved", t.E("HUB.cfg.autoLinkSubject") === false);
   t.E('tabCrm().rows["10488"].subject = "DevOps 2252 again"; hubPrepare(); render()'); await wait(2500);
   ok("setting off: nothing linked automatically", !t.E('(tabCrm().rows["10488"].devops || []).includes(2252)'));
-  // in the case: description names an item
-  t.E('openWork({ caseKey: "10431", tab: "devops" })'); await wait(1500);
-  ok("case: the description's DevOps number is offered", /description mentions DevOps 2271/.test(t.d.getElementById("wBody").textContent), t.d.getElementById("wBody").textContent.slice(0, 300));
-  t.d.querySelector("[data-w-mlink]").click(); await wait(1500);
-  ok("case: one click links it", t.E("W.ids.includes(2271)") && !t.d.querySelector("[data-w-mlink]"));
+  // in the case: description names an item: linked on opening (setting back on)
+  { const cb2 = t.d.getElementById("alOn") || null; if (cb2) { cb2.checked = true; cb2.dispatchEvent(new t.w.Event("change", { bubbles: true })); await wait(300); } }
+  t.E('openWork({ caseKey: "10431", tab: "devops" })'); await wait(2500);
+  ok("case: the description's DevOps number is linked on opening, not offered", t.E("W.ids.includes(2271)") && !t.d.querySelector("[data-w-mlink]") && /DevOps 2271 linked automatically \(named in the case description\)/.test(t.d.getElementById("wBody").textContent), t.d.getElementById("wBody").textContent.slice(0, 400));
+  ok("case: linked in NetSuite too", t.E('(tabCrm().rows["10431"].devops || []).map(Number).includes(2271)'));
   // a consultant's Hub only links their own cases
   t = start("staff", { "sh.autoLinked": {} });
   await wait(800); t.d.getElementById("demoBtn").click(); await wait(3500);

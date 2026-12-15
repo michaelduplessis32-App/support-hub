@@ -2,6 +2,15 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 137 · 2026-12-15 09:46
+- **Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:
+  1. the case's DevOps field lists an item → the case number is written on the DevOps item
+  2. a DevOps item's Case Number names a case → the DevOps number is added to the case
+  3. a DevOps number in the case subject or description → both get it. A plain number that matches a DevOps item is now linked when it's in the subject; in a description it stays a suggestion (descriptions are full of other numbers)
+- **Opening a case links the DevOps numbers it names straight away** ("DevOps 2271 linked automatically (named in the case description)") instead of offering a Link button
+- Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where
+- Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out
+
 ## Build 136 · 2026-12-15 09:32
 - **A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):
   - assigned in the Hub, by hand or automatically, or reassigned while someone is away (as before)

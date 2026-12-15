@@ -1175,8 +1175,8 @@ function renderLinks() {
 async function setCaseNrOnDevops(id, k) {
   const it = doById(id);
   const fields = crmFieldList();
+  if (S.demo) { [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); }); return fields[0] || "Custom.CaseNumber"; }
   if (!fields.length) throw new Error("No case number field was found in DevOps. Add its name under Settings › Connections & data.");
-  if (S.demo) { [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => { if (x && Number(x.id) === Number(id)) x.crm = String(k); }); return fields[0]; }
   // the field this item already uses (or its type is known to use) first
   const typeKey = it && it.project && it.type ? `${it.project}|${it.type}` : "";
   const known = (HUB.caseFieldByType || (HUB.caseFieldByType = store.get("sh.caseFieldByType", {})))[typeKey];

@@ -187,7 +187,7 @@ async function wLoadNs() {
   if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
   W.nsLoading = true; wRender();
   try {
-    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
+    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; if (typeof wAutoMention === "function") setTimeout(() => { if (seq === W.seq) wAutoMention().catch(() => {}); }, 0); try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
     // the description names a DevOps number? keep it for the link check (autolink.js)
     if (d && d.case && typeof alDescSet === "function" && W.caseKey) { const ci = caseInfo(W.caseKey); const had = (alDescs()[W.caseKey] || {}).text; alDescSet(W.caseKey, d.case.description || "", ci && ci.modified ? ci.modified.toISOString() : ""); if ((d.case.description || "") !== (had || "")) { hubPrepare(); alSoon(); } }
   }
