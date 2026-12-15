@@ -169,7 +169,7 @@ if (CALL_BC) CALL_BC.onmessage = (ev) => {
     wait();
   }, 900);
 })();
-document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-caller]"); if (b) { CALL.typed = ""; callShow("", "lookup"); } });
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-caller]"); if (!b) return; e.preventDefault(); const st = $("settings"); if (st && st.open && st.contains(b)) st.close(); CALL.typed = ""; callShow("", "lookup"); });
 
 /* ---------- Your account (with DevOps and NetSuite): 3CX ---------- */
 function callAddress() { return `${location.origin}${location.pathname.replace(/index\.html$/, "")}?call=%CallerNumber%`; }
@@ -181,6 +181,7 @@ function pbxAcctHtml() {
       <input class="inp" id="pbxUrl" value="${esc(shared || own)}" placeholder="https://yourcompany.3cx.co.za (the 3CX Web Client address)" style="flex:1 1 240px;min-width:0" autocomplete="off" ${shared && !admin ? "disabled" : ""}>
       ${!shared || admin ? '<button class="btn" type="button" data-pbx-save>Save</button>' : ""}
     </div>
+    ${CALL.acctMsg ? `<div class="wmsg ${CALL.acctMsg.ok ? "ok" : "err"}" role="status" style="margin-top:4px;font-weight:600;color:var(${CALL.acctMsg.ok ? "--green" : "--red"})">${esc(CALL.acctMsg.text)}</div>` : ""}
     <div class="help">${shared ? (admin ? "Saved for everyone in the Hub." : "Set by the administrator for everyone.") : admin ? "Saving sets it for everyone in the Hub." : "Only for you, until the administrator sets it for everyone."}</div>
     <div class="help" style="margin-top:8px"><b>Once, in the 3CX Web Client</b> › Settings › Integration: choose to open a contact or CRM address on calls, paste this address and tick that it opens <b>automatically</b>:</div>
     <div class="filters" style="margin-top:4px;align-items:center"><code id="callAddr" style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere">${esc(callAddress())}</code><button class="btn2" type="button" data-copy-call>Copy</button><button class="btn2" type="button" data-caller>Try it</button></div>
@@ -193,17 +194,22 @@ function renderPbxAcct() {
   box.innerHTML = pbxAcctHtml();
 }
 // drawn each time Your account opens
-(function () { const dlg = $("settings"); if (!dlg || typeof MutationObserver !== "function") return; new MutationObserver(() => { if (dlg.open) renderPbxAcct(); }).observe(dlg, { attributes: true, attributeFilter: ["open"] }); renderPbxAcct(); })();
+(function () { const dlg = $("settings"); if (!dlg || typeof MutationObserver !== "function") return; new MutationObserver(() => { if (dlg.open) { CALL.acctMsg = null; renderPbxAcct(); } }).observe(dlg, { attributes: true, attributeFilter: ["open"] }); renderPbxAcct(); })();
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-pbx-save], [data-copy-call]"); if (!b) return;
   e.preventDefault();
-  if (b.dataset.copyCall !== undefined) { try { await navigator.clipboard.writeText(callAddress()); banner("info", "Copied. Paste it in the 3CX Web Client › Settings › Integration."); } catch (x) { banner("info", "Select the address and copy it."); } return; }
-  const v = String($("pbxUrl").value || "").trim().replace(/\/+$/, "").replace(/\/webclient.*$/i, "");
-  if (v && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(v)) { banner("err", "Give the 3CX address that starts with https://"); return; }
-  if (HUB.role === "admin" && !S.demo) {
+  if (b.dataset.copyCall !== undefined) { try { await navigator.clipboard.writeText(callAddress()); CALL.acctMsg = { ok: true, text: "Copied. Paste it in the 3CX Web Client › Settings › Integration." }; } catch (x) { CALL.acctMsg = { ok: false, text: "Select the address and copy it (Ctrl+C)." }; } renderPbxAcct(); return; }
+  // whatever was pasted (the whole address bar, with #/people, /webclient…): only https://name[:port] is kept
+  const raw = String(($("settings").querySelector("#pbxUrl") || {}).value || "").trim();
+  let v = "";
+  if (raw) { try { const u = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); v = u.protocol === "https:" ? u.origin : ""; } catch (x) { v = ""; } }
+  const say = (ok, text) => { CALL.acctMsg = { ok, text }; };
+  if (raw && !v) say(false, "That isn't a 3CX address. Copy the address from the browser while 3CX is open; it starts with https://");
+  else if (HUB.role === "admin") {
+    const was = (HUB.cfg.phone || {}).pbxUrl;
     HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: v };
-    try { await saveCfg(HUB.cfg, "3CX web address"); banner("info", "Saved for everyone. Call buttons now dial through 3CX."); } catch (x) { banner("err", `Couldn't save: ${esc(x.message)}`); }
-  } else if (HUB.role === "admin" && S.demo) { HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: v }; banner("info", "Saved (sample data)."); }
-  else { store.set("sh.pbxUrl", v); banner("info", "Saved for you. Call buttons now dial through 3CX."); }
+    if (S.demo) say(true, "Saved (sample data).");
+    else { try { await saveCfg(HUB.cfg, "3CX web address"); say(true, v ? `Saved for everyone: ${v}` : "Removed."); } catch (x) { HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: was }; store.set("sh.pbxUrl", v); say(false, `Saved for you only: the Hub's settings couldn't be saved for everyone (${x.message})`); } }
+  } else { store.set("sh.pbxUrl", v); say(true, v ? `Saved for you: ${v}` : "Removed."); }
   renderPbxAcct();
 });

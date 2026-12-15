@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 152 · 2026-12-15 17:04
+- **Fixed: the 3CX web address didn't save** when the whole address bar was pasted (e.g. `https://…3cx…/#/people`): the Hub now keeps just `https://name[:port]` from whatever is pasted (with or without https://). The result (Saved / what's wrong) shows in the 3CX section itself; before, the message sat behind the open Your account window. If the settings can't be saved for everyone, it's saved for you and says why
+
 ## Build 151 · 2026-12-15 16:46
 - **3CX setup moved to Your account** (with Azure DevOps and NetSuite CRM): the 3CX web address (an administrator saves it for everyone; otherwise each person for themselves) and the address to paste once in the 3CX Web Client › Settings › Integration, with Copy and Try it. Settings › Connections & data no longer has the 3CX section
 

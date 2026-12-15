@@ -66,6 +66,11 @@ const fire = (t, el, ev) => el.dispatchEvent(new t.w.Event(ev, { bubbles: true }
   t.d.getElementById("settingsBtn").click(); await wait(200);
   const pi = t.d.getElementById("pbxUrl"); pi.value = "https://new.3cx.co.za/webclient/#/people"; t.d.querySelector("[data-pbx-save]").click(); await wait(300);
   ok("Your account: saving the 3CX address (the Web Client part is dropped)", t.E("pbxUrl()") === "https://new.3cx.co.za", t.E("pbxUrl()"));
+  ok("Your account: it says it's saved, in the section itself (not behind the dialog)", /Saved/.test(t.d.getElementById("pbxAcct").textContent));
+  const pi2 = t.d.getElementById("pbxUrl"); pi2.value = "https://aht.3cx.co.za:5001/#/people?x=1"; t.d.querySelector("[data-pbx-save]").click(); await wait(300);
+  ok("Your account: the whole address bar pasted (with #/people): only the 3CX address is kept", t.E("pbxUrl()") === "https://aht.3cx.co.za:5001", t.E("pbxUrl()"));
+  const pi3 = t.d.getElementById("pbxUrl"); pi3.value = "not an address !"; t.d.querySelector("[data-pbx-save]").click(); await wait(300);
+  ok("Your account: not an address: a plain message where you can see it", /isn't a 3CX address/.test(t.d.getElementById("pbxAcct").textContent) && t.E("pbxUrl()") === "https://aht.3cx.co.za:5001");
   // the address 3CX opens
   ok("the call address: phoneKey treats +27, 27 and 0 the same", t.E('phoneKey("+27 82 607 0943") === phoneKey("082-607-0943") && phoneKey("27826070943") === phoneKey("0826070943")'));
   // 3CX opens the Hub with the caller's number
