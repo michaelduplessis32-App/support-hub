@@ -377,6 +377,16 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
         ok("back: an email, activity, status or time from the Hub is their response", !!T.E(`respBackStore().items["c:${k2}"].first`)); }
       T.E("respSig = ''; renderDay()"); }
     ok("Grab: the button on Not assigned (team) says Grab", (T.E('S.dayLane = "team"; renderDay(); 1'), [...T.d.querySelectorAll("#dayList [data-take]")].every((b) => b.textContent === "Grab")) && !/Take it/.test(T.d.getElementById("dayList").textContent));
+    // ---------- one card per linked CRM case and DevOps item ----------
+    { const r = T.E(`(() => {
+        const me = dayTaker(), ck = Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && ENGINE.samePerson(c.assigned, me); });
+        const it = [...(S.items || []), ...(S.team || [])].find((i) => !isDoClosed(i) && !casesOfDevops(i.id).length && !i.crm);
+        if (!ck || !it) return null;
+        it.crm = ""; it.assignedEmail = me.email; it.assignedName = me.name; tabCrm().rows[ck].devops = [it.id]; hubPrepare();
+        const rows = doNextRows({ person: me, self: true }).filter((x) => (x.kind === "case" && x.key === ck) || (x.kind === "do" && x.id === it.id));
+        return { n: rows.length, refs: rows[0] && rows[0].refs, ck, id: it.id };
+      })()`);
+      ok("linked through the case's DevOps field only (no case number on the DevOps item): one card, not two", r && r.n === 1 && r.refs.cases.includes(r.ck) && r.refs.dos.includes(r.id), r); }
     // ---------- My day follows straight away: after a Grab, after working on a ticket, on closing the case ----------
     { T.E('S.dayLane = "team"; renderDay()'); await wait(100);
       const supN = () => Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent);

@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 144 · 2026-12-15 12:39
+- **A linked CRM case and DevOps item show once on My day**, however they're linked: also when only the case's DevOps field names the item (the DevOps item has no case number yet). The card keeps both lines (CRM and DevOps) and the more urgent next step
+
 ## Build 143 · 2026-12-15 12:14
 - **NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows "⚠ Client not linked" on My day, and **can't be closed** until the real client is linked
   - **Suggested clients**: the client of the contact with the sender's email address, clients with that email address or (for a company domain) an address at it, practice numbers named in the email or description, and the clients of other cases from the same email address

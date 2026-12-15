@@ -956,8 +956,10 @@ function doNextRows(view = dayPerson()) {
   // The one with the more urgent reason stays; on a tie, the case.
   const byCase = new Map(rows.filter((r) => r.kind === "case").map((r) => [String(r.key), r]));
   const drop = new Set();
-  rows.filter((r) => r.kind === "do" && r.ck && byCase.has(String(r.ck))).forEach((d) => {
-    const c = byCase.get(String(d.ck));
+  // linked either way: the DevOps item's Case Number, or the case's DevOps field (or a link the Hub made)
+  const caseOfDo = (d) => [d.ck, ...((d.refs && d.refs.cases) || [])].map(String).find((k) => k && byCase.has(k));
+  rows.filter((r) => r.kind === "do" && caseOfDo(r)).forEach((d) => {
+    const c = byCase.get(caseOfDo(d));
     if (drop.has(c)) { drop.add(d); return; }                       // the case already went with another DevOps item: one card is enough
     const dWorse = TONE_ORDER[d.tone] < TONE_ORDER[c.tone] || (TONE_ORDER[d.tone] === TONE_ORDER[c.tone] && d.rank < c.rank);
     drop.add(dWorse ? c : d);
