@@ -199,6 +199,10 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   ok('assignCase: not asked: the Security check is left alone', !('custevent_sec_chk' in w.calls.submit.find((x) => x.id === '127').values));
   const c2 = w.post('securityCheck', { caseId: '128' }, 'SC3');
   ok('securityCheck: ticks it on its own (a case assigned in NetSuite)', c2.data && c2.data.field === 'custevent_sec_chk' && w.calls.submit.find((x) => x.id === '128').values.custevent_sec_chk === '1'); }
+{ // who is calling
+  const r = w.post('phoneLookup', { phone: '+27 21 555 7700' }, 'PL1');
+  ok('phoneLookup: contacts and clients for a number (read only)', r.data && Array.isArray(r.data.contacts) && Array.isArray(r.data.companies), r);
+  ok('phoneLookup: not a number: a plain message', /phone number/.test(w.post('phoneLookup', { phone: '12' }, 'PL2').error || '')); }
 { // a new case from the Hub
   const f = w.post('newCaseForm', {}, 'NC1');
   ok('newCaseForm: the fields of a new case with their choices and which are required', f.data && Array.isArray(f.data.fields) && f.data.fields.some((x) => x.id === 'status' && Array.isArray(x.options) && x.required) && f.data.fields.some((x) => x.id === 'custevent_other' && x.required), f);

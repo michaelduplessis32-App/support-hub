@@ -49,6 +49,7 @@
  *       New cases from the Hub: newCaseForm (read only) gives the fields of a new case on the user's form, their
  *       choices and which are required (and the company's contacts, and the sub categories of a category);
  *       createCase saves it with NetSuite's own required-field checks, assigned (Security checked Yes) or not.
+ *       phoneLookup (read only): who is calling, from the contacts' and customers' phone numbers (3CX caller screen).
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -196,7 +197,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 11;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck', 'newCaseForm', 'createCase'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck', 'newCaseForm', 'createCase', 'phoneLookup'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel', 'securityCheck', 'createCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
@@ -712,6 +713,35 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       ]);
       return { results: rows.map((r) => { const g = (n) => { try { return r.getText(n) || r.getValue(n) || ''; } catch (e) { return ''; } };
         return { id: String(r.id), code: String(g('entityid')), name: String(g('companyname') || g('entityid')), phone: String(g('phone')), email: String(g('email')), practice: pf ? String(g(String(pf))) : '' }; }) };
+    },
+    /* who is calling (read only): contacts and customers whose phone number ends in the same 9 digits (the number as
+       3CX gives it: +27…, 0…, with or without spaces), with the contact's company */
+    phoneLookup: (p) => {
+      const digits = String(p.phone || '').replace(/\D/g, '');
+      if (digits.length < 7) throw bad('That isn\'t a phone number.');
+      const tail = digits.slice(-9);
+      const F = (col) => [`formulatext: REGEXP_REPLACE({${col}}, '[^0-9]', '')`, 'contains', tail];
+      const g = (r, n) => { try { return String(r.getText(n) || r.getValue(n) || ''); } catch (e) { return ''; } };
+      const contacts = [], companies = [], seen = {};
+      const run = (type, cols, phoneCols) => {
+        const filters = [['isinactive', 'is', 'F'], 'AND', phoneCols.reduce((a, c, i) => (i ? a.concat(['OR', F(c)]) : [F(c)]), [])];
+        try { return search.create({ type, filters, columns: cols }).run().getRange({ start: 0, end: 20 }); }
+        catch (e) {   // no formula filters on this account: the number as typed
+          const plain = [['isinactive', 'is', 'F'], 'AND', phoneCols.reduce((a, c, i) => (i ? a.concat(['OR', [c, 'contains', tail.slice(-7)]]) : [[c, 'contains', tail.slice(-7)]]), [])];
+          try { return search.create({ type, filters: plain, columns: cols }).run().getRange({ start: 0, end: 20 }); } catch (e2) { return []; }
+        }
+      };
+      run(search.Type.CONTACT, ['internalid', 'entityid', 'firstname', 'lastname', 'email', 'phone', 'mobilephone', 'company'], ['phone', 'mobilephone', 'officephone']).forEach((r) => {
+        let co = ''; try { co = String(r.getValue('company') || ''); } catch (e) { co = ''; }
+        contacts.push({ id: String(r.id), name: [g(r, 'firstname'), g(r, 'lastname')].filter(Boolean).join(' ') || g(r, 'entityid'), email: g(r, 'email'), phone: g(r, 'phone') || g(r, 'mobilephone'), companyId: co, companyName: co ? g(r, 'company') : '' });
+      });
+      const pf = practiceField();
+      run(search.Type.CUSTOMER, ['internalid', 'entityid', 'companyname', 'phone', 'email'].concat(pf ? [String(pf)] : []), ['phone', 'altphone', 'mobilephone']).forEach((r) => {
+        if (seen[r.id]) return; seen[r.id] = 1;
+        companies.push({ id: String(r.id), code: g(r, 'entityid'), name: g(r, 'companyname') || g(r, 'entityid'), phone: g(r, 'phone'), practice: pf ? g(r, String(pf)) : '', why: 'the client\'s phone number' });
+      });
+      contacts.forEach((c) => { if (c.companyId && !seen[c.companyId]) { seen[c.companyId] = 1; companies.push({ id: c.companyId, code: '', name: c.companyName, phone: '', practice: '', why: `${c.name}'s number` }); } });
+      return { ok: true, contacts, companies: companies.filter((c) => !/anonymous\s*acc/i.test(c.name)) };
     },
     /* ---------- a new case from the Hub ----------
        newCaseForm (read only, nothing is saved): the fields of a new case on the user's case form, with their choices,

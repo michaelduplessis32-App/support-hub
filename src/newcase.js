@@ -12,7 +12,10 @@ const ncStdOrder = ["title", "company", "contact", "email", "phone", "priority",
 function ncOpen(prefill) {
   NC.open = true; NC.err = ""; NC.ok = null; NC.coRes = null; NC.form = null; NC.contacts = []; NC.co = null;
   const me = dayTaker && dayTaker();
-  NC.v = { assignedEmail: me && me.email ? lc(me.email) : "", ...(prefill || {}) };
+  const pre = { ...(prefill || {}) };
+  if (pre._co) { NC.co = pre._co; delete pre._co; }                      // from the caller screen: the client is known
+  Object.keys(pre).forEach((k) => { if (pre[k] === undefined || pre[k] === "") delete pre[k]; });
+  NC.v = { assignedEmail: me && me.email ? lc(me.email) : "", ...pre };
   let d = $("ncDlg");
   if (!d) {
     document.body.insertAdjacentHTML("beforeend", '<dialog id="ncDlg" class="ncdlg" aria-labelledby="ncH"><div id="ncBody"></div></dialog>');
@@ -29,7 +32,7 @@ async function ncLoad(extra) {
   try {
     const r = await nsAct("newCaseForm", { company: NC.co ? NC.co.id : "", category: NC.form && NC.form.catField ? NC.v[NC.form.catField] || "" : "", ...(extra || {}) });
     const was = NC.form; NC.form = r;
-    if (Array.isArray(r.contacts)) NC.contacts = r.contacts;
+    if (Array.isArray(r.contacts)) { NC.contacts = r.contacts; const c = NC.v.contact && NC.contacts.find((x) => String(x.id) === String(NC.v.contact)); if (c && c.email && !NC.v.email) NC.v.email = c.email; if (NC.v.contact && !c) delete NC.v.contact; }
     // defaults NetSuite fills in for a new case (only where nothing was chosen yet)
     (r.fields || []).forEach((f) => { if (f.value && NC.v[f.id] === undefined && !["company", "assigned", "contact"].includes(f.id)) NC.v[f.id] = f.value; });
     if (was && r.subcatField && !(r.fields.find((f) => f.id === r.subcatField) || { options: [] }).options.some((o) => o.id === NC.v[r.subcatField])) delete NC.v[r.subcatField];

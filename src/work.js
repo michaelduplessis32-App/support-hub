@@ -204,7 +204,7 @@ async function wLoadNs() {
   if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
   W.nsLoading = true; wRender();
   try {
-    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; if (d && d.case && typeof hubCaseFromNs === "function") hubCaseFromNs(W.caseKey, d.case); if (typeof wAutoMention === "function") setTimeout(() => { if (seq === W.seq) wAutoMention().catch(() => {}); }, 0); try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
+    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; if (d && d.case && typeof hubCaseFromNs === "function") hubCaseFromNs(W.caseKey, d.case); if (typeof callRemember === "function") callRemember(d); if (typeof wAutoMention === "function") setTimeout(() => { if (seq === W.seq) wAutoMention().catch(() => {}); }, 0); try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
     // the description names a DevOps number? keep it for the link check (autolink.js)
     if (d && d.case && typeof alDescSet === "function" && W.caseKey) { const ci = caseInfo(W.caseKey); const had = (alDescs()[W.caseKey] || {}).text; alDescSet(W.caseKey, d.case.description || "", ci && ci.modified ? ci.modified.toISOString() : ""); if ((d.case.description || "") !== (had || "")) { hubPrepare(); alSoon(); } }
   }
@@ -554,6 +554,7 @@ function wOverview() {
       ["Opened", dfmt((n && n.created) || ci.created)], ["Last update", (n && n.modified) || ci.modified ? ago(new Date((n && n.modified) || ci.modified)) : ""],
       ["Origin", n && n.origin], ["Category", n && n.category], ["Sub category", n && (n.subcategory || (ci && ci.subcategory))],
     ])}
+    ${typeof callBtn === "function" && n && (n.phone || n.companyPhone) ? `<div class="wrow" style="flex-wrap:wrap;margin:4px 0">${n.phone ? callBtn(n.phone, `Call ${n.contactText || "the contact"} (${phoneShow(n.phone)})`) : ""}${n.companyPhone && phoneKey(n.companyPhone) !== phoneKey(n.phone) ? callBtn(n.companyPhone, `Call the practice (${phoneShow(n.companyPhone)})`) : ""}</div>` : ""}
     ${(() => { const canNs = S.demo || (nsLiveNow() && nsCan("assignCase")); const ps = people().filter((p) => p.active !== false && p.email);
       return `<div class="wrow" style="flex-wrap:wrap"><label class="wlabel" for="wReCase">Reassign the case to</label><select class="inp small" id="wReCase" data-wf="reCase"><option value="">Choose a consultant…</option>${ps.map((p) => `<option value="${esc(lc(p.email))}" ${wf("reCase") === lc(p.email) ? "selected" : ""}>${esc(p.name || p.email)}${typeof ENGINE !== "undefined" && ENGINE.onLeave(p) ? " (on leave)" : ""}</option>`).join("")}</select>
         <button class="btn2 small" type="button" data-w="reassignCase" ${wBusy("reCase") || !canNs ? "disabled" : ""}>${wBusy("reCase") ? "Saving…" : "Reassign"}</button>${wTeamsTick("reCaseTeams")}
@@ -1109,6 +1110,7 @@ async function demoNs(action, p) {
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); if (c && p.securityCheck) c.case.securityCheck = true; S.demoLastAssign = { ...p }; return { ok: true, employeeId: "1", name: who ? who.name : p.email, securityField: p.securityCheck ? "custevent_security_check" : "" }; }
     case "suggestClient": { const mail = lc(p.email), dom = mail.split("@")[1] || ""; return { ok: true, contacts: [], companies: DEMO_COMPANIES.filter((x) => (dom && lc(x.email || "").endsWith("@" + dom)) || (p.text && x.practice && String(p.text).includes(x.practice))).map((x) => ({ ...x, why: x.practice && String(p.text || "").includes(x.practice) ? `practice number ${x.practice} in the email` : `same email domain (@${dom})` })) }; }
     case "newCaseForm": return demoNewCaseForm(p);
+    case "phoneLookup": { const k = phoneKey(p.phone); const co = DEMO_COMPANIES.find((x) => phoneKey(x.phone) === k); return { ok: true, contacts: k === phoneKey("011 555 0101") ? [{ id: "c1", name: "Thandi Mokoena", email: "thandi@cloverleaf.co.za", phone: "011 555 0101", companyId: "57", companyName: (DEMO_COMPANIES.find((x) => x.id === "57") || {}).name || "Cloverleaf Dental" }] : [], companies: co ? [{ id: co.id, code: co.code, name: co.name, phone: co.phone, practice: co.practice, why: "the client's phone number" }] : [] }; }
     case "createCase": { const n = String(206000 + Math.floor(Math.random() * 900)); S.demoLastCreate = { ...p.values }; return { ok: true, id: "9" + n, number: n, assigned: p.values.assignedEmail ? (people().find((x) => lc(x.email) === lc(p.values.assignedEmail)) || {}).name || "" : "" }; }
     case "securityCheck": c.case.securityCheck = true; return { ok: true, field: "custevent_security_check" };
     case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };

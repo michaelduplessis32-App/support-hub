@@ -406,6 +406,7 @@ function render() {
   if (S.view === "admin" && typeof renderAiSettings === "function") renderAiSettings();
   if (S.view === "admin") renderRefreshTimes();
   if (S.view === "admin" && typeof renderAlPanel === "function") renderAlPanel();
+  if (S.view === "admin" && typeof renderPhonePanel === "function") renderPhonePanel();
   updateNsState();
 }
 function updateNsState() {

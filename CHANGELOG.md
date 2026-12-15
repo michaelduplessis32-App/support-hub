@@ -2,6 +2,16 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 150 · 2026-12-15 16:29
+- **3CX calls, Phase A**:
+  - **Who is calling**: 3CX's Web Client opens the Hub with the caller's number (`…/support-hub/?call=%CallerNumber%`, set once per consultant in 3CX › Settings › Integration). The Hub shows **Call from 011 555 0101** with the client (and contact) it belongs to, their **open CRM cases**, **DevOps items** and closed cases, **+ New case for this client** (client, contact and number filled in) and **Call back**. An open Hub tab takes the call over, so there's only one Hub
+  - numbers are matched on their last 9 digits (+27…, 27…, 0…, spaces): NetSuite's contacts and clients (connector version 11), numbers seen on cases opened in the Hub, and clients chosen for a number before
+  - unknown number: search the client by practice number, code or name; the Hub remembers it for next time
+  - **📞 Caller** (top of every screen): look up any number by hand
+  - **Making calls**: 📞 Call buttons for the case contact, the practice and the client's contacts dial through the 3CX Web Client (its own tab, reused)
+  - **Settings › Connections & data › 3CX phone system**: the 3CX web address, and the address and steps each consultant sets in the 3CX Web Client
+- Connector version 11: new *phoneLookup* (read only)
+
 ## Build 149 · 2026-12-15 15:55
 - **+ New case** (top of every screen): make a NetSuite CRM case from the Hub, with the fields of a new case on your NetSuite case form (connector version 11 reads them, with their choices and which ones NetSuite requires, marked *):
   - Subject; **Client** found by practice number, client code or name (never NetSuite's anonymous account); **Contact** from the client's contacts (fills in their email and phone); Priority, Status, Origin, Profile; AHT|CATEGORY with its **sub categories**; Type; anything else your case form requires (e.g. Product); Description
