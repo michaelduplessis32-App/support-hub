@@ -36,8 +36,9 @@
  *       saved (NetSuite's own checks and reason), and a status that still doesn't stick is reported plainly.
  *       assignCase: a consultant taking a case themselves (Grab) needs no employee search, so roles without access
  *       to employee data can grab cases; assigning someone else from such a role gives a plain message.
- *       assignCase ticks the case's "Security check" in the same save when the Hub asks (a support consultant);
- *       securityCheck ticks it on its own (cases assigned in NetSuite). Field found by its label, or custscript_aht_shc_sec.
+ *       assignCase sets the case's "AHT | SECURITY CHECKED" to Yes in the same save when the Hub asks (a support
+ *       consultant); securityCheck sets it on its own (cases assigned in NetSuite). A Yes/No list, a tick box or a
+ *       text field; found by its label, or custscript_aht_shc_sec.
  *       assignedBy (read only): who last changed Assigned To (system notes), so nobody gets a Teams message for a case
  *       they took themselves.
  *       suggestClient (read only): who the client probably is for a case on the anonymous account: the contact with
@@ -89,7 +90,7 @@
  *   custscript_aht_shc_img_folder – File Cabinet folder (internal ID) for pictures put in the body of emails sent from the Hub.
  *                                  They are saved there as "available without login" so the client's email program can show them.
  *                                  Empty: the pictures are attached to the email instead.
- *   custscript_aht_shc_sec       – (version 11) case field for the "Security check" tick box (empty: the field labelled "Security Check")
+ *   custscript_aht_shc_sec       – (version 11) case field "AHT | SECURITY CHECKED" (empty: found by its label)
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -230,6 +231,19 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     if (p) return String(p);
     const hit = caseLabels(rec).find((x) => /secur\w*\s*-?\s*check/i.test(x.l));
     return hit ? hit.f : '';
+  };
+  /** The value that means "Yes" in that field: ticked for a tick box, the "Yes" choice for a list (AHT | SECURITY CHECKED), else the text "Yes". */
+  const securityYes = (rec, f) => {
+    let fl = null; try { fl = rec.getField({ fieldId: f }); } catch (e) { fl = null; }
+    const type = String((fl && fl.type) || '').toLowerCase();
+    if (type === 'checkbox') return true;
+    const opts = optionsOf(rec, f);
+    if (opts.length || /select/.test(type)) {
+      const yes = opts.find((o) => /^\s*yes\s*$/i.test(o.name)) || opts.find((o) => /^\s*(y|true|checked|done)\b/i.test(o.name));
+      if (!yes) throw Object.assign(new Error('The Security checked field has no "Yes" choice.'), { name: 'AHT_NO_FIELD' });
+      return yes.id;
+    }
+    return /text|free/.test(type) ? 'Yes' : true;
   };
   const AHT = '^aht\\s*[|:\\-/]?\\s*';
   /** The case's category field: the AHT one ("AHT|CATEGORY") when the case has it, else NetSuite's standard Category. */
@@ -585,7 +599,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       // assigned to a support consultant: the Security check is ticked in the same save
       const values = { assigned: emp.id };
       let secField = '';
-      if (p.securityCheck) { try { secField = securityFieldOf(loadCase(id)); if (secField) values[secField] = true; } catch (e) { secField = ''; } }
+      if (p.securityCheck) { try { const rec = loadCase(id); secField = securityFieldOf(rec); if (secField) values[secField] = securityYes(rec, secField); } catch (e) { secField = ''; } }
       record.submitFields({ type: record.Type.SUPPORT_CASE, id, values, options: { ignoreMandatoryFields: true } });
       return { ok: true, employeeId: emp.id, name: emp.name, securityField: secField };
     },
@@ -698,9 +712,9 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
     },
     /* tick the case's Security check (a case put on a support consultant's name outside the Hub) */
     securityCheck: (p) => {
-      const id = id12(p.caseId), f = securityFieldOf(loadCase(id));
-      if (!f) throw Object.assign(new Error('No Security check field was found on the case. Set it on the connector deployment (custscript_aht_shc_sec).'), { name: 'AHT_NO_FIELD' });
-      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { [f]: true }, options: { ignoreMandatoryFields: true } });
+      const id = id12(p.caseId), rec = loadCase(id), f = securityFieldOf(rec);
+      if (!f) throw Object.assign(new Error('No Security checked field was found on the case. Set it on the connector deployment (custscript_aht_shc_sec).'), { name: 'AHT_NO_FIELD' });
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { [f]: securityYes(rec, f) }, options: { ignoreMandatoryFields: true } });
       return { ok: true, field: f };
     },
     /* who the client probably is (read only): the contact with the sender's email address, customers with that email

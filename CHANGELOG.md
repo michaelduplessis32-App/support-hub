@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 148 · 2026-12-15 13:59
+- **Connector version 11: AHT | SECURITY CHECKED is set to Yes** when a case is assigned to a support consultant (Grab, Reassign, auto-assign, automations, and cases assigned in NetSuite). The field is a Yes/No list on the AHT case form: the connector picks its "Yes" choice (a tick box or a text field works too)
+
 ## Build 147 · 2026-12-15 13:41
 - **NetSuite connector is now version 11**: version 10 (the file uploaded before 15 December) is what's live in NetSuite; everything added to the connector since goes into version 11 (status check, Grab without the employee search, Security check, assignedBy, suggestClient, required fields, Profile, sturdier email pictures). The file's header lists what version 11 adds
 - The Hub says "version 11" for what needs the new connector (e.g. *Required in NetSuite*), and a Grab refused for "permission to access employee data" now explains that version 11 fixes it (or the role's Lists › Employees permission)
