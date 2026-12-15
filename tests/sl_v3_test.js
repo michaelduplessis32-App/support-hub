@@ -31,7 +31,7 @@ function world(params = {}) {
       setCurrentSublistValue: function ({ value }) { this.cur.id = value; },
       commitLine: function () { const x = ESC_PEOPLE.find((y) => y.id === this.cur.id) || { id: this.cur.id, name: '?' }; escLines.push({ ...x }); this.cur = null; },
       removeLine: ({ line }) => { escLines.splice(line, 1); },
-      save: (o) => { calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
+      save: (o) => { if (type === 'supportcase' && vals.status && !calls.keepStatus) calls.caseStatus = vals.status; calls.created.push({ type, vals: { ...vals }, txt: { ...txt }, o }); return 901; },
     };
   };
   const rows = (list) => ({ run: () => ({ getRange: () => list, each: (fn) => { for (const r of list) if (fn(r) === false) break; } }) });
@@ -39,7 +39,7 @@ function world(params = {}) {
   const search = {
     Type: { SUPPORT_CASE: 'supportcase', MESSAGE: 'message', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', EMPLOYEE: 'employee', CUSTOMER: 'customer' }, Sort: { DESC: 'DESC' },
     createColumn: (o) => o,
-    lookupFields: ({ type }) => (type === 'contact' ? { email: 'thandi@client.co.za' } : type === 'customer' ? { email: 'accounts@client.co.za', custentity_aht_practice_no: '0123456' } : type === 'employee' ? { entityid: 'AHT Support', email: 'support@aht.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
+    lookupFields: ({ type, columns }) => (type === 'supportcase' && columns && columns[0] === 'status' ? { status: [{ value: calls.caseStatus || '2', text: { 1: 'Not Started', 2: 'In Progress', 5: 'Closed' }[calls.caseStatus || '2'] }] } : type === 'contact' ? { email: 'thandi@client.co.za' } : type === 'customer' ? { email: 'accounts@client.co.za', custentity_aht_practice_no: '0123456' } : type === 'employee' ? { entityid: 'AHT Support', email: 'support@aht.co.za' } : { company: [{ value: '55', text: 'Hopelands' }] }),
     load: () => { throw new Error('not used'); },
     create: (o) => {
       const join = o.columns[0] && o.columns[0].join;
@@ -68,7 +68,7 @@ function world(params = {}) {
       load: ({ id }) => (id === '666' ? { size: 9e6, name: 'big.zip', fileType: 'ZIP' } : { size: 1200, name: 'screenshot.png', fileType: 'PNGIMAGE', url: '/core/media/media.nl?id=' + id + '&c=1234&h=abc', getContents: () => 'iVBORw0KGgo=' }) },
     'N/format': { Type: { DATETIME: 'dt', DATE: 'd' }, parse: ({ value }) => new Date(value), format: ({ value }) => `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}` },
     'N/record': { Type: { SUPPORT_CASE: 'supportcase', TASK: 'task', TIME_BILL: 'timebill', CONTACT: 'contact', CUSTOMER: 'customer' }, load: ({ type, id }) => { if (id === '999') throw Object.assign(new Error('You do not have permission'), { name: 'INSUFFICIENT_PERMISSION' }); return fakeRec(type); },
-      create: ({ type }) => fakeRec(type), submitFields: (o) => calls.submit.push(o) },
+      create: ({ type }) => fakeRec(type), submitFields: (o) => { calls.submit.push(o); if (o.type === 'supportcase' && o.values.status && !calls.keepStatus && !calls.keepSubmit) calls.caseStatus = o.values.status; } },
     'N/email': { send: (o) => calls.email.push(o) },
     'N/cache': { Scope: { PRIVATE: 'P' }, getCache: () => ({ get: ({ key }) => store[key] || null, put: ({ key, value }) => { store[key] = value; } }) },
     'N/url': { HostType: { APPLICATION: 'APP' }, resolveDomain: () => '1234.app.netsuite.com' },
@@ -104,6 +104,15 @@ ok('status changed', r.data.ok && w.calls.submit[0].type === 'supportcase' && w.
 w.post('setStatus', { caseId: '123', status: '5' }, 'S1');
 ok('same request twice runs once (retry-safe)', w.calls.submit.length === 1);
 ok('change logged without content', w.calls.audit.some((a) => /setStatus/.test(a.title) && /case 123/.test(a.details)));
+ok('status: checked in NetSuite after the change (kept)', r.data.how === 'field' && w.calls.caseStatus === '5');
+w.calls.caseStatus = '2'; w.calls.keepStatus = true;
+r = w.post('setStatus', { caseId: '123', status: '5' }, 'S2');
+ok('status: NetSuite puts it back: the full record is tried, then a plain message', /NetSuite kept the case at In Progress/.test(r.error || '') && /workflow/.test(r.error), r);
+w.calls.keepStatus = false; w.calls.caseStatus = '2';
+w.calls.keepSubmit = true;
+r = w.post('setStatus', { caseId: '123', status: '5' }, 'S3');
+ok('status: the quick update didn\'t stick: saved through the full case record instead', r.data && r.data.how === 'record' && w.calls.caseStatus === '5', r);
+w.calls.keepSubmit = false;
 // DevOps number
 r = w.post('setDevops', { caseId: '123', value: '2201, 2209' });
 ok('DevOps number saved to the detected field', r.data.fieldId === 'custevent_devops_nr' && w.calls.submit.slice(-1)[0].values.custevent_devops_nr === '2201, 2209');

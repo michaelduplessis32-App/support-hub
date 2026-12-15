@@ -481,10 +481,24 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   const act = {
     case: (p) => caseFull(p.caseId),
+    /* change the case status, and check NetSuite kept it: a quick field update first; if a workflow or script on the
+       case put it back (or the quick update isn't allowed), the full record is saved, which runs NetSuite's own checks
+       and reports why it can't be changed */
     setStatus: (p) => {
       const id = id12(p.caseId), status = id12(p.status);
-      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { status }, options: { ignoreMandatoryFields: true } });
-      return { ok: true };
+      const now = () => { const v = search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['status'] }).status; const x = Array.isArray(v) ? v[0] : v; return { id: String((x && x.value !== undefined ? x.value : x) || ''), name: String((x && x.text) || '') }; };
+      let first = '';
+      try { record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { status }, options: { ignoreMandatoryFields: true } }); }
+      catch (e) { first = e.message || String(e); }
+      if (now().id === status) return { ok: true, status, how: 'field' };
+      try {
+        const rec = loadCase(id);
+        rec.setValue({ fieldId: 'status', value: status });
+        rec.save({ ignoreMandatoryFields: true });
+      } catch (e) { throw Object.assign(new Error('NetSuite would not change the status: ' + (e.message || String(e))), { name: 'AHT_STATUS' }); }
+      const after = now();
+      if (after.id === status) return { ok: true, status, how: 'record' };
+      throw Object.assign(new Error('NetSuite kept the case at ' + (after.name || 'its old status') + '. A workflow or script on the case may be changing it back' + (first ? ' (' + first + ')' : '') + '. Ask the NetSuite administrator to check the case workflows.'), { name: 'AHT_STATUS' });
     },
     setDevops: (p) => {
       const id = id12(p.caseId), value = String(p.value || '').trim();

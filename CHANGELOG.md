@@ -2,6 +2,12 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 135 · 2026-12-15 08:22
+- **Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly ("NetSuite didn't keep the new status: the case is still …") instead of "Status changed"
+- **The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh
+- **Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back
+- **Email: the status choice is clearer**: it now sits next to Send email as "Case status after sending: No change (stays In Progress)", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)
+
 ## Build 134 · 2026-12-14 23:23
 - **My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance
 

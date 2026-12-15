@@ -566,11 +566,12 @@ function wEmails() {
     <div class="wrow" style="flex-wrap:wrap"><label class="btn2 small" style="cursor:pointer">Attach files<input type="file" multiple id="wEFiles" hidden></label>
       ${files.map((f, i) => `<span class="chip">${esc(f.name)} · ${kb(f.size)} <button type="button" class="linkbtn" data-w="eUnattach" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join("")}
       ${total > 5 * 1048576 ? '<span style="color:var(--red);font-weight:600">Over 5 MB in total. Remove a file.</span>' : files.length ? `<span class="muted">${kb(total)} of 5 MB</span>` : ""}</div>
-    <div class="wrow"><label class="wlabel">After sending, set the status to</label><select class="inp small" data-wf="eStatus"><option value="">Keep it as ${esc(n.statusText || "it is")}</option>${(W.ns.statuses || []).filter((x) => x.id !== n.status).map((x) => `<option value="${esc(x.id)}" ${wf("eStatus") === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
     <div class="help">Saved on case ${esc(n.number)} in NetSuite, just like sending it from NetSuite.</div>
     ${wMsg("email")}
     ${(() => { const sd = (W.ns && W.ns.sender) || {}; return sd.shared ? `<div class="help">The client sees this email as coming from <b>${esc(sd.name || "the support team")}</b>, signed with your name. Your own email address isn't shown.</div>` : S.demo ? "" : `<div class="help" style="color:var(--amber)">The client will see your own email address as the sender until the NetSuite administrator sets up the shared support sender.</div>`; })()}
-    <div class="wrow"><button class="btn" type="button" data-w="sendEmail" ${wBusy("email") || total > 5 * 1048576 ? "disabled" : ""}>${wBusy("email") ? "Sending…" : "Send email"}</button><button class="btn2" type="button" data-w="cancelEmail">Cancel</button></div>
+    <div class="wrow wsendrow" style="flex-wrap:wrap;align-items:center"><button class="btn" type="button" data-w="sendEmail" ${wBusy("email") || total > 5 * 1048576 ? "disabled" : ""}>${wBusy("email") ? "Sending…" : "Send email"}</button><button class="btn2" type="button" data-w="cancelEmail">Cancel</button>
+      <label class="wlabel" for="wEStatus" style="margin-left:12px">Case status after sending:</label><select class="inp small" id="wEStatus" data-wf="eStatus"><option value="">No change (stays ${esc(n.statusText || "as it is")})</option>${(W.ns.statuses || []).filter((x) => x.id !== n.status).map((x) => `<option value="${esc(x.id)}" ${wf("eStatus") === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+    <div class="help" style="margin-top:-4px">Optional: change the CRM case's status when the email goes, e.g. <b>Waiting on client</b> when you've asked them for something, or <b>Closed</b> if this email resolves it.</div>
   </section>` : `<div class="wrow"><button class="btn" type="button" data-w="compose">Email the client</button><button type="button" class="btn2 small" data-w-max>Maximise</button>${wMsg("email")}</div>`;
   const list = msgs.map((m) => {
     const long = m.body.length > 700 && !W.showAll[m.id];
@@ -743,6 +744,16 @@ async function wDo(key, fn, okText) {
   W.busy[key] = false; wRender();
 }
 /* after a NetSuite change: reload the case here, and ask NetSuite for fresh case data for the rest of the Hub */
+/** The status changed in NetSuite: show it straight away on My work and the lists (the saved search catches up later). */
+function wStatusHere(statusName) {
+  try {
+    const d = tabCrm(), r = d && d.rows && d.rows[W.caseKey];
+    if (!r || !statusName) return;
+    r.status = statusName;
+    if (typeof respSig !== "undefined") respSig = "";
+    renderAll();
+  } catch (e) { /* the next NetSuite refresh shows it */ }
+}
 async function wAfterNs() { await wLoadNs(); W.hist = null; setTimeout(nsRefreshSoon, 1500); }
 function nsRefreshSoon() {
   if (S.demo) { renderAll(); return; }
@@ -821,6 +832,10 @@ document.addEventListener("click", async (e) => {
       await wDo("status", async () => {
         if (cc && cc.changed && ceCan("setCategory")) { await nsAct("setCategory", ceParams(cc)); ceClear(); }
         await nsAct("setStatus", { caseId: wNsId(), status }); delete W.f.status; await wAfterNs();
+        // check NetSuite really kept it (a workflow or script on the case can put it back)
+        const got = W.ns && W.ns.case;
+        if (got && String(got.status) !== String(status)) throw new Error(`NetSuite didn't keep the new status: the case is still ${got.statusText || "unchanged"}. A workflow or script in NetSuite may be changing it back. Ask the NetSuite administrator to check the case workflows, or change it in NetSuite to see its message.`);
+        wStatusHere(name ? name.name : "");
       }, `Status changed to ${name ? name.name : status}${cc && cc.changed ? ", with the category" : ""}.`);
       break;
     }

@@ -60,6 +60,7 @@ function world(opts = {}) {
     if (m.action === "case") return reply({ data: JSON.parse(JSON.stringify(t.case)) });
     if (m.action === "file") return reply({ data: { name: "error.png", base64: "iVBORw0KGgo=" } });
     if (m.action === "caseHistory") return reply({ data: { messages: [], changes: [] } });
+    if (m.action === "setStatus" && t.keepStatus) return reply({ data: { ok: true } });   // a workflow in NetSuite puts it back
     if (m.action === "setStatus") { if (opts.nsRefuse) return reply({ error: "You do not have permission to edit this case." }); t.case.case.status = m.params.status; t.case.case.statusText = t.case.statuses.find((s) => s.id === m.params.status).name; }
     return reply({ data: { ok: true, id: "900" } });
   } };
@@ -114,6 +115,12 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   pick(t, '[data-wf="status"]', "5"); click(t, '[data-w="saveStatus"]'); await wait(500);
   ok("status saved through NetSuite", nsCalls(t, "setStatus").length === 1 && nsCalls(t, "setStatus")[0].m.params.status === "5" && /Status changed to Closed/.test(body(t).textContent));
   ok("case reloaded after the change", nsCalls(t, "case").length >= 2);
+  ok("closed: the case shows as closed in the Hub straight away (before the saved search catches up)", t.E(`caseInfo(W.caseKey).closed`) === true && t.E(`caseInfo(W.caseKey).status`) === "Closed");
+  // NetSuite keeps the old status (a workflow or script on the case puts it back)
+  t.keepStatus = true; pick(t, '[data-wf="status"]', "1"); click(t, '[data-w="saveStatus"]'); await wait(600);
+  ok("status not kept by NetSuite: said plainly, not 'Status changed'", /NetSuite didn't keep the new status: the case is still Closed/.test(body(t).textContent) && !/Status changed to Not Started/.test(body(t).textContent), body(t).textContent.slice(0, 300));
+  ok("status not kept: the Hub doesn't pretend it changed", t.E(`caseInfo(W.caseKey).status`) === "Closed");
+  t.keepStatus = false;
   // DevOps number
   type(t, '[data-wf="devnr"]', "2201, 2300"); click(t, '[data-w="saveDevNr"]'); await wait(600);
   ok("DevOps number saved on the case", nsCalls(t, "setDevops").length === 1 && nsCalls(t, "setDevops")[0].m.params.value === "2201, 2300");
@@ -127,6 +134,8 @@ const tab = (t, k) => click(t, `#wTabs [data-wtab="${k}"]`);
   click(t, '[data-w="reply"]'); await wait(50);
   ok("reply fills To and Subject", t.E("W.f.eTo") === "thandi@hopelands.co.za" && /thandi@hopelands\.co\.za/.test(t.d.querySelector('[data-rcpt="eTo"]').textContent) && t.d.querySelector('[data-wf="eSubj"]').value === "Re: Any news?", t.E("W.f.eTo"));
   type(t, '[data-wf="eBody"]', "Hi Thandi,\n\nThe fix is in testing.\n\nKind regards");
+  { const sel = t.d.querySelector('[data-wf="eStatus"]'), row = sel.closest(".wrow");
+    ok("email: the case status choice sits next to Send email, in plain words", row.querySelector('[data-w="sendEmail"]') && /Case status after sending:/.test(row.textContent) && /^No change \(stays /.test(sel.options[0].textContent) && /Optional: change the CRM case's status when the email goes/.test(row.nextElementSibling.textContent) && !/After sending, set the status to|Keep it as/.test(body(t).textContent), row.textContent); }
   pick(t, '[data-wf="eStatus"]', "1");
   click(t, '[data-w="sendEmail"]'); await wait(500);
   const se = nsCalls(t, "sendEmail")[0];
