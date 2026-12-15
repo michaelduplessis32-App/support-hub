@@ -177,8 +177,8 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 10;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts'];
-  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel', 'securityCheck'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
   const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
@@ -208,6 +208,13 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       const lab = (f) => { try { const fl = rec.getField({ fieldId: f }); return String((fl && fl.label) || '').trim(); } catch (e) { return ''; } };
       return ids.map((f) => ({ f, l: lab(f) })).filter((x) => x.l && !/old|legacy|previous|inactive/i.test(x.l));
     } catch (e) { return []; }
+  };
+  /** The case's "Security check" tick box (custscript_aht_shc_sec, else found by its label). */
+  const securityFieldOf = (rec) => {
+    const p = param('custscript_aht_shc_sec');
+    if (p) return String(p);
+    const hit = caseLabels(rec).find((x) => /secur\w*\s*-?\s*check/i.test(x.l));
+    return hit ? hit.f : '';
   };
   const AHT = '^aht\\s*[|:\\-/]?\\s*';
   /** The case's category field: the AHT one ("AHT|CATEGORY") when the case has it, else NetSuite's standard Category. */
@@ -543,8 +550,12 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
         }
       }
       if (!emp) throw Object.assign(new Error(`No active NetSuite employee has the email ${email}.`), { name: 'AHT_NO_EMPLOYEE' });
-      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { assigned: emp.id }, options: { ignoreMandatoryFields: true } });
-      return { ok: true, employeeId: emp.id, name: emp.name };
+      // assigned to a support consultant: the Security check is ticked in the same save
+      const values = { assigned: emp.id };
+      let secField = '';
+      if (p.securityCheck) { try { secField = securityFieldOf(loadCase(id)); if (secField) values[secField] = true; } catch (e) { secField = ''; } }
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values, options: { ignoreMandatoryFields: true } });
+      return { ok: true, employeeId: emp.id, name: emp.name, securityField: secField };
     },
     /* who put the case on its current owner's name, and when: the latest "Assigned To" change in the case's system
        notes (read only). The Hub uses it so it doesn't send a Teams message to someone who took a case themselves. */
@@ -652,6 +663,48 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       ]);
       return { results: rows.map((r) => { const g = (n) => { try { return r.getText(n) || r.getValue(n) || ''; } catch (e) { return ''; } };
         return { id: String(r.id), code: String(g('entityid')), name: String(g('companyname') || g('entityid')), phone: String(g('phone')), email: String(g('email')), practice: pf ? String(g(String(pf))) : '' }; }) };
+    },
+    /* tick the case's Security check (a case put on a support consultant's name outside the Hub) */
+    securityCheck: (p) => {
+      const id = id12(p.caseId), f = securityFieldOf(loadCase(id));
+      if (!f) throw Object.assign(new Error('No Security check field was found on the case. Set it on the connector deployment (custscript_aht_shc_sec).'), { name: 'AHT_NO_FIELD' });
+      record.submitFields({ type: record.Type.SUPPORT_CASE, id, values: { [f]: true }, options: { ignoreMandatoryFields: true } });
+      return { ok: true, field: f };
+    },
+    /* who the client probably is (read only): the contact with the sender's email address, customers with that email
+       (or, for a company domain, an address at it), and practice numbers named in the email or description */
+    suggestClient: (p) => {
+      const mail = clean(p.email, 254).toLowerCase(), text = clean(p.text, 4000);
+      const dom = (mail.split('@')[1] || '').trim();
+      const PUBLIC = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|aol|mweb|telkomsa|webmail|vodamail|iafrica|absamail|lantic|polka|xsinet|global|protonmail|zoho|gmx|mail)\./i;
+      const companies = [], contacts = [], seen = new Set();
+      const addCo = (id, name, code, practice, why) => { id = String(id || ''); if (!id || seen.has(id) || /anonymous\s*acc/i.test(name || '')) return; seen.add(id); companies.push({ id, name: String(name || code || ''), code: String(code || ''), practice: String(practice || ''), why }); };
+      const pf = practiceField();
+      const g = (r, n, join) => { try { return (join ? r.getText({ name: n, join }) || r.getValue({ name: n, join }) : r.getText(n) || r.getValue(n)) || ''; } catch (e) { return ''; } };
+      if (mail) {
+        try {
+          search.create({ type: search.Type.CONTACT, filters: [['email', 'is', mail], 'AND', ['isinactive', 'is', 'F']], columns: ['internalid', 'entityid', 'email', 'company'] })
+            .run().getRange({ start: 0, end: 10 }).forEach((r) => {
+              let coId = ''; try { coId = r.getValue('company'); } catch (e) { /* none */ }
+              const coName = g(r, 'company');
+              contacts.push({ id: String(r.id), name: String(g(r, 'entityid')), email: String(g(r, 'email')), companyId: String(coId || ''), companyName: String(coName || '') });
+              if (coId) addCo(coId, coName, '', '', 'the sender is a contact there');
+            });
+        } catch (e) { /* no contact access */ }
+        try {
+          const f = dom && !PUBLIC.test(dom) ? [['email', 'is', mail], 'OR', ['email', 'contains', '@' + dom]] : [['email', 'is', mail]];
+          search.create({ type: search.Type.CUSTOMER, filters: [['isinactive', 'is', 'F'], 'AND', f], columns: ['internalid', 'entityid', 'companyname', 'email'].concat(pf ? [String(pf)] : []) })
+            .run().getRange({ start: 0, end: 10 }).forEach((r) => addCo(r.id, g(r, 'companyname') || g(r, 'entityid'), g(r, 'entityid'), pf ? g(r, String(pf)) : '', String(g(r, 'email')).toLowerCase() === mail ? 'the client\'s email address' : 'same email domain (@' + dom + ')'));
+        } catch (e) { /* no customer access */ }
+      }
+      if (pf && text) {
+        const nums = [...new Set((text.match(/\b\d{6,7}\b/g) || []))].slice(0, 5);
+        nums.forEach((n) => { try {
+          search.create({ type: search.Type.CUSTOMER, filters: [['isinactive', 'is', 'F'], 'AND', [String(pf), 'contains', n]], columns: ['internalid', 'entityid', 'companyname', String(pf)] })
+            .run().getRange({ start: 0, end: 5 }).forEach((r) => addCo(r.id, g(r, 'companyname') || g(r, 'entityid'), g(r, 'entityid'), g(r, String(pf)), 'practice number ' + n + ' in the email'));
+        } catch (e) { /* skip */ } });
+      }
+      return { ok: true, companies: companies.slice(0, 10), contacts };
     },
     setCompany: (p) => {
       const id = id12(p.caseId), company = id12(p.companyId);

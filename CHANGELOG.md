@@ -2,6 +2,15 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 143 · 2026-12-15 12:14
+- **NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows "⚠ Client not linked" on My day, and **can't be closed** until the real client is linked
+  - **Suggested clients**: the client of the contact with the sender's email address, clients with that email address or (for a company domain) an address at it, practice numbers named in the email or description, and the clients of other cases from the same email address
+  - **Search** by practice number, client name or description; numbers found in the email can be searched with one click
+  - **Link this client** puts the client on the case (with the sender as the contact when NetSuite knows them)
+- **Contact, the same way**: the person who sent the email is shown first ("sent the email"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)
+- **Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)
+- **Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label "Security Check", or set custscript_aht_shc_sec on the deployment
+
 ## Build 142 · 2026-12-15 11:51
 - **Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue
 

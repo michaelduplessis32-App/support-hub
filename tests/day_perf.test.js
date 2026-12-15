@@ -460,6 +460,10 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     await T.E("asWatchTick()"); await wait(100);
     ok("watch: switched off: no message", T.E("window.__tm.length") === 0);
     T.E("HUB.cfg.assign.notifyTeams = true; delete S.demoAssignedBy; teamsSendTo = window.__tsend"); }
+  { const k = T.E(`Object.keys(tabCrm().rows).find((k) => !caseInfo(k).closed)`), sup = T.E("supportPeople()[0].email"), dev = T.E("(people().find((p) => isDev(p) && p.email) || {}).email");
+    await T.E(`nsAct("assignCase", { caseId: "d${k}", email: ${JSON.stringify(sup)} })`);
+    ok("Security check: ticked whenever a case is assigned to a support consultant (Grab, Reassign, auto-assign, automations)", T.E("S.demoLastAssign.securityCheck") === true);
+    if (dev) { await T.E(`nsAct("assignCase", { caseId: "d${k}", email: ${JSON.stringify(dev)} })`); ok("Security check: not for someone outside support (Development)", !T.E("S.demoLastAssign.securityCheck")); } }
   { const c = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { return normaliseCfg({ teamsAssignSeed1: true, assign: { notifyTeams: false } }).assign.notifyTeams; } finally { S.demo = d; HUB.cfg = keep; } })()`);
     ok("Teams on assigning: switched on by default once for every Hub", c === true); }
   { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { const a = normaliseCfg({ people: [{ name: "Michael du Plessis", email: "m@altron.com", role: "admin" }] }); const b = normaliseCfg({ ...a, people: a.people.map((p) => (p.email === "sheldon.browne@altron.com" ? { ...p, role: "staff" } : p)) }); return { a: a.people.find((p) => p.email === "sheldon.browne@altron.com"), b: b.people.find((p) => p.email === "sheldon.browne@altron.com").role }; } finally { S.demo = d; HUB.cfg = keep; } })()`);

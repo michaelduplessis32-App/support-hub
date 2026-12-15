@@ -285,7 +285,7 @@ function iAmTeamsWatcher() {
   return runner ? runner === lc(S.me.email) : isAdmin();
 }
 async function asWatchTick() {
-  if (asCfg().notifyTeams === false || AW.busy || !iAmTeamsWatcher()) return;
+  if (AW.busy || !iAmTeamsWatcher()) return;
   const d = tabCrm(); if (!d || !d.rows || !Object.keys(d.rows).length) return;
   const W0 = store.get("sh.asgSeen", null), first = !W0, seen = (W0 && W0.seen) || {}, pend = (W0 && W0.pend) || {};
   const sup = supportPeople(), now = Date.now(), hold = S.demo ? 0 : 5 * 60000;
@@ -309,6 +309,9 @@ async function asWatchTick() {
       delete P.pend[k]; store.set("sh.asgSeen", P);
       const c = caseInfo(k), who = sup.find((p) => lc(p.email) === x.to);
       if (!c || c.closed || !who || !ENGINE.samePerson(c.assigned, who) || asToldRecently(k, who.email) || alloc(k, who.email)) continue;
+      // NetSuite's Security check: ticked for every case on a support consultant's name (also ones assigned in NetSuite)
+      if (S.demo || (nsLiveNow() && nsCan("securityCheck"))) { try { await nsAct("securityCheck", { caseId: c.nsId || "d" + k }); } catch (e) { hubLog("allocate", `Couldn't tick the Security check on case ${k}: ${e.message}`); } }
+      if (asCfg().notifyTeams === false) { asToldMark(k, who.email, "Teams messages off"); continue; }
       // who put it on their name? (connector version 10: the case's system notes)
       let by = "";
       if ((S.demo || nsLiveNow()) && (S.demo || nsCan("assignedBy"))) { try { const r = await nsAct("assignedBy", { caseId: c.nsId || "d" + k }); by = (r && r.by) || ""; } catch (e) { /* tell them anyway */ } }

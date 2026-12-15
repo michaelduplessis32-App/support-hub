@@ -5,7 +5,7 @@ const ok = (n, c, i) => { if (c) pass++; else { fail++; console.log('FAIL', n, i
 
 function world(params = {}) {
   const calls = { submit: [], created: [], email: [], cache: {}, audit: [], errors: [] };
-  const caseFields = { custevent_subcat_old: '', casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x', custevent_subcat: '31' };
+  const caseFields = { custevent_sec_chk: false, custevent_subcat_old: '', casenumber: '10440', title: 'Invoice export missing tax line', status: '2', priority: '1', company: '55', contact: '77', email: 'case@client.co.za', phone: '011', assigned: '7', createddate: '2026-12-01T08:00:00Z', lastmodifieddate: '2026-12-05T08:00:00Z', custevent_devops_nr: '2201', custevent_other: 'x', custevent_subcat: '31' };
   const texts = { status: 'In Progress', priority: 'High', company: 'Hopelands', contact: 'Thandi N', assigned: 'Lerato M' };
   const ESC_PEOPLE = [{ id: '501', name: 'Dealer Support', email: 'dealer@aht.co.za' }, { id: '502', name: 'Development', email: 'dev@aht.co.za' }, { id: '503', name: 'Finance', email: 'fin@aht.co.za' }];
   const escLines = (params.esc || ['501']).map((id) => ({ ...ESC_PEOPLE.find((x) => x.id === id) }));
@@ -19,7 +19,7 @@ function world(params = {}) {
       setValue: ({ fieldId, value }) => { if (params.failField === fieldId) throw Object.assign(new Error('no field'), { name: 'INVALID_FLD' }); vals[fieldId] = value; },
       setText: ({ fieldId, text }) => { txt[fieldId] = text; },
       getFields: () => (type === 'customer' ? ['custentity_region', 'custentity_aht_practice_no'] : Object.keys(caseFields)),
-      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other', isMandatory: true }, custevent_subcat_old: { label: 'Sub Category (old)', isMandatory: true, getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, custevent_aht_cat: { label: 'AHT|Category', getSelectOptions: () => [{ value: '11', text: 'Billing' }, { value: '12', text: 'Clinical - HCR' }] }, custevent_aht_subcat: { label: 'AHT|Sub-Category', getSelectOptions: () => [{ value: '44', text: 'Reports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', isMandatory: true, getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '4', text: 'Escalated' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }, { value: '4', text: '4 - Low' }] } }[fieldId] || null),
+      getField: ({ fieldId }) => (type === 'customer' ? { custentity_region: { label: 'Region' }, custentity_aht_practice_no: { label: 'AHT PRACTICE NO' } }[fieldId] : 0) || ({ custevent_devops_nr: { label: 'DevOps Number' }, custevent_other: { label: 'Other', isMandatory: true }, custevent_sec_chk: { label: 'Security Check' }, custevent_subcat_old: { label: 'Sub Category (old)', isMandatory: true, getSelectOptions: () => [] }, custevent_subcat: { label: 'Sub Category', getSelectOptions: () => [{ value: '31', text: 'Exports' }] }, custevent_aht_cat: { label: 'AHT|Category', getSelectOptions: () => [{ value: '11', text: 'Billing' }, { value: '12', text: 'Clinical - HCR' }] }, custevent_aht_subcat: { label: 'AHT|Sub-Category', getSelectOptions: () => [{ value: '44', text: 'Reports' }] }, category: { label: 'Category', getSelectOptions: () => [{ value: '3', text: 'Software issue' }, { value: '4', text: 'Data fix' }] }, status: { label: 'Status', isMandatory: true, getSelectOptions: () => [{ value: '1', text: 'Not Started' }, { value: '2', text: 'In Progress' }, { value: '4', text: 'Escalated' }, { value: '5', text: 'Closed' }] }, priority: { label: 'Priority', getSelectOptions: () => [{ value: '1', text: 'High' }, { value: '4', text: '4 - Low' }] } }[fieldId] || null),
       // the case's Escalate To list
       esc: escLines, cur: null,
       getLineCount: ({ sublistId }) => (sublistId === 'escalateto' && type === 'supportcase' ? escLines.length : 0),
@@ -191,6 +191,17 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   { const js = out.slice(out.indexOf('<script>') + 8, out.lastIndexOf('</script>')); let okSyntax = true; try { new Function(js); } catch (e) { okSyntax = e.message; } ok('live page script is valid', okSyntax === true, okSyntax); }
   ok('live page only answers the dashboard address', /if \(ev.origin !== target\) return;/.test(out));
 }
+{ // Security check ticked when a case is assigned to a support consultant
+  const a = w.post('assignCase', { caseId: '126', email: 'johan@aht.co.za', securityCheck: true }, 'SC1');
+  const sub = w.calls.submit.find((x) => x.id === '126');
+  ok('assignCase: the Security check is ticked in the same save (found by its label)', a.data && a.data.securityField === 'custevent_sec_chk' && sub && sub.values.custevent_sec_chk === true && sub.values.assigned === '42', { a, sub });
+  const b = w.post('assignCase', { caseId: '127', email: 'johan@aht.co.za' }, 'SC2');
+  ok('assignCase: not asked: the Security check is left alone', !('custevent_sec_chk' in w.calls.submit.find((x) => x.id === '127').values));
+  const c2 = w.post('securityCheck', { caseId: '128' }, 'SC3');
+  ok('securityCheck: ticks it on its own (a case assigned in NetSuite)', c2.data && c2.data.field === 'custevent_sec_chk' && w.calls.submit.find((x) => x.id === '128').values.custevent_sec_chk === true); }
+{ // who the client probably is
+  const r = w.post('suggestClient', { caseId: '123', email: 'pieter@clover.co.za', text: 'Practice 0456789 cannot log in' }, 'SG1');
+  ok('suggestClient: clients from the sender\'s email and a practice number, never the anonymous account', r.data && Array.isArray(r.data.companies) && r.data.companies.length >= 1 && r.data.companies.every((x) => x.id && x.why && !/anonymous/i.test(x.name)), r); }
 { // Grab: a consultant whose role can't search employees takes a case themselves
   w.calls.empNoAccess = true; w.calls.empSearch = null;
   const g = w.post('assignCase', { caseId: '124', email: 'Lerato@aht.co.za' }, 'G1');

@@ -193,5 +193,32 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   const s = start("staff"); await wait(800); s.d.getElementById("demoBtn").click(); await wait(1200);
   s.E('show("access")'); await wait(100);
   ok("consultants can't open People & access", s.E("S.view") !== "access");
+    // ---------- NetSuite's anonymous account: never the client ----------
+  { const key = t.E(`Object.keys(tabCrm().rows).find((k) => !caseInfo(k).closed && k !== W.caseKey)`);
+    t.E(`(() => { const c = demoCase("d${key}"); c.case.companyText = "N159462 ANONYMOUS  ACC FOR EMAIL  SUPPORT CASES"; c.case.company = "1"; c.case.contact = ""; c.case.contactEmail = ""; c.case.email = "pieter@clover.co.za"; c.case.description = "Hi, practice 0789012 can't print"; c.contacts = []; c.messages.forEach((m) => { if (m.incoming !== false) { m.authorEmail = "pieter@clover.co.za"; m.author = "Pieter Venter"; } }); tabCrm().rows["${key}"].client = c.case.companyText; })()`);
+    t.E(`DEMO_W.ns["${key}"] = demoCase("d${key}")`);
+    t.E(`openWork({ caseKey: "${key}", tab: "overview" })`); await wait(1800);
+    const card = t.d.getElementById("wAnon");
+    ok("anonymous client: a red 'Link the real client' card at the top of Overview", !!card && /anonymous account/.test(card.textContent) && /pieter@clover\.co\.za/.test(card.textContent), card && card.textContent.slice(0, 300));
+    ok("anonymous client: suggests the client from the practice number in the email", /Cloverleaf Dental/.test(card.textContent) && /practice number 0789012 in the email/.test(card.textContent), card.textContent);
+    ok("anonymous client: numbers in the email can be searched with one click", !!card.querySelector('[data-ce="anonNr"][data-q="0789012"]'));
+    t.E("CE.suggFor = W.seq; CE.sugg = { companies: [], contacts: [] }"); setv(t, q('[data-wf="ceCoQ"]'), "Hopelands"); q('[data-ce="coFind"]').click(); await wait(800);
+    ok("anonymous client: search by practice number, name or description", /Hopelands Farming/.test(t.d.getElementById("wAnon").textContent));
+    // closing is blocked
+    const closed = t.E("W.ns.statuses.find((x) => /closed/i.test(x.name)).id"); setv(t, q('[data-wf="status"]'), closed, "change"); q('[data-w="saveStatus"]').click(); await wait(600);
+    ok("anonymous client: the case can't be closed until the real client is linked", /anonymous account\. Link the real client/.test(t.d.getElementById("wBody").textContent) && t.E("W.ns.case.statusText") !== "Closed");
+    // My day flags it
+    t.E('show("day"); S.dayLane = "all"; renderDay()'); await wait(200);
+    // link the suggested one
+    t.E("CE.suggFor = null; CE.res = null; wRender()"); await wait(800);
+    const pick = [...t.d.getElementById("wAnon").querySelectorAll('[data-ce="anonPick"]')].find((b) => /Cloverleaf/.test(b.closest("li").textContent));
+    pick.click(); await wait(1500);
+    ok("anonymous client: Link this client puts the real client on the case", t.E("W.ns.case.companyText") === "Cloverleaf Dental" && !t.d.getElementById("wAnon") && t.E(`tabCrm().rows["${key}"].client`) === "Cloverleaf Dental", t.E("W.ns.case.companyText"));
+    // the contact: the sender isn't a contact there yet: add them, prefilled
+    const sb = t.d.getElementById("ceSenderBox");
+    ok("contact: the email's sender is offered as the case contact", !!sb && /pieter@clover\.co\.za/.test(sb.textContent) && !!sb.querySelector('[data-ce="senderAdd"]'), sb && sb.textContent);
+    sb.querySelector('[data-ce="senderAdd"]').click(); await wait(100);
+    ok("contact: the Add contact form is filled in from the email (name and address)", q('[data-wf="ceMail"]').value === "pieter@clover.co.za" && q('[data-wf="ceFirst"]').value === "Pieter" && q('[data-wf="ceLast"]').value === "Venter" && q('[data-wf="ceOnCase"]').checked);
+  }
   console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })();

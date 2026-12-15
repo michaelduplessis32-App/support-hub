@@ -83,6 +83,68 @@ function wEscalationRow() {
     <div class="help" id="ceEscHint" style="margin-top:2px">${esc(ceEscPick(wf("ceEscName", "")).hint)}</div>
     ${can ? "" : ceOldCat() || (typeof NSCAP !== "undefined" && NSCAP.version) ? '<div class="help" style="margin-top:0">Escalating from the Hub needs NetSuite connector version 10 (item 1 for the CRM administrator).</div>' : ""}${wMsg("ceEsc")}`;
 }
+/* ---------- NetSuite's anonymous account: never the client on a case ----------
+   NetSuite puts a case on "N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES" when it doesn't know who sent the email.
+   The Hub flags those cases, suggests the real client (the sender's email, other cases from the same address,
+   practice numbers in the email) and won't close the case until the real client is linked. */
+const ANON_CLIENT_RX = /anonymous\s*acc|\bN159462\b/i;
+const isAnonClient = (name) => ANON_CLIENT_RX.test(String(name || ""));
+/** The client's email address on the case: the contact's, the case's, or the first email from the client. */
+function ceSender() {
+  const n = (W.ns && W.ns.case) || {};
+  const first = ((W.ns && W.ns.messages) || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date)).find((m) => m.incoming !== false && m.authorEmail);
+  const pick = [first && first.authorEmail, n.email, n.contactEmail].find((x) => x && /@/.test(x) && !/(netsuite|altron|aht)/i.test(x));
+  return { email: lc(pick || ""), name: (first && first.author && !/@/.test(first.author) ? first.author : "") };
+}
+/** Practice numbers (6–7 digits) in the case description and the client's emails. */
+function cePracticeNrs() {
+  const n = (W.ns && W.ns.case) || {}, txt = [n.title, n.description, ...((W.ns && W.ns.messages) || []).filter((m) => m.incoming !== false).map((m) => m.body)].join("\n");
+  return [...new Set((String(txt).match(/\b\d{6,7}\b/g) || []).filter((x) => x !== String(W.caseKey) && x !== String(n.number)))].slice(0, 6);
+}
+/** Clients other cases from the same email address are linked to (the Hub's own data). */
+function ceHubClientsFor(email) {
+  if (!email || !tabCrm()) return [];
+  const out = new Map();
+  Object.keys(tabCrm().rows).forEach((k) => {
+    if (String(k) === String(W.caseKey)) return;
+    const c = caseInfo(k); if (!c || !c.client || isAnonClient(c.client)) return;
+    if (!String(c.mails || "").toLowerCase().split(/\s+/).includes(email)) return;
+    const was = out.get(c.client); out.set(c.client, { name: c.client, why: `case ${k} from the same email address`, n: (was ? was.n : 0) + 1 });
+  });
+  return [...out.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((x) => ({ ...x, q: (/^[A-Z]{2,}\d{2,}\b/.exec(x.name) || [x.name])[0], why: x.n > 1 ? `${x.n} other cases from the same email address` : x.why }));
+}
+/** Ask NetSuite who the client probably is (once per case opening). */
+async function ceLoadSuggest() {
+  const k = W.caseKey, seq = W.seq;
+  if (CE.suggFor === seq || !(S.demo || (nsLiveNow() && nsCan("suggestClient")))) return;
+  CE.suggFor = seq; CE.sugg = null;
+  const sd = ceSender(), n = (W.ns && W.ns.case) || {};
+  try { const r = await nsAct("suggestClient", { caseId: wNsId(), email: sd.email, text: [n.title, n.description].join("\n") }); if (seq === W.seq && k === W.caseKey) { CE.sugg = r || { companies: [], contacts: [] }; wRender(); } }
+  catch (e) { if (seq === W.seq) { CE.sugg = { companies: [], contacts: [], err: e.message }; wRender(); } }
+}
+function wAnonCard() {
+  const n = W.ns && W.ns.case;
+  if (!n || !isAnonClient(n.companyText)) return "";
+  if (CE.suggFor !== W.seq) setTimeout(() => ceLoadSuggest().catch(() => {}), 0);
+  const sd = ceSender(), hub = ceHubClientsFor(sd.email), ns = (CE.sugg && CE.sugg.companies) || [];
+  const sugg = [...ns.map((x) => ({ ...x, src: "ns" })), ...hub.filter((h) => !ns.some((x) => lc(x.name) === lc(h.name) || (x.code && lc(h.name).startsWith(lc(x.code))))).map((x) => ({ ...x, src: "hub" }))];
+  CE.anonList = sugg;
+  const nrs = cePracticeNrs(), res = CE.res, canCo = ceCan("setCompany");
+  return `<section class="wcard anoncard" id="wAnon"><h3>⚠ Link the real client</h3>
+    <div class="help" style="margin-top:0">This case is on NetSuite's <b>anonymous account</b> (${esc(n.companyText)}), which NetSuite uses when it doesn't know who emailed. Link the client and contact who sent it. The case can't be closed until you do.</div>
+    ${sd.email ? `<div class="wrow" style="margin:4px 0">From: <b>${esc(sd.name ? `${sd.name} <${sd.email}>` : sd.email)}</b></div>` : ""}
+    <h4 class="ceh">Suggested clients</h4>
+    ${sugg.length ? `<ul class="celist">${sugg.map((x, i) => `<li><span><b>${esc(x.name)}</b> <span class="muted">${esc([x.practice ? "Practice " + x.practice : "", x.why].filter(Boolean).join(" · "))}</span></span>
+        <button class="btn small" type="button" data-ce="anonPick" data-i="${i}" ${wBusy("ceCo") || !canCo ? "disabled" : ""}>Link this client</button></li>`).join("")}</ul>`
+      : `<div class="muted">${CE.suggFor === W.seq && !CE.sugg ? "Looking for the client…" : "No suggestion from the email address. Search below."}</div>`}
+    <h4 class="ceh">Search</h4>
+    <div class="wrow" style="flex-wrap:wrap"><label class="field" style="flex:1 1 260px;margin:0">Practice number, client name or description<input class="inp small" data-wf="ceCoQ" id="ceCoQ" value="${esc(wf("ceCoQ"))}" placeholder="e.g. 0123456 or Hofmeyr" autocomplete="off"></label>
+      <button class="btn small" type="button" data-ce="coFind" ${wBusy("ceFind") ? "disabled" : ""}>${wBusy("ceFind") ? "Searching…" : "Search"}</button></div>
+    ${nrs.length ? `<div class="wrow" style="flex-wrap:wrap;gap:6px;margin-top:4px"><span class="muted" style="font-size:12.5px">Numbers in the email:</span>${nrs.map((x) => `<button type="button" class="btn2 small" data-ce="anonNr" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+    ${res ? res.length ? `<ul class="celist">${res.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.practice ? "Practice " + r.practice : "", r.code, r.phone].filter(Boolean).join(" · "))}</span></span><button class="btn2 small" type="button" data-ce="coUse" data-i="${i}" ${wBusy("ceCo") || !canCo ? "disabled" : ""}>Link this client</button></li>`).join("")}</ul>` : '<div class="muted">No client matches. Try the practice number or fewer letters.</div>' : ""}
+    ${canCo ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}
+  </section>`;
+}
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
   if (!n) return "";
@@ -97,17 +159,23 @@ function wCaseEdit() {
     <div class="help" style="margin-top:0">The category and sub category are under <b>Status</b> above.</div>
     <h4 class="ceh">Company</h4>
     <div class="cerow"><div><b>${esc(n.companyText || "No company")}</b>${n.practice || n.companyCode ? ` <span class="muted">· ${esc([n.practice ? "Practice " + n.practice : "", n.companyCode].filter(Boolean).join(" · "))}</span>` : ""}</div>
-      ${W.f.ceCoOpen ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>
-    ${W.f.ceCoOpen ? `<div class="ceco">
+      ${W.f.ceCoOpen || isAnonClient(n.companyText) ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>
+    ${isAnonClient(n.companyText) ? '<div class="help" style="color:var(--red)">NetSuite\'s anonymous account: link the real client under <b>Link the real client</b> at the top.</div>' : ""}
+    ${W.f.ceCoOpen && !isAnonClient(n.companyText) ? `<div class="ceco">
       <div class="wrow" style="flex-wrap:wrap"><label class="field" style="flex:1 1 260px;margin:0">Find by practice number or name<input class="inp small" data-wf="ceCoQ" id="ceCoQ" value="${esc(wf("ceCoQ"))}" placeholder="e.g. 0123456 or Clover" autocomplete="off"></label>
         <button class="btn small" type="button" data-ce="coFind" ${wBusy("ceFind") ? "disabled" : ""}>${wBusy("ceFind") ? "Searching…" : "Search"}</button><button class="btn2 small" type="button" data-ce="coClose">Cancel</button></div>
       ${res ? res.length ? `<ul class="celist">${res.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.practice ? "Practice " + r.practice : "", r.code, r.phone].filter(Boolean).join(" · "))}</span></span>${String(r.id) === String(n.company) ? '<span class="pill">On the case now</span>' : `<button class="btn2 small" type="button" data-ce="coUse" data-i="${i}" ${wBusy("ceCo") ? "disabled" : ""}>Link to the case</button>`}</li>`).join("")}</ul>` : '<div class="muted">No company matches. Try fewer letters or the practice number.</div>' : ""}
       <div class="help">Moving the case to another company clears the case's contact (it belongs to the old company). Choose the new contact under Contacts afterwards.</div>
     </div>` : ""}
-    ${ceCan("setCompany") ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}
+    ${isAnonClient(n.companyText) ? "" : `${ceCan("setCompany") ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}`}
     <h4 class="ceh">Contacts at ${esc(n.companyText || "the company")} <span class="muted" style="font-weight:400">(${contacts.length})</span></h4>
-    ${contacts.length ? `<ul class="celist">${contacts.map((c) => { const onCase = (c.id && String(c.id) === String(n.contact)) || (!c.id && lc(c.email) && lc(c.email) === lc(n.contactEmail));
-      return `<li><span><b>${esc(c.name || "(no name)")}</b>${c.title ? ` <span class="muted">· ${esc(c.title)}</span>` : ""}<span class="muted" style="display:block;font-size:12.5px">${esc([c.email, c.phone].filter(Boolean).join(" · ") || "No email or phone")}</span></span>
+    ${(() => { const sd = ceSender(); if (!sd.email || isAnonClient(n.companyText)) return "";
+      const m = contacts.find((c) => lc(c.email) === sd.email), on = m && ((m.id && String(m.id) === String(n.contact)) || lc(n.contactEmail) === sd.email);
+      if (on) return "";
+      return `<div class="nextbox" id="ceSenderBox">${m ? `The email came from <b>${esc(m.name || sd.email)}</b> (${esc(sd.email)}), a contact here, but someone else is the case contact. <button class="btn small" type="button" data-ce="mkContact" data-id="${esc(m.id)}" ${wBusy("ceCt") || !ceCan("setCompany") ? "disabled" : ""}>Make them the case contact</button>`
+        : `The email came from <b>${esc(sd.name ? `${sd.name} <${sd.email}>` : sd.email)}</b>, who isn't a contact at ${esc(n.companyText || "the company")} yet. <button class="btn small" type="button" data-ce="senderAdd" ${ceCan("addContact") && n.company ? "" : "disabled"}>Add them as the case contact</button>`}</div>`; })()}
+    ${contacts.length ? `<ul class="celist">${contacts.slice().sort((a, b) => (lc(b.email) === ceSender().email) - (lc(a.email) === ceSender().email)).map((c) => { const onCase = (c.id && String(c.id) === String(n.contact)) || (!c.id && lc(c.email) && lc(c.email) === lc(n.contactEmail));
+      return `<li><span><b>${esc(c.name || "(no name)")}</b>${c.title ? ` <span class="muted">· ${esc(c.title)}</span>` : ""}${lc(c.email) && lc(c.email) === ceSender().email ? ' <span class="pill">sent the email</span>' : ""}<span class="muted" style="display:block;font-size:12.5px">${esc([c.email, c.phone].filter(Boolean).join(" · ") || "No email or phone")}</span></span>
         ${onCase ? '<span class="pill ok">Case contact</span>' : c.id && ceCan("setCompany") ? `<button class="btn2 small" type="button" data-ce="mkContact" data-id="${esc(c.id)}" ${wBusy("ceCt") ? "disabled" : ""}>Make case contact</button>` : ""}</li>`; }).join("")}</ul>` : '<div class="muted">No contacts on the company yet.</div>'}
     ${wMsg("ceCt")}
     ${adding ? `<div class="ceco"><div class="cegrid">
@@ -123,6 +191,15 @@ function wCaseEdit() {
   </section>`;
 }
 
+/** Link the client (and, when NetSuite knows the sender, the contact) on the case. */
+async function ceSetClient(co, contactId) {
+  const n = (W.ns && W.ns.case) || {};
+  await nsAct("setCompany", { caseId: wNsId(), companyId: co.id, ...(contactId ? { contactId } : {}) });
+  const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].client = co.name;
+  hubLog("case", `Case ${W.caseKey} linked to client ${co.name}${isAnonClient(n.companyText) ? " (was NetSuite's anonymous account)" : ` (was ${n.companyText || "?"})`} by ${(S.me && S.me.name) || ""}`);
+  W.f.ceCoOpen = ""; CE.res = null; CE.suggFor = null; await ceReload();
+  if (typeof hubCaseTouched === "function") hubCaseTouched(W.caseKey);
+}
 const ceReload = async () => { if (typeof wLoadNs === "function") await wLoadNs(); };
 $("work").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ce]"); if (!b) return;
@@ -161,9 +238,29 @@ $("work").addEventListener("click", async (e) => {
     if (q.length < 2) { W.msg.ceFind = { ok: false, text: "Type at least 2 letters or digits." }; wRender(); return; }
     return wDo("ceFind", async () => { const r = await nsAct("searchCompany", { q }); CE.res = (r && r.results) || []; });
   }
+  if (a === "anonNr") { W.f.ceCoQ = b.dataset.q; wRender(); const f = $("wBody").querySelector('[data-ce="coFind"]'); if (f) f.click(); return; }
+  if (a === "anonPick") {
+    const x = CE.anonList && CE.anonList[Number(b.dataset.i)]; if (!x) return;
+    // a suggestion from the Hub's own cases: find the client in NetSuite first
+    if (!x.id) {
+      return wDo("ceFind", async () => {
+        const r = await nsAct("searchCompany", { q: x.q || x.name }); const list = (r && r.results) || [];
+        const one = list.length === 1 ? list[0] : list.find((y) => lc(y.name) === lc(x.name) || lc(`${y.code} ${y.name}`) === lc(x.name));
+        if (!one) { CE.res = list; W.f.ceCoQ = x.q || x.name; return; }
+        await ceSetClient(one, "");
+      }, `The case is now linked to ${x.name}.`);
+    }
+    const ct = ((CE.sugg && CE.sugg.contacts) || []).find((c) => String(c.companyId) === String(x.id));
+    return wDo("ceCo", () => ceSetClient(x, ct ? ct.id : ""), `The case is now linked to ${x.name}${ct ? `, with ${ct.name} as the contact` : ". Choose the contact below"}.`);
+  }
+  if (a === "senderAdd") {
+    const sd = ceSender(), parts = String(sd.name || sd.email.split("@")[0].replace(/[._-]+/g, " ")).trim().split(/\s+/);
+    W.f.ceAdding = "1"; W.f.ceFirst = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : ""; W.f.ceLast = parts.slice(1).map((w) => w[0].toUpperCase() + w.slice(1)).join(" "); W.f.ceMail = sd.email; W.f.ceOnCase = "1";
+    wRender(); const f = $("wBody").querySelector('[data-wf="ceFirst"]'); if (f) f.focus(); return;
+  }
   if (a === "coUse") {
     const r = CE.res && CE.res[Number(b.dataset.i)]; if (!r) return;
-    if (!confirm(`Move case ${W.caseKey} from ${n.companyText || "its company"} to ${r.name}?`)) return;
+    if (!isAnonClient(n.companyText) && !confirm(`Move case ${W.caseKey} from ${n.companyText || "its company"} to ${r.name}?`)) return;
     return wDo("ceCo", async () => {
       await nsAct("setCompany", { caseId: wNsId(), companyId: r.id });
       const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].client = r.name;

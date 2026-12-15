@@ -197,7 +197,7 @@ function dayCard(r) {
     <div class="wkmain">
       <div class="wkrefs">${laneBadge(r)}${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
       <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
-      <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map((x) => (typeof isAnonClient === "function" && isAnonClient(x) ? '<span class="anonflag">⚠ Client not linked</span>' : esc(x))).join(" · ")}</div>
       ${dayStatusLines(r)}
       <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> <span class="nextk">Next step:</span> ${esc(r.why)}</div>
     </div>
@@ -238,7 +238,7 @@ function dayUpNext(rows, view) {
   return `<section class="upnext pri-${r.tone}" aria-labelledby="upNextH">
     <div class="upnextl"><span class="upnextk" id="upNextH">${view.self ? "Up next" : "Their next item"}</span>
       <span class="upnextt">${esc(r.title)}</span>
-      <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${esc(r.client)}` : ""}</span>
+      <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${typeof isAnonClient === "function" && isAnonClient(r.client) ? '<span class="anonflag">⚠ Client not linked</span>' : esc(r.client)}` : ""}</span>
       <span class="upnextw why-${r.tone}">${esc(r.why)}</span></div>
     ${view.self ? `<div class="wkacts"><button type="button" class="btn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">Open</button>${dayOpenLinks(r, ck, ck ? caseInfo(ck) : null)}</div>` : ""}
   </section>`;

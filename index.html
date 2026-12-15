@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="142">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 142, "at": "2026-12-15 11:51", "recent": [{"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}, {"n": 131, "at": "2026-12-14 22:39", "notes": ["**My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):", "**Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted", "**Not assigned (team): \"Take it\" is now \"Grab\"**"]}]};</script>
+<meta name="hub-build" content="143">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 143, "at": "2026-12-15 12:14", "recent": [{"n": 143, "at": "2026-12-15 12:14", "notes": ["**NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows \"⚠ Client not linked\" on My day, and **can't be closed** until the real client is linked", "**Contact, the same way**: the person who sent the email is shown first (\"sent the email\"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)", "**Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)", "**Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label \"Security Check\", or set custscript_aht_shc_sec on the deployment"]}, {"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -808,6 +808,11 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .wreqv{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
 .wreqrow.miss{border-color:var(--red)}
 .wreqrow.miss .wreqv{color:var(--red)}
+
+/* NetSuite's anonymous account on a case */
+.anoncard{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.anoncard h3{color:var(--red)}
+.anonflag{color:var(--red);font-weight:600}
 
 /*/HUB2-CSS*/
 </style>
@@ -10989,6 +10994,8 @@ function wTouched(action, params) {
   hubCaseTouched(k);
 }
 async function nsAct(action, params) {
+  // a case put on a support consultant's name: tick NetSuite's Security check in the same save
+  if (action === "assignCase" && params && params.email && typeof supportPeople === "function" && supportPeople().some((p) => lc(p.email) === lc(params.email))) params = { ...params, securityCheck: true };
   if (S.demo) { const r = await demoNs(action, params); wTouched(action, params); return r; }
   if (!nsLiveNow()) throw new Error("NetSuite isn't connected right now. Click Connect NetSuite at the top of this panel, then try again.");
   if (!nsCan(action)) throw new Error(NSCAP.version ? "Your NetSuite connector is an older version. Ask the NetSuite administrator to update it so you can do this from the Hub." : "NetSuite is still connecting. Try again in a moment.");
@@ -11470,6 +11477,7 @@ function wOverview() {
   const statusSel = W.ns && W.ns.statuses && W.ns.statuses.length ? `<select class="inp small" data-wf="status" aria-label="Case status">${W.ns.statuses.map((x) => `<option value="${esc(x.id)}" ${wf("status", n.status) === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<select class="inp small" disabled><option>${esc(ci.status || "Status")}</option></select>`;
   const plannedRows = W.ids.map((id) => { const d = W.dos[id], it = doById(id); const p = wPlanned(id); const own = (d && d.f[DOF.assigned] && (d.f[DOF.assigned].displayName || d.f[DOF.assigned])) || doOwner(id) || "Unassigned"; return `<li><button type="button" class="linkbtn" data-wgo-do="${id}" style="font-weight:700;color:var(--do)">DevOps ${id}</button> · ${esc((d && d.f[DOF.state]) || (it && it.state) || "")} · with <b>${esc(own)}</b> · ${esc((d && d.f[DOF.title]) || (it && it.title) || "")}<span class="wplan ${p.tone}">${esc(p.text)}</span></li>`; }).join("");
   return `
+  ${typeof wAnonCard === "function" ? wAnonCard() : ""}
   <section class="wcard"><h3>Summary</h3>
     <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>
     ${s.next ? `<div class="nextbox">Next step: ${esc(s.next)}</div>` : ""}
@@ -11803,6 +11811,7 @@ document.addEventListener("click", async (e) => {
       // closing: the category (and sub category) must be chosen, and any change to them is saved first
       // (a connector before version 10 reads the wrong category field, so it neither blocks closing nor saves it)
       const cc = typeof ceChosen === "function" && W.ns && W.ns.categories && !(typeof ceOldCat === "function" && ceOldCat()) ? ceChosen() : null;
+      if (typeof isAnonClient === "function" && n && isAnonClient(n.companyText) && typeof ceIsClosing === "function" && ceIsClosing(status)) { W.f.status = status; W.msg.status = { ok: false, text: "This case is on NetSuite's anonymous account. Link the real client (top of Overview) before closing it." }; wRender(); const t = $("wAnon"); if (t && t.scrollIntoView) t.scrollIntoView({ block: "start" }); break; }
       if (cc && typeof ceIsClosing === "function" && ceIsClosing(status)) {
         if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
       }
@@ -12050,7 +12059,9 @@ async function demoNs(action, p) {
     case "case": return JSON.parse(JSON.stringify(c));
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
-    case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
+    case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); if (c && p.securityCheck) c.case.securityCheck = true; S.demoLastAssign = { ...p }; return { ok: true, employeeId: "1", name: who ? who.name : p.email, securityField: p.securityCheck ? "custevent_security_check" : "" }; }
+    case "suggestClient": { const mail = lc(p.email), dom = mail.split("@")[1] || ""; return { ok: true, contacts: [], companies: DEMO_COMPANIES.filter((x) => (dom && lc(x.email || "").endsWith("@" + dom)) || (p.text && x.practice && String(p.text).includes(x.practice))).map((x) => ({ ...x, why: x.practice && String(p.text || "").includes(x.practice) ? `practice number ${x.practice} in the email` : `same email domain (@${dom})` })) }; }
+    case "securityCheck": c.case.securityCheck = true; return { ok: true, field: "custevent_security_check" };
     case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };
@@ -13357,7 +13368,7 @@ function iAmTeamsWatcher() {
   return runner ? runner === lc(S.me.email) : isAdmin();
 }
 async function asWatchTick() {
-  if (asCfg().notifyTeams === false || AW.busy || !iAmTeamsWatcher()) return;
+  if (AW.busy || !iAmTeamsWatcher()) return;
   const d = tabCrm(); if (!d || !d.rows || !Object.keys(d.rows).length) return;
   const W0 = store.get("sh.asgSeen", null), first = !W0, seen = (W0 && W0.seen) || {}, pend = (W0 && W0.pend) || {};
   const sup = supportPeople(), now = Date.now(), hold = S.demo ? 0 : 5 * 60000;
@@ -13381,6 +13392,9 @@ async function asWatchTick() {
       delete P.pend[k]; store.set("sh.asgSeen", P);
       const c = caseInfo(k), who = sup.find((p) => lc(p.email) === x.to);
       if (!c || c.closed || !who || !ENGINE.samePerson(c.assigned, who) || asToldRecently(k, who.email) || alloc(k, who.email)) continue;
+      // NetSuite's Security check: ticked for every case on a support consultant's name (also ones assigned in NetSuite)
+      if (S.demo || (nsLiveNow() && nsCan("securityCheck"))) { try { await nsAct("securityCheck", { caseId: c.nsId || "d" + k }); } catch (e) { hubLog("allocate", `Couldn't tick the Security check on case ${k}: ${e.message}`); } }
+      if (asCfg().notifyTeams === false) { asToldMark(k, who.email, "Teams messages off"); continue; }
       // who put it on their name? (connector version 10: the case's system notes)
       let by = "";
       if ((S.demo || nsLiveNow()) && (S.demo || nsCan("assignedBy"))) { try { const r = await nsAct("assignedBy", { caseId: c.nsId || "d" + k }); by = (r && r.by) || ""; } catch (e) { /* tell them anyway */ } }
@@ -14320,7 +14334,7 @@ function dayCard(r) {
     <div class="wkmain">
       <div class="wkrefs">${laneBadge(r)}${r.owner ? `<span class="chip schedwho">${esc(r.owner)}</span>` : ""}${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${typeof exclBadge === "function" ? exclBadge(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id }) : ""}</div>
       <button type="button" class="wktitle linkbtn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}">${esc(r.title)}</button>
-      <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="wkmeta">${gl.colour ? `<span class="stratbadge glow-${gl.colour}">★ ${esc(gl.type)} customer</span> ` : ""}${[r.client, r.product].filter(Boolean).map((x) => (typeof isAnonClient === "function" && isAnonClient(x) ? '<span class="anonflag">⚠ Client not linked</span>' : esc(x))).join(" · ")}</div>
       ${dayStatusLines(r)}
       <div class="wkwhy why-${r.tone}"><span class="pri ${r.tone}"><span class="dot" aria-hidden="true"></span>${PRI[r.tone]}</span> <span class="nextk">Next step:</span> ${esc(r.why)}</div>
     </div>
@@ -14361,7 +14375,7 @@ function dayUpNext(rows, view) {
   return `<section class="upnext pri-${r.tone}" aria-labelledby="upNextH">
     <div class="upnextl"><span class="upnextk" id="upNextH">${view.self ? "Up next" : "Their next item"}</span>
       <span class="upnextt">${esc(r.title)}</span>
-      <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${esc(r.client)}` : ""}</span>
+      <span class="upnextm">${refsHtml(r.kind === "case" ? { caseKey: r.nr } : { devopsId: r.id })}${r.client ? ` · ${typeof isAnonClient === "function" && isAnonClient(r.client) ? '<span class="anonflag">⚠ Client not linked</span>' : esc(r.client)}` : ""}</span>
       <span class="upnextw why-${r.tone}">${esc(r.why)}</span></div>
     ${view.self ? `<div class="wkacts"><button type="button" class="btn" data-insight-${r.kind === "case" ? "case" : "do"}="${esc(r.nr)}" data-wtab-open="${r.kind === "case" ? "overview" : "devops"}">Open</button>${dayOpenLinks(r, ck, ck ? caseInfo(ck) : null)}</div>` : ""}
   </section>`;
@@ -15567,6 +15581,68 @@ function wEscalationRow() {
     <div class="help" id="ceEscHint" style="margin-top:2px">${esc(ceEscPick(wf("ceEscName", "")).hint)}</div>
     ${can ? "" : ceOldCat() || (typeof NSCAP !== "undefined" && NSCAP.version) ? '<div class="help" style="margin-top:0">Escalating from the Hub needs NetSuite connector version 10 (item 1 for the CRM administrator).</div>' : ""}${wMsg("ceEsc")}`;
 }
+/* ---------- NetSuite's anonymous account: never the client on a case ----------
+   NetSuite puts a case on "N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES" when it doesn't know who sent the email.
+   The Hub flags those cases, suggests the real client (the sender's email, other cases from the same address,
+   practice numbers in the email) and won't close the case until the real client is linked. */
+const ANON_CLIENT_RX = /anonymous\s*acc|\bN159462\b/i;
+const isAnonClient = (name) => ANON_CLIENT_RX.test(String(name || ""));
+/** The client's email address on the case: the contact's, the case's, or the first email from the client. */
+function ceSender() {
+  const n = (W.ns && W.ns.case) || {};
+  const first = ((W.ns && W.ns.messages) || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date)).find((m) => m.incoming !== false && m.authorEmail);
+  const pick = [first && first.authorEmail, n.email, n.contactEmail].find((x) => x && /@/.test(x) && !/(netsuite|altron|aht)/i.test(x));
+  return { email: lc(pick || ""), name: (first && first.author && !/@/.test(first.author) ? first.author : "") };
+}
+/** Practice numbers (6–7 digits) in the case description and the client's emails. */
+function cePracticeNrs() {
+  const n = (W.ns && W.ns.case) || {}, txt = [n.title, n.description, ...((W.ns && W.ns.messages) || []).filter((m) => m.incoming !== false).map((m) => m.body)].join("\n");
+  return [...new Set((String(txt).match(/\b\d{6,7}\b/g) || []).filter((x) => x !== String(W.caseKey) && x !== String(n.number)))].slice(0, 6);
+}
+/** Clients other cases from the same email address are linked to (the Hub's own data). */
+function ceHubClientsFor(email) {
+  if (!email || !tabCrm()) return [];
+  const out = new Map();
+  Object.keys(tabCrm().rows).forEach((k) => {
+    if (String(k) === String(W.caseKey)) return;
+    const c = caseInfo(k); if (!c || !c.client || isAnonClient(c.client)) return;
+    if (!String(c.mails || "").toLowerCase().split(/\s+/).includes(email)) return;
+    const was = out.get(c.client); out.set(c.client, { name: c.client, why: `case ${k} from the same email address`, n: (was ? was.n : 0) + 1 });
+  });
+  return [...out.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((x) => ({ ...x, q: (/^[A-Z]{2,}\d{2,}\b/.exec(x.name) || [x.name])[0], why: x.n > 1 ? `${x.n} other cases from the same email address` : x.why }));
+}
+/** Ask NetSuite who the client probably is (once per case opening). */
+async function ceLoadSuggest() {
+  const k = W.caseKey, seq = W.seq;
+  if (CE.suggFor === seq || !(S.demo || (nsLiveNow() && nsCan("suggestClient")))) return;
+  CE.suggFor = seq; CE.sugg = null;
+  const sd = ceSender(), n = (W.ns && W.ns.case) || {};
+  try { const r = await nsAct("suggestClient", { caseId: wNsId(), email: sd.email, text: [n.title, n.description].join("\n") }); if (seq === W.seq && k === W.caseKey) { CE.sugg = r || { companies: [], contacts: [] }; wRender(); } }
+  catch (e) { if (seq === W.seq) { CE.sugg = { companies: [], contacts: [], err: e.message }; wRender(); } }
+}
+function wAnonCard() {
+  const n = W.ns && W.ns.case;
+  if (!n || !isAnonClient(n.companyText)) return "";
+  if (CE.suggFor !== W.seq) setTimeout(() => ceLoadSuggest().catch(() => {}), 0);
+  const sd = ceSender(), hub = ceHubClientsFor(sd.email), ns = (CE.sugg && CE.sugg.companies) || [];
+  const sugg = [...ns.map((x) => ({ ...x, src: "ns" })), ...hub.filter((h) => !ns.some((x) => lc(x.name) === lc(h.name) || (x.code && lc(h.name).startsWith(lc(x.code))))).map((x) => ({ ...x, src: "hub" }))];
+  CE.anonList = sugg;
+  const nrs = cePracticeNrs(), res = CE.res, canCo = ceCan("setCompany");
+  return `<section class="wcard anoncard" id="wAnon"><h3>⚠ Link the real client</h3>
+    <div class="help" style="margin-top:0">This case is on NetSuite's <b>anonymous account</b> (${esc(n.companyText)}), which NetSuite uses when it doesn't know who emailed. Link the client and contact who sent it. The case can't be closed until you do.</div>
+    ${sd.email ? `<div class="wrow" style="margin:4px 0">From: <b>${esc(sd.name ? `${sd.name} <${sd.email}>` : sd.email)}</b></div>` : ""}
+    <h4 class="ceh">Suggested clients</h4>
+    ${sugg.length ? `<ul class="celist">${sugg.map((x, i) => `<li><span><b>${esc(x.name)}</b> <span class="muted">${esc([x.practice ? "Practice " + x.practice : "", x.why].filter(Boolean).join(" · "))}</span></span>
+        <button class="btn small" type="button" data-ce="anonPick" data-i="${i}" ${wBusy("ceCo") || !canCo ? "disabled" : ""}>Link this client</button></li>`).join("")}</ul>`
+      : `<div class="muted">${CE.suggFor === W.seq && !CE.sugg ? "Looking for the client…" : "No suggestion from the email address. Search below."}</div>`}
+    <h4 class="ceh">Search</h4>
+    <div class="wrow" style="flex-wrap:wrap"><label class="field" style="flex:1 1 260px;margin:0">Practice number, client name or description<input class="inp small" data-wf="ceCoQ" id="ceCoQ" value="${esc(wf("ceCoQ"))}" placeholder="e.g. 0123456 or Hofmeyr" autocomplete="off"></label>
+      <button class="btn small" type="button" data-ce="coFind" ${wBusy("ceFind") ? "disabled" : ""}>${wBusy("ceFind") ? "Searching…" : "Search"}</button></div>
+    ${nrs.length ? `<div class="wrow" style="flex-wrap:wrap;gap:6px;margin-top:4px"><span class="muted" style="font-size:12.5px">Numbers in the email:</span>${nrs.map((x) => `<button type="button" class="btn2 small" data-ce="anonNr" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+    ${res ? res.length ? `<ul class="celist">${res.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.practice ? "Practice " + r.practice : "", r.code, r.phone].filter(Boolean).join(" · "))}</span></span><button class="btn2 small" type="button" data-ce="coUse" data-i="${i}" ${wBusy("ceCo") || !canCo ? "disabled" : ""}>Link this client</button></li>`).join("")}</ul>` : '<div class="muted">No client matches. Try the practice number or fewer letters.</div>' : ""}
+    ${canCo ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}
+  </section>`;
+}
 function wCaseEdit() {
   const n = W.ns && W.ns.case;
   if (!n) return "";
@@ -15581,17 +15657,23 @@ function wCaseEdit() {
     <div class="help" style="margin-top:0">The category and sub category are under <b>Status</b> above.</div>
     <h4 class="ceh">Company</h4>
     <div class="cerow"><div><b>${esc(n.companyText || "No company")}</b>${n.practice || n.companyCode ? ` <span class="muted">· ${esc([n.practice ? "Practice " + n.practice : "", n.companyCode].filter(Boolean).join(" · "))}</span>` : ""}</div>
-      ${W.f.ceCoOpen ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>
-    ${W.f.ceCoOpen ? `<div class="ceco">
+      ${W.f.ceCoOpen || isAnonClient(n.companyText) ? "" : `<button class="btn2 small" type="button" data-ce="coOpen" ${ceCan("setCompany") ? "" : "disabled"}>Change company</button>`}</div>
+    ${isAnonClient(n.companyText) ? '<div class="help" style="color:var(--red)">NetSuite\'s anonymous account: link the real client under <b>Link the real client</b> at the top.</div>' : ""}
+    ${W.f.ceCoOpen && !isAnonClient(n.companyText) ? `<div class="ceco">
       <div class="wrow" style="flex-wrap:wrap"><label class="field" style="flex:1 1 260px;margin:0">Find by practice number or name<input class="inp small" data-wf="ceCoQ" id="ceCoQ" value="${esc(wf("ceCoQ"))}" placeholder="e.g. 0123456 or Clover" autocomplete="off"></label>
         <button class="btn small" type="button" data-ce="coFind" ${wBusy("ceFind") ? "disabled" : ""}>${wBusy("ceFind") ? "Searching…" : "Search"}</button><button class="btn2 small" type="button" data-ce="coClose">Cancel</button></div>
       ${res ? res.length ? `<ul class="celist">${res.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.practice ? "Practice " + r.practice : "", r.code, r.phone].filter(Boolean).join(" · "))}</span></span>${String(r.id) === String(n.company) ? '<span class="pill">On the case now</span>' : `<button class="btn2 small" type="button" data-ce="coUse" data-i="${i}" ${wBusy("ceCo") ? "disabled" : ""}>Link to the case</button>`}</li>`).join("")}</ul>` : '<div class="muted">No company matches. Try fewer letters or the practice number.</div>' : ""}
       <div class="help">Moving the case to another company clears the case's contact (it belongs to the old company). Choose the new contact under Contacts afterwards.</div>
     </div>` : ""}
-    ${ceCan("setCompany") ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}
+    ${isAnonClient(n.companyText) ? "" : `${ceCan("setCompany") ? "" : ceOld()}${wMsg("ceFind")}${wMsg("ceCo")}`}
     <h4 class="ceh">Contacts at ${esc(n.companyText || "the company")} <span class="muted" style="font-weight:400">(${contacts.length})</span></h4>
-    ${contacts.length ? `<ul class="celist">${contacts.map((c) => { const onCase = (c.id && String(c.id) === String(n.contact)) || (!c.id && lc(c.email) && lc(c.email) === lc(n.contactEmail));
-      return `<li><span><b>${esc(c.name || "(no name)")}</b>${c.title ? ` <span class="muted">· ${esc(c.title)}</span>` : ""}<span class="muted" style="display:block;font-size:12.5px">${esc([c.email, c.phone].filter(Boolean).join(" · ") || "No email or phone")}</span></span>
+    ${(() => { const sd = ceSender(); if (!sd.email || isAnonClient(n.companyText)) return "";
+      const m = contacts.find((c) => lc(c.email) === sd.email), on = m && ((m.id && String(m.id) === String(n.contact)) || lc(n.contactEmail) === sd.email);
+      if (on) return "";
+      return `<div class="nextbox" id="ceSenderBox">${m ? `The email came from <b>${esc(m.name || sd.email)}</b> (${esc(sd.email)}), a contact here, but someone else is the case contact. <button class="btn small" type="button" data-ce="mkContact" data-id="${esc(m.id)}" ${wBusy("ceCt") || !ceCan("setCompany") ? "disabled" : ""}>Make them the case contact</button>`
+        : `The email came from <b>${esc(sd.name ? `${sd.name} <${sd.email}>` : sd.email)}</b>, who isn't a contact at ${esc(n.companyText || "the company")} yet. <button class="btn small" type="button" data-ce="senderAdd" ${ceCan("addContact") && n.company ? "" : "disabled"}>Add them as the case contact</button>`}</div>`; })()}
+    ${contacts.length ? `<ul class="celist">${contacts.slice().sort((a, b) => (lc(b.email) === ceSender().email) - (lc(a.email) === ceSender().email)).map((c) => { const onCase = (c.id && String(c.id) === String(n.contact)) || (!c.id && lc(c.email) && lc(c.email) === lc(n.contactEmail));
+      return `<li><span><b>${esc(c.name || "(no name)")}</b>${c.title ? ` <span class="muted">· ${esc(c.title)}</span>` : ""}${lc(c.email) && lc(c.email) === ceSender().email ? ' <span class="pill">sent the email</span>' : ""}<span class="muted" style="display:block;font-size:12.5px">${esc([c.email, c.phone].filter(Boolean).join(" · ") || "No email or phone")}</span></span>
         ${onCase ? '<span class="pill ok">Case contact</span>' : c.id && ceCan("setCompany") ? `<button class="btn2 small" type="button" data-ce="mkContact" data-id="${esc(c.id)}" ${wBusy("ceCt") ? "disabled" : ""}>Make case contact</button>` : ""}</li>`; }).join("")}</ul>` : '<div class="muted">No contacts on the company yet.</div>'}
     ${wMsg("ceCt")}
     ${adding ? `<div class="ceco"><div class="cegrid">
@@ -15607,6 +15689,15 @@ function wCaseEdit() {
   </section>`;
 }
 
+/** Link the client (and, when NetSuite knows the sender, the contact) on the case. */
+async function ceSetClient(co, contactId) {
+  const n = (W.ns && W.ns.case) || {};
+  await nsAct("setCompany", { caseId: wNsId(), companyId: co.id, ...(contactId ? { contactId } : {}) });
+  const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].client = co.name;
+  hubLog("case", `Case ${W.caseKey} linked to client ${co.name}${isAnonClient(n.companyText) ? " (was NetSuite's anonymous account)" : ` (was ${n.companyText || "?"})`} by ${(S.me && S.me.name) || ""}`);
+  W.f.ceCoOpen = ""; CE.res = null; CE.suggFor = null; await ceReload();
+  if (typeof hubCaseTouched === "function") hubCaseTouched(W.caseKey);
+}
 const ceReload = async () => { if (typeof wLoadNs === "function") await wLoadNs(); };
 $("work").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ce]"); if (!b) return;
@@ -15645,9 +15736,29 @@ $("work").addEventListener("click", async (e) => {
     if (q.length < 2) { W.msg.ceFind = { ok: false, text: "Type at least 2 letters or digits." }; wRender(); return; }
     return wDo("ceFind", async () => { const r = await nsAct("searchCompany", { q }); CE.res = (r && r.results) || []; });
   }
+  if (a === "anonNr") { W.f.ceCoQ = b.dataset.q; wRender(); const f = $("wBody").querySelector('[data-ce="coFind"]'); if (f) f.click(); return; }
+  if (a === "anonPick") {
+    const x = CE.anonList && CE.anonList[Number(b.dataset.i)]; if (!x) return;
+    // a suggestion from the Hub's own cases: find the client in NetSuite first
+    if (!x.id) {
+      return wDo("ceFind", async () => {
+        const r = await nsAct("searchCompany", { q: x.q || x.name }); const list = (r && r.results) || [];
+        const one = list.length === 1 ? list[0] : list.find((y) => lc(y.name) === lc(x.name) || lc(`${y.code} ${y.name}`) === lc(x.name));
+        if (!one) { CE.res = list; W.f.ceCoQ = x.q || x.name; return; }
+        await ceSetClient(one, "");
+      }, `The case is now linked to ${x.name}.`);
+    }
+    const ct = ((CE.sugg && CE.sugg.contacts) || []).find((c) => String(c.companyId) === String(x.id));
+    return wDo("ceCo", () => ceSetClient(x, ct ? ct.id : ""), `The case is now linked to ${x.name}${ct ? `, with ${ct.name} as the contact` : ". Choose the contact below"}.`);
+  }
+  if (a === "senderAdd") {
+    const sd = ceSender(), parts = String(sd.name || sd.email.split("@")[0].replace(/[._-]+/g, " ")).trim().split(/\s+/);
+    W.f.ceAdding = "1"; W.f.ceFirst = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : ""; W.f.ceLast = parts.slice(1).map((w) => w[0].toUpperCase() + w.slice(1)).join(" "); W.f.ceMail = sd.email; W.f.ceOnCase = "1";
+    wRender(); const f = $("wBody").querySelector('[data-wf="ceFirst"]'); if (f) f.focus(); return;
+  }
   if (a === "coUse") {
     const r = CE.res && CE.res[Number(b.dataset.i)]; if (!r) return;
-    if (!confirm(`Move case ${W.caseKey} from ${n.companyText || "its company"} to ${r.name}?`)) return;
+    if (!isAnonClient(n.companyText) && !confirm(`Move case ${W.caseKey} from ${n.companyText || "its company"} to ${r.name}?`)) return;
     return wDo("ceCo", async () => {
       await nsAct("setCompany", { caseId: wNsId(), companyId: r.id });
       const d = tabCrm(); if (d && d.rows[W.caseKey]) d.rows[W.caseKey].client = r.name;

@@ -37,6 +37,8 @@ function wTouched(action, params) {
   hubCaseTouched(k);
 }
 async function nsAct(action, params) {
+  // a case put on a support consultant's name: tick NetSuite's Security check in the same save
+  if (action === "assignCase" && params && params.email && typeof supportPeople === "function" && supportPeople().some((p) => lc(p.email) === lc(params.email))) params = { ...params, securityCheck: true };
   if (S.demo) { const r = await demoNs(action, params); wTouched(action, params); return r; }
   if (!nsLiveNow()) throw new Error("NetSuite isn't connected right now. Click Connect NetSuite at the top of this panel, then try again.");
   if (!nsCan(action)) throw new Error(NSCAP.version ? "Your NetSuite connector is an older version. Ask the NetSuite administrator to update it so you can do this from the Hub." : "NetSuite is still connecting. Try again in a moment.");
@@ -518,6 +520,7 @@ function wOverview() {
   const statusSel = W.ns && W.ns.statuses && W.ns.statuses.length ? `<select class="inp small" data-wf="status" aria-label="Case status">${W.ns.statuses.map((x) => `<option value="${esc(x.id)}" ${wf("status", n.status) === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<select class="inp small" disabled><option>${esc(ci.status || "Status")}</option></select>`;
   const plannedRows = W.ids.map((id) => { const d = W.dos[id], it = doById(id); const p = wPlanned(id); const own = (d && d.f[DOF.assigned] && (d.f[DOF.assigned].displayName || d.f[DOF.assigned])) || doOwner(id) || "Unassigned"; return `<li><button type="button" class="linkbtn" data-wgo-do="${id}" style="font-weight:700;color:var(--do)">DevOps ${id}</button> · ${esc((d && d.f[DOF.state]) || (it && it.state) || "")} · with <b>${esc(own)}</b> · ${esc((d && d.f[DOF.title]) || (it && it.title) || "")}<span class="wplan ${p.tone}">${esc(p.text)}</span></li>`; }).join("");
   return `
+  ${typeof wAnonCard === "function" ? wAnonCard() : ""}
   <section class="wcard"><h3>Summary</h3>
     <div style="display:flex;flex-direction:column;gap:6px">${s.lines.map((l) => `<div class="sumline ${l.tone}"><span class="ic" aria-hidden="true"></span><span>${esc(l.text)}</span></div>`).join("")}</div>
     ${s.next ? `<div class="nextbox">Next step: ${esc(s.next)}</div>` : ""}
@@ -851,6 +854,7 @@ document.addEventListener("click", async (e) => {
       // closing: the category (and sub category) must be chosen, and any change to them is saved first
       // (a connector before version 10 reads the wrong category field, so it neither blocks closing nor saves it)
       const cc = typeof ceChosen === "function" && W.ns && W.ns.categories && !(typeof ceOldCat === "function" && ceOldCat()) ? ceChosen() : null;
+      if (typeof isAnonClient === "function" && n && isAnonClient(n.companyText) && typeof ceIsClosing === "function" && ceIsClosing(status)) { W.f.status = status; W.msg.status = { ok: false, text: "This case is on NetSuite's anonymous account. Link the real client (top of Overview) before closing it." }; wRender(); const t = $("wAnon"); if (t && t.scrollIntoView) t.scrollIntoView({ block: "start" }); break; }
       if (cc && typeof ceIsClosing === "function" && ceIsClosing(status)) {
         if ((W.ns.categories || []).length && (!cc.cat || (cc.needsSub && !cc.sub))) { W.f.status = status; W.msg.status = { ok: false, text: `Choose the category${cc.needsSub ? " and sub category" : ""} before closing the case.` }; wRender(); const f = $("wBody").querySelector(cc.cat ? '[data-wf="ceSub"]' : '[data-wf="ceCat"]'); if (f) f.focus(); break; }
       }
@@ -1098,7 +1102,9 @@ async function demoNs(action, p) {
     case "case": return JSON.parse(JSON.stringify(c));
     case "setStatus": { const s = c.statuses.find((x) => x.id === p.status); c.case.status = s.id; c.case.statusText = s.name; c.case.modified = new Date().toISOString(); return { ok: true }; }
     case "setDevops": c.case.devops = p.value; return { ok: true };
-    case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); return { ok: true, employeeId: "1", name: who ? who.name : p.email }; }
+    case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); if (c && p.securityCheck) c.case.securityCheck = true; S.demoLastAssign = { ...p }; return { ok: true, employeeId: "1", name: who ? who.name : p.email, securityField: p.securityCheck ? "custevent_security_check" : "" }; }
+    case "suggestClient": { const mail = lc(p.email), dom = mail.split("@")[1] || ""; return { ok: true, contacts: [], companies: DEMO_COMPANIES.filter((x) => (dom && lc(x.email || "").endsWith("@" + dom)) || (p.text && x.practice && String(p.text).includes(x.practice))).map((x) => ({ ...x, why: x.practice && String(p.text || "").includes(x.practice) ? `practice number ${x.practice} in the email` : `same email domain (@${dom})` })) }; }
+    case "securityCheck": c.case.securityCheck = true; return { ok: true, field: "custevent_security_check" };
     case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
     case "completeTask": Object.values(DEMO_W.ns).forEach((x) => x.tasks.forEach((t) => { if (t.id === p.taskId) { t.status = "COMPLETE"; t.statusText = "Completed"; t.completed = new Date().toISOString(); } })); return { ok: true };

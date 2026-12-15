@@ -635,3 +635,8 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .wreqv{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
 .wreqrow.miss{border-color:var(--red)}
 .wreqrow.miss .wreqv{color:var(--red)}
+
+/* NetSuite's anonymous account on a case */
+.anoncard{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.anoncard h3{color:var(--red)}
+.anonflag{color:var(--red);font-weight:600}
