@@ -640,3 +640,21 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .anoncard{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
 .anoncard h3{color:var(--red)}
 .anonflag{color:var(--red);font-weight:600}
+
+/* New case */
+.ncdlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:14px;padding:0;background:var(--bg,#fff);color:inherit}
+.ncdlg::backdrop{background:rgba(0,0,0,.35)}
+.ncin{padding:18px 22px}
+.ncgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 16px;margin-top:8px}
+.ncgrid .wide{grid-column:1/-1}
+.ncf{display:flex;flex-direction:column;gap:4px;margin:0}
+.ncf>span{font-weight:600;font-size:13px}
+.ncsub{font-weight:700;margin-top:6px;color:var(--muted)}
+.req{color:var(--red);font-weight:700}
+.inp.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.newcasebtn{margin-right:8px;white-space:nowrap}
+.nchead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nchead h2{margin:0;font-size:22px}
+.ncdlg .wmsg{margin-top:10px;padding:8px 12px;border-radius:8px;font-weight:600}
+.ncdlg .wmsg.err{color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.ncdlg .chk{display:flex;align-items:center;gap:6px;font-weight:400}

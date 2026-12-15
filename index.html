@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="148">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 148, "at": "2026-12-15 13:59", "recent": [{"n": 148, "at": "2026-12-15 13:59", "notes": ["**Connector version 11: AHT | SECURITY CHECKED is set to Yes** when a case is assigned to a support consultant (Grab, Reassign, auto-assign, automations, and cases assigned in NetSuite). The field is a Yes/No list on the AHT case form: the connector picks its \"Yes\" choice (a tick box or a text field works too)"]}, {"n": 147, "at": "2026-12-15 13:41", "notes": ["**NetSuite connector is now version 11**: version 10 (the file uploaded before 15 December) is what's live in NetSuite; everything added to the connector since goes into version 11 (status check, Grab without the employee search, Security check, assignedBy, suggestClient, required fields, Profile, sturdier email pictures). The file's header lists what version 11 adds", "The Hub says \"version 11\" for what needs the new connector (e.g. *Required in NetSuite*), and a Grab refused for \"permission to access employee data\" now explains that version 11 fixes it (or the role's Lists › Employees permission)"]}, {"n": 146, "at": "2026-12-15 13:20", "notes": ["**Pictures in clients' emails**:", "Connector (version 10 file updated): email attachments come with their file type; if NetSuite doesn't allow the combined search, each email's attachments are read on their own, so pictures still arrive"]}, {"n": 145, "at": "2026-12-15 12:55", "notes": ["**Team › Auto-assign › 2. Client type › Profile in NetSuite** (new, standard in every Hub): a case whose NetSuite **Profile** is *AHT Corporate Support* counts as Strategic and glows **red**; *AHT Dealer Support* counts as Dealer and glows **blue** (and goes in that order). More profiles can be added. The profile comes from the saved search (a Profile column) and from the case when someone opens it", "Connector (version 10 file updated): the case's Profile is sent with the case"]}, {"n": 144, "at": "2026-12-15 12:39", "notes": ["**A linked CRM case and DevOps item show once on My day**, however they're linked: also when only the case's DevOps field names the item (the DevOps item has no case number yet). The card keeps both lines (CRM and DevOps) and the more urgent next step"]}, {"n": 143, "at": "2026-12-15 12:14", "notes": ["**NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows \"⚠ Client not linked\" on My day, and **can't be closed** until the real client is linked", "**Contact, the same way**: the person who sent the email is shown first (\"sent the email\"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)", "**Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)", "**Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label \"Security Check\", or set custscript_aht_shc_sec on the deployment"]}, {"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}]};</script>
+<meta name="hub-build" content="149">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 149, "at": "2026-12-15 15:55", "recent": [{"n": 149, "at": "2026-12-15 15:55", "notes": ["**+ New case** (top of every screen): make a NetSuite CRM case from the Hub, with the fields of a new case on your NetSuite case form (connector version 11 reads them, with their choices and which ones NetSuite requires, marked *):", "Connector version 11: new *newCaseForm* (read only) and *createCase*"]}, {"n": 148, "at": "2026-12-15 13:59", "notes": ["**Connector version 11: AHT | SECURITY CHECKED is set to Yes** when a case is assigned to a support consultant (Grab, Reassign, auto-assign, automations, and cases assigned in NetSuite). The field is a Yes/No list on the AHT case form: the connector picks its \"Yes\" choice (a tick box or a text field works too)"]}, {"n": 147, "at": "2026-12-15 13:41", "notes": ["**NetSuite connector is now version 11**: version 10 (the file uploaded before 15 December) is what's live in NetSuite; everything added to the connector since goes into version 11 (status check, Grab without the employee search, Security check, assignedBy, suggestClient, required fields, Profile, sturdier email pictures). The file's header lists what version 11 adds", "The Hub says \"version 11\" for what needs the new connector (e.g. *Required in NetSuite*), and a Grab refused for \"permission to access employee data\" now explains that version 11 fixes it (or the role's Lists › Employees permission)"]}, {"n": 146, "at": "2026-12-15 13:20", "notes": ["**Pictures in clients' emails**:", "Connector (version 10 file updated): email attachments come with their file type; if NetSuite doesn't allow the combined search, each email's attachments are read on their own, so pictures still arrive"]}, {"n": 145, "at": "2026-12-15 12:55", "notes": ["**Team › Auto-assign › 2. Client type › Profile in NetSuite** (new, standard in every Hub): a case whose NetSuite **Profile** is *AHT Corporate Support* counts as Strategic and glows **red**; *AHT Dealer Support* counts as Dealer and glows **blue** (and goes in that order). More profiles can be added. The profile comes from the saved search (a Profile column) and from the case when someone opens it", "Connector (version 10 file updated): the case's Profile is sent with the case"]}, {"n": 144, "at": "2026-12-15 12:39", "notes": ["**A linked CRM case and DevOps item show once on My day**, however they're linked: also when only the case's DevOps field names the item (the DevOps item has no case number yet). The card keeps both lines (CRM and DevOps) and the more urgent next step"]}, {"n": 143, "at": "2026-12-15 12:14", "notes": ["**NetSuite's anonymous account is never left as the client** (N159462 ANONYMOUS ACC FOR EMAIL SUPPORT CASES): such a case gets a red **Link the real client** card at the top of Overview, shows \"⚠ Client not linked\" on My day, and **can't be closed** until the real client is linked", "**Contact, the same way**: the person who sent the email is shown first (\"sent the email\"); if they're a contact but not the case contact, *Make them the case contact*; if they're not a contact yet, *Add them as the case contact* opens the form filled in from the email (name and address)", "**Security check ticked by default** whenever a case is put on a support consultant's name: Grab, Reassign, auto-assign, automations and cases assigned in NetSuite (the watching Hub ticks those)", "**Connector (version 10 file updated)**: new *suggestClient* (read only) and *securityCheck* actions; *assignCase* ticks the Security check in the same save. The field is found by its label \"Security Check\", or set custscript_aht_shc_sec on the deployment"]}, {"n": 142, "at": "2026-12-15 11:51", "notes": ["**Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue"]}, {"n": 141, "at": "2026-12-15 10:59", "notes": ["**My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:"]}, {"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -814,6 +814,24 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .anoncard h3{color:var(--red)}
 .anonflag{color:var(--red);font-weight:600}
 
+/* New case */
+.ncdlg{width:min(900px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:14px;padding:0;background:var(--bg,#fff);color:inherit}
+.ncdlg::backdrop{background:rgba(0,0,0,.35)}
+.ncin{padding:18px 22px}
+.ncgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 16px;margin-top:8px}
+.ncgrid .wide{grid-column:1/-1}
+.ncf{display:flex;flex-direction:column;gap:4px;margin:0}
+.ncf>span{font-weight:600;font-size:13px}
+.ncsub{font-weight:700;margin-top:6px;color:var(--muted)}
+.req{color:var(--red);font-weight:700}
+.inp.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.newcasebtn{margin-right:8px;white-space:nowrap}
+.nchead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nchead h2{margin:0;font-size:22px}
+.ncdlg .wmsg{margin-top:10px;padding:8px 12px;border-radius:8px;font-weight:600}
+.ncdlg .wmsg.err{color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.ncdlg .chk{display:flex;align-items:center;gap:6px;font-weight:400}
+
 /*/HUB2-CSS*/
 </style>
 </head>
@@ -859,6 +877,7 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
       </div>
     </div>
     <span class="spacer"></span>
+    <button type="button" class="btn newcasebtn" data-new-case title="Make a new case in NetSuite CRM">+ New case</button>
     <button type="button" class="crmline" id="crmLine" title="CRM cases" hidden>No CRM data</button>
     <div class="topright">
       <span id="busyPill" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="busyText">Loading…</span></span>
@@ -12078,6 +12097,8 @@ async function demoNs(action, p) {
     case "setDevops": c.case.devops = p.value; return { ok: true };
     case "assignCase": { const who = people().find((x) => lc(x.email) === lc(p.email)); if (c && p.securityCheck) c.case.securityCheck = true; S.demoLastAssign = { ...p }; return { ok: true, employeeId: "1", name: who ? who.name : p.email, securityField: p.securityCheck ? "custevent_security_check" : "" }; }
     case "suggestClient": { const mail = lc(p.email), dom = mail.split("@")[1] || ""; return { ok: true, contacts: [], companies: DEMO_COMPANIES.filter((x) => (dom && lc(x.email || "").endsWith("@" + dom)) || (p.text && x.practice && String(p.text).includes(x.practice))).map((x) => ({ ...x, why: x.practice && String(p.text || "").includes(x.practice) ? `practice number ${x.practice} in the email` : `same email domain (@${dom})` })) }; }
+    case "newCaseForm": return demoNewCaseForm(p);
+    case "createCase": { const n = String(206000 + Math.floor(Math.random() * 900)); S.demoLastCreate = { ...p.values }; return { ok: true, id: "9" + n, number: n, assigned: p.values.assignedEmail ? (people().find((x) => lc(x.email) === lc(p.values.assignedEmail)) || {}).name || "" : "" }; }
     case "securityCheck": c.case.securityCheck = true; return { ok: true, field: "custevent_security_check" };
     case "assignedBy": return { ok: true, by: (S.demoAssignedBy !== undefined ? S.demoAssignedBy : "Michael du Plessis"), to: "", at: new Date().toISOString() };
     case "addTask": c.tasks.unshift({ id: "t" + Date.now(), title: p.title, status: p.done === false ? "NOTSTART" : "COMPLETE", statusText: p.done === false ? "Not Started" : "Completed", completed: p.done === false ? "" : new Date().toISOString(), due: p.due ? new Date(p.due).toISOString() : "", assigned: "You", priority: p.priority ? p.priority[0] + p.priority.slice(1).toLowerCase() : "", notes: p.notes || "" }); return { ok: true };
@@ -16251,6 +16272,194 @@ document.addEventListener("click", async (e) => {
 /* ---------- maximise the case workspace (handy for long emails) ---------- */
 function wMaxApply() { const on = !!store.get("sh.wMax", false); $("work").classList.toggle("wmax", on); document.querySelectorAll("[data-w-max]").forEach((b) => { b.textContent = on ? "Restore size" : "Maximise"; b.setAttribute("aria-pressed", String(on)); }); }
 document.addEventListener("click", (e) => { if (!(e.target.closest && e.target.closest("[data-w-max]"))) return; store.set("sh.wMax", !store.get("sh.wMax", false)); wMaxApply(); });
+
+/* =====================================================================
+   AHT Support Hub – a new CRM case from the Hub (15 Dec 2026, Michael).
+   The form is NetSuite's own: the connector (version 11, newCaseForm) gives the fields of a new case on the
+   user's case form, their choices and which ones NetSuite requires. The client is found by practice number or
+   name (never the anonymous account), then its contacts; the category brings its sub categories. createCase saves
+   it with NetSuite's required-field checks, assigned to a consultant (AHT | SECURITY CHECKED = Yes) or not.
+   ===================================================================== */
+const NC = { open: false, form: null, v: {}, co: null, coRes: null, contacts: [], busy: "", err: "", ok: null };
+const ncCan = () => S.demo || (nsLiveNow() && nsCan("createCase") && nsCan("newCaseForm"));
+const ncStdOrder = ["title", "company", "contact", "email", "phone", "priority", "status", "origin", "profile"];
+
+function ncOpen(prefill) {
+  NC.open = true; NC.err = ""; NC.ok = null; NC.coRes = null; NC.form = null; NC.contacts = []; NC.co = null;
+  const me = dayTaker && dayTaker();
+  NC.v = { assignedEmail: me && me.email ? lc(me.email) : "", ...(prefill || {}) };
+  let d = $("ncDlg");
+  if (!d) {
+    document.body.insertAdjacentHTML("beforeend", '<dialog id="ncDlg" class="ncdlg" aria-labelledby="ncH"><div id="ncBody"></div></dialog>');
+    d = $("ncDlg");
+    d.addEventListener("click", ncClick); d.addEventListener("input", ncInput); d.addEventListener("change", ncInput);
+    d.addEventListener("close", () => { NC.open = false; });
+  }
+  if (d.showModal && !d.open) d.showModal(); else d.open = true;
+  ncRender();
+  if (ncCan()) ncLoad();
+}
+async function ncLoad(extra) {
+  NC.busy = "form"; ncRender();
+  try {
+    const r = await nsAct("newCaseForm", { company: NC.co ? NC.co.id : "", category: NC.form && NC.form.catField ? NC.v[NC.form.catField] || "" : "", ...(extra || {}) });
+    const was = NC.form; NC.form = r;
+    if (Array.isArray(r.contacts)) NC.contacts = r.contacts;
+    // defaults NetSuite fills in for a new case (only where nothing was chosen yet)
+    (r.fields || []).forEach((f) => { if (f.value && NC.v[f.id] === undefined && !["company", "assigned", "contact"].includes(f.id)) NC.v[f.id] = f.value; });
+    if (was && r.subcatField && !(r.fields.find((f) => f.id === r.subcatField) || { options: [] }).options.some((o) => o.id === NC.v[r.subcatField])) delete NC.v[r.subcatField];
+  } catch (e) { NC.err = e.message; }
+  NC.busy = ""; ncRender();
+}
+const ncField = (id) => ((NC.form && NC.form.fields) || []).find((f) => f.id === id);
+/** The fields in the order people fill them in: subject, client, contact, the case details, then the rest NetSuite requires. */
+function ncFields() {
+  const F = (NC.form && NC.form.fields) || [];
+  const roleOrder = ["category", "subcategory", "type"];
+  const byStd = ncStdOrder.map(ncField).filter(Boolean);
+  const byRole = roleOrder.map((r) => F.find((f) => f.role === r)).filter(Boolean);
+  const rest = F.filter((f) => !byStd.includes(f) && !byRole.includes(f) && f.id !== "incomingmessage" && f.id !== "assigned" && f.role !== "security" && f.role !== "devops");
+  return { std: byStd, cat: byRole, rest, desc: ncField("incomingmessage"), devops: F.find((f) => f.role === "devops") };
+}
+function ncMissing() {
+  const { std, cat, rest, desc } = ncFields(), out = [];
+  [...std, ...cat, ...rest, ...(desc ? [desc] : [])].forEach((f) => {
+    if (f.id === "company") { if (!NC.co) out.push("Client"); return; }
+    if ((f.required || f.id === "title") && !String(NC.v[f.id] === undefined ? "" : NC.v[f.id]).trim()) out.push(f.label);
+  });
+  return [...new Set(out)];
+}
+function ncInputHtml(f) {
+  const val = NC.v[f.id] === undefined ? "" : String(NC.v[f.id]), req = f.required || f.id === "title";
+  const lab = `${esc(f.label)}${req ? ' <span class="req" title="NetSuite requires this">*</span>' : ""}`;
+  const missing = req && NC.tried && !val.trim();
+  const cls = `inp${missing ? " bad" : ""}`;
+  let input;
+  if (f.role === "subcategory" && !(f.options && f.options.length)) input = `<select class="${cls}" data-nc="${esc(f.id)}" disabled><option value="">Choose the category first</option></select>`;
+  else if (f.options && f.options.length) input = `<select class="${cls}" data-nc="${esc(f.id)}"><option value="">${req ? "Choose…" : "(none)"}</option>${f.options.map((o) => `<option value="${esc(o.id)}" ${o.id === val ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>`;
+  else if (f.type === "checkbox") input = `<label class="chk"><input type="checkbox" data-nc="${esc(f.id)}" ${val === "true" || val === "T" ? "checked" : ""}> Yes</label>`;
+  else if (f.type === "date") input = `<input type="date" class="${cls}" data-nc="${esc(f.id)}" value="${esc(val.slice(0, 10))}">`;
+  else if (/textarea|longtext|richtext/.test(f.type || "") || f.id === "incomingmessage") input = `<textarea class="${cls}" rows="${f.id === "incomingmessage" ? 6 : 3}" data-nc="${esc(f.id)}">${esc(val)}</textarea>`;
+  else input = `<input class="${cls}" data-nc="${esc(f.id)}" value="${esc(val)}" ${f.id === "email" ? 'type="email"' : ""} autocomplete="off">`;
+  return `<label class="field ncf${f.id === "incomingmessage" || f.id === "title" ? " wide" : ""}"><span>${lab}</span>${input}</label>`;
+}
+function ncRender() {
+  const b = $("ncBody"); if (!b) return;
+  if (!ncCan()) {
+    b.innerHTML = `<div class="ncin"><div class="nchead"><h2 id="ncH">New case</h2><button class="btn2 small" type="button" data-nc-close>Close</button></div>
+      <p class="help">${nsLiveNow() ? "Making cases from the Hub needs NetSuite connector <b>version 11</b>, which is waiting for the NetSuite administrator." : "Connect NetSuite (Go live) to make a case from the Hub."}</p>
+      ${(() => { let o = ""; try { o = S.nsUrl ? new URL(S.nsUrl).origin : ""; } catch (e) { o = ""; } return o ? `<p><a class="btn2" href="${esc(o)}/app/crm/support/supportcase.nl" target="_blank" rel="noopener">Make it in NetSuite instead</a></p>` : ""; })()}</div>`;
+    return;
+  }
+  if (NC.ok) {
+    b.innerHTML = `<div class="ncin"><h2 id="ncH" style="margin-top:0">Case ${esc(NC.ok.number || NC.ok.id)} made</h2>
+      <p>${esc(NC.ok.title)} · ${esc(NC.ok.client)}${NC.ok.assigned ? ` · assigned to <b>${esc(NC.ok.assigned)}</b>` : " · not assigned yet"}</p>
+      <div class="wrow"><button class="btn" type="button" data-nc-openit>Open the case</button><button class="btn2" type="button" data-nc-another>Make another case</button><button class="btn2" type="button" data-nc-close>Close</button></div></div>`;
+    return;
+  }
+  const { std, cat, rest, desc } = ncFields(), sup = supportPeople(), me = dayTaker && dayTaker();
+  const coBox = `<div class="field ncf wide"><span>Client (company) <span class="req">*</span></span>
+    ${NC.co ? `<div class="wrow"><b>${esc(NC.co.name)}</b> <span class="muted">${esc([NC.co.code, NC.co.practice ? "Practice " + NC.co.practice : ""].filter(Boolean).join(" · "))}</span><button class="btn2 small" type="button" data-nc-cochange>Change</button></div>`
+      : `<div class="wrow"><input class="inp${NC.tried && !NC.co ? " bad" : ""}" id="ncCoQ" data-nc-q value="${esc(NC.q || "")}" placeholder="Practice number, client code or name" autocomplete="off" style="flex:1"><button class="btn2 small" type="button" data-nc-find ${NC.busy === "find" ? "disabled" : ""}>${NC.busy === "find" ? "Searching…" : "Search"}</button></div>
+      ${NC.coRes ? NC.coRes.length ? `<ul class="celist">${NC.coRes.map((r, i) => `<li><span><b>${esc(r.name)}</b> <span class="muted">${esc([r.code, r.practice ? "Practice " + r.practice : "", r.phone].filter(Boolean).join(" · "))}</span></span><button class="btn small" type="button" data-nc-co="${i}">Choose</button></li>`).join("")}</ul>` : '<div class="muted">No client matches. Try the practice number or fewer letters.</div>' : ""}`}</div>`;
+  const contactF = ncField("contact");
+  const ctBox = contactF ? `<label class="field ncf"><span>Contact${contactF.required ? ' <span class="req">*</span>' : ""}</span><select class="inp" data-nc="contact" ${NC.co ? "" : "disabled"}><option value="">${NC.co ? (NC.contacts.length ? "Choose…" : "No contacts at this client") : "Choose the client first"}</option>${NC.contacts.map((c) => `<option value="${esc(c.id)}" ${c.id === NC.v.contact ? "selected" : ""}>${esc(c.name)}${c.email ? ` (${esc(c.email)})` : ""}</option>`).join("")}</select></label>` : "";
+  const mainStd = std.filter((f) => !["title", "company", "contact"].includes(f.id));
+  const miss = NC.tried ? ncMissing() : [];
+  b.innerHTML = `<div class="ncin"><div class="nchead"><h2 id="ncH">New case</h2><button class="btn2 small" type="button" data-nc-close>Close</button></div>
+    <p class="help" style="margin-top:4px">The same fields as a new case in NetSuite. <span class="req">*</span> NetSuite requires it.</p>
+    ${NC.busy === "form" && !NC.form ? '<div class="muted">Reading the case form from NetSuite…</div>' : !NC.form ? "" : `
+    <div class="ncgrid">
+      ${ncField("title") ? ncInputHtml(ncField("title")) : ""}
+      ${coBox}
+      ${ctBox}
+      ${mainStd.map(ncInputHtml).join("")}
+      ${cat.map(ncInputHtml).join("")}
+      ${rest.length ? `<div class="ncsub wide">Also required on your case form</div>${rest.map(ncInputHtml).join("")}` : ""}
+      ${desc ? ncInputHtml(desc) : ""}
+      <label class="field ncf"><span>Assigned to</span><select class="inp" data-nc="assignedEmail"><option value="">Not assigned (it waits in the team queue)</option>${sup.map((p) => `<option value="${esc(lc(p.email))}" ${lc(p.email) === NC.v.assignedEmail ? "selected" : ""}>${esc(p.name)}${me && lc(me.email) === lc(p.email) ? " (me)" : ""}</option>`).join("")}</select></label>
+      ${NC.v.assignedEmail ? '<div class="help ncf" style="align-self:end">AHT | SECURITY CHECKED is set to <b>Yes</b>.' + (me && NC.v.assignedEmail !== lc(me.email) ? " They get a Teams message." : "") + "</div>" : ""}
+    </div>`}
+    ${miss.length ? `<div class="wmsg err">Fill in: ${esc(miss.join(", "))}.</div>` : ""}
+    ${NC.err ? `<div class="wmsg err">${esc(NC.err)}</div>` : ""}
+    <div class="wrow" style="margin-top:10px"><button class="btn" type="button" data-nc-save ${NC.busy || !NC.form ? "disabled" : ""}>${NC.busy === "save" ? "Making the case…" : "Make the case"}</button><button class="btn2" type="button" data-nc-close>Cancel</button></div>
+  </div>`;
+}
+function ncInput(e) {
+  const t = e.target;
+  if (t.dataset.ncQ !== undefined) { NC.q = t.value; if (e.type === "input") return; }
+  const id = t.dataset.nc; if (!id) return;
+  NC.v[id] = t.type === "checkbox" ? String(t.checked) : t.value;
+  if (e.type !== "change") return;
+  if (NC.form && id === NC.form.catField) { delete NC.v[NC.form.subcatField]; ncLoad(); return; }    // the category's sub categories
+  if (id === "contact") { const c = NC.contacts.find((x) => x.id === t.value); if (c) { if (c.email && ncField("email")) NC.v.email = c.email; if (c.phone && ncField("phone")) NC.v.phone = c.phone; } ncRender(); return; }
+  if (NC.tried) ncRender();
+}
+async function ncClick(e) {
+  const t = e.target.closest("button"); if (!t) { if (e.target === $("ncDlg")) $("ncDlg").close(); return; }
+  if (t.dataset.ncClose !== undefined) { $("ncDlg").close(); return; }
+  if (t.dataset.ncFind !== undefined) {
+    const q = String(NC.q || "").trim(); if (q.length < 2) { NC.err = "Type at least 2 letters or digits."; return ncRender(); }
+    NC.busy = "find"; NC.err = ""; ncRender();
+    try { const r = await nsAct("searchCompany", { q }); NC.coRes = ((r && r.results) || []).filter((x) => !(typeof isAnonClient === "function" && isAnonClient(`${x.code} ${x.name}`))); }
+    catch (x) { NC.err = x.message; }
+    NC.busy = ""; ncRender(); return;
+  }
+  if (t.dataset.ncCo !== undefined) { NC.co = NC.coRes[Number(t.dataset.ncCo)]; NC.coRes = null; delete NC.v.contact; ncLoad(); return; }
+  if (t.dataset.ncCochange !== undefined) { NC.co = null; NC.contacts = []; delete NC.v.contact; ncRender(); const i = $("ncCoQ"); if (i) i.focus(); return; }
+  if (t.dataset.ncAnother !== undefined) { ncOpen(); return; }
+  if (t.dataset.ncOpenit !== undefined) { const k = NC.ok.number || NC.ok.id; $("ncDlg").close(); openWork({ caseKey: String(k), tab: "overview" }); return; }
+  if (t.dataset.ncSave !== undefined) {
+    NC.tried = true; NC.err = "";
+    if (ncMissing().length) return ncRender();
+    NC.busy = "save"; ncRender();
+    const values = {};
+    ((NC.form && NC.form.fields) || []).forEach((f) => { if (["company", "assigned"].includes(f.id)) return; const x = NC.v[f.id]; if (x !== undefined && String(x) !== "") values[f.id] = f.type === "checkbox" ? x === "true" : x; });
+    values.company = NC.co.id;
+    const who = supportPeople().find((p) => lc(p.email) === NC.v.assignedEmail);
+    if (who) { values.assignedEmail = lc(who.email); values.securityCheck = true; }
+    try {
+      const r = await nsAct("createCase", { values });
+      const k = String(r.number || r.id);
+      NC.ok = { ...r, title: values.title, client: NC.co.name, assigned: who ? who.name : "" };
+      // the Hub's own copy, so My day shows it straight away (the saved search catches up)
+      const d = tabCrm();
+      if (d && d.rows && !d.rows[k]) d.rows[k] = { status: (ncField("status") && (ncField("status").options || []).find((o) => o.id === values.status) || { name: "Not Started" }).name, client: `${NC.co.code ? NC.co.code + " " : ""}${NC.co.name}`, subject: values.title, assigned: who ? who.name : "", nsId: String(r.id), touchedAt: new Date().toISOString(), all: [] };
+      hubLog("case", `Case ${k} made in the Hub by ${(S.me && S.me.name) || ""}${who ? `, assigned to ${who.name}` : ""}`);
+      if (who && typeof asTellOnce === "function" && asCfg().notifyTeams !== false) asTellOnce(k, { key: k, client: NC.co.name, subject: values.title }, who, `${(S.me && S.me.name) || "a colleague"} made the case for you`, "manual").catch(() => {});
+      if (typeof hubRedrawSoon === "function") hubRedrawSoon();
+      if (typeof nsRefreshSoon === "function") setTimeout(nsRefreshSoon, 1500);
+    } catch (x) { NC.err = x.message; }
+    NC.busy = ""; ncRender();
+  }
+}
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-new-case]"); if (b) ncOpen(); });
+
+/* ---------- sample mode ---------- */
+function demoNewCaseForm(p) {
+  const opt = (a) => a.map((n, i) => ({ id: String(i + 1), name: n }));
+  const subs = { 1: ["Login", "Claims rejected", "Error Message"], 2: ["Statements", "Month-end"], 3: ["Install", "Data import"] };
+  const f = [
+    { id: "title", label: "Subject", type: "text", required: true, std: true, value: "" },
+    { id: "company", label: "Company", type: "select", required: true, std: true, value: "" },
+    { id: "contact", label: "Contact", type: "select", required: false, std: true, value: "" },
+    { id: "email", label: "Email", type: "email", required: false, std: true, value: "" },
+    { id: "phone", label: "Phone", type: "phone", required: false, std: true, value: "" },
+    { id: "status", label: "Status", type: "select", required: true, std: true, value: "1", options: opt(["Not Started", "In Progress", "Escalated", "Waiting on client", "Closed"]) },
+    { id: "priority", label: "Priority", type: "select", required: true, std: true, value: "2", options: opt(["1 - High", "2 - Medium", "3 - Low"]) },
+    { id: "origin", label: "Origin", type: "select", required: true, std: true, value: "", options: opt(["Phone", "E-mail", "Web", "Walk-in"]) },
+    { id: "profile", label: "Profile", type: "select", required: true, std: true, value: "", options: opt(["AHT Corporate Support", "AHT Dealer Support"]) },
+    { id: "incomingmessage", label: "Description", type: "textarea", required: false, std: true, value: "" },
+    { id: "custevent_aht_category", label: "AHT|CATEGORY", type: "select", required: true, role: "category", value: p.category || "", options: opt(["Billing", "Statements", "Elixir Live"]) },
+    { id: "custevent_aht_subcategory", label: "AHT|SUB-CATEGORY", type: "select", required: true, role: "subcategory", value: "", options: p.category ? (subs[p.category] || []).map((n, i) => ({ id: p.category + "0" + i, name: n })) : [] },
+    { id: "category", label: "Type", type: "select", required: false, role: "type", value: "", options: opt(["Support", "Enhancement", "Training"]) },
+    { id: "custevent_aht_product", label: "Product", type: "select", required: true, value: "", options: opt(["Elixir Live", "Elixir Dental", "HealthOne Connect"]) },
+    { id: "custevent_aht_security", label: "AHT | SECURITY CHECKED", type: "select", required: false, role: "security", value: "", options: opt(["Yes", "No"]) },
+  ];
+  const out = { fields: f, catField: "custevent_aht_category", subcatField: "custevent_aht_subcategory", secField: "custevent_aht_security" };
+  if (p.company) { const co = DEMO_COMPANIES.find((x) => x.id === p.company); out.contacts = co ? [{ id: "c1", name: "Thandi Mokoena", email: "thandi@" + (lc(co.email || "").split("@")[1] || "client.co.za"), phone: "011 555 0101" }, { id: "c2", name: "Pieter Venter", email: "pieter@" + (lc(co.email || "").split("@")[1] || "client.co.za"), phone: "" }] : []; }
+  return out;
+}
 
 /* =====================================================================
    Speed: one redraw works each thing out once.

@@ -2,6 +2,14 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 149 · 2026-12-15 15:55
+- **+ New case** (top of every screen): make a NetSuite CRM case from the Hub, with the fields of a new case on your NetSuite case form (connector version 11 reads them, with their choices and which ones NetSuite requires, marked *):
+  - Subject; **Client** found by practice number, client code or name (never NetSuite's anonymous account); **Contact** from the client's contacts (fills in their email and phone); Priority, Status, Origin, Profile; AHT|CATEGORY with its **sub categories**; Type; anything else your case form requires (e.g. Product); Description
+  - **Assigned to**: you by default, another consultant (Teams message) or nobody (team queue); AHT | SECURITY CHECKED = Yes when assigned
+  - missing required fields are named and outlined before anything is sent; NetSuite's own checks run when it saves
+  - afterwards: *Case N made* with **Open the case** and *Make another case*; the case is on My day straight away
+- Connector version 11: new *newCaseForm* (read only) and *createCase*
+
 ## Build 148 · 2026-12-15 13:59
 - **Connector version 11: AHT | SECURITY CHECKED is set to Yes** when a case is assigned to a support consultant (Grab, Reassign, auto-assign, automations, and cases assigned in NetSuite). The field is a Yes/No list on the AHT case form: the connector picks its "Yes" choice (a tick box or a text field works too)
 

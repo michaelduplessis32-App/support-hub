@@ -46,6 +46,9 @@
  *       The case comes with the fields its form requires (mandatory, filled in or not) and its Profile.
  *       Email attachments come with their file type, and are read email by email when the combined search isn't
  *       allowed, so pictures in clients' emails arrive; case files come with their file type too.
+ *       New cases from the Hub: newCaseForm (read only) gives the fields of a new case on the user's form, their
+ *       choices and which are required (and the company's contacts, and the sub categories of a category);
+ *       createCase saves it with NetSuite's own required-field checks, assigned (Security checked Yes) or not.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -193,8 +196,8 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
 
   /* ===================== version 3: working on a case ===================== */
   const VERSION = 11;
-  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck'];
-  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel', 'securityCheck'];
+  const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck', 'newCaseForm', 'createCase'];
+  const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel', 'securityCheck', 'createCase'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email
   const param = (n) => { try { return runtime.getCurrentScript().getParameter({ name: n }) || ''; } catch (e) { return ''; } };
   const id12 = (v) => { const s = String(v == null ? '' : v); if (!/^\d{1,12}$/.test(s)) throw Object.assign(new Error('That record number is not valid.'), { name: 'AHT_BAD_ID' }); return s; };
@@ -709,6 +712,92 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       ]);
       return { results: rows.map((r) => { const g = (n) => { try { return r.getText(n) || r.getValue(n) || ''; } catch (e) { return ''; } };
         return { id: String(r.id), code: String(g('entityid')), name: String(g('companyname') || g('entityid')), phone: String(g('phone')), email: String(g('email')), practice: pf ? String(g(String(pf))) : '' }; }) };
+    },
+    /* ---------- a new case from the Hub ----------
+       newCaseForm (read only, nothing is saved): the fields of a new case on the user's case form, with their choices,
+       which ones the form requires, and, for a chosen company and category, the company's contacts and the sub
+       categories that go with it. createCase saves it, with NetSuite's own required-field checks. */
+    newCaseForm: (p) => {
+      const rec = record.create({ type: record.Type.SUPPORT_CASE, isDynamic: true });
+      const company = p.company ? id12(p.company) : '';
+      if (company) { try { rec.setValue({ fieldId: 'company', value: company }); } catch (e) { /* the form decides */ } }
+      const cat = catFieldOf(rec), scf = subcatFieldOf(rec), sec = securityFieldOf(rec), dvf = devopsFieldOf(rec);
+      if (p.category) { try { rec.setValue({ fieldId: cat, value: id12(p.category) }); } catch (e) { /* not a choice */ } }
+      const HANDLED = { title: 'Subject', company: 'Company', contact: 'Contact', email: 'Email', phone: 'Phone', status: 'Status', priority: 'Priority', origin: 'Origin', profile: 'Profile', incomingmessage: 'Description', assigned: 'Assigned to' };
+      const SKIP = /^(casenumber|createddate|lastmodifieddate|startdate|enddate|lastreopeneddate|timeelapsed|timeopen|timetoassign|timetoclose|externalid|customform|entityid|id|stage|escalationmessage|internalonly|outgoingmessage|emailform|helpdesk|isinactive|subsidiary)$/i;
+      const fields = [];
+      const fieldOf = (fid, labelHint) => {
+        let f = null; try { f = rec.getField({ fieldId: fid }); } catch (e) { return null; }
+        if (!f || f.isDisplay === false) return null;
+        const type = String(f.type || '').toLowerCase();
+        const x = { id: fid, label: String(labelHint || f.label || fid), type, required: !!f.isMandatory, value: '' };
+        try { const v0 = rec.getValue({ fieldId: fid }); x.value = v0 === null || v0 === undefined ? '' : (v0 instanceof Date ? v0.toISOString().slice(0, 10) : String(v0)); } catch (e) { /* none */ }
+        if (!/^(company|assigned|contact)$/.test(fid) && !/^(text|textarea|email|phone|date|datetime|checkbox|integer|float|currency|percent|url|longtext|richtext)$/.test(type)) { const opts = optionsOf(rec, fid); if (opts.length) x.options = opts.slice(0, 400); }
+        return x;
+      };
+      Object.keys(HANDLED).forEach((fid) => { const x = fieldOf(fid, HANDLED[fid]); if (x) { x.std = true; fields.push(x); } });
+      [[cat, 'category'], [scf, 'subcategory'], [catFieldOf(rec) !== 'category' ? 'category' : '', 'type'], [sec, 'security'], [dvf, 'devops']].forEach(([fid, role]) => {
+        if (!fid || fields.some((x) => x.id === fid)) return;
+        const x = fieldOf(fid); if (x) { x.role = role; fields.push(x); }
+      });
+      // anything else the case form requires
+      try {
+        (rec.getFields() || []).forEach((fid) => {
+          if (fields.length >= 60 || fields.some((x) => x.id === fid) || SKIP.test(fid)) return;
+          let f = null; try { f = rec.getField({ fieldId: fid }); } catch (e) { return; }
+          if (!f || !f.isMandatory || f.isDisplay === false || !f.label) return;
+          const x = fieldOf(fid); if (x) fields.push(x);
+        });
+      } catch (e) { /* the standard ones are enough */ }
+      const out = { fields, catField: cat, subcatField: scf, secField: sec, devopsField: dvf };
+      if (company) { try { out.contacts = contactsOf(company); } catch (e) { out.contacts = []; } }
+      return out;
+    },
+    createCase: (p) => {
+      const v = p.values || {};
+      const title = clean(v.title, 250);
+      if (!title) throw bad('Give the case a subject.');
+      const company = v.company ? id12(v.company) : '';
+      if (!company) throw bad('Choose the client (company).');
+      const rec = record.create({ type: record.Type.SUPPORT_CASE, isDynamic: true });
+      rec.setValue({ fieldId: 'company', value: company });            // first: the contact and other fields depend on it
+      if (v.contact) { try { rec.setValue({ fieldId: 'contact', value: id12(v.contact) }); } catch (e) { throw bad('That contact doesn\'t belong to the client.'); } }
+      rec.setValue({ fieldId: 'title', value: title });
+      const cat = catFieldOf(rec);
+      // the category before the sub category (its choices depend on it)
+      const order = Object.keys(v).filter((k) => !/^(company|contact|title|assignedEmail|securityCheck)$/.test(k)).sort((a, b) => (a === cat ? -1 : b === cat ? 1 : 0));
+      order.forEach((fid) => {
+        if (!/^[a-z0-9_]{1,60}$/i.test(fid)) return;
+        let f = null; try { f = rec.getField({ fieldId: fid }); } catch (e) { return; }
+        if (!f) return;
+        const type = String(f.type || '').toLowerCase(), raw = v[fid];
+        if (raw === '' || raw === null || raw === undefined) return;
+        let val = raw;
+        if (type === 'checkbox') val = raw === true || raw === 'T' || raw === 'true';
+        else if (/select/.test(type)) val = id12(raw);
+        else if (type === 'date') val = ymd(raw);
+        else if (fid === 'incomingmessage') val = String(raw).slice(0, 100000);
+        else val = clean(raw, /textarea|longtext|richtext/.test(type) ? 4000 : 300);
+        try { rec.setValue({ fieldId: fid, value: val }); }
+        catch (e) { throw bad(`${f.label || fid}: ${e.message || 'NetSuite didn\'t accept that value.'}`); }
+      });
+      // assigned to: yourself without an employee search (roles that can't see employees), someone else by email
+      let emp = null;
+      const em = String(v.assignedEmail || '').trim().toLowerCase();
+      if (em) {
+        const me = runtime.getCurrentUser();
+        if (String(me.email || '').toLowerCase() === em) emp = { id: String(me.id), name: me.name || '' };
+        else { try { emp = employeeByEmail(em); } catch (e) { throw bad('Your NetSuite role can\'t look up other employees, so you can only assign the new case to yourself (or leave it unassigned).'); } }
+        if (!emp) throw bad(`No active NetSuite employee has the email ${em}.`);
+        rec.setValue({ fieldId: 'assigned', value: emp.id });
+        if (v.securityCheck) { const sf = securityFieldOf(rec); if (sf) { try { rec.setValue({ fieldId: sf, value: securityYes(rec, sf) }); } catch (e) { /* the case is still made */ } } }
+      }
+      let id;
+      try { id = String(rec.save({ ignoreMandatoryFields: false })); }
+      catch (e) { throw Object.assign(new Error('NetSuite didn\'t save the case: ' + (e.message || e.name)), { name: 'AHT_NOT_SAVED' }); }
+      let number = '';
+      try { number = String(search.lookupFields({ type: search.Type.SUPPORT_CASE, id, columns: ['casenumber'] }).casenumber || ''); } catch (e) { /* the id is enough */ }
+      return { ok: true, id, number, assigned: emp ? emp.name : '' };
     },
     /* tick the case's Security check (a case put on a support consultant's name outside the Hub) */
     securityCheck: (p) => {

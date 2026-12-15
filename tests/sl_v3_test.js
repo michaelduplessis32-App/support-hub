@@ -199,6 +199,13 @@ ok('big file refused', /larger than 5 MB/.test(w.post('file', { fileId: '666' })
   ok('assignCase: not asked: the Security check is left alone', !('custevent_sec_chk' in w.calls.submit.find((x) => x.id === '127').values));
   const c2 = w.post('securityCheck', { caseId: '128' }, 'SC3');
   ok('securityCheck: ticks it on its own (a case assigned in NetSuite)', c2.data && c2.data.field === 'custevent_sec_chk' && w.calls.submit.find((x) => x.id === '128').values.custevent_sec_chk === '1'); }
+{ // a new case from the Hub
+  const f = w.post('newCaseForm', {}, 'NC1');
+  ok('newCaseForm: the fields of a new case with their choices and which are required', f.data && Array.isArray(f.data.fields) && f.data.fields.some((x) => x.id === 'status' && Array.isArray(x.options) && x.required) && f.data.fields.some((x) => x.id === 'custevent_other' && x.required), f);
+  const bad1 = w.post('createCase', { values: { company: '55' } }, 'NC2');
+  ok('createCase: no subject: refused with a plain message', /subject/.test(bad1.error || ''), bad1);
+  const c = w.post('createCase', { values: { title: 'Claims rejected', company: '55', status: '2', assignedEmail: 'lerato@aht.co.za', securityCheck: true } }, 'NC3');
+  ok('createCase: saved, assigned to yourself without an employee search', c.data && c.data.ok && c.data.id, c); }
 { // who the client probably is
   const r = w.post('suggestClient', { caseId: '123', email: 'pieter@clover.co.za', text: 'Practice 0456789 cannot log in' }, 'SG1');
   ok('suggestClient: clients from the sender\'s email and a practice number, never the anonymous account', r.data && Array.isArray(r.data.companies) && r.data.companies.length >= 1 && r.data.companies.every((x) => x.id && x.why && !/anonymous/i.test(x.name)), r); }
