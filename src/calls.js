@@ -13,7 +13,7 @@ const CALL = { open: false, number: "", at: null, cands: [], pick: 0, busy: "", 
 const phoneKey = (x) => { let d = String(x || "").replace(/\D/g, ""); if (/^27\d{9}$/.test(d)) d = "0" + d.slice(2); return d.length >= 7 ? d.slice(-9) : ""; };
 const phoneShow = (x) => { let d = String(x || "").replace(/[^\d+]/g, ""); if (/^\+?27\d{9}$/.test(d)) d = "0" + d.replace(/^\+?27/, ""); return /^0\d{9}$/.test(d) ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : String(x || ""); };
 const phoneCfg = () => (HUB.cfg && HUB.cfg.phone) || {};
-const pbxUrl = () => String(phoneCfg().pbxUrl || "").trim().replace(/\/+$/, "").replace(/\/webclient.*$/i, "");
+const pbxUrl = () => String(phoneCfg().pbxUrl || store.get("sh.pbxUrl", "") || "").trim().replace(/\/+$/, "").replace(/\/webclient.*$/i, "");
 
 /* ---------- making calls ---------- */
 /** Dial a number through the 3CX Web Client (its own tab, reused), or the computer's phone app (tel:) when 3CX isn't set. */
@@ -171,36 +171,39 @@ if (CALL_BC) CALL_BC.onmessage = (ev) => {
 })();
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-caller]"); if (b) { CALL.typed = ""; callShow("", "lookup"); } });
 
-/* ---------- Settings › Connections & data: 3CX ---------- */
+/* ---------- Your account (with DevOps and NetSuite): 3CX ---------- */
 function callAddress() { return `${location.origin}${location.pathname.replace(/index\.html$/, "")}?call=%CallerNumber%`; }
-function phonePanel() {
-  const admin = HUB.role === "admin";
-  return `<section class="panel" id="phonePanel"><h2>3CX phone system</h2>
-    <div class="help">Calls from clients open the Hub with the caller: who it is (from NetSuite), their CRM cases and DevOps items, and a new case already filled in. Phone numbers in the Hub have a 📞 Call button that dials through the 3CX Web Client.</div>
-    <label class="field" style="max-width:520px">3CX web address<input class="inp" id="pbxUrl" value="${esc(phoneCfg().pbxUrl || "")}" placeholder="https://yourcompany.3cx.co.za" ${admin ? "" : "disabled"}></label>
-    ${admin ? '<button class="btn small" type="button" data-pbx-save>Save</button>' : '<div class="muted">Only an administrator can change this.</div>'}
-    <h3 style="margin-top:14px">Each consultant, once, in the 3CX Web Client</h3>
-    <ol class="help" style="margin-top:0">
-      <li>Open the 3CX Web Client › <b>Settings</b> › <b>Integration</b>.</li>
-      <li>Choose to open a contact or CRM address on calls, and paste this address:<div class="wrow" style="margin:4px 0"><code id="callAddr">${esc(callAddress())}</code><button class="btn2 small" type="button" data-copy-call>Copy</button></div>
-        If 3CX shows a different name for the caller's number (e.g. <code>[Number]</code>), use that instead of <code>%CallerNumber%</code>.</li>
-      <li>Tick that it opens <b>automatically</b>, and allow pop-ups for the 3CX Web Client in the browser.</li>
-      <li>Answer calls in the 3CX Web Client (browser): the Hub opens when the call is answered. The new 3CX Windows app doesn't open addresses.</li>
-    </ol>
-    <div class="wrow"><button class="btn2 small" type="button" data-caller>Try it: look up a number</button></div>
-  </section>`;
+function pbxAcctHtml() {
+  const admin = HUB.role === "admin", shared = String(phoneCfg().pbxUrl || ""), own = String(store.get("sh.pbxUrl", "") || "");
+  return `<h2 id="pbxH" style="margin:6px 0 0;font-size:16px">3CX phone system</h2>
+    <div class="help">Calls from clients open the Hub with the caller: who it is, their CRM cases and DevOps items, and a new case already filled in. 📞 Call buttons in the Hub dial through the 3CX Web Client.</div>
+    <div class="filters" style="margin-top:6px">
+      <input class="inp" id="pbxUrl" value="${esc(shared || own)}" placeholder="https://yourcompany.3cx.co.za (the 3CX Web Client address)" style="flex:1 1 240px;min-width:0" autocomplete="off" ${shared && !admin ? "disabled" : ""}>
+      ${!shared || admin ? '<button class="btn" type="button" data-pbx-save>Save</button>' : ""}
+    </div>
+    <div class="help">${shared ? (admin ? "Saved for everyone in the Hub." : "Set by the administrator for everyone.") : admin ? "Saving sets it for everyone in the Hub." : "Only for you, until the administrator sets it for everyone."}</div>
+    <div class="help" style="margin-top:8px"><b>Once, in the 3CX Web Client</b> › Settings › Integration: choose to open a contact or CRM address on calls, paste this address and tick that it opens <b>automatically</b>:</div>
+    <div class="filters" style="margin-top:4px;align-items:center"><code id="callAddr" style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere">${esc(callAddress())}</code><button class="btn2" type="button" data-copy-call>Copy</button><button class="btn2" type="button" data-caller>Try it</button></div>
+    <div class="help">If 3CX shows a different name for the caller's number (e.g. <code>[Number]</code>), use that instead of <code>%CallerNumber%</code>. Allow pop-ups for the 3CX Web Client, and answer calls in the Web Client in the browser: the Hub opens when you answer. The new 3CX Windows app doesn't open addresses.</div>`;
 }
-function renderPhonePanel() {
-  const v = $("vAdmin"); if (!v) return;
-  const old = $("phonePanel"), html = phonePanel();
-  if (old) old.outerHTML = html; else v.insertAdjacentHTML("beforeend", html);
+function renderPbxAcct() {
+  const dlg = $("settings"), nsH = dlg && dlg.querySelector("#nsH"); if (!dlg || !nsH) return;
+  let box = dlg.querySelector("#pbxAcct");
+  if (!box) { const nsBox = nsH.parentElement; nsBox.insertAdjacentHTML("afterend", `<div id="pbxAcct" class="${esc(nsBox.className || "")}" style="${esc(nsBox.getAttribute("style") || "")}"></div>`); box = dlg.querySelector("#pbxAcct"); }
+  box.innerHTML = pbxAcctHtml();
 }
+// drawn each time Your account opens
+(function () { const dlg = $("settings"); if (!dlg || typeof MutationObserver !== "function") return; new MutationObserver(() => { if (dlg.open) renderPbxAcct(); }).observe(dlg, { attributes: true, attributeFilter: ["open"] }); renderPbxAcct(); })();
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("[data-pbx-save], [data-copy-call]"); if (!b) return;
+  e.preventDefault();
   if (b.dataset.copyCall !== undefined) { try { await navigator.clipboard.writeText(callAddress()); banner("info", "Copied. Paste it in the 3CX Web Client › Settings › Integration."); } catch (x) { banner("info", "Select the address and copy it."); } return; }
-  const v = String($("pbxUrl").value || "").trim();
-  if (v && !/^https:\/\/[a-z0-9.-]+(:\d+)?(\/.*)?$/i.test(v)) { banner("err", "Give the 3CX address that starts with https://"); return; }
-  HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: v.replace(/\/+$/, "") };
-  try { await saveCfg(HUB.cfg, "3CX web address"); banner("info", "Saved. Call buttons now dial through 3CX."); } catch (x) { banner("err", `Couldn't save: ${esc(x.message)}`); }
-  renderPhonePanel();
+  const v = String($("pbxUrl").value || "").trim().replace(/\/+$/, "").replace(/\/webclient.*$/i, "");
+  if (v && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(v)) { banner("err", "Give the 3CX address that starts with https://"); return; }
+  if (HUB.role === "admin" && !S.demo) {
+    HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: v };
+    try { await saveCfg(HUB.cfg, "3CX web address"); banner("info", "Saved for everyone. Call buttons now dial through 3CX."); } catch (x) { banner("err", `Couldn't save: ${esc(x.message)}`); }
+  } else if (HUB.role === "admin" && S.demo) { HUB.cfg.phone = { ...(HUB.cfg.phone || {}), pbxUrl: v }; banner("info", "Saved (sample data)."); }
+  else { store.set("sh.pbxUrl", v); banner("info", "Saved for you. Call buttons now dial through 3CX."); }
+  renderPbxAcct();
 });

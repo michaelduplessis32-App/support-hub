@@ -57,9 +57,15 @@ const fire = (t, el, ev) => el.dispatchEvent(new t.w.Event(ev, { bubbles: true }
   ok("Call: dials through the 3CX Web Client (one tab, reused)", t.w.__opened && t.w.__opened[0] === "https://aht.3cx.co.za/webclient/#/call?phone=0826070943" && t.w.__opened[1] === "aht3cx", t.w.__opened);
   t.E(`openWork({ caseKey: "${k}", tab: "overview" })`); await wait(1500);
   ok("the case: Call buttons for the contact and the practice", !!t.d.querySelector("#wBody .callbtn"));
-  // Settings › Connections & data
-  t.E('show("admin")'); await wait(300);
-  ok("Settings: 3CX web address and the address to paste in the 3CX Web Client", !!t.d.getElementById("phonePanel") && t.d.getElementById("pbxUrl").value === "https://aht.3cx.co.za" && /\?call=%CallerNumber%/.test(t.d.getElementById("callAddr").textContent));
+  // Your account: with DevOps and NetSuite
+  t.d.getElementById("wClose").click(); await wait(200);
+  t.d.getElementById("settingsBtn").click(); await wait(300);
+  const acct = t.d.getElementById("pbxAcct");
+  ok("Your account: 3CX phone system under NetSuite CRM, with the 3CX address and the address for the 3CX Web Client", !!acct && acct.previousElementSibling && acct.previousElementSibling.contains(t.d.querySelector("#settings #nsH")) && t.d.getElementById("pbxUrl").value === "https://aht.3cx.co.za" && /\?call=%CallerNumber%/.test(t.d.getElementById("callAddr").textContent), acct && acct.textContent.slice(0, 200));
+  ok("Settings › Connections & data: no 3CX section any more", (t.E('show("admin")'), !t.d.getElementById("phonePanel")));
+  t.d.getElementById("settingsBtn").click(); await wait(200);
+  const pi = t.d.getElementById("pbxUrl"); pi.value = "https://new.3cx.co.za/webclient/#/people"; t.d.querySelector("[data-pbx-save]").click(); await wait(300);
+  ok("Your account: saving the 3CX address (the Web Client part is dropped)", t.E("pbxUrl()") === "https://new.3cx.co.za", t.E("pbxUrl()"));
   // the address 3CX opens
   ok("the call address: phoneKey treats +27, 27 and 0 the same", t.E('phoneKey("+27 82 607 0943") === phoneKey("082-607-0943") && phoneKey("27826070943") === phoneKey("0826070943")'));
   // 3CX opens the Hub with the caller's number

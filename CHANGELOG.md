@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 151 · 2026-12-15 16:46
+- **3CX setup moved to Your account** (with Azure DevOps and NetSuite CRM): the 3CX web address (an administrator saves it for everyone; otherwise each person for themselves) and the address to paste once in the 3CX Web Client › Settings › Integration, with Copy and Try it. Settings › Connections & data no longer has the 3CX section
+
 ## Build 150 · 2026-12-15 16:29
 - **3CX calls, Phase A**:
   - **Who is calling**: 3CX's Web Client opens the Hub with the caller's number (`…/support-hub/?call=%CallerNumber%`, set once per consultant in 3CX › Settings › Integration). The Hub shows **Call from 011 555 0101** with the client (and contact) it belongs to, their **open CRM cases**, **DevOps items** and closed cases, **+ New case for this client** (client, contact and number filled in) and **Call back**. An open Hub tab takes the call over, so there's only one Hub
