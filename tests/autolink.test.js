@@ -44,11 +44,14 @@ let window_id1 = 0;
   // a bare number in the subject that matches a DevOps item: linked too
   t.E('tabCrm().rows["10492"].subject = "Statement cuts off, see 2252"; hubPrepare(); renderLinks()'); await t.E("autoLinkSubjects()"); await wait(300);
   ok("bare number in the subject: linked automatically", t.E('(tabCrm().rows["10492"].devops || []).includes(2252)'));
-  // a bare number in a description: suggested only (descriptions are full of other numbers)
+  // a bare number in a description: linked too (nobody links by hand)
   t.E('tabCrm().rows["10496"].description = "Recon 2262 failing"; hubPrepare(); renderLinks()'); await t.E("autoLinkSubjects()"); await wait(300);
-  ok("bare number in a description: suggested, not linked", /Recon 2262/.test(t.d.getElementById("alPanel").textContent) || !t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
-  ok("bare number in a description: not linked", !t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
-  if (t.d.querySelector('[data-al-ignore="10496"]')) { t.d.querySelector('[data-al-ignore="10496"]').click(); await wait(100); }
+  ok("bare number in a description: linked automatically", t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
+  // marked "Not a DevOps number" before it's linked: left alone
+  t.E('tabCrm().rows["10496"].devops = []; tabCrm().rows["10496"].description = "Recon 2262 failing"; { const d = alDone(); delete d["10496|2262"]; store.set("sh.autoLinked", d); } hubPrepare(); renderLinks()');
+  t.E('(() => { const g = alIgnored(); g["10496|2262"] = 1; store.set("sh.subjIgnore", g); })()');
+  await t.E("autoLinkSubjects()"); await wait(200);
+  ok("Not a DevOps number: not linked", !t.E('(tabCrm().rows["10496"].devops || []).includes(2262)'));
   ok("bare number: Not a DevOps number hides it", !/Recon 2262/.test(t.d.getElementById("alPanel").textContent));
   // 1. the case's DevOps field lists an item that has no case number: the case number is written on the DevOps item
   { const id = t.E('devopsAll().find((d) => !d.crm && !isDoClosed(d) && !casesOfDevops(d.id).length && ![2252, 2262, 2271].includes(d.id)).id'); window_id1 = id;

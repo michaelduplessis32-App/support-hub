@@ -365,6 +365,17 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
       devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '', description: textOf(v('incomingmessage')).slice(0, 4000) };
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
+    // the fields the case form requires (shown in the Hub, missing ones flagged)
+    out.mandatory = [];
+    try {
+      (rec.getFields() || []).forEach((fid) => {
+        if (out.mandatory.length >= 40) return;
+        let f = null; try { f = rec.getField({ fieldId: fid }); } catch (e) { return; }
+        if (!f || !f.isMandatory || f.isDisplay === false || !f.label) return;
+        const raw = v(fid), shown = t(fid) || (raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw === null || raw === undefined ? '' : raw));
+        out.mandatory.push({ id: fid, label: String(f.label), value: shown.slice(0, 200), empty: !String(raw === null || raw === undefined ? '' : raw).trim() });
+      });
+    } catch (e) { out.errors.push('Required fields: ' + (e.message || String(e))); }
     out.statuses = optionsOf(rec, 'status');
     out.priorities = optionsOf(rec, 'priority');
     out.categories = optionsOf(rec, catFieldOf(rec));

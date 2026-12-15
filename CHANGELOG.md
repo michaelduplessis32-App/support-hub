@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 140 · 2026-12-15 10:21
+- **Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says "Linking it…" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number
+- **Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case
+
 ## Build 139 · 2026-12-15 10:05
 - **Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)
 

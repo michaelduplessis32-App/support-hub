@@ -70,7 +70,7 @@ const alCanWriteDo = () => S.demo || (typeof connected === "function" && connect
 function alAutoKinds(p) {
   if (p.kind === "missingOnDevops") return alCanWriteDo();                     // 1. the case lists it: write the case number on the DevOps item
   if (p.kind === "missingOnCase") return alCanWrite();                         // 2. the DevOps item names the case: add it to the case
-  if (p.kind === "inSubject") return alCanWrite() && (p.sure || p.where === "subject");   // 3. named in the subject or description
+  if (p.kind === "inSubject") return alCanWrite() || alCanWriteDo();                     // 3. named in the subject or description
   return false;
 }
 /** Runs after each refresh: makes every link complete in both systems, once per case and item. */
@@ -86,7 +86,7 @@ async function autoLinkSubjects() {
   try {
     for (const p of todo) {
       try {
-        if (p.kind === "missingOnDevops") { await setCaseNrOnDevops(p.devopsId, p.caseKey); hubLog("link", `Case number ${p.caseKey} written on DevOps ${p.devopsId} (the case lists it)`); }
+        if (p.kind === "missingOnDevops" || (p.kind === "inSubject" && !alCanWrite())) { await setCaseNrOnDevops(p.devopsId, p.caseKey); hubLog("link", `Case number ${p.caseKey} written on DevOps ${p.devopsId} (${p.kind === "inSubject" ? `named in the case ${p.where}; the case side follows once NetSuite is live` : "the case lists it"})`); }
         else await alLink(p.caseKey, p.devopsId, p.kind === "missingOnCase" ? "the DevOps item's case number" : "");
         done[alKey(p.caseKey, p.devopsId)] = { at: new Date().toISOString(), by: me || "", how: p.kind === "missingOnDevops" ? "case's DevOps field" : p.kind === "missingOnCase" ? "DevOps case number" : p.where || "subject" }; ok.push(p);
       }
@@ -118,7 +118,7 @@ function alPanel() {
   const errs = Object.entries(done).filter(([, v]) => v.err);
   const isAdmin = HUB.role === "admin";
   return `<section class="panel" id="alPanel"><h2>Linking cases and DevOps items</h2>
-    <div class="help">The Hub makes every link complete in both systems, whichever place names it: <b>1.</b> the case's DevOps field (the DevOps item gets the case number), <b>2.</b> the DevOps item's Case Number field (the case gets the DevOps number), <b>3.</b> a DevOps number in the case subject or description, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i> (both get it). A plain number that matches a DevOps item is linked when it's in the subject; in a description it's only suggested here, because descriptions are full of other numbers. A link someone removes by hand isn't put back.</div>
+    <div class="help">The Hub makes every link complete in both systems, whichever place names it: <b>1.</b> the case's DevOps field (the DevOps item gets the case number), <b>2.</b> the DevOps item's Case Number field (the case gets the DevOps number), <b>3.</b> a DevOps number in the case subject or description, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i> (both get it). A plain number that matches a DevOps item is linked too. If one is wrong, <b>Not a DevOps number</b> stops it, and a link someone removes by hand isn't put back.</div>
     <label class="wcheck" style="margin:6px 0 12px"><input type="checkbox" id="alOn" ${alOn() ? "checked" : ""} ${isAdmin ? "" : "disabled"}> <span>Link them automatically (NetSuite live for the case side, DevOps connected for the DevOps side)${isAdmin ? "" : " <span class=\"muted\">(the administrator decides)</span>"}</span></label>
     ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under Settings › Connections &amp; data. The Hub links them as soon as it can update cases.</div>' : ""}
     <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>Found in the subject</th><th></th></tr></thead><tbody>
@@ -168,28 +168,43 @@ function wMentioned() {
   subj.maybe.forEach((id) => { if (!out.has(id)) out.set(id, "subject (a number that matches a DevOps item)"); });
   return [...out].filter(([id]) => !W.ids.includes(id) && !alIgnored()[alKey(ci.key, id)]).map(([id, where]) => ({ id, where }));
 }
-/** Opening a case: DevOps numbers its subject or description names are linked straight away (not suggested). */
+/** Opening a case: DevOps numbers its subject or description names are linked straight away (nobody links them by hand).
+    NetSuite live: both systems. Only DevOps connected: the case number goes on the DevOps item now, the case follows. */
 async function wAutoMention() {
-  if (!alOn() || !alCanWrite() || W.autoMentionSeq === W.seq) return;
-  W.autoMentionSeq = W.seq;
+  if (!alOn() || W.autoMentionBusy) return;
+  const nsOk = alCanWrite(), doOk = alCanWriteDo();
+  if (!nsOk && !doOk) return;
   const ci = wCase(); if (!ci) return;
-  const done = alDone(), list = wMentioned().filter((x) => !done[alKey(ci.key, x.id)]).filter((x) => /^(subject|description)/.test(x.where)).slice(0, 5);
-  const linked = [];
-  for (const x of list) {
-    try {
-      if (!doById(x.id) && !W.dos[x.id]) { try { W.dos[x.id] = await doDetails(x.id); } catch (e) { continue; } }   // not a DevOps item after all
-      await alLink(ci.key, x.id, `the case ${x.where.replace(/ \(.*$/, "")}`);
-      if (!W.ids.includes(x.id)) W.ids.push(x.id);
-      done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "", how: x.where.replace(/ \(.*$/, "") }; linked.push(x);
-    } catch (e) { done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200) }; }
+  if (!W.autoTried || W.autoTried.seq !== W.seq) W.autoTried = { seq: W.seq, ids: new Set() };      // each number tried once per opening
+  const done = alDone(), list = wMentioned().filter((x) => !W.autoTried.ids.has(x.id) && !(done[alKey(ci.key, x.id)] && !done[alKey(ci.key, x.id)].err)).slice(0, 5);
+  list.forEach((x) => W.autoTried.ids.add(x.id));
+  if (!list.length) return;
+  W.autoMentionBusy = true; wRender();
+  const linked = [], failed = [];
+  try {
+    for (const x of list) {
+      const where = x.where.replace(/ \(.*$/, "");
+      try {
+        if (!doById(x.id) && !W.dos[x.id]) { try { W.dos[x.id] = await doDetails(x.id); } catch (e) { continue; } }   // not a DevOps item after all
+        if (nsOk) await alLink(ci.key, x.id, `the case ${where}`);
+        else { await setCaseNrOnDevops(x.id, ci.key); hubLog("link", `Case number ${ci.key} written on DevOps ${x.id} (named in the case ${where}; the case side follows once NetSuite is live)`); }
+        if (!W.ids.includes(x.id)) W.ids.push(x.id);
+        done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "", how: where }; linked.push({ ...x, where });
+      } catch (e) { done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200) }; failed.push({ ...x, err: e.message }); }
+    }
+  } finally { store.set("sh.autoLinked", done); W.autoMentionBusy = false; }
+  if (linked.length || failed.length) {
+    W.msg.link = { ok: !failed.length, text: [...linked.map((x) => `DevOps ${x.id} linked automatically (named in the case ${x.where}).`), ...failed.map((x) => `DevOps ${x.id} couldn't be linked automatically: ${x.err}`)].join(" ") };
+    if (linked.length) { hubPrepare(); if (!W.doSel) W.doSel = linked[0].id; linked.forEach((x) => { if (!W.dos[x.id]) wLoadDo(x.id); }); }
+    wRender();
   }
-  store.set("sh.autoLinked", done);
-  if (linked.length) { W.msg.link = { ok: true, text: linked.map((x) => `DevOps ${x.id} linked automatically (named in the case ${x.where.replace(/ \(.*$/, "")}).`).join(" ") }; hubPrepare(); wRender(); }
 }
 function wMentionHint() {
   const m = wMentioned(); if (!m.length) return "";
-  return `<div class="nextbox" id="wMention">${m.map((x) => `<div class="wrow" style="flex-wrap:wrap;margin:2px 0">The case ${esc(x.where)} mentions <b>DevOps ${x.id}</b>${doById(x.id) ? ` (${esc(doById(x.id).title)})` : ""}, but it isn't linked.
-    <button class="btn small" type="button" data-w-mlink="${x.id}" ${wBusy("link") ? "disabled" : ""}>${wBusy("link") ? "Linking…" : `Link DevOps ${x.id}`}</button>
+  if (typeof wAutoMention === "function" && m.some((x) => !(W.autoTried && W.autoTried.seq === W.seq && W.autoTried.ids.has(x.id)))) setTimeout(() => wAutoMention().catch(() => {}), 0);
+  const busy = W.autoMentionBusy, can = alOn() && (alCanWrite() || alCanWriteDo()), err = (id) => { const d = alDone()[alKey(W.caseKey, id)]; return d && d.err; };
+  return `<div class="nextbox" id="wMention">${m.map((x) => `<div class="wrow" style="flex-wrap:wrap;margin:2px 0">The case ${esc(x.where.replace(/ \(.*$/, ""))} names <b>DevOps ${x.id}</b>${doById(x.id) ? ` (${esc(doById(x.id).title)})` : ""}.
+    ${busy ? "<b>Linking it…</b>" : err(x.id) ? `<span style="color:var(--red)">Couldn't link it automatically: ${esc(err(x.id))}</span>` : !alOn() ? '<span class="muted">Automatic linking is switched off (Settings › Connections &amp; data).</span>' : !can ? '<span class="muted">It is linked automatically as soon as NetSuite or DevOps is connected.</span>' : "<b>Linking it…</b>"}
     <button class="btn2 small" type="button" data-w-mignore="${x.id}">Not this one</button></div>`).join("")}${wMsg("link")}</div>`;
 }
 $("work").addEventListener("click", async (e) => {

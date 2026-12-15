@@ -627,3 +627,11 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .cltable .clsit{white-space:normal}
 .cltable td .linkbtn{white-space:nowrap}
 @media (max-width:640px){.cltable thead{display:none}.cltable tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.cltable td{display:block;width:auto!important;border:0;padding:3px 0}}
+
+/* Overview: the fields NetSuite requires */
+.wreq{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px}
+.wreqrow{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:13.5px}
+.wreql{color:var(--muted)}
+.wreqv{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.wreqrow.miss{border-color:var(--red)}
+.wreqrow.miss .wreqv{color:var(--red)}

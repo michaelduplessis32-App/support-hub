@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='18' cy='24' r='11' fill='none' stroke='%230B6B70' stroke-width='5'/><circle cx='30' cy='24' r='11' fill='none' stroke='%235CC3C8' stroke-width='5'/><circle cx='24' cy='24' r='3.2' fill='%2316191F'/></svg>">
 <!--/HUB2-ICON-->
 <!--HUB2-BUILD-->
-<meta name="hub-build" content="139">
-<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 139, "at": "2026-12-15 10:05", "recent": [{"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}, {"n": 131, "at": "2026-12-14 22:39", "notes": ["**My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):", "**Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted", "**Not assigned (team): \"Take it\" is now \"Grab\"**"]}, {"n": 130, "at": "2026-12-14 22:28", "notes": ["**Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team \"Call Centre\"): tick **Can sign in** to bring someone back", "The support team everywhere leaves out people who are switched off"]}, {"n": 129, "at": "2026-12-14 22:00", "notes": ["**Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns"]}, {"n": 128, "at": "2026-12-14 21:54", "notes": ["**Escalate to** on a case is a search box: type part of a department or name (e.g. \"dev\") and it finds it, or pick from the list that drops down. It says what it matched (\"Escalates to Development\"), lists the choices when several match, and says when nobody by that name is in NetSuite's Escalate To list. Escalate switches on once one is found", "**Client's tickets:** the CRM cases and DevOps items tables fit the panel: fixed columns (ticket, where it sits, linked, dates), text wraps, no sideways scrolling. On a narrow screen each ticket is shown as a block"]}]};</script>
+<meta name="hub-build" content="140">
+<script>(function(){var TZ='Africa/Johannesburg';function wrap(n,t){var o=Date.prototype[n];Date.prototype[n]=function(l,p){var q=Object.assign({},p||{});if(!q.timeZone)q.timeZone=TZ;if(t&&q.hour12===undefined&&!q.hourCycle)q.hourCycle='h23';try{return o.call(this,l,q);}catch(e){return o.call(this,l,p);}};}wrap('toLocaleString',true);wrap('toLocaleDateString',false);wrap('toLocaleTimeString',true);})();window.HUB_AUTH = {"tenantId": "", "clientId": "", "org": "altron-healthtech", "allowTokens": true};window.HUB_BUILD = {"n": 140, "at": "2026-12-15 10:21", "recent": [{"n": 140, "at": "2026-12-15 10:21", "notes": ["**Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says \"Linking it…\" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number", "**Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case"]}, {"n": 139, "at": "2026-12-15 10:05", "notes": ["**Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)"]}, {"n": 138, "at": "2026-12-15 09:58", "notes": ["**Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so \"You do not have permission to access employee data\" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)"]}, {"n": 137, "at": "2026-12-15 09:46", "notes": ["**Every case and DevOps item is linked in both systems automatically**, whichever of the three places names the link:", "**Opening a case links the DevOps numbers it names straight away** (\"DevOps 2271 linked automatically (named in the case description)\") instead of offering a Link button", "Each pair is linked once: a link removed by hand isn't put back. Settings › Connections & data › *Linking cases and DevOps items* explains it and lists what was linked and from where", "Conflicts (the case and the DevOps item name different partners) are still left for a person to sort out"]}, {"n": 136, "at": "2026-12-15 09:32", "notes": ["**A Teams message for every case put on a consultant's name** (on by default, switched on once in every Hub; Team › Auto-assign › Tell the consultant in Teams):", "**Connector (version 10 file updated)**: new read-only action *assignedBy* (who last changed Assigned To, from the case's system notes)", "Fixed: the one-time switch-on of the Teams message was undone when a Hub already had auto-assign settings"]}, {"n": 135, "at": "2026-12-15 08:22", "notes": ["**Closing a case / changing its status is checked**: after the change the Hub reloads the case from NetSuite, and if NetSuite didn't keep the new status it says so plainly (\"NetSuite didn't keep the new status: the case is still …\") instead of \"Status changed\"", "**The new status shows on My work straight away** (closed cases drop off) instead of waiting for the saved search to refresh", "**Connector (version 10 file updated)**: setStatus checks the status in NetSuite after the quick update; if it didn't stick, it saves the full case record (which runs NetSuite's own checks and returns its reason), and reports when a workflow or script puts the status back", "**Email: the status choice is clearer**: it now sits next to Send email as \"Case status after sending: No change (stays In Progress)\", with a line saying it's optional and what it's for (e.g. Waiting on client, or Closed if the email resolves it)"]}, {"n": 134, "at": "2026-12-14 23:23", "notes": ["**My targets › Reminders attended to** shows ✓ how many were attended to and ✗ how many were ignored (last 30 days) next to the percentage, as on Staff performance"]}, {"n": 133, "at": "2026-12-14 23:16", "notes": ["**Response times use each person's last 5 working days** instead of the last 7 calendar days: weekends, SA public holidays and their own leave and project days are skipped (a half day counts), so after leave they're measured on the working days before it"]}, {"n": 132, "at": "2026-12-14 23:04", "notes": ["**Two response times on My targets** (working time, Mon–Fri 08:00–17:00, last 7 days):"]}, {"n": 131, "at": "2026-12-14 22:39", "notes": ["**My targets: the same six targets for every consultant** (set once in every Hub; personal targets are gone):", "**Working time** is Monday to Friday 08:00–17:00: weekends, South African public holidays, leave and project days and the half of a half day aren't counted", "**Not assigned (team): \"Take it\" is now \"Grab\"**"]}, {"n": 130, "at": "2026-12-14 22:28", "notes": ["**Call Centre switched off** (once, in every Hub): Petunia Thipe, Freddy Mahlaka, Gasie Van Rooyen, Inga Bacela, Ntombi Khoza, Ntswaki Mogola, Nyiko Shiburi, Pheladi Tjale, Phidolia Moloto. They can't sign in, get no cases, and are left out of Staff performance, Away today, the team lists and counts. They stay in Settings › People & access (team \"Call Centre\"): tick **Can sign in** to bring someone back", "The support team everywhere leaves out people who are switched off"]}, {"n": 129, "at": "2026-12-14 22:00", "notes": ["**Team › Away today › Give it to** lists **every support person**, not only those the Hub would pick: first those with room (best first, with their score, the suggestion already chosen), then everyone else with the reason they weren't suggested (at their limit, away, doesn't get cases automatically). Choosing one of those asks to confirm, then reassigns"]}]};</script>
 <!--/HUB2-BUILD-->
 <title>AHT Support Hub</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -800,6 +800,14 @@ th.pfwk,td.pfwk{background:rgba(37,99,235,.05);text-align:center}
 .cltable .clsit{white-space:normal}
 .cltable td .linkbtn{white-space:nowrap}
 @media (max-width:640px){.cltable thead{display:none}.cltable tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.cltable td{display:block;width:auto!important;border:0;padding:3px 0}}
+
+/* Overview: the fields NetSuite requires */
+.wreq{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px}
+.wreqrow{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:13.5px}
+.wreql{color:var(--muted)}
+.wreqv{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.wreqrow.miss{border-color:var(--red)}
+.wreqrow.miss .wreqv{color:var(--red)}
 
 /*/HUB2-CSS*/
 </style>
@@ -11390,6 +11398,18 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => { if (e.target && e.target.dataset && e.target.dataset.wf === "clClosed" && W.open) { W.f.clClosed = e.target.checked; wRender(); } });
 /* ---------- Overview ---------- */
+/** The fields NetSuite's case form requires, with what's filled in; missing ones in red (connector version 10). */
+function wRequiredCard() {
+  if (!W.ns || !W.ns.case) return "";
+  const list = W.ns.mandatory;
+  if (!Array.isArray(list)) return `<section class="wcard"><h3>Required in NetSuite</h3><div class="help" style="margin:0">The fields NetSuite needs on this case show here once the NetSuite connector is updated (version 10).</div></section>`;
+  if (!list.length) return "";
+  const missing = list.filter((x) => x.empty);
+  return `<section class="wcard" id="wRequired"><h3>Required in NetSuite${missing.length ? ` <span class="pill bad" style="font-size:12px;margin-left:6px">${missing.length} missing</span>` : ` <span class="pill ok" style="font-size:12px;margin-left:6px">all filled in</span>`}</h3>
+    <div class="wreq">${list.map((x) => `<div class="wreqrow${x.empty ? " miss" : ""}"><span class="wreql">${esc(x.label)}</span><span class="wreqv">${x.empty ? "Missing" : esc(x.value)}</span></div>`).join("")}</div>
+    ${missing.length ? `<div class="help">NetSuite's case form needs ${missing.length === 1 ? "this field" : "these fields"} filled in. Fill ${missing.length === 1 ? "it" : "them"} in on the case in NetSuite (<b>Open CRM case</b> at the top), then <b>Refresh</b>.</div>` : ""}
+  </section>`;
+}
 function wOverview() {
   const ci = wCase();
   if (!ci) return wDevops();
@@ -11422,6 +11442,7 @@ function wOverview() {
     ${wMsg("devnr")}
     ${typeof wEscalationRow === "function" ? wEscalationRow() : ""}
   </section>
+  ${wRequiredCard()}
   <section class="wcard"><h3>Details</h3>
     ${facts([
       ["Client", n ? n.companyText : ci.client],
@@ -11944,9 +11965,11 @@ function demoCase(id) {
   const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
+  const mandatory = [["title", "Subject", ci.subject || "Sample case"], ["company", "Company", ci.client || "Sample client"], ["status", "Status", st.name], ["priority", "Priority", "Medium"], ["custevent_aht_category", "AHT|CATEGORY", ci.category || ""], ["custevent_aht_product", "Product", ci.product || ""], ["origin", "Origin", "E-mail"]]
+    .map(([fid, label, value]) => ({ id: fid, label, value: String(value || ""), empty: !String(value || "").trim() }));
   return (DEMO_W.ns[id] = {
     case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", typeField: "category", typeId: "1", type: "System issue - Customer environment", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
-    statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
+    statuses, mandatory, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", html: '<p>Hi,</p><p>Any news on this? Our month-end is on <b>Friday</b> and we need the export to work. This is what we see:</p><p><img src="cid:export-error.png@01DB4F2A"></p><p>Thanks<br>Thandi</p>', incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }, { id: "f4", name: "settings-screen.jpg", size: 96000 }] },
       { id: "m2", date: h(24 * 8), author: (S.me && S.me.name) || "You", authorEmail: "", to: "thandi@client.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi Thandi,\n\nThanks for reporting this. We've logged it with our developers and will keep you updated.\n\nKind regards", incoming: false, attachments: [] },
@@ -15656,7 +15679,7 @@ const alCanWriteDo = () => S.demo || (typeof connected === "function" && connect
 function alAutoKinds(p) {
   if (p.kind === "missingOnDevops") return alCanWriteDo();                     // 1. the case lists it: write the case number on the DevOps item
   if (p.kind === "missingOnCase") return alCanWrite();                         // 2. the DevOps item names the case: add it to the case
-  if (p.kind === "inSubject") return alCanWrite() && (p.sure || p.where === "subject");   // 3. named in the subject or description
+  if (p.kind === "inSubject") return alCanWrite() || alCanWriteDo();                     // 3. named in the subject or description
   return false;
 }
 /** Runs after each refresh: makes every link complete in both systems, once per case and item. */
@@ -15672,7 +15695,7 @@ async function autoLinkSubjects() {
   try {
     for (const p of todo) {
       try {
-        if (p.kind === "missingOnDevops") { await setCaseNrOnDevops(p.devopsId, p.caseKey); hubLog("link", `Case number ${p.caseKey} written on DevOps ${p.devopsId} (the case lists it)`); }
+        if (p.kind === "missingOnDevops" || (p.kind === "inSubject" && !alCanWrite())) { await setCaseNrOnDevops(p.devopsId, p.caseKey); hubLog("link", `Case number ${p.caseKey} written on DevOps ${p.devopsId} (${p.kind === "inSubject" ? `named in the case ${p.where}; the case side follows once NetSuite is live` : "the case lists it"})`); }
         else await alLink(p.caseKey, p.devopsId, p.kind === "missingOnCase" ? "the DevOps item's case number" : "");
         done[alKey(p.caseKey, p.devopsId)] = { at: new Date().toISOString(), by: me || "", how: p.kind === "missingOnDevops" ? "case's DevOps field" : p.kind === "missingOnCase" ? "DevOps case number" : p.where || "subject" }; ok.push(p);
       }
@@ -15704,7 +15727,7 @@ function alPanel() {
   const errs = Object.entries(done).filter(([, v]) => v.err);
   const isAdmin = HUB.role === "admin";
   return `<section class="panel" id="alPanel"><h2>Linking cases and DevOps items</h2>
-    <div class="help">The Hub makes every link complete in both systems, whichever place names it: <b>1.</b> the case's DevOps field (the DevOps item gets the case number), <b>2.</b> the DevOps item's Case Number field (the case gets the DevOps number), <b>3.</b> a DevOps number in the case subject or description, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i> (both get it). A plain number that matches a DevOps item is linked when it's in the subject; in a description it's only suggested here, because descriptions are full of other numbers. A link someone removes by hand isn't put back.</div>
+    <div class="help">The Hub makes every link complete in both systems, whichever place names it: <b>1.</b> the case's DevOps field (the DevOps item gets the case number), <b>2.</b> the DevOps item's Case Number field (the case gets the DevOps number), <b>3.</b> a DevOps number in the case subject or description, for example <i>DevOps 2201</i>, <i>DO#2201</i>, <i>ADO-2201</i> or <i>work item 2201</i> (both get it). A plain number that matches a DevOps item is linked too. If one is wrong, <b>Not a DevOps number</b> stops it, and a link someone removes by hand isn't put back.</div>
     <label class="wcheck" style="margin:6px 0 12px"><input type="checkbox" id="alOn" ${alOn() ? "checked" : ""} ${isAdmin ? "" : "disabled"}> <span>Link them automatically (NetSuite live for the case side, DevOps connected for the DevOps side)${isAdmin ? "" : " <span class=\"muted\">(the administrator decides)</span>"}</span></label>
     ${alOn() && !alCanWrite() ? '<div class="help" style="margin-top:0">Waiting for NetSuite: click <b>Go live</b> under Settings › Connections &amp; data. The Hub links them as soon as it can update cases.</div>' : ""}
     <div class="tablebox"><table style="min-width:820px"><thead><tr><th>Case</th><th>DevOps</th><th>Found in the subject</th><th></th></tr></thead><tbody>
@@ -15754,28 +15777,43 @@ function wMentioned() {
   subj.maybe.forEach((id) => { if (!out.has(id)) out.set(id, "subject (a number that matches a DevOps item)"); });
   return [...out].filter(([id]) => !W.ids.includes(id) && !alIgnored()[alKey(ci.key, id)]).map(([id, where]) => ({ id, where }));
 }
-/** Opening a case: DevOps numbers its subject or description names are linked straight away (not suggested). */
+/** Opening a case: DevOps numbers its subject or description names are linked straight away (nobody links them by hand).
+    NetSuite live: both systems. Only DevOps connected: the case number goes on the DevOps item now, the case follows. */
 async function wAutoMention() {
-  if (!alOn() || !alCanWrite() || W.autoMentionSeq === W.seq) return;
-  W.autoMentionSeq = W.seq;
+  if (!alOn() || W.autoMentionBusy) return;
+  const nsOk = alCanWrite(), doOk = alCanWriteDo();
+  if (!nsOk && !doOk) return;
   const ci = wCase(); if (!ci) return;
-  const done = alDone(), list = wMentioned().filter((x) => !done[alKey(ci.key, x.id)]).filter((x) => /^(subject|description)/.test(x.where)).slice(0, 5);
-  const linked = [];
-  for (const x of list) {
-    try {
-      if (!doById(x.id) && !W.dos[x.id]) { try { W.dos[x.id] = await doDetails(x.id); } catch (e) { continue; } }   // not a DevOps item after all
-      await alLink(ci.key, x.id, `the case ${x.where.replace(/ \(.*$/, "")}`);
-      if (!W.ids.includes(x.id)) W.ids.push(x.id);
-      done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "", how: x.where.replace(/ \(.*$/, "") }; linked.push(x);
-    } catch (e) { done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200) }; }
+  if (!W.autoTried || W.autoTried.seq !== W.seq) W.autoTried = { seq: W.seq, ids: new Set() };      // each number tried once per opening
+  const done = alDone(), list = wMentioned().filter((x) => !W.autoTried.ids.has(x.id) && !(done[alKey(ci.key, x.id)] && !done[alKey(ci.key, x.id)].err)).slice(0, 5);
+  list.forEach((x) => W.autoTried.ids.add(x.id));
+  if (!list.length) return;
+  W.autoMentionBusy = true; wRender();
+  const linked = [], failed = [];
+  try {
+    for (const x of list) {
+      const where = x.where.replace(/ \(.*$/, "");
+      try {
+        if (!doById(x.id) && !W.dos[x.id]) { try { W.dos[x.id] = await doDetails(x.id); } catch (e) { continue; } }   // not a DevOps item after all
+        if (nsOk) await alLink(ci.key, x.id, `the case ${where}`);
+        else { await setCaseNrOnDevops(x.id, ci.key); hubLog("link", `Case number ${ci.key} written on DevOps ${x.id} (named in the case ${where}; the case side follows once NetSuite is live)`); }
+        if (!W.ids.includes(x.id)) W.ids.push(x.id);
+        done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), by: (S.me && S.me.name) || "", how: where }; linked.push({ ...x, where });
+      } catch (e) { done[alKey(ci.key, x.id)] = { at: new Date().toISOString(), err: String(e.message || e).slice(0, 200) }; failed.push({ ...x, err: e.message }); }
+    }
+  } finally { store.set("sh.autoLinked", done); W.autoMentionBusy = false; }
+  if (linked.length || failed.length) {
+    W.msg.link = { ok: !failed.length, text: [...linked.map((x) => `DevOps ${x.id} linked automatically (named in the case ${x.where}).`), ...failed.map((x) => `DevOps ${x.id} couldn't be linked automatically: ${x.err}`)].join(" ") };
+    if (linked.length) { hubPrepare(); if (!W.doSel) W.doSel = linked[0].id; linked.forEach((x) => { if (!W.dos[x.id]) wLoadDo(x.id); }); }
+    wRender();
   }
-  store.set("sh.autoLinked", done);
-  if (linked.length) { W.msg.link = { ok: true, text: linked.map((x) => `DevOps ${x.id} linked automatically (named in the case ${x.where.replace(/ \(.*$/, "")}).`).join(" ") }; hubPrepare(); wRender(); }
 }
 function wMentionHint() {
   const m = wMentioned(); if (!m.length) return "";
-  return `<div class="nextbox" id="wMention">${m.map((x) => `<div class="wrow" style="flex-wrap:wrap;margin:2px 0">The case ${esc(x.where)} mentions <b>DevOps ${x.id}</b>${doById(x.id) ? ` (${esc(doById(x.id).title)})` : ""}, but it isn't linked.
-    <button class="btn small" type="button" data-w-mlink="${x.id}" ${wBusy("link") ? "disabled" : ""}>${wBusy("link") ? "Linking…" : `Link DevOps ${x.id}`}</button>
+  if (typeof wAutoMention === "function" && m.some((x) => !(W.autoTried && W.autoTried.seq === W.seq && W.autoTried.ids.has(x.id)))) setTimeout(() => wAutoMention().catch(() => {}), 0);
+  const busy = W.autoMentionBusy, can = alOn() && (alCanWrite() || alCanWriteDo()), err = (id) => { const d = alDone()[alKey(W.caseKey, id)]; return d && d.err; };
+  return `<div class="nextbox" id="wMention">${m.map((x) => `<div class="wrow" style="flex-wrap:wrap;margin:2px 0">The case ${esc(x.where.replace(/ \(.*$/, ""))} names <b>DevOps ${x.id}</b>${doById(x.id) ? ` (${esc(doById(x.id).title)})` : ""}.
+    ${busy ? "<b>Linking it…</b>" : err(x.id) ? `<span style="color:var(--red)">Couldn't link it automatically: ${esc(err(x.id))}</span>` : !alOn() ? '<span class="muted">Automatic linking is switched off (Settings › Connections &amp; data).</span>' : !can ? '<span class="muted">It is linked automatically as soon as NetSuite or DevOps is connected.</span>' : "<b>Linking it…</b>"}
     <button class="btn2 small" type="button" data-w-mignore="${x.id}">Not this one</button></div>`).join("")}${wMsg("link")}</div>`;
 }
 $("work").addEventListener("click", async (e) => {

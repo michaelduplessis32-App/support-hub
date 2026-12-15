@@ -123,6 +123,8 @@ const setv = (t, el, v, ev) => { el.value = v; fire(t, el, ev || (el.tagName ===
   setv(t, q('[data-wf="ceSub"]'), "12", "change");
   q('[data-ce="saveCat"]').click(); await wait(1200);
   ok("case: category saved", t.E("W.ns.case.category") === "Question" && t.E("W.ns.case.subcategory") === "Licensing", t.E("W.ns.case.category"));
+  { const box = q("#wRequired"), miss = t.E("W.ns.mandatory.filter((x) => x.empty).length");
+    ok("case: Required in NetSuite: every required field with its value, missing ones flagged", !!box && box.querySelectorAll(".wreqrow").length === t.E("W.ns.mandatory.length") && box.querySelectorAll(".wreqrow.miss").length === miss && (miss ? new RegExp(miss + " missing").test(box.textContent) && /Missing/.test(box.textContent) : /all filled in/.test(box.textContent)) && /Subject/.test(box.textContent), box && box.textContent); }
   ok("case: category and sub category sit with the Status, as NetSuite lists them", !!q('.cecat [data-wf="ceCat"]') && q('[data-wf="ceCat"]').options.length === t.E("W.ns.categories.length") + 1 && q('[data-wf="ceCat"]').closest(".wcard") === q('[data-w="saveStatus"]').closest(".wcard"));
   // closing: the category is checked, and a change is saved with the close
   const closedId = t.E('W.ns.statuses.find((x) => /closed/i.test(x.name)).id');

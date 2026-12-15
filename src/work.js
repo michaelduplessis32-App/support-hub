@@ -483,6 +483,18 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => { if (e.target && e.target.dataset && e.target.dataset.wf === "clClosed" && W.open) { W.f.clClosed = e.target.checked; wRender(); } });
 /* ---------- Overview ---------- */
+/** The fields NetSuite's case form requires, with what's filled in; missing ones in red (connector version 10). */
+function wRequiredCard() {
+  if (!W.ns || !W.ns.case) return "";
+  const list = W.ns.mandatory;
+  if (!Array.isArray(list)) return `<section class="wcard"><h3>Required in NetSuite</h3><div class="help" style="margin:0">The fields NetSuite needs on this case show here once the NetSuite connector is updated (version 10).</div></section>`;
+  if (!list.length) return "";
+  const missing = list.filter((x) => x.empty);
+  return `<section class="wcard" id="wRequired"><h3>Required in NetSuite${missing.length ? ` <span class="pill bad" style="font-size:12px;margin-left:6px">${missing.length} missing</span>` : ` <span class="pill ok" style="font-size:12px;margin-left:6px">all filled in</span>`}</h3>
+    <div class="wreq">${list.map((x) => `<div class="wreqrow${x.empty ? " miss" : ""}"><span class="wreql">${esc(x.label)}</span><span class="wreqv">${x.empty ? "Missing" : esc(x.value)}</span></div>`).join("")}</div>
+    ${missing.length ? `<div class="help">NetSuite's case form needs ${missing.length === 1 ? "this field" : "these fields"} filled in. Fill ${missing.length === 1 ? "it" : "them"} in on the case in NetSuite (<b>Open CRM case</b> at the top), then <b>Refresh</b>.</div>` : ""}
+  </section>`;
+}
 function wOverview() {
   const ci = wCase();
   if (!ci) return wDevops();
@@ -515,6 +527,7 @@ function wOverview() {
     ${wMsg("devnr")}
     ${typeof wEscalationRow === "function" ? wEscalationRow() : ""}
   </section>
+  ${wRequiredCard()}
   <section class="wcard"><h3>Details</h3>
     ${facts([
       ["Client", n ? n.companyText : ci.client],
@@ -1037,9 +1050,11 @@ function demoCase(id) {
   const h = (n) => new Date(Date.now() - n * 3600000).toISOString();
   const statuses = [{ id: "1", name: "Not Started" }, { id: "2", name: "In Progress" }, { id: "3", name: "Waiting on client" }, { id: "4", name: "Escalated" }, { id: "5", name: "Closed" }];
   const st = statuses.find((s) => lc(s.name) === lc(ci.status)) || statuses[1];
+  const mandatory = [["title", "Subject", ci.subject || "Sample case"], ["company", "Company", ci.client || "Sample client"], ["status", "Status", st.name], ["priority", "Priority", "Medium"], ["custevent_aht_category", "AHT|CATEGORY", ci.category || ""], ["custevent_aht_product", "Product", ci.product || ""], ["origin", "Origin", "E-mail"]]
+    .map(([fid, label, value]) => ({ id: fid, label, value: String(value || ""), empty: !String(value || "").trim() }));
   return (DEMO_W.ns[id] = {
     case: { id, number: ci.key, title: ci.subject, status: st.id, statusText: st.name, priority: "2", priorityText: "Medium", company: "55", companyText: ci.client, contact: "77", contactText: "Thandi Nkosi", categoryId: "3", subcategoryId: "31", subcategory: "Exports", subcategoryField: "custevent_sub_category", typeField: "category", typeId: "1", type: "System issue - Customer environment", companyCode: "C1042", practice: "0123456", contactEmail: "thandi@" + String(ci.client || "client").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12) + ".co.za", email: "", phone: "011 555 0101", assigned: "7", assignedText: ci.assigned || "You", origin: "Email", category: "Software issue", description: "Good day,\nThe export is still missing the tax line." + (DEMO_MENTION[ci.key] ? ` Our IT says it's logged under DevOps ${DEMO_MENTION[ci.key]}.` : "") + "\nRegards", created: ci.created || h(24 * 12), modified: ci.modified || h(30), devopsField: "custevent_devops_nr", devops: (ci.devops || []).join(", ") },
-    statuses, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
+    statuses, mandatory, priorities: [{ id: "1", name: "High" }, { id: "2", name: "Medium" }, { id: "3", name: "Low" }],
     messages: [
       { id: "m3", date: h(30), author: "Thandi Nkosi", authorEmail: "thandi@client.co.za", to: "support@aht.co.za", cc: "sam.botha@client.co.za, finance@client.co.za", subject: "RE: " + ci.subject, body: "Hi,\n\nAny news on this? Our month-end is on Friday and we need the export to work.\n\nThanks\nThandi", html: '<p>Hi,</p><p>Any news on this? Our month-end is on <b>Friday</b> and we need the export to work. This is what we see:</p><p><img src="cid:export-error.png@01DB4F2A"></p><p>Thanks<br>Thandi</p>', incoming: true, attachments: [{ id: "f2", name: "export-error.png", size: 182000 }, { id: "f4", name: "settings-screen.jpg", size: 96000 }] },
       { id: "m2", date: h(24 * 8), author: (S.me && S.me.name) || "You", authorEmail: "", to: "thandi@client.co.za", cc: "", subject: "RE: " + ci.subject, body: "Hi Thandi,\n\nThanks for reporting this. We've logged it with our developers and will keep you updated.\n\nKind regards", incoming: false, attachments: [] },
