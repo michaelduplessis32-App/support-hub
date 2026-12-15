@@ -50,7 +50,11 @@ async function nsAct(action, params) {
     wTouched(action, params);
     return r; }
   catch (e) {
-    if (e.message !== "timeout") throw e;
+    if (e.message !== "timeout") {
+      // the live connector (version 10) looks people up in NetSuite's employee list, which some roles can't search
+      if (action === "assignCase" && /permission to access employee data/i.test(e.message || "")) throw new Error("Your NetSuite role can't look up employees, so NetSuite connector version 10 can't assign the case. Version 11 (waiting for the NetSuite administrator) lets you grab cases without it; until then, ask the administrator to give your role Lists › Employees (View), or set Assigned To in NetSuite.");
+      throw e;
+    }
     try { const r = await nsRequest(action, params, timeout, reqId);
     // the consultant did something on the case from the Hub: that's their first response (for the response-time target)
     if (/^(sendEmail|addTask|logTime|setStatus|completeTask)$/.test(action) && typeof respMark === "function" && W.caseKey) respMark(W.caseKey);
@@ -500,7 +504,7 @@ document.addEventListener("change", (e) => { if (e.target && e.target.dataset &&
 function wRequiredCard() {
   if (!W.ns || !W.ns.case) return "";
   const list = W.ns.mandatory;
-  if (!Array.isArray(list)) return `<section class="wcard"><h3>Required in NetSuite</h3><div class="help" style="margin:0">The fields NetSuite needs on this case show here once the NetSuite connector is updated (version 10).</div></section>`;
+  if (!Array.isArray(list)) return `<section class="wcard"><h3>Required in NetSuite</h3><div class="help" style="margin:0">The fields NetSuite needs on this case show here once the NetSuite connector is updated (version 11).</div></section>`;
   if (!list.length) return "";
   const missing = list.filter((x) => x.empty);
   return `<section class="wcard" id="wRequired"><h3>Required in NetSuite${missing.length ? ` <span class="pill bad" style="font-size:12px;margin-left:6px">${missing.length} missing</span>` : ` <span class="pill ok" style="font-size:12px;margin-left:6px">all filled in</span>`}</h3>

@@ -2,6 +2,10 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 147 · 2026-12-15 13:41
+- **NetSuite connector is now version 11**: version 10 (the file uploaded before 15 December) is what's live in NetSuite; everything added to the connector since goes into version 11 (status check, Grab without the employee search, Security check, assignedBy, suggestClient, required fields, Profile, sturdier email pictures). The file's header lists what version 11 adds
+- The Hub says "version 11" for what needs the new connector (e.g. *Required in NetSuite*), and a Grab refused for "permission to access employee data" now explains that version 11 fixes it (or the role's Lists › Employees permission)
+
 ## Build 146 · 2026-12-15 13:20
 - **Pictures in clients' emails**:
   - pictures are recognised by NetSuite's file type too, so a screenshot saved without ".png" in its name still shows as a picture

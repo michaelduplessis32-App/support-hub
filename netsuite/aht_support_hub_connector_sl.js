@@ -1,5 +1,5 @@
 /**
- * AHT Support Hub – NetSuite connector (Suitelet). Version 10.
+ * AHT Support Hub – NetSuite connector (Suitelet). Version 11.
  *   v7: time is logged inside a task (activity) on the case, not on the case itself.
  *       Consultants can change the case's category and sub category, see all the client's contacts and add one,
  *       and move the case to another company found by practice number or name.
@@ -31,6 +31,20 @@
  *       A case's tasks come with their whole message (up to 8000 characters), for the Hub's "Work done on this case".
  *       timeTotals: hours logged per person in a period (time entries on cases, tasks and events), for the Hub's
  *       Staff performance. Shows what the signed-in role may see of other people's time entries.
+ *   v11 (added after the version 10 file live in NetSuite on 15 December):
+ *       setStatus checks that NetSuite kept the new status; if a workflow or script put it back, the whole case is
+ *       saved (NetSuite's own checks and reason), and a status that still doesn't stick is reported plainly.
+ *       assignCase: a consultant taking a case themselves (Grab) needs no employee search, so roles without access
+ *       to employee data can grab cases; assigning someone else from such a role gives a plain message.
+ *       assignCase ticks the case's "Security check" in the same save when the Hub asks (a support consultant);
+ *       securityCheck ticks it on its own (cases assigned in NetSuite). Field found by its label, or custscript_aht_shc_sec.
+ *       assignedBy (read only): who last changed Assigned To (system notes), so nobody gets a Teams message for a case
+ *       they took themselves.
+ *       suggestClient (read only): who the client probably is for a case on the anonymous account: the contact with
+ *       the sender's email, customers with that email or domain, and practice numbers in the email.
+ *       The case comes with the fields its form requires (mandatory, filled in or not) and its Profile.
+ *       Email attachments come with their file type, and are read email by email when the combined search isn't
+ *       allowed, so pictures in clients' emails arrive; case files come with their file type too.
  *
  * How it works: the dashboard opens this page in a small window. The page runs under the
  * consultant's OWN NetSuite login and role, reads ONE saved search (set on the deployment) and
@@ -75,6 +89,7 @@
  *   custscript_aht_shc_img_folder – File Cabinet folder (internal ID) for pictures put in the body of emails sent from the Hub.
  *                                  They are saved there as "available without login" so the client's email program can show them.
  *                                  Empty: the pictures are attached to the email instead.
+ *   custscript_aht_shc_sec       – (version 11) case field for the "Security check" tick box (empty: the field labelled "Security Check")
  *
  * URL parameters:
  *   origin  – the dashboard's address (sent by the dashboard; must be in the allowed list)
@@ -176,7 +191,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
   };
 
   /* ===================== version 3: working on a case ===================== */
-  const VERSION = 10;
+  const VERSION = 11;
   const ACTIONS = ['case', 'setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'file', 'assignCase', 'assignedBy', 'subcats', 'setCategory', 'escalate', 'deescalate', 'timeTotals', 'searchCompany', 'setCompany', 'addContact', 'schedList', 'schedSave', 'schedCancel', 'caseTexts', 'suggestClient', 'securityCheck'];
   const WRITES = ['setStatus', 'setDevops', 'addTask', 'completeTask', 'logTime', 'sendEmail', 'assignCase', 'setCategory', 'setCompany', 'addContact', 'schedSave', 'schedCancel', 'securityCheck'];
   const MAX_FILE = 5 * 1024 * 1024;                 // 5 MB per download / per email

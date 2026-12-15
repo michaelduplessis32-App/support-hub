@@ -312,7 +312,7 @@ async function asWatchTick() {
       // NetSuite's Security check: ticked for every case on a support consultant's name (also ones assigned in NetSuite)
       if (S.demo || (nsLiveNow() && nsCan("securityCheck"))) { try { await nsAct("securityCheck", { caseId: c.nsId || "d" + k }); } catch (e) { hubLog("allocate", `Couldn't tick the Security check on case ${k}: ${e.message}`); } }
       if (asCfg().notifyTeams === false) { asToldMark(k, who.email, "Teams messages off"); continue; }
-      // who put it on their name? (connector version 10: the case's system notes)
+      // who put it on their name? (connector version 11: the case's system notes)
       let by = "";
       if ((S.demo || nsLiveNow()) && (S.demo || nsCan("assignedBy"))) { try { const r = await nsAct("assignedBy", { caseId: c.nsId || "d" + k }); by = (r && r.by) || ""; } catch (e) { /* tell them anyway */ } }
       if (by && ENGINE.samePerson(by, who)) { asToldMark(k, who.email, "took it themselves"); hubLog("teams", `No Teams message to ${who.name} for case ${k}: they took it themselves`); continue; }
