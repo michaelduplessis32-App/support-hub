@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 142 · 2026-12-15 11:51
+- **Grab works like Reassign in the case**: clicking Grab opens the case on Overview, chooses the person who clicked in *Reassign the case to* and reassigns it to them (no Teams message to yourself). The result shows next to the Reassign field and in My day; it's still recorded as grabbed from the team queue
+
 ## Build 141 · 2026-12-15 10:59
 - **My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:
   - **Grab**: the case moves to your Active support at once (counts, Not assigned and the team queue too), and NetSuite's list is asked for again

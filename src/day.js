@@ -100,15 +100,43 @@ document.addEventListener("click", async (e) => {
   if (!x || !me || !me.email) return;
   { const no = dayTakeBlock(x.c, me); if (no) { banner("warn", esc(no) + "."); return; } }
   b.disabled = true; b.textContent = "Grabbing…";
-  try {
-    const ok = await assignCaseTo(x.c, { email: me.email, name: me.name || me.email, reasons: ["grabbed it from the team queue"] }, "manual");
-    banner("info", ok ? `Case ${esc(k)} is yours now. It's on your My day under Active support.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to yourself.`);
-  } catch (err) { banner("err", `Couldn't grab case ${esc(k)}: ${esc(err.message)}`); }
-  // the whole screen follows (My day, Not assigned, the counts), and NetSuite's list is asked for again
-  if (typeof hubCaseTouched === "function") hubCaseTouched(k);
-  try { render(); } catch (x) { renderDay(); }
-  if (typeof nsRefreshSoon === "function") setTimeout(nsRefreshSoon, 1500);
+  await dayGrab(x.c, me);
 });
+/** Grab (15 Dec 2026, Michael): exactly what "Reassign the case to" in the case does, with the person who clicked Grab
+    filled in: the case opens on Overview, their name is chosen in "Reassign the case to" and Reassign runs. */
+async function dayGrab(c, me) {
+  const k = c.key, fromQueue = (() => { const d = tabCrm(); return (d && d.rows[k] && d.rows[k].assigned) || c.assigned || ""; })();
+  const who = people().find((p) => lc(p.email) === lc(me.email)) || me;
+  if (!(S.demo || (nsLiveNow() && nsCan("assignCase")))) {           // NetSuite not connected here: open the case in NetSuite instead
+    openLink(caseUrl(c)); banner("info", `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to yourself.`); renderDay(); return false;
+  }
+  if (typeof caseQueueType === "function") caseQueueType(k);          // remember the queue it came from (its type and glow stay)
+  openWork({ caseKey: k, tab: "overview" });
+  // wait for the case from NetSuite (the Reassign field needs it)
+  for (let i = 0; i < 120 && W.caseKey === k && !(W.ns && W.ns.case) && !W.nsErr; i++) await new Promise((r) => setTimeout(r, 250));
+  if (W.caseKey !== k) return false;
+  if (!(W.ns && W.ns.case)) { banner("err", `Couldn't grab case ${esc(k)}: ${esc(W.nsErr || "NetSuite didn't send the case")}`); return false; }
+  W.f.reCase = lc(who.email); W.f.reCaseTeams = "";                  // your own case: no Teams message
+  wRender();
+  const btn = $("wBody") && $("wBody").querySelector('[data-w="reassignCase"]');
+  if (!btn) { banner("err", `Couldn't grab case ${esc(k)}: the Reassign field isn't available.`); return false; }
+  btn.click();
+  for (let i = 0; i < 240 && W.busy.reCase !== false; i++) await new Promise((r) => setTimeout(r, 250));
+  for (let i = 0; i < 240 && W.busy.reCase; i++) await new Promise((r) => setTimeout(r, 250));
+  const m = W.msg.reCase, ok = !!(m && m.ok);
+  if (ok) {
+    // recorded like any assignment: where it came from (response-time target, queue colour), no Teams message to yourself
+    HUB.cfg.allocations = [...(HUB.cfg.allocations || []), { caseKey: k, client: c.client || "", queue: fromQueue, to: lc(who.email), toName: who.name, at: new Date().toISOString(), by: (S.me && S.me.name) || who.name || "", reason: "grabbed it from the team queue", mode: "manual", done: true, teams: "own case" }].slice(-300);
+    if (typeof asToldMark === "function") asToldMark(k, who.email, "own case");
+    hubLog("allocate", `Case ${k} grabbed by ${who.name}`);
+    if (!S.demo && (typeof HOST === "undefined" || !HOST.on || isUnlocked())) { try { await saveCfg(HUB.cfg, `case ${k} grabbed by ${who.name}`); } catch (x) { /* the case is theirs; the note is only for the Hub */ } }
+    W.msg.reCase = { ok: true, text: `Case ${k} is yours now. It's on your My day under Active support.` }; wRender();
+    banner("info", `Case ${esc(k)} is yours now. It's on your My day under Active support.`);
+    if (typeof hubCaseTouched === "function") hubCaseTouched(k);
+  } else banner("err", `Couldn't grab case ${esc(k)}: ${esc((m && m.text) || "the reassign didn't finish")}`);
+  try { render(); } catch (x) { renderDay(); }
+  return ok;
+}
 const DAY_GROUPS = [
   { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },
   { id: "moving", label: "Keep it moving", help: "No update for a while", test: (r) => r.rank === 4 },

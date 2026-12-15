@@ -382,6 +382,9 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
       const supN = () => Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent);
       const before = supN(), btn = T.d.querySelector("#dayList [data-take]");
       if (btn) { const gk = btn.dataset.take; btn.click(); await wait(900);
+        ok("Grab works like Reassign in the case: the case opens on Overview and is reassigned to whoever clicked Grab", T.E("W.caseKey") === gk && T.E("W.tab") === "overview" && /is yours now/.test(T.E("(W.msg.reCase || {}).text || ''")) && T.E(`ENGINE.samePerson(caseInfo("${gk}").assigned, dayTaker())`), { k: T.E("W.caseKey"), tab: T.E("W.tab"), msg: T.E("W.msg.reCase") });
+        ok("Grab: recorded as grabbed from the team queue, no Teams message to yourself", T.E(`(HUB.cfg.allocations || []).filter((a) => a.caseKey === "${gk}").pop().reason`) === "grabbed it from the team queue" && T.E(`asToldStore()["${gk}|" + lc(dayTaker().email)].what`) === "own case");
+        T.d.getElementById("wClose").click(); await wait(400);
         ok("after Grab: My day's Active support count goes up at once, and the case leaves the team queue", supN() === before + 1 && !T.d.querySelector(`#dayList [data-take="${gk}"]`), { before, after: supN() });
         T.E('S.dayLane = "support"; renderDay()'); await wait(100);
         ok("after Grab: the case is on My day under Active support", [...T.d.querySelectorAll("#dayList [data-insight-case], #dayList [data-wcase], #dayList [data-key]")].some((x) => (x.dataset.insightCase || x.dataset.wcase || x.dataset.key) === gk) || new RegExp(gk).test(T.d.getElementById("dayList").textContent)); }
