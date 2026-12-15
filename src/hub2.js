@@ -50,7 +50,8 @@ function demoCfg() {
     "petunia@example.com": { seniority: "Mid", pace: "slow", categories: ["Payslips"] }, "sipho@example.com": { seniority: "Junior", categories: ["Payslips", "Orders"] } }[p.email] || {}) })),
   assign: { ...ENGINE.ASSIGN_DEFAULTS, graceMinutes: 15, difficultyRules: [{ field: "subject", op: "contains", value: "password", level: "Easy" }, { field: "subject", op: "contains", value: "migration", level: "Hard" }, { field: "priority", op: "is", value: "High", level: "Hard" }] },
   clientTypes: { "Clover": "Strategic", "Toyota SA": "Strategic", "Hopelands": "Dealer", "Lindiwe Textiles": "Standard", "Sunbird Travel cc": "Standard" },
-  queueTypes: [{ assigned: "Corporate Support", type: "Strategic" }, { assigned: "Dealer Support", type: "Dealer" }] };
+  queueTypes: [{ assigned: "Corporate Support", type: "Strategic" }, { assigned: "Dealer Support", type: "Dealer" }],
+  profileTypes: [{ profile: "AHT Corporate Support", type: "Strategic" }, { profile: "AHT Dealer Support", type: "Dealer" }] };
 }
 const AHT_STRATEGIC_CLIENTS = [
   "135192 Hopelands Cancer Centr", "M_113397 TOYOTA SA MANUFAC", "19693 SANDTON ONCOLOGY", "M_113409 IMPALA PLATINUM", "M_115051 IMPALA PLATINUM",
@@ -96,6 +97,8 @@ function normaliseCfg(c) {
     // 14 Dec 2026: consultants get a Teams message when a case is assigned to them (switched on once; can be switched off)
     // (the Teams-on-assign switch is set further down, once the assign settings are read)
     // standard "Cases assigned to": Corporate Support counts as Strategic (red), Dealer Support as Dealer (blue)
+    // 15 Dec 2026 (Michael): the case's Profile in NetSuite counts too: AHT Corporate Support = Strategic (red), AHT Dealer Support = Dealer (blue)
+    if (!out.ptSeed1) { const ps = Array.isArray(out.profileTypes) ? out.profileTypes.slice() : []; [["AHT Corporate Support", "Strategic"], ["AHT Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!ps.some((q) => lc(q.profile) === lc(a))) ps.push({ profile: a, type: t }); }); out.profileTypes = ps; out.ptSeed1 = true; }
     if (!out.qtSeed1) { const qs = Array.isArray(out.queueTypes) ? out.queueTypes.slice() : []; [["Corporate Support", "Strategic"], ["Dealer Support", "Dealer"]].forEach(([a, t]) => { if (!qs.some((q) => lc(q.assigned) === lc(a))) qs.push({ assigned: a, type: t }); }); out.queueTypes = qs; out.qtSeed1 = true; }
     const done = Number(out.ctSeed) || 1;
     Object.keys(AHT_STRATEGIC_LATER).map(Number).filter((b) => b > done).sort((a, b) => a - b).forEach((b) => { add(AHT_STRATEGIC_LATER[b]); out.ctSeed = b; });
@@ -434,7 +437,7 @@ function crmCols() {
   const find = (re) => cols.findIndex((c) => re.test(c));
   // the AHT fields (AHT|CATEGORY, AHT|SUB-CATEGORY) win over NetSuite's standard Category when the saved search has both
   const firstOf = (...res) => { for (const re of res) { const i = find(re); if (i >= 0) return i; } return -1; };
-  return { type: find(/^(case\s*)?type$/i), created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: firstOf(/^aht\s*[|:\-\/]?\s*(case\s*)?categor(y|ies)$/i, /^(case\s*)?category$|issue\s*category/i, /(?<!sub\s*-?\s*)case\s*category|issue\s*type|^case\s*type$|^type$/i), subcategory: firstOf(/^aht\s*[|:\-\/]?\s*(case\s*)?sub\s*-?\s*categ/i, /^(case\s*)?sub\s*-?\s*categ/i, /sub\s*-?\s*categ/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
+  return { profile: find(/^(case\s*|support\s*)?profile$/i), type: find(/^(case\s*)?type$/i), created: find(/date\s*created|^created/i), modified: find(/last\s*modified|date\s*modified|^modified|last\s*updated/i), closedAt: find(/date\s*closed|closed\s*(date|on)/i), clientType: find(/client\s*type|customer\s*(type|category)|^category$/i), nsId: find(/^internal\s*id$/i), category: firstOf(/^aht\s*[|:\-\/]?\s*(case\s*)?categor(y|ies)$/i, /^(case\s*)?category$|issue\s*category/i, /(?<!sub\s*-?\s*)case\s*category|issue\s*type|^case\s*type$|^type$/i), subcategory: firstOf(/^aht\s*[|:\-\/]?\s*(case\s*)?sub\s*-?\s*categ/i, /^(case\s*)?sub\s*-?\s*categ/i, /sub\s*-?\s*categ/i), priority: find(/priority/i), escalatedTo: find(/escalat(ed|e|ion)\s*(to|assignee)|^escalat/i), email: find(/^(case\s*|customer\s*|contact\s*)?e-?mail(\s*address)?$/i), description: find(/^(case\s*)?(description|incoming\s*message|details|problem\s*description)$/i) };
 }
 /** Every email address the Hub knows for a case: the saved search's Email column, the case's own address and the
     addresses in its description (read with the descriptions), and the people on its emails once someone opened it. */
@@ -465,6 +468,7 @@ function hubCaseFromNs(k, nc) {
   const d = tabCrm(), r = d && d.rows && d.rows[String(k)]; if (!r || !nc) return;
   let ch = false;
   if (nc.statusText && nc.statusText !== r.status) { r.status = nc.statusText; ch = true; }
+  if (nc.profileText && nc.profileText !== r.profile) { r.profile = nc.profileText; ch = true; }
   if (nc.assignedText && !ENGINE.samePerson(r.assigned, { name: nc.assignedText })) { const p = people().find((x) => ENGINE.samePerson(nc.assignedText, x)); r.assigned = p ? p.name : nc.assignedText; ch = true; }
   if (nc.modified) { const ci = caseInfo(k), m = new Date(nc.modified); if (!isNaN(m) && (!ci || !ci.modified || m > ci.modified)) { r.touchedAt = m.toISOString(); ch = true; } }
   if (ch) hubRedrawSoon();
@@ -504,8 +508,9 @@ function caseInfo(k) {
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);
   const tRank = ENGINE.typeRank;
   const qType = caseQueueType(k);
-  const clientType = [nsType, hubType, qType].filter(Boolean).reduce((best, t) => (!best || tRank(t) < tRank(best) ? t : best), "");   // NetSuite's type or the Hub's (name or email): the one that goes first
-  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", subcategory: at(ci.subcategory) || r.subcategory || "", type: r.type || (ci.type >= 0 && ci.type !== ci.category ? at(ci.type) : "") || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
+  const profile = String(r.profile || at(ci.profile) || ""), pType = profileTypeOf(profile);
+  const clientType = [nsType, hubType, qType, pType].filter(Boolean).reduce((best, t) => (!best || tRank(t) < tRank(best) ? t : best), "");   // NetSuite's type or the Hub's (name or email): the one that goes first
+  return { key: k, status: r.status, closed, client: r.client, subject: r.subject, assigned: r.assigned, product: r.product || "", created, modified, closedAt, clientType, profile, nsId: r.nsId || at(ci.nsId) || "", devops: r.devops || [], category: r.category || at(ci.category) || "", subcategory: at(ci.subcategory) || r.subcategory || "", type: r.type || (ci.type >= 0 && ci.type !== ci.category ? at(ci.type) : "") || "", priority: r.priority || at(ci.priority) || "", escalatedTo: r.escalatedTo || at(ci.escalatedTo) || "", email: r.email || at(ci.email) || "", mails, hasEscCol: ci.escalatedTo !== undefined && ci.escalatedTo !== -1 && ci.escalatedTo !== null };
 }
 /* ---------- glow on My day, per client type (Team › Assign cases › Clients & their consultants) ---------- */
 const TYPE_GLOW_DEFAULT = { Project: "purple", Strategic: "red", Dealer: "blue", Corporate: "", Standard: "" };
@@ -514,6 +519,12 @@ const GLOW_COLOURS = [["", "No colour"], ["red", "Red"], ["blue", "Blue"], ["ora
 /* ---------- Client type from who the case is assigned to (a support queue such as Corporate Support) ----------
    Team › Assign cases › Client types › Cases assigned to. The Hub remembers the queue once it has seen it (or assigned
    the case from it), so the type and glow stay after the case moves to a consultant. */
+/** The client type a NetSuite case Profile counts as (Team › Auto-assign › 2. Client type › Profile in NetSuite). */
+function profileTypeOf(profile) {
+  const n = lc(profile || "").replace(/\s+/g, " ").trim(); if (!n) return "";
+  const q = ((HUB.cfg && HUB.cfg.profileTypes) || []).find((x) => x && x.profile && x.type && (n === lc(x.profile).trim() || n.includes(lc(x.profile).trim())));
+  return q ? q.type : "";
+}
 function queueTypeOf(name) {
   const n = lc(name || ""); if (!n) return "";
   const q = ((HUB.cfg && HUB.cfg.queueTypes) || []).find((x) => x && x.assigned && x.type && (n === lc(x.assigned) || n.includes(lc(x.assigned))));

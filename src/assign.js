@@ -513,7 +513,8 @@ function asDraftNew() {
   const clientTypes = Object.entries((HUB.cfg && HUB.cfg.clientTypes) || {}).map(([client, type]) => ({ client: client.startsWith(EMAIL_ONLY) ? "" : client, type, emails: (ctEm[client] || []).join(", ") }));
   const typeGlow = { ...TYPE_GLOW_DEFAULT, ...((HUB.cfg && HUB.cfg.typeGlow) || {}) };
   const queueTypes = ((HUB.cfg && HUB.cfg.queueTypes) || []).map((q) => ({ assigned: q.assigned || "", type: q.type || "" }));
-  return { s, clientRules, clientTypes, typeGlow, queueTypes, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
+  const profileTypes = ((HUB.cfg && HUB.cfg.profileTypes) || []).map((q) => ({ profile: q.profile || "", type: q.type || "" }));
+  return { s, clientRules, clientTypes, typeGlow, queueTypes, profileTypes, people: people().filter((p) => !isDev(p)).map((p) => ({ email: p.email, name: p.name, active: p.active !== false, assignable: p.assignable !== false, seniority: p.seniority || "Mid", pace: p.pace || "auto", hoursPerDay: p.hoursPerDay || "", maxActive: p.maxActive || "", products: ENGINE.listOf(p.products), categories: ENGINE.listOf(p.categories), clientTypes: ENGINE.listOf(p.clientTypes), workDays: ENGINE.listOf(p.workDays), leaveNote: p.leaveNote || "", away: rgUpcoming(ENGINE.awayRanges(p)), strategic: !!p.strategic, leaveFrom: p.leaveFrom || "", leaveTo: p.leaveTo || "", halfDays: hdUpcoming(p.halfDays) })) };
 }
 /** One line per tab: what's set, so the administrator sees it all without opening each tab. */
 function asTabSummary(d, tab) {
@@ -643,6 +644,17 @@ function renderAssignSetup() {
         <td><button type="button" class="btn2 small" data-as-qtdel="${i}">Remove</button></td></tr>`; }).join("") || '<tr><td colspan="4" class="muted">None yet.</td></tr>'}
     </tbody></table></div>
     <button type="button" class="btn2 small" data-as-qtadd style="margin-top:8px">+ Add an Assigned to</button>
+    <h4 style="margin:20px 0 4px">Profile in NetSuite</h4>
+    <p class="help" style="margin-top:0">A case whose <b>Profile</b> in NetSuite is one of these counts as this client type: it goes first in that order and glows in the type's colour below. Standard: <b>AHT Corporate Support</b> is Strategic (red), <b>AHT Dealer Support</b> is Dealer (blue). The Hub reads the profile from the saved search (a Profile column) and from the case when someone opens it.</p>
+    <datalist id="asProfileList">${[...new Set(["AHT Corporate Support", "AHT Dealer Support", ...Object.values((tabCrm() || { rows: {} }).rows).map((r) => r.profile).filter(Boolean)])].sort().map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Profile</th><th>Type</th><th>Glow</th><th></th></tr></thead><tbody>
+      ${(d.profileTypes || []).map((q, i) => { const gk = Object.keys(d.typeGlow || {}).find((x) => lc(x) === lc(q.type)), g = gk ? d.typeGlow[gk] : (TYPE_GLOW_DEFAULT[q.type] || "");
+        return `<tr><td><input class="inp small" list="asProfileList" data-as-pt="${i}" data-k="profile" value="${esc(q.profile)}" placeholder="e.g. AHT Corporate Support" aria-label="Profile" style="min-width:220px"></td>
+        <td><input class="inp small" list="asTypeList" data-as-pt="${i}" data-k="type" value="${esc(q.type)}" placeholder="e.g. Strategic" aria-label="Type for ${esc(q.profile || "this profile")}"></td>
+        <td class="nowrap">${g ? `<span class="glowdot glow-${g}" aria-hidden="true"></span> ${esc((GLOW_COLOURS.find(([v]) => v === g) || ["", g])[1])}` : '<span class="muted">No colour</span>'}</td>
+        <td><button type="button" class="btn2 small" data-as-ptdel="${i}">Remove</button></td></tr>`; }).join("") || '<tr><td colspan="4" class="muted">None yet.</td></tr>'}
+    </tbody></table></div>
+    <button type="button" class="btn2 small" data-as-ptadd style="margin-top:8px">+ Add a profile</button>
     <h4 style="margin:24px 0 4px">3. Glow on My day <span class="muted" style="font-weight:400">per client type</span></h4>
     <p class="help" style="margin-top:0">A work item on My day for a client of this type flashes with this colour, so the consultant sees it first.</p>
     <div class="tablebox"><table class="astable" style="width:auto;min-width:0"><thead><tr><th>Client type</th><th>Glow</th></tr></thead><tbody>
@@ -711,6 +723,7 @@ function asReadInput(t) {
   else if (t.dataset.asCat !== undefined) d.s.categoryRules[Number(t.dataset.asCat)][t.dataset.k] = val;
   else if (t.dataset.asCt !== undefined) d.clientTypes[Number(t.dataset.asCt)][t.dataset.k] = String(val).trim();
   else if (t.dataset.asQt !== undefined) d.queueTypes[Number(t.dataset.asQt)][t.dataset.k] = String(val).trim();
+  else if (t.dataset.asPt !== undefined) d.profileTypes[Number(t.dataset.asPt)][t.dataset.k] = String(val).trim();
 }
 async function asSaveSetup() {
   const d = AS.draft; if (!d) return;
@@ -737,6 +750,7 @@ async function asSaveSetup() {
   });
   cfg.typeGlow = { ...(d.typeGlow || {}) };
   cfg.queueTypes = (d.queueTypes || []).filter((q) => q.assigned && q.type).map((q) => ({ assigned: q.assigned, type: q.type }));
+  cfg.profileTypes = (d.profileTypes || []).filter((q) => q.profile && q.type).map((q) => ({ profile: q.profile, type: q.type }));
   cfg.clientRules = d.clientRules.filter((r) => r.match.length && r.people.length).map((r) => ({ client: r.match[0], match: r.match, people: r.people, mode: r.mode, priority: !!r.priority }));
   const by = new Map(d.people.map((p) => [lc(p.email), p]));
   cfg.people = cfg.people.map((p) => {
@@ -777,6 +791,8 @@ function asWire() {
     if (t.dataset.asCtdel !== undefined) { AS.draft.clientTypes.splice(Number(t.dataset.asCtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asQtadd !== undefined) { AS.draft.queueTypes.push({ assigned: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-qt][data-k="assigned"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asQtdel !== undefined) { AS.draft.queueTypes.splice(Number(t.dataset.asQtdel), 1); return renderAssignSetup(); }
+    if (t.dataset.asPtadd !== undefined) { AS.draft.profileTypes = AS.draft.profileTypes || []; AS.draft.profileTypes.push({ profile: "", type: "" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-as-pt][data-k="profile"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (t.dataset.asPtdel !== undefined) { AS.draft.profileTypes.splice(Number(t.dataset.asPtdel), 1); return renderAssignSetup(); }
     if (t.dataset.asSradd !== undefined) { AS.draft.s.subjectRules.push({ words: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-words"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (t.dataset.asSrdel !== undefined) { AS.draft.s.subjectRules.splice(Number(t.dataset.asSrdel), 1); return renderAssignSetup(); }
     if (t.dataset.asCatadd !== undefined) { AS.draft.s.categoryRules.push({ categories: [], people: [], mode: "only" }); renderAssignSetup(); const ins = document.querySelectorAll('[data-chip-in$="-cats"]'); if (ins.length) ins[ins.length - 1].focus(); return; }

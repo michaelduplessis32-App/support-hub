@@ -191,6 +191,8 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     T.E('show("assign"); AS.open = true; AS.tab = "clients"; AS.draft = null; renderAssignSetup()'); await wait(150);
     const rows = [...T.d.querySelectorAll('[data-as-qt][data-k="assigned"]')];
     ok("Assign cases › Client types: 'Cases assigned to' with Corporate Support (Strategic, Red) and Dealer Support (Dealer, Blue)", rows.map((r) => r.value).join() === "Corporate Support,Dealer Support" && /Red/.test(rows[0].closest("tr").textContent) && /Blue/.test(rows[1].closest("tr").textContent), rows.map((r) => r.closest("tr").textContent));
+    { const prow = [...T.d.querySelectorAll('[data-as-pt][data-k="profile"]')];
+      ok("Assign cases › Client types: 'Profile in NetSuite' with AHT Corporate Support (Strategic, Red) and AHT Dealer Support (Dealer, Blue)", /Profile in NetSuite/.test(T.d.getElementById("asSetup").textContent) && prow.map((r) => r.value).join() === "AHT Corporate Support,AHT Dealer Support" && /Red/.test(prow[0].closest("tr").textContent) && /Blue/.test(prow[1].closest("tr").textContent), prow.map((r) => r.value)); }
     T.d.querySelector("[data-as-qtadd]").click(); await wait(50);
     const ins = [...T.d.querySelectorAll('[data-as-qt="2"]')];
     ins[0].value = "Clinical Support"; ins[0].dispatchEvent(new T.w.Event("input", { bubbles: true })); ins[0].dispatchEvent(new T.w.Event("change", { bubbles: true }));
@@ -478,6 +480,15 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     ok("Teams on assigning: switched on by default once for every Hub", c === true); }
   { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { const a = normaliseCfg({ people: [{ name: "Michael du Plessis", email: "m@altron.com", role: "admin" }] }); const b = normaliseCfg({ ...a, people: a.people.map((p) => (p.email === "sheldon.browne@altron.com" ? { ...p, role: "staff" } : p)) }); return { a: a.people.find((p) => p.email === "sheldon.browne@altron.com"), b: b.people.find((p) => p.email === "sheldon.browne@altron.com").role }; } finally { S.demo = d; HUB.cfg = keep; } })()`);
     ok("Sheldon Browne: in People & access as an administrator, once (a later change stays)", r.a && r.a.name === "Sheldon Browne" && r.a.role === "admin" && r.a.active === true && r.b === "staff", r); }
+  // ---------- the case's Profile in NetSuite: AHT Corporate Support = Strategic (red), AHT Dealer Support = Dealer (blue) ----------
+  { const seed = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { return normaliseCfg({ profileTypes: [] }).profileTypes.map((x) => x.profile + ":" + x.type).join(); } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("Profile in NetSuite: the two standard profiles, set once for every Hub", seed === "AHT Corporate Support:Strategic,AHT Dealer Support:Dealer", seed);
+    T.E(`HUB.cfg.profileTypes = [{ profile: "AHT Corporate Support", type: "Strategic" }, { profile: "AHT Dealer Support", type: "Dealer" }]`);
+    const r = T.E(`(() => { const ks = Object.keys(tabCrm().rows).filter((k) => { const c = caseInfo(k); return c && !c.closed && !c.clientType && !isStrategicClient(c.client); }); if (ks.length < 2) return null;
+      tabCrm().rows[ks[0]].profile = "AHT Dealer Support"; tabCrm().rows[ks[1]].profile = "AHT  Corporate Support";
+      return { d: caseInfo(ks[0]).clientType, dg: clientGlow(caseInfo(ks[0]).client, "", ks[0]).colour, c: caseInfo(ks[1]).clientType, cg: clientGlow(caseInfo(ks[1]).client, "", ks[1]).colour, ks }; })()`);
+    ok("Profile in NetSuite: AHT Dealer Support glows blue (Dealer), AHT Corporate Support glows red (Strategic)", r && r.d === "Dealer" && r.dg === "blue" && r.c === "Strategic" && r.cg === "red", r);
+    if (r) T.E(`delete tabCrm().rows["${r.ks[0]}"].profile; delete tabCrm().rows["${r.ks[1]}"].profile`); }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /Active support/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

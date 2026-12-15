@@ -370,6 +370,7 @@ define(['N/search', 'N/runtime', 'N/log', 'N/file', 'N/format', 'N/record', 'N/e
       contact: String(v('contact') || ''), contactText: t('contact'), email: String(v('email') || ''), phone: String(v('phone') || ''),
       assigned: String(v('assigned') || ''), assignedText: t('assigned'), origin: t('origin'), category: t(catFieldOf(rec)), categoryId: String(v(catFieldOf(rec)) || ''), categoryField: catFieldOf(rec),
       created: v('createddate') ? new Date(v('createddate')).toISOString() : '', modified: v('lastmodifieddate') ? new Date(v('lastmodifieddate')).toISOString() : '',
+      profile: String(v('profile') || ''), profileText: t('profile'),
       devopsField: dvf, devops: dvf ? String(v(dvf) || '') : '', description: textOf(v('incomingmessage')).slice(0, 4000) };
     if (out.case.contact) { try { const c = search.lookupFields({ type: search.Type.CONTACT, id: out.case.contact, columns: ['email'] }); out.case.contactEmail = c.email || ''; } catch (e) { out.case.contactEmail = ''; } }
     // the fields the case form requires (shown in the Hub, missing ones flagged)
