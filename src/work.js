@@ -30,8 +30,14 @@ async function nsLogTime(p) {
 }
 const WRITE_ACTIONS = ["setStatus", "setDevops", "addTask", "completeTask", "logTime", "sendEmail", "assignCase"];
 /** One NetSuite action through the live connector window; a write that times out is retried once with the same ID (the connector runs it only once). */
+/** A change made on a case from the Hub: My day and the counts show it straight away (hub2.js). */
+function wTouched(action, params) {
+  if (!WRITE_ACTIONS.includes(action) && !/^(setCategory|escalate|deescalate)$/.test(action)) return;
+  const k = W.caseKey || (params && params.caseKey); if (!k || typeof hubCaseTouched !== "function") return;
+  hubCaseTouched(k);
+}
 async function nsAct(action, params) {
-  if (S.demo) return demoNs(action, params);
+  if (S.demo) { const r = await demoNs(action, params); wTouched(action, params); return r; }
   if (!nsLiveNow()) throw new Error("NetSuite isn't connected right now. Click Connect NetSuite at the top of this panel, then try again.");
   if (!nsCan(action)) throw new Error(NSCAP.version ? "Your NetSuite connector is an older version. Ask the NetSuite administrator to update it so you can do this from the Hub." : "NetSuite is still connecting. Try again in a moment.");
   const reqId = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -39,12 +45,14 @@ async function nsAct(action, params) {
   try { const r = await nsRequest(action, params, timeout, reqId);
     // the consultant did something on the case from the Hub: that's their first response (for the response-time target)
     if (/^(sendEmail|addTask|logTime|setStatus|completeTask)$/.test(action) && typeof respMark === "function" && W.caseKey) respMark(W.caseKey);
+    wTouched(action, params);
     return r; }
   catch (e) {
     if (e.message !== "timeout") throw e;
     try { const r = await nsRequest(action, params, timeout, reqId);
     // the consultant did something on the case from the Hub: that's their first response (for the response-time target)
     if (/^(sendEmail|addTask|logTime|setStatus|completeTask)$/.test(action) && typeof respMark === "function" && W.caseKey) respMark(W.caseKey);
+    wTouched(action, params);
     return r; }
     catch (e2) { throw new Error(e2.message === "timeout" ? (WRITE_ACTIONS.includes(action) ? "NetSuite didn't answer in time. Refresh this panel to check whether the change was made before trying again." : "NetSuite didn't answer in time. Try again.") : e2.message); }
   }
@@ -84,14 +92,17 @@ async function doDetails(id) {
 async function doPatch(id, ops) {
   if (typeof respMark === "function") respMark(null, id);      // they responded on the DevOps item
   if (typeof alSoon === "function") alSoon(true);              // the Hub changed DevOps: check the case descriptions for DevOps numbers again
-  if (S.demo) return demoDoPatch(id, ops);
-  return ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
+  const r = S.demo ? demoDoPatch(id, ops) : await ado(`_apis/wit/workitems/${id}?api-version=${API}`, { method: "PATCH", headers: { "Content-Type": "application/json-patch+json" }, body: JSON.stringify(ops) });
+  if (typeof hubDoTouched === "function") hubDoTouched(id, ops);           // My day follows straight away
+  return r;
 }
 async function doComment(id, project, text, htmlIn) {
   if (typeof respMark === "function") respMark(null, id);
   const html = htmlIn || `<div>${esc(text).replace(/\r?\n/g, "<br>")}</div>`;
-  if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); return {}; }
-  return ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });
+  if (S.demo) { const d = demoDo(id); d.comments.unshift({ id: Date.now(), text: html, createdDate: new Date().toISOString(), createdBy: { displayName: (S.me && S.me.name) || "You" } }); if (typeof hubDoTouched === "function") hubDoTouched(id, []); return {}; }
+  const r = await ado(`${encodeURIComponent(project)}/_apis/wit/workItems/${id}/comments?api-version=${COMMENTS_API}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: html }) });
+  if (typeof hubDoTouched === "function") hubDoTouched(id, []);
+  return r;
 }
 async function doAttach(id, project, fileObj) {
   if (S.demo) { demoDo(id).attachments.push({ url: "", name: fileObj.name, size: fileObj.size, date: new Date().toISOString() }); return; }
@@ -187,7 +198,7 @@ async function wLoadNs() {
   if (!nsLiveNow() || !nsCan("case")) { wRender(); return; }
   W.nsLoading = true; wRender();
   try {
-    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; if (typeof wAutoMention === "function") setTimeout(() => { if (seq === W.seq) wAutoMention().catch(() => {}); }, 0); try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
+    const d = await nsAct("case", { caseId: id }); if (seq !== W.seq) return; wEnrichMsgs(d); W.ns = d; W.nsErr = ""; if (d && d.case && typeof hubCaseFromNs === "function") hubCaseFromNs(W.caseKey, d.case); if (typeof wAutoMention === "function") setTimeout(() => { if (seq === W.seq) wAutoMention().catch(() => {}); }, 0); try { caseMailRemember(W.caseKey, d); } catch (e) { /* only a help */ }
     // the description names a DevOps number? keep it for the link check (autolink.js)
     if (d && d.case && typeof alDescSet === "function" && W.caseKey) { const ci = caseInfo(W.caseKey); const had = (alDescs()[W.caseKey] || {}).text; alDescSet(W.caseKey, d.case.description || "", ci && ci.modified ? ci.modified.toISOString() : ""); if ((d.case.description || "") !== (had || "")) { hubPrepare(); alSoon(); } }
   }
@@ -825,6 +836,7 @@ document.addEventListener("click", async (e) => {
   const sd = e.target.closest("[data-wdo]"); if (sd) { W.doSel = Number(sd.dataset.wdo); wRender(); return; }
   const img = e.target.closest("[data-w-doimg]"); if (img) { try { await doDownload(img.dataset.wDoimg, "picture.png"); } catch (x) { banner("err", esc(x.message)); } return; }
   if (e.target.closest("#wClose")) { $("work").close(); return; }
+
   if (e.target.closest("#wConnectNs")) { wConnectNs(); return; }
   const b = e.target.closest("[data-w]"); if (!b) return;
   const a = b.dataset.w, n = W.ns && W.ns.case, ci = wCase();
@@ -1145,3 +1157,6 @@ function demoDoPatch(id, ops) {
   ops.forEach((o) => { if (o.path === "/fields/System.State") { d.f[DOF.state] = o.value; const it = doById(id); if (it) it.state = o.value; } else if (o.path.startsWith("/fields/")) d.f[o.path.slice(8)] = o.value; });
   d.rev++; return {};
 }
+
+/* closing the case panel (button, Esc): the screen behind it shows what changed */
+$("work").addEventListener("close", () => { if (typeof hubRedrawSoon === "function") hubRedrawSoon(); });

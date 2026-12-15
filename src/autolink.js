@@ -104,8 +104,10 @@ let alTimer = null;
 /** After every refresh, and after every DevOps change the Hub makes (force): read new descriptions, then link. */
 const alSoon = (force) => {
   clearTimeout(alTimer);
+  if (force) AL.forceNext = true;                                   // a later, ordinary call doesn't cancel a forced check
   alTimer = setTimeout(async () => {
-    try { if (alOn() && (await alFetchDescs(force))) hubPrepare(); } catch (e) { AL.descErr = String(e.message || e); }
+    const f = !!AL.forceNext; AL.forceNext = false;
+    try { if (alOn() && (await alFetchDescs(f))) hubPrepare(); } catch (e) { AL.descErr = String(e.message || e); }
     autoLinkSubjects().catch(() => {});
   }, 1500);
 };

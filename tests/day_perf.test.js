@@ -377,6 +377,31 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
         ok("back: an email, activity, status or time from the Hub is their response", !!T.E(`respBackStore().items["c:${k2}"].first`)); }
       T.E("respSig = ''; renderDay()"); }
     ok("Grab: the button on Not assigned (team) says Grab", (T.E('S.dayLane = "team"; renderDay(); 1'), [...T.d.querySelectorAll("#dayList [data-take]")].every((b) => b.textContent === "Grab")) && !/Take it/.test(T.d.getElementById("dayList").textContent));
+    // ---------- My day follows straight away: after a Grab, after working on a ticket, on closing the case ----------
+    { T.E('S.dayLane = "team"; renderDay()'); await wait(100);
+      const supN = () => Number(T.d.querySelector('#dayLanes [data-dlane="support"] .lanen').textContent);
+      const before = supN(), btn = T.d.querySelector("#dayList [data-take]");
+      if (btn) { const gk = btn.dataset.take; btn.click(); await wait(900);
+        ok("after Grab: My day's Active support count goes up at once, and the case leaves the team queue", supN() === before + 1 && !T.d.querySelector(`#dayList [data-take="${gk}"]`), { before, after: supN() });
+        T.E('S.dayLane = "support"; renderDay()'); await wait(100);
+        ok("after Grab: the case is on My day under Active support", [...T.d.querySelectorAll("#dayList [data-insight-case], #dayList [data-wcase], #dayList [data-key]")].some((x) => (x.dataset.insightCase || x.dataset.wcase || x.dataset.key) === gk) || new RegExp(gk).test(T.d.getElementById("dayList").textContent)); }
+      // working on a ticket: an email from the case panel updates My day's "last update" at once
+      const wk = T.E(`Object.keys(tabCrm().rows).find((k) => { const c = caseInfo(k); return c && !c.closed && ENGINE.samePerson(c.assigned, dayTaker()) && c.modified && Date.now() - c.modified > 2 * 864e5; })`);
+      if (wk) {
+        T.E(`openWork({ caseKey: "${wk}", tab: "emails" })`); await wait(1200);
+        await T.E(`(async () => { await nsAct("sendEmail", { caseId: wNsId(), to: "x@y.co", subject: "s", body: "b" }); })()`); await wait(500);
+        ok("after an email from the case: the case shows as updated just now (My day, no waiting for NetSuite)", Date.now() - T.E(`caseInfo("${wk}").modified.getTime()`) < 60000);
+        await T.E(`(async () => { await nsAct("setStatus", { caseId: wNsId(), status: "3" }); await wLoadNs(); })()`); await wait(400);
+        ok("a status changed on the case: the Hub's copy has it at once (from the case NetSuite sends back)", T.E(`caseInfo("${wk}").status`) === "Waiting on client", T.E(`caseInfo("${wk}").status`));
+        T.E("window.__rn = 0; window.__render0 = render; render = function () { window.__rn++; return window.__render0.apply(this, arguments); }");
+        T.d.getElementById("wClose").click(); await wait(600);
+        ok("closing the case panel: the screen behind it is drawn again", T.E("window.__rn") >= 1);
+        T.E("render = window.__render0"); }
+      // a DevOps change from the Hub: the item's state follows at once
+      const di = T.E(`devopsAll().find((i) => !isDoClosed(i)).id`);
+      await T.E(`doPatch(${di}, [{ op: "add", path: "/fields/System.State", value: "Resolved" }])`); await wait(400);
+      ok("after a DevOps change from the Hub: the item's state and last change follow at once", T.E(`doById(${di}).state`) === "Resolved" && Date.now() - new Date(T.E(`doById(${di}).changed`)).getTime() < 60000);
+      T.E('S.dayLane = "all"; renderDay()'); }
     T.E('S.dayLane = "all"; renderDay()'); }
   // ---------- how old a ticket is: NetSuite's date with its time ----------
   { const P = (v) => T.E(`(() => { const d = parseDate(${JSON.stringify(v)}); return d ? [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), !!d.dateOnly] : null; })()`);

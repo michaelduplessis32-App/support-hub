@@ -104,7 +104,10 @@ document.addEventListener("click", async (e) => {
     const ok = await assignCaseTo(x.c, { email: me.email, name: me.name || me.email, reasons: ["grabbed it from the team queue"] }, "manual");
     banner("info", ok ? `Case ${esc(k)} is yours now. It's on your My day under Active support.` : `Case ${esc(k)} opened in NetSuite: set <b>Assigned To</b> to yourself.`);
   } catch (err) { banner("err", `Couldn't grab case ${esc(k)}: ${esc(err.message)}`); }
-  renderDay();
+  // the whole screen follows (My day, Not assigned, the counts), and NetSuite's list is asked for again
+  if (typeof hubCaseTouched === "function") hubCaseTouched(k);
+  try { render(); } catch (x) { renderDay(); }
+  if (typeof nsRefreshSoon === "function") setTimeout(nsRefreshSoon, 1500);
 });
 const DAY_GROUPS = [
   { id: "first", label: "Do first", help: "Overdue, reminders, new cases and work due soon", test: (r) => r.rank <= 3 },

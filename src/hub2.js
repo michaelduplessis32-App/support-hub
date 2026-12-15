@@ -447,6 +447,41 @@ function caseMails(k, r, viaCol) {
   add((store.get("sh.caseMail", {}) || {})[String(k)]);
   return [...out].join(" ");
 }
+/* ---------- after working on a ticket: the Hub's own data follows straight away ----------
+   The saved search and DevOps lists only catch up on the next refresh, so My day (and the counts) would show the
+   old state until then. These put the change into the Hub's copy now and redraw the screen behind the case panel. */
+let hubRedrawT = null;
+function hubRedrawSoon() { clearTimeout(hubRedrawT); hubRedrawT = setTimeout(() => { try { if (typeof respSig !== "undefined") respSig = ""; render(); } catch (e) { /* next refresh */ } }, 250); }
+/** Someone did something on a case from the Hub (email, activity, time, status…): it was updated just now. */
+function hubCaseTouched(k, patch) {
+  const d = tabCrm(), r = d && d.rows && d.rows[String(k)]; if (!r) return;
+  r.touchedAt = new Date().toISOString();
+  if (patch && patch.status) r.status = patch.status;
+  if (patch && patch.assigned) r.assigned = patch.assigned;
+  hubRedrawSoon();
+}
+/** The case as NetSuite has it now (read in the case panel): status, owner and last change into the Hub's copy. */
+function hubCaseFromNs(k, nc) {
+  const d = tabCrm(), r = d && d.rows && d.rows[String(k)]; if (!r || !nc) return;
+  let ch = false;
+  if (nc.statusText && nc.statusText !== r.status) { r.status = nc.statusText; ch = true; }
+  if (nc.assignedText && !ENGINE.samePerson(r.assigned, { name: nc.assignedText })) { const p = people().find((x) => ENGINE.samePerson(nc.assignedText, x)); r.assigned = p ? p.name : nc.assignedText; ch = true; }
+  if (nc.modified) { const ci = caseInfo(k), m = new Date(nc.modified); if (!isNaN(m) && (!ci || !ci.modified || m > ci.modified)) { r.touchedAt = m.toISOString(); ch = true; } }
+  if (ch) hubRedrawSoon();
+}
+/** A DevOps item changed from the Hub: its state, owner and last change into the Hub's lists. */
+function hubDoTouched(id, ops) {
+  const now = new Date().toISOString();
+  [...(S.items || []), ...(S.team || []), ...(S.linked || []), ...(S.closed || [])].forEach((x) => {
+    if (!x || Number(x.id) !== Number(id)) return;
+    x.changed = now;
+    (ops || []).forEach((o) => {
+      if (o.path === "/fields/System.State" && o.value) x.state = o.value;
+      if (o.path === "/fields/System.AssignedTo" && o.value) { const em = typeof o.value === "string" ? o.value : o.value.uniqueName || ""; const p = people().find((y) => lc(y.email) === lc(em)); x.assignedEmail = lc(em); x.assignedName = p ? p.name : em; }
+    });
+  });
+  hubRedrawSoon();
+}
 /** Remember the addresses on a case someone opened (client, contact, senders), for the client type. */
 function caseMailRemember(k, d) {
   if (!k || !d || S.demo) return;
@@ -461,7 +496,9 @@ function caseInfo(k) {
   const d = tabCrm(); if (!d || !d.rows[k]) return null;
   const r = d.rows[k], ci = crmCols(), at = (i) => (i >= 0 && r.all ? r.all[i] : "");
   const closed = isCrmClosed(r.status);
-  const created = parseDate(at(ci.created)), modified = parseDate(at(ci.modified));
+  const created = parseDate(at(ci.created));
+  // modified: the saved search's, or later when someone worked on the case from the Hub (until the saved search catches up)
+  const modified = (() => { const m = parseDate(at(ci.modified)), t = r.touchedAt ? new Date(r.touchedAt) : null; return t && !isNaN(t) && (!m || t > m) ? t : m; })();
   const closedAt = parseDate(at(ci.closedAt)) || (closed ? modified : null);
   const mails = caseMails(k, r, `${at(ci.email)} ${at(ci.description)} ${r.description || ""}`);
   const nsType = at(ci.clientType), hubType = clientTypeOf(r.client, mails);

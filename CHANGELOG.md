@@ -2,6 +2,13 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 141 · 2026-12-15 10:59
+- **My day shows the change straight away** instead of after the next NetSuite/DevOps refresh:
+  - **Grab**: the case moves to your Active support at once (counts, Not assigned and the team queue too), and NetSuite's list is asked for again
+  - **Working on a ticket** (email, activity, time, status, category, escalation): the case shows as updated just now; the status and owner NetSuite sends back with the case go into My day
+  - **DevOps changes from the Hub** (state, owner, comments): the item's state and last change follow at once
+  - **Closing the case panel** redraws the screen behind it
+
 ## Build 140 · 2026-12-15 10:21
 - **Nobody links DevOps by hand any more**: a DevOps number named in a case subject or description (also a plain number that matches a DevOps item, in the subject or the description) is linked automatically, in the background and as soon as the case is opened. The case panel says "Linking it…" instead of a Link button; with only DevOps connected the case number goes on the DevOps item straight away and the case side follows once NetSuite is live. *Not this one* stops a wrong number
 - **Overview › Required in NetSuite**: the fields NetSuite's case form requires, with what's filled in; missing ones in red, with a count. Connector (version 10 file updated) sends them with the case
