@@ -2,6 +2,9 @@
 
 Every change to the Hub gets the next build number. Times are South African time (SAST, UTC+2). The number shows at the bottom left of the Hub; click it to see what changed. `build.py` reads the newest entry from this file.
 
+## Build 139 · 2026-12-15 10:05
+- **Sheldon Browne** (sheldon.browne@altron.com, Consultant: Customer Support, Corporate Support) added to People & access in every Hub as an **administrator**, once (later changes stay)
+
 ## Build 138 · 2026-12-15 09:58
 - **Connector (version 10 file updated): Grab works for roles that can't see employees.** Taking a case yourself no longer looks you up in NetSuite's employee list (it uses the signed-in user), so "You do not have permission to access employee data" doesn't stop a Grab. Assigning someone else from such a role gives a plain message: the role needs Lists › Employees (View)
 

@@ -324,9 +324,9 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
       const c = normaliseCfg(base); HUB.cfg = c;
       const f = c.people.find((p) => /freddy/i.test(p.email)), b = c.people.find((p) => /benjamin/i.test(p.email));
       const again = normaliseCfg({ ...c, people: c.people.map((p) => /freddy/i.test(p.email) ? { ...p, active: true } : p) }).people.find((p) => /freddy/i.test(p.email)).active;
-      return { off: c.people.filter((p) => p.active === false).map((p) => p.name).sort(), team: f.team, assignable: f.assignable, basim: b.active, support: supportPeople().map((p) => p.name), again, kept: c.people.length };
+      return { off: c.people.filter((p) => p.active === false).map((p) => p.name).sort(), team: f.team, assignable: f.assignable, basim: b.active, support: supportPeople().map((p) => p.name).filter((n) => n !== "Sheldon Browne"), again, kept: c.people.length };
     } finally { S.demo = d; HUB.cfg = keep; } })()`);
-    ok("Call Centre: switched off once (Freddy, Petunia, Phidolia); Basim stays on", JSON.stringify(r.off) === JSON.stringify(["Freddy Mahlaka", "Petunia Thipe", "Phidolia Moloto"]) && r.basim !== false && r.team === "Call Centre" && r.assignable === false && r.kept === 7, r);   // 4 + the Development team (3)
+    ok("Call Centre: switched off once (Freddy, Petunia, Phidolia); Basim stays on", JSON.stringify(r.off) === JSON.stringify(["Freddy Mahlaka", "Petunia Thipe", "Phidolia Moloto"]) && r.basim !== false && r.team === "Call Centre" && r.assignable === false && r.kept === 8, r);   // 4 + the Development team (3)
     ok("Call Centre: not in the support team (Staff performance, Away today, the team queue)", JSON.stringify(r.support) === JSON.stringify(["Basim Padayachee"]), r.support);
     ok("Call Centre: switched back on by the administrator stays on", r.again === true, r); }
   // ---------- My targets on My day: the AHT targets ----------
@@ -434,6 +434,8 @@ ok("board: a reset point later in the week starts the count again", E.remBoard(l
     T.E("HUB.cfg.assign.notifyTeams = true; delete S.demoAssignedBy; teamsSendTo = window.__tsend"); }
   { const c = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { return normaliseCfg({ teamsAssignSeed1: true, assign: { notifyTeams: false } }).assign.notifyTeams; } finally { S.demo = d; HUB.cfg = keep; } })()`);
     ok("Teams on assigning: switched on by default once for every Hub", c === true); }
+  { const r = T.E(`(() => { const d = S.demo, keep = HUB.cfg; S.demo = false; try { const a = normaliseCfg({ people: [{ name: "Michael du Plessis", email: "m@altron.com", role: "admin" }] }); const b = normaliseCfg({ ...a, people: a.people.map((p) => (p.email === "sheldon.browne@altron.com" ? { ...p, role: "staff" } : p)) }); return { a: a.people.find((p) => p.email === "sheldon.browne@altron.com"), b: b.people.find((p) => p.email === "sheldon.browne@altron.com").role }; } finally { S.demo = d; HUB.cfg = keep; } })()`);
+    ok("Sheldon Browne: in People & access as an administrator, once (a later change stays)", r.a && r.a.name === "Sheldon Browne" && r.a.role === "admin" && r.a.active === true && r.b === "staff", r); }
   // scorecard (targets) in plain words
   ok("targets: renamed, plain wording", T.d.getElementById("dayKpiH").textContent === "My targets" && /Aim: /.test(T.d.getElementById("dayKpis").textContent) && /Active support/.test(T.d.getElementById("dayKpis").textContent) && !/Target [≤≥]/.test(T.d.getElementById("dayKpis").textContent), T.d.getElementById("dayKpis").textContent.slice(0, 300));
   ok("targets: overall in words", /On target|Some targets need attention|Behind on targets/.test(T.d.getElementById("dayOverall").textContent), T.d.getElementById("dayOverall").textContent);

@@ -150,6 +150,14 @@ function normaliseCfg(c) {
     });
     out.devSeed1 = true;
   }
+  // 15 Dec 2026 (Michael): Sheldon Browne (Customer Support, Corporate Support) in every Hub, as an administrator. Once:
+  // changes made afterwards in People & access stay.
+  if (!S.demo && !(c && c.sheldonSeed1)) {
+    const email = "sheldon.browne@altron.com", had = out.people.find((p) => lc(p.email) === email);
+    if (had) { had.role = "admin"; had.active = true; }
+    else out.people.push({ role: "admin", active: true, max: 10, products: [], clientTypes: [], strategic: false, leaveFrom: "", leaveTo: "", name: "Sheldon Browne", email, title: "Consultant: Customer Support", team: "Corporate Support", assignable: true });
+    out.sheldonSeed1 = true;
+  }
   // 14 Dec 2026 (Michael): the Call Centre doesn't use the Hub for now. Switched off once (can't sign in, no cases, not in the
   // lists or counts); they stay in People & access, so ticking "Can sign in" brings them back.
   if (!S.demo && !(c && c.callCentreOff1)) {
